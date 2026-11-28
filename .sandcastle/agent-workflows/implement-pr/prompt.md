@@ -29,10 +29,20 @@ code, change nothing for it and say why in your reply.
 ## How to change it
 
 - Code has no comments. No file over 5000 tokens (bytes / 4).
+- Fix test-first with the `tdd` skill where a comment asks for a change in
+  behaviour.
 - A behaviour change updates the `e2e/` checks, the verify-treino feature map
-  and any `CONTEXT.md` line that describes it, in the same commit.
+  (`.claude/skills/verify-treino/features/`, edited by hand) and any
+  `CONTEXT.md` line that describes it, in the same commit.
+- When a change shows in the UI, check it with the `verify-treino` skill on
+  port 5190 and save an AFTER screenshot as `/tmp/evidence/after.png` (more
+  as `after-<name>.png`). The workflow attaches them to its summary.
+- Run at most four subagents in the whole run.
 - Never use port 5180 and never open the user's database. Run browser checks
   with `npm run e2e -- <name>`.
+- You hold no GitHub token, and you cannot edit the pull request body: its
+  Summary, Evidence and Merge Danger stay as they are. Where a rule or skill
+  says to file an issue, put it in your summary under Follow-ups.
 - `npm run check` must pass before your last commit.
 
 ## Committing

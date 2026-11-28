@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 
 const USER_DEV_PORT = '5180'
 
@@ -41,7 +42,11 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
   try {
     await new Promise((resolve, reject) => {
       timer = setTimeout(() => reject(new Error(`${args[0]} in ${cwd} did not listen on port ${chosen} within ${timeoutMs} ms`)), timeoutMs)
-      server.stdout.on('data', (d) => d.toString().includes(ready) && resolve())
+      let output = ''
+      server.stdout.on('data', (d) => {
+        output += stripVTControlCharacters(d.toString())
+        if (output.includes(ready)) resolve()
+      })
       server.on('exit', (code) => reject(new Error(`${args[0]} exited with ${code}; is port ${chosen} taken? set E2E_PORT to another`)))
     })
   } catch (e) {

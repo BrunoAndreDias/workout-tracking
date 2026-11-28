@@ -17,7 +17,7 @@
 
 ## Driving it with session.mjs
 
-Preconditions: `launch.sh` sets `WORKOUT_TEST=1`, so a verify run can only drive `feedback-hidden`. `e2e/feedback.mjs` drives it.
+Preconditions: `launch.sh` sets `WORKOUT_TEST=1`, so a verify run drives `feedback-hidden` as is (`e2e/feedback.mjs` drives it), and `feedback-button` only with `GET /api/feedback` stubbed in the browser (`e2e/feedback-button.mjs` drives it). It can never file a real issue.
 
 - **Hidden.** After `openApp`, `page.getByRole('button', { name: 'Enviar feedback' }).count()` is 0 once the page is idle, and `page.request.post(APP_URL + 'api/feedback', { data: { title: 'x', description: 'y' } })` answers 404. Under `WORKOUT_TEST=1` the 404 comes before the content-type and `Origin` checks.
 - **Filing.** Not drivable through `launch.sh`. To see the panel, start vite by hand on a free port with a temp `WORKOUT_DB`, no `WORKOUT_TEST`, and a fake `gh` first on `PATH` that prints an issue URL, so nothing reaches GitHub. Click `Enviar feedback`, fill `Título` and `O que aconteceu?`, click `Criar issue`: the dialog closes and nothing else changes.

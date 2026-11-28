@@ -40,9 +40,8 @@ for (const { path, line } of dropped) console.error(`${path}:${line} is not in t
 const verdict = fs.existsSync(VERDICT) ? fs.readFileSync(VERDICT, 'utf8') : 'The review run produced no verdict. See the logs. Re-add `agent:review` to retry.\n'
 fs.writeFileSync(VERDICT, addLeftFindings(verdict, posted, dropped))
 
-writeJson('review-comments.json', {
+writeJson('review-payload.json', {
   commit_id: git('rev-parse', 'HEAD').trim(),
   event: 'COMMENT',
-  body: 'The findings this review left for you, on their lines. The verdict is in its own comment.',
   comments: posted.map(({ path, line, body }) => ({ path, line, body, side: 'RIGHT' })),
 })

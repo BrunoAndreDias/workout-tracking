@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { actionsImplementArgs, IMPLEMENT_PROMPT, localImplementArgs } from './implement/prompt-args.ts'
 import { IMPLEMENT_PR_PROMPT, implementPrArgs } from './implement-pr/paths.ts'
 import { actionsReviewArgs, localReviewArgs, REVIEW_PROMPT } from './review/prompt-args.ts'
+import { NO_SCREENSHOTS } from './shared/screenshots.ts'
 
 const placeholders = (file: string) => [...new Set([...readFileSync(file, 'utf8').matchAll(/\{\{\s*([A-Za-z_]\w*)\s*\}\}/g)].map((m) => m[1]))].sort()
 const keys = (args: object) => Object.keys(args).sort()
@@ -23,6 +24,12 @@ describe('one prompt for local and Actions runs', () => {
   it('reviews against the base the branch started from', () => {
     expect(actionsReviewArgs({ prNumber: '9', branch: 'b', baseRef: 'main' }).FIXED_POINT).toBe('origin/main')
     expect(localReviewArgs(issue, 'sandcastle/run-1').FIXED_POINT).toBe('sandcastle/run-1')
+  })
+
+  it('tells the reviewer to look for the warning the implement script writes', () => {
+    const warning = '⚠️ No screenshots'
+    expect(NO_SCREENSHOTS).toContain(warning)
+    expect(actionsReviewArgs({ prNumber: '9', branch: 'b', baseRef: 'main' }).MISSING_SHOTS).toContain(warning)
   })
 
   it('gives the explore prompt nothing to fill: the batch is a file', () => {

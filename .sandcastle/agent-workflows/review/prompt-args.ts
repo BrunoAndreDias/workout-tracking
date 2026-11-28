@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { EVIDENCE_DIR, LOCAL_EVIDENCE_DIR } from '../shared/screenshots.ts'
 
 export const REVIEW_PROMPT = fileURLToPath(new URL('./prompt.md', import.meta.url))
 
@@ -9,10 +10,13 @@ export const actionsReviewArgs = ({ prNumber, branch, baseRef }: { prNumber: str
   SPEC: '/tmp/review-spec.md, the ticket the pull request closes',
   VERDICT: 'the file /tmp/review-verdict.md',
   LEFT: 'You will be asked for them as structured output afterwards. The workflow posts each one as an inline comment on its line and lists it in the verdict, so leave them out of your verdict text.',
+  EVIDENCE_DIR,
+  MISSING_SHOTS: 'the pull request body (`/tmp/pr-body.md`) opens with `⚠️ No screenshots`',
   EVIDENCE: [
-    'When your fixes change the UI, save an after screenshot of each as a PNG in /tmp/evidence/,',
-    'and reference it in the verdict by its absolute path, e.g. `![after](/tmp/evidence/after.png)`. The workflow uploads them.',
-    'The workflow pushes your commits and marks the pull request ready once the verdict is posted.',
+    `When your fixes change the UI, save an after screenshot of each as a PNG in ${EVIDENCE_DIR}/ too.`,
+    `Reference each screenshot in the verdict by its absolute path, e.g. \`![after](${EVIDENCE_DIR}/after.png)\`. The workflow uploads them.`,
+    'You cannot edit the pull request body: its Summary, Evidence and Merge Danger stay as the implementer wrote them, so put what is new in the verdict.',
+    'The workflow pushes your commits, posts the verdict as a review with your inline comments, and marks the pull request ready. It never approves.',
   ].join(' '),
 })
 
@@ -23,5 +27,7 @@ export const localReviewArgs = (issue: { number: number; title: string; branch: 
   SPEC: `issue #${issue.number}: read it with \`gh issue view ${issue.number} --comments\``,
   VERDICT: 'your final message',
   LEFT: 'List each one in the verdict under its axis, with its file and line, what it breaks and what decision it needs.',
-  EVIDENCE: 'The merger merges your branch next. Never push.',
+  EVIDENCE_DIR: LOCAL_EVIDENCE_DIR,
+  MISSING_SHOTS: `the diff touches \`src/ui/\` or \`src/styles/\` and \`${LOCAL_EVIDENCE_DIR}/\` holds no PNG`,
+  EVIDENCE: `List each screenshot's path in \`${LOCAL_EVIDENCE_DIR}/\` in the verdict. The merger merges your branch next. Never push.`,
 })

@@ -1,18 +1,23 @@
-import { createServer } from 'node:http'
+import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { feedbackEnabled, fileFeedback, githubRepoFromRemote, withFeedback } from './feedback.ts'
 import type { RunCommand } from './feedback.ts'
 
 const ISSUE_URL = 'https://github.com/alice/treino/issues/7'
 
-function fakeRun(origin: string, gh: () => string = () => `${ISSUE_URL}\n`) {
+function fakeRun(origin: string | (() => string), gh: () => string = () => `${ISSUE_URL}\n`) {
   const calls: { command: string; args: readonly string[] }[] = []
   const run: RunCommand = async (command, args) => {
     calls.push({ command, args })
-    return command === 'git' ? `${origin}\n` : gh()
+    if (command === 'gh') return gh()
+    return typeof origin === 'string' ? `${origin}\n` : origin()
   }
   return { run, calls }
+}
+
+const failing = (message: string, stderr: string) => () => {
+  throw Object.assign(new Error(message), { stderr })
 }
 
 const valid = { title: 'O registo perdeu uma série', description: 'Marquei a série 3 e desapareceu.', page: '#treino/2026-10-06' }
@@ -68,6 +73,25 @@ describe('fileFeedback', () => {
     expect(reply.status).toBe(500)
     expect(calls.map((call) => call.command)).toEqual(['git'])
   })
+
+  it("answers 500 with git's error and never calls gh when origin is missing", async () => {
+    const { run, calls } = fakeRun(failing('Command failed: git remote get-url origin', "error: No such remote 'origin'\n"))
+
+    const reply = await fileFeedback({ enabled: true, run }, valid)
+
+    expect(reply).toEqual({ status: 500, body: { error: "O git não encontrou o origin: error: No such remote 'origin'" } })
+    expect(calls.map((call) => call.command)).toEqual(['git'])
+  })
+
+  it.each([
+    ["could not add label: 'agent:explore' not found", "O gh não criou a issue: could not add label: 'agent:explore' not found Cria a etiqueta: `gh label create agent:explore`."],
+    ['To get started with GitHub CLI, please run:  gh auth login', 'O gh não criou a issue: To get started with GitHub CLI, please run:  gh auth login Corre `gh auth status` no Mac.'],
+    ['HTTP 502: Bad Gateway', 'O gh não criou a issue: HTTP 502: Bad Gateway'],
+  ])("answers 502 with gh's error for %j", async (stderr, error) => {
+    const { run } = fakeRun('git@github.com:alice/treino.git', failing('Command failed: gh issue create', `${stderr}\n`))
+
+    expect(await fileFeedback({ enabled: true, run }, valid)).toEqual({ status: 502, body: { error } })
+  })
 })
 
 describe('githubRepoFromRemote', () => {
@@ -95,7 +119,8 @@ describe('withFeedback', () => {
     return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   }
 
-  const post = (url: string, body: string) => fetch(`${url}/api/feedback`, { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+  const post = (url: string, body: string, headers: Record<string, string> = {}) =>
+    fetch(`${url}/api/feedback`, { method: 'POST', headers: { 'content-type': 'application/json', origin: url, ...headers }, body })
 
   it('files a posted issue and leaves every other path to the store API', async () => {
     const { run } = fakeRun('git@github.com:alice/treino.git')
@@ -125,16 +150,59 @@ describe('withFeedback', () => {
   })
 
   it('answers 502 when gh fails', async () => {
-    const { run } = fakeRun('git@github.com:alice/treino.git', () => {
-      throw new Error('gh: not logged in')
-    })
+    const { run } = fakeRun('git@github.com:alice/treino.git', failing('gh: not logged in', ''))
     const url = await listen(true, run)
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const reply = await post(url, JSON.stringify(valid))
 
     expect(reply.status).toBe(502)
-    expect(logged).toHaveBeenCalled()
-    logged.mockRestore()
+    expect(await reply.json()).toEqual({ error: 'O gh não criou a issue: gh: not logged in Corre `gh auth status` no Mac.' })
+  })
+
+  it.each([
+    ['a text/plain body', { 'content-type': 'text/plain' }, 415],
+    ['a form body', { 'content-type': 'application/x-www-form-urlencoded' }, 415],
+    ['no Origin', { origin: '' }, 403],
+    ['another site as Origin', { origin: 'https://evil.example' }, 403],
+    ['an opaque Origin', { origin: 'null' }, 403],
+  ])('refuses %s and runs nothing', async (_, headers, status) => {
+    const { run, calls } = fakeRun('git@github.com:alice/treino.git')
+    const url = await listen(true, run)
+
+    expect((await post(url, JSON.stringify(valid), headers)).status).toBe(status)
+    expect(calls).toEqual([])
+  })
+
+  it('takes JSON with a charset from its own origin', async () => {
+    const { run } = fakeRun('git@github.com:alice/treino.git')
+    const url = await listen(true, run)
+
+    expect((await post(url, JSON.stringify(valid), { 'content-type': 'application/json; charset=utf-8' })).status).toBe(201)
+  })
+
+  it('stops reading a streamed body past 64 KiB, answers 413 and closes the connection', async () => {
+    const { run, calls } = fakeRun('git@github.com:alice/treino.git')
+    const url = new URL(await listen(true, run))
+    const chunk = 'x'.repeat(16 * 1024)
+
+    const reply = await new Promise<{ status: number; closed: Promise<void> }>((resolve, reject) => {
+      const req = request({ host: url.hostname, port: url.port, path: '/api/feedback', method: 'POST', headers: { 'content-type': 'application/json', origin: url.origin } })
+      const closed = new Promise<void>((done) => req.once('close', done))
+      req.once('response', (res) => {
+        res.resume()
+        resolve({ status: res.statusCode ?? 0, closed })
+      })
+      req.once('error', reject)
+      const write = () => {
+        if (req.destroyed) return
+        req.write(chunk)
+        setTimeout(write, 5)
+      }
+      write()
+    })
+
+    expect(reply.status).toBe(413)
+    await reply.closed
+    expect(calls).toEqual([])
   })
 })

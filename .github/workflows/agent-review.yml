@@ -177,7 +177,13 @@ jobs:
           payload="$RUNNER_TEMP/review-payload.json"
           if [ -s "$payload" ]; then
             jq --rawfile body /tmp/review-body.md ".body = \$body" "$payload" > /tmp/review.json
-            gh api --method POST "repos/$GH_REPO/pulls/$TARGET/reviews" --input /tmp/review.json --silent
+            if ! gh api --method POST "repos/$GH_REPO/pulls/$TARGET/reviews" --input /tmp/review.json --silent; then
+              gh pr comment "$TARGET" --body-file /tmp/review-body.md
+              [ -s "$RUNNER_TEMP/failure_reason.txt" ] || \
+                echo "GitHub refused the review, so the verdict went up as a comment and its inline comments were not posted." \
+                  > "$RUNNER_TEMP/failure_reason.txt"
+              exit 1
+            fi
           else
             gh pr comment "$TARGET" --body-file /tmp/review-body.md
           fi

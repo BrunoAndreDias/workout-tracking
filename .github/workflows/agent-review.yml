@@ -100,12 +100,18 @@ jobs:
               -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
               push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$1"
           }
-          if push_to "$BRANCH"; then
+          if push_to "$BRANCH" 2> /tmp/push-error.txt; then
             exit 0
           fi
+          cat /tmp/push-error.txt >&2
+          if ! grep -qiE 'stale info|rejected|non-fast-forward|fetch first' /tmp/push-error.txt; then
+            echo "The push of the review's fixes to \`$BRANCH\` failed: $(head -c 500 /tmp/push-error.txt)" > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
           echo "::warning::The push to $BRANCH was rejected. Pushing the fixes to $FALLBACK_BRANCH instead."
-          push_to "$FALLBACK_BRANCH" || {
-            echo "The push to \`$BRANCH\` was rejected, and so was the push of the fixes to \`$FALLBACK_BRANCH\`." > "$RUNNER_TEMP/failure_reason.txt"
+          push_to "$FALLBACK_BRANCH" 2> /tmp/push-error.txt || {
+            cat /tmp/push-error.txt >&2
+            echo "The push to \`$BRANCH\` was rejected, and the push of the fixes to \`$FALLBACK_BRANCH\` failed: $(head -c 500 /tmp/push-error.txt)" > "$RUNNER_TEMP/failure_reason.txt"
             exit 1
           }
           echo "fallback=true" >> "$GITHUB_OUTPUT"
@@ -178,6 +184,7 @@ jobs:
             --input "$review" --silent
 
       - name: Mark the pull request ready
+        if: steps.push.outputs.fallback != 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |

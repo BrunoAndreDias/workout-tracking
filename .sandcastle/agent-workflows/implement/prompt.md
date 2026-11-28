@@ -25,17 +25,37 @@ branch `{{BRANCH}}`.
 - `.claude/skills/verify-treino/features/`: the feature map a verifier reads.
 - `docs/adr/`: decisions.
 
+## Before you change any code
+
+When the ticket shows in the UI, see it first, on the code as it is now.
+Start the app with the `verify-treino` skill: its `launch.sh` serves on port
+5190 with `WORKOUT_TEST=1` and a temp database. Drive it to what the ticket
+describes with a scenario script that imports its `session.mjs`, and save the
+BEFORE screenshot as `{{EVIDENCE_DIR}}/before.png` (more as
+`before-<name>.png`; create the folder first), with `app.page.screenshot({ path })` or by copying the
+PNG that `app.shot` saved. Keep the scenario script for the AFTER shot, and run
+`cleanup.sh` when you are done with the server.
+
 ## How to build it
 
-- Test first where you can: one failing test, the code that passes it, repeat.
+- Build test-first with the `tdd` skill: one failing test, the code that
+  passes it, repeat. For a bug, find its cause with the `diagnosing-bugs`
+  skill before you fix it.
+- Once the change works, drive the same path again with verify-treino and save
+  the AFTER screenshot as `{{EVIDENCE_DIR}}/after.png` (more as
+  `after-<name>.png`). A layout change also needs a `{ mobile: true }` shot.
+- Run at most four subagents in the whole run.
 - Code has no comments. A decision goes into an ADR in `docs/adr/`.
 - No file over 5000 tokens (bytes / 4). Split a file that grows past it.
 - A behaviour change updates the `e2e/` checks, the verify-treino feature map
-  and any `CONTEXT.md` line that describes it, in the same commit.
+  (`.claude/skills/verify-treino/features/`, edited by hand) and any
+  `CONTEXT.md` line that describes it, in the same commit.
+- You hold no GitHub token. Where a rule or skill says to file an issue, such
+  as for a hack, list it under Follow-ups when you are done instead.
 - Never use port 5180 and never open the user's database. Run browser checks
   with `npm run e2e -- <name>`, which starts its own server on a free port
   with a temp `WORKOUT_DB` and `WORKOUT_TEST=1`. Start any other server
-  through `scripts/testServer.mjs` the same way.
+  through verify-treino's `launch.sh` or `scripts/testServer.mjs` the same way.
 - `npm run check` must pass before your last commit: typecheck, lint, unit
   tests, `vite build`, the perf smoke run and every e2e script.
 

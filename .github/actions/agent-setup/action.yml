@@ -1,5 +1,5 @@
 name: Agent setup
-description: Node 24, the repo's dependencies, Claude Code, Playwright Chromium, a temp database, the bot's git identity and the repo's hooks.
+description: Node 24, the repo's dependencies, a pinned Claude Code with Matt Pocock's skills, Playwright Chromium, a temp database, a working verify-treino, the bot's git identity and the repo's hooks.
 
 runs:
   using: composite
@@ -16,11 +16,55 @@ runs:
 
     - name: Install Claude Code
       shell: bash
-      run: npm install -g @anthropic-ai/claude-code
+      run: npm install -g @anthropic-ai/claude-code@2.1.332
 
-    - name: Install Playwright Chromium
+    - name: Install Matt Pocock's skills
       shell: bash
-      run: npx playwright install --with-deps chromium
+      working-directory: ${{ runner.temp }}
+      env:
+        DISABLE_TELEMETRY: "1"
+      run: |
+        npx --yes skills@1.9.1 add mattpocock/skills@v1.3.2 \
+          -g -a claude-code -s pr tdd code-review diagnosing-bugs -y --copy
+
+    - name: Check the skills are installed
+      shell: bash
+      run: |
+        set -euo pipefail
+        missing=()
+        for skill in pr tdd code-review diagnosing-bugs; do
+          [ -s "$HOME/.claude/skills/$skill/SKILL.md" ] || missing+=("$skill")
+        done
+        if [ "${#missing[@]}" -gt 0 ]; then
+          echo "::error::Skills missing from ~/.claude/skills: ${missing[*]}"
+          echo "Matt Pocock's skills did not install: ~/.claude/skills has no SKILL.md for ${missing[*]}. The install step's log says why." > "$RUNNER_TEMP/failure_reason.txt"
+          exit 1
+        fi
+        ls "$HOME/.claude/skills"
+
+    - name: Read the Playwright version
+      id: playwright
+      shell: bash
+      run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright's browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    - name: Cache the Whisper model
+      uses: actions/cache@v4
+      with:
+        path: e2e/.cache/whisper
+        key: whisper-${{ runner.os }}-${{ hashFiles('e2e/dictation.mjs', 'package-lock.json') }}
+
+    - name: Install Playwright Chromium and lsof
+      shell: bash
+      run: |
+        set -euo pipefail
+        npx playwright install --with-deps chromium
+        command -v lsof || { sudo apt-get update -qq && sudo apt-get install -y -qq lsof; }
 
     - name: Give the job a temp database
       shell: bash
@@ -28,6 +72,21 @@ runs:
         mkdir -p "$RUNNER_TEMP/treino"
         echo "WORKOUT_DB=$RUNNER_TEMP/treino/workout.sqlite" >> "$GITHUB_ENV"
         echo "WORKOUT_TEST=1" >> "$GITHUB_ENV"
+
+    - name: Check verify-treino can drive the app
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! out="$(.sandcastle/agent-workflows/shared/verify-smoke.sh 5190 2>&1)"; then
+          echo "$out"
+          {
+            echo "verify-treino does not work on this runner, so the agent could not see the app:"
+            echo ""
+            tail -n 20 <<< "$out"
+          } > "$RUNNER_TEMP/failure_reason.txt"
+          exit 1
+        fi
+        echo "$out"
 
     - name: Check the hooks and set the bot's identity
       shell: bash

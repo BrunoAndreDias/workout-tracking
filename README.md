@@ -81,18 +81,20 @@ npm run check            # all of the above plus vite build: run before every co
 
 ## Software factory
 
-Agents explore issues, build them, review the pull requests they open and fix what you ask for in a review, with Claude Code through [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle). Everything lives in `.sandcastle/`: one shared agent setup and the explore, implement, review, Implement PR and workaround hunter prompts. The implement and review prompts also drive the local loop. A human always merges. [ADR-0009](docs/adr/0009-software-factory-security-model.md) explains the security model.
+Agents explore issues, build them, review the pull requests they open and fix what you ask for in a review, with Claude Code through [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle). Everything lives in `.sandcastle/`: one shared agent setup and the explore, implement, review, Implement PR and workaround hunter prompts. The implement and review prompts also drive the local loop. A human always merges. [ADR-0009](docs/adr/0009-software-factory-security-model.md) explains the security model, and [ADR-0010](docs/adr/0010-factory-agents-verify-and-show-evidence.md) what the agents must show.
 
 `Enviar feedback`, at the bottom of `Treino` under `npm run dev` and `npm run serve`, files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore`. It is hidden under `WORKOUT_TEST=1`.
 
 The flow: the button files an issue with `agent:explore`. Explore hands an easy call to the implementer with `agent:implement`. The implementer opens a draft pull request and labels it `agent:review` for the reviewer. You submit a "Request changes" review and add `agent:implement` to the pull request, the agent fixes that review, and you merge.
 
+Every agent job installs Matt Pocock's `pr`, `tdd`, `code-review` and `diagnosing-bugs` skills into `~/.claude/skills` on the runner, pinned, and checks that verify-treino can start the app on port 5190 and screenshot it before the agent starts. Every agent runs at most four subagents at once, none of which can spawn its own.
+
 ### Labels
 
 - `agent:explore` on an issue: `.github/workflows/agent-explore.yml` explores every open `agent:explore` issue as one batch, read-only. It posts what it found on each, closes duplicates onto the oldest, and moves an easy call to `agent:implement` and any other issue to `needs-a-human`. The button adds it; add it by hand to explore an issue you wrote.
 - `needs-a-human` on an issue: explore stopped there. Settle its open questions, then add `agent:implement` yourself.
-- `agent:implement` on an issue: `.github/workflows/agent-implement.yml` builds it, runs `npm run check` and opens a draft pull request. Add it again to retry.
-- `agent:review` on a pull request: `.github/workflows/agent-review.yml` reviews it, commits its fixes, posts a verdict and inline comments, and marks it ready. The implementer adds it; add it by hand to review again.
+- `agent:implement` on an issue: `.github/workflows/agent-implement.yml` builds it test-first, runs `npm run check` and opens a draft pull request. Add it again to retry. When the ticket shows in the UI, the implementer saves a BEFORE screenshot before it changes any code and an AFTER once the change works. It writes the body with Matt Pocock's `pr` skill: `## Summary`, `## Evidence` and `## Merge Danger` with a `**Door:**` (one-way or two-way) and a `**Blast Radius:**`. A script checks the body and hands it back to the same session up to twice; a body that still fails blocks the run. A change to `src/ui/` or `src/styles/` without a screenshot gets a `⚠️ No screenshots` line on top, and the reviewer takes them.
+- `agent:review` on a pull request: `.github/workflows/agent-review.yml` reviews it with Matt Pocock's `code-review` skill against `CODING_STANDARDS.md`, the rules table and the ticket, commits its fixes, checks the change in the browser with verify-treino, posts the verdict and inline comments as one review, and marks it ready. It never approves. The implementer adds it; add it by hand to review again.
 - `agent:implement` on a pull request: `.github/workflows/agent-implement-pr.yml` fixes your latest "Request changes" review: its body and its unresolved comments, nothing else on the pull request. It runs `npm run check`, pushes, and replies on each of those threads; resolving them is yours. Without such a review, or with nothing unresolved left, it refuses with a comment. It never runs on a fork.
 - `agent:in-progress` and `agent:blocked` are set by the workflows. A blocked run's comment quotes why it failed and says how to retry.
 - `agent:local` on an issue: the local loop picks it up.
@@ -114,7 +116,7 @@ npm run sandcastle:build                       # builds the Docker image sandcas
 npm run sandcastle                             # planner, implementers, reviewer, merger, up to 10 rounds
 ```
 
-A planner picks the unblocked open issues labelled `agent:local`. Up to three implementers build them at once, each on `sandcastle/issue-<n>-<slug>` in its own container, and the reviewer reads each branch. A merger merges them into `sandcastle/run-<time>`, which starts from the branch you ran it on, and the loop takes `agent:local` off each merged issue. Nothing is pushed: review `sandcastle/run-<time>` and merge it to `main` yourself, which closes the issues. Docker must be running. The worktrees and logs go to `.sandcastle/worktrees/` and `.sandcastle/logs/`, both gitignored.
+A planner picks the unblocked open issues labelled `agent:local`. Up to three implementers build them at once, each on `sandcastle/issue-<n>-<slug>` in its own container, and the reviewer reads each branch. A merger merges them into `sandcastle/run-<time>`, which starts from the branch you ran it on, and the loop takes `agent:local` off each merged issue. Nothing is pushed: review `sandcastle/run-<time>` and merge it to `main` yourself, which closes the issues. Each implementer's and reviewer's screenshots are copied to `.sandcastle/logs/evidence/issue-<n>/`. Docker must be running. The worktrees and logs go to `.sandcastle/worktrees/` and `.sandcastle/logs/`, both gitignored.
 
 ### One-time setup
 

@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { cpSync, existsSync } from 'node:fs'
+import * as path from 'node:path'
 import * as sandcastle from '@ai-hero/sandcastle'
 import { docker } from '@ai-hero/sandcastle/sandboxes/docker'
 import { claudeAgent, required } from './agent-workflows/shared/common.ts'
 import { IMPLEMENT_PROMPT, localImplementArgs } from './agent-workflows/implement/prompt-args.ts'
 import { localReviewArgs, REVIEW_PROMPT } from './agent-workflows/review/prompt-args.ts'
+import { LOCAL_EVIDENCE_DIR } from './agent-workflows/shared/screenshots.ts'
 import { parsePlan } from './plan.ts'
 import type { PlannedIssue } from './plan.ts'
 
@@ -33,6 +35,7 @@ const workspaceHooks = {
     onSandboxReady: [
       { command: 'npm ci', timeoutMs: 15 * 60 * 1000 },
       { command: 'npx playwright install chromium', timeoutMs: 10 * 60 * 1000 },
+      { command: '.sandcastle/agent-workflows/shared/verify-smoke.sh 5190', timeoutMs: 2 * 60 * 1000 },
     ],
   },
 }
@@ -59,6 +62,14 @@ const limit = (max: number) => {
   }
 }
 
+const keepEvidence = (worktree: string, issue: PlannedIssue) => {
+  const from = path.join(worktree, LOCAL_EVIDENCE_DIR)
+  if (!existsSync(from)) return
+  const to = path.join('.sandcastle', 'logs', 'evidence', `issue-${issue.number}`)
+  cpSync(from, to, { recursive: true })
+  console.log(`  Screenshots for #${issue.number} are in ${to}/.`)
+}
+
 const buildAndReview = async (issue: PlannedIssue) => {
   const sandbox = await sandcastle.createSandbox({ sandbox: createDockerSandbox(), branch: issue.branch, baseBranch: runBranch, hooks: workspaceHooks })
   try {
@@ -79,6 +90,7 @@ const buildAndReview = async (issue: PlannedIssue) => {
     })
     return true
   } finally {
+    keepEvidence(sandbox.worktreePath, issue)
     await sandbox.close()
   }
 }

@@ -35,7 +35,8 @@ evidence the implementer can start from:
   open the user's database.
 - Name the files and the lines that cause it, or that a change would touch.
 - When it shows in the UI, save a screenshot as
-  `/tmp/evidence/<issue-number>-<name>.png`.
+  `/tmp/evidence/<issue-number>-<name>.png`, from a scenario script that
+  imports verify-treino's `session.mjs`.
 - When the claim does not hold up, say what you did and what you saw instead.
 
 ## 3. Duplicates

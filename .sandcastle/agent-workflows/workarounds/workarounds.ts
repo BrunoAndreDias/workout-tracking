@@ -8,15 +8,10 @@ import { workaroundsPlanSchema } from './plan-schema.ts'
 
 const WORKAROUNDS_PROMPT = fileURLToPath(new URL('./prompt.md', import.meta.url))
 
-const SUBAGENT_BUDGET = {
-  CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS: '4',
-  CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '1',
-}
-
 const result = await withFailureReason('The workaround hunter stopped', () =>
   runWithExtraction({
     name: 'workarounds',
-    agent: claudeAgent('high', SUBAGENT_BUDGET),
+    agent: claudeAgent(),
     sandbox: noSandbox(),
     logging: { type: 'stdout' },
     promptFile: WORKAROUNDS_PROMPT,

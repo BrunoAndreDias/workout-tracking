@@ -1,19 +1,32 @@
 import { fileURLToPath } from 'node:url'
+import { EVIDENCE_DIR, LOCAL_EVIDENCE_DIR } from '../shared/screenshots.ts'
 
 export const IMPLEMENT_PROMPT = fileURLToPath(new URL('./prompt.md', import.meta.url))
+
+export const PR_BODY = '/tmp/pr-body.md'
 
 export const actionsImplementArgs = (branch: string) => ({
   BRANCH: branch,
   TICKET: '/tmp/ticket.md: the issue, then the comments from people with write access to this repo',
+  EVIDENCE_DIR,
   FINISH: [
-    'Write /tmp/pr-body.md: what the ticket asked for, what you built, what you deliberately left out, and how you checked it.',
-    'When the change shows in the UI, save a before and an after screenshot as PNGs in /tmp/evidence/, and reference each in the body by its absolute path,',
-    'e.g. `![after](/tmp/evidence/after.png)`. The workflow pushes, opens the draft pull request and uploads the screenshots.',
+    `Write the pull request body to ${PR_BODY} with the \`pr\` skill, in its template: \`## Summary\`, \`## Evidence\` and \`## Merge Danger\`.`,
+    'Take the domain words from `CONTEXT.md`, where the skill says `GLOSSARY.md`.',
+    `Under Evidence, reference each screenshot by its absolute path, e.g. \`![after](${EVIDENCE_DIR}/after.png)\`, and name the test that failed before and passes now.`,
+    'Under Merge Danger, write `**Door:** one-way` or `**Door:** two-way` on a line of its own, then `**Blast Radius:**` and its description on one line.',
+    'Add a `## Follow-ups` section for anything the rules send to an issue.',
+    'A script checks the body after you finish and sends you back what is missing.',
+    'The workflow pushes, opens the draft pull request and uploads the screenshots.',
   ].join(' '),
 })
 
 export const localImplementArgs = (issue: { number: number; title: string; branch: string }) => ({
   BRANCH: issue.branch,
   TICKET: `issue #${issue.number}, "${issue.title}". Read it with \`gh issue view ${issue.number} --comments\`; if it names a parent issue, read that too`,
-  FINISH: 'End with a short final message: what the ticket asked for, what you built and what you deliberately left out. The reviewer reads your branch next. Leave the issue open.',
+  EVIDENCE_DIR: LOCAL_EVIDENCE_DIR,
+  FINISH: [
+    'End with a short final message: what the ticket asked for, what you built, what you deliberately left out, the test that failed before and passes now,',
+    `the path of each screenshot in \`${LOCAL_EVIDENCE_DIR}/\`, and a Follow-ups list for anything the rules send to an issue.`,
+    'The reviewer reads your branch next. Leave the issue open.',
+  ].join(' '),
 })

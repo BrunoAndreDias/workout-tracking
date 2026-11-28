@@ -9,14 +9,14 @@ describe('the calendar month', () => {
   })
 
   it('moves by whole months across years', () => {
-    expect(addMonths(date('2026-11-01'), 1)).toBe('2026-12-01')
-    expect(addMonths(date('2026-12-01'), 1)).toBe('2027-01-01')
-    expect(addMonths(date('2026-01-01'), -1)).toBe('2025-12-01')
-    expect(addMonths(date('2026-03-01'), -14)).toBe('2025-01-01')
+    expect(addMonths(monthOf(date('2026-11-15')), 1)).toBe('2026-12-01')
+    expect(addMonths(monthOf(date('2026-12-31')), 1)).toBe('2027-01-01')
+    expect(addMonths(monthOf(date('2026-01-01')), -1)).toBe('2025-12-01')
+    expect(addMonths(monthOf(date('2026-03-20')), -14)).toBe('2025-01-01')
   })
 
   it('lays the month out in weeks from Monday, with no day of another month', () => {
-    const weeks = monthWeeks(date('2026-11-01'))
+    const weeks = monthWeeks(monthOf(date('2026-11-28')))
     expect(weeks).toHaveLength(6)
     expect(weeks.every((w) => w.length === 7)).toBe(true)
     expect(weeks[0]).toEqual([null, null, null, null, null, null, '2026-11-01'])
@@ -26,7 +26,7 @@ describe('the calendar month', () => {
   })
 
   it('a February that starts on a Monday fills four weeks exactly', () => {
-    const weeks = monthWeeks(date('2027-02-01'))
+    const weeks = monthWeeks(monthOf(date('2027-02-14')))
     expect(weeks).toHaveLength(4)
     expect(weeks[0][0]).toBe('2027-02-01')
     expect(weeks[3][6]).toBe('2027-02-28')
@@ -34,9 +34,9 @@ describe('the calendar month', () => {
 
   it('groups the sessions of the month by date, in the order they were logged', () => {
     const sameDay = [...HISTORY, session('s5', '2026-10-03', []), session('s6', '2026-11-01', [])]
-    const byDate = sessionsInMonth(sameDay, date('2026-10-01'))
+    const byDate = sessionsInMonth(sameDay, monthOf(date('2026-10-20')))
     expect([...byDate.keys()].sort()).toEqual(['2026-10-01', '2026-10-03', '2026-10-05', '2026-10-09'])
     expect(byDate.get(date('2026-10-03'))?.map((s) => s.id)).toEqual(['s2', 's5'])
-    expect(sessionsInMonth(sameDay, date('2026-12-01')).size).toBe(0)
+    expect(sessionsInMonth(sameDay, monthOf(date('2026-12-01'))).size).toBe(0)
   })
 })

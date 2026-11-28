@@ -115,6 +115,7 @@ jobs:
 
     outputs:
       reason: ${{ steps.reason.outputs.text }}
+      processed: ${{ steps.processed.outputs.numbers }}
 
     env:
       GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -174,6 +175,7 @@ jobs:
           gh label create "agent:implement" --color 5319E7 \
             --description "Hand this issue to the implementer agent" || true
           shopt -s nullglob
+          : > /tmp/processed.txt
           for n in $(jq -r '.issues | sort_by([.duplicate_of != null, .number]) | .[].number' /tmp/plan.json); do
             entry="$(jq -c --argjson n "$n" '.issues[] | select(.number == $n)' /tmp/plan.json)"
             dup="$(jq -r '.duplicate_of // empty' <<< "$entry")"
@@ -201,7 +203,16 @@ jobs:
               gh issue edit "$n" \
                 --remove-label "agent:in-progress" --add-label "needs-a-human"
             fi
+            echo "$n" >> /tmp/processed.txt
           done
+
+      - name: Hand the processed issues to the finish job
+        id: processed
+        if: always()
+        run: |
+          set -euo pipefail
+          touch /tmp/processed.txt
+          echo "numbers=$(jq -Rsc 'split("\n") | map(select(length > 0) | tonumber)' /tmp/processed.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Hand the failure reason to the finish job
         id: reason
@@ -224,16 +235,18 @@ jobs:
       GH_TOKEN: ${{ secrets.FACTORY_PAT }}
       GH_REPO: ${{ github.repository }}
       BATCH: ${{ needs.explore.outputs.batch }}
+      PROCESSED: ${{ needs.apply.outputs.processed || '[]' }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
-      - name: Mark blocked on failure
-        if: contains(needs.*.result, 'failure')
+      - name: Mark blocked on failure or cancellation
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         env:
+          OUTCOME: ${{ contains(needs.*.result, 'failure') && 'failed' || 'was cancelled' }}
           REASON: ${{ needs.apply.outputs.reason || needs.explore.outputs.reason }}
         run: |
           {
-            echo "Explore run **failed**, see the [logs](${RUN_URL})."
+            echo "Explore run **${OUTCOME}**, see the [logs](${RUN_URL})."
             echo ""
             if [ -n "$REASON" ]; then
               echo "**Reason:**"
@@ -245,7 +258,7 @@ jobs:
             echo ""
             echo "Re-add \`agent:explore\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md
-          for n in $(jq -r '.[]' <<< "$BATCH"); do
+          for n in $(jq -r --argjson handled "$PROCESSED" '.[] | select(IN($handled[]) | not)' <<< "$BATCH"); do
             gh issue view "$n" --json labels --jq '.labels[].name' \
               | grep -qx "agent:in-progress" || continue
             gh issue edit "$n" --add-label "agent:blocked" || true
@@ -255,6 +268,6 @@ jobs:
       - name: Remove in-progress
         if: always()
         run: |
-          for n in $(jq -r '.[]' <<< "$BATCH"); do
+          for n in $(jq -r --argjson handled "$PROCESSED" '.[] | select(IN($handled[]) | not)' <<< "$BATCH"); do
             gh issue edit "$n" --remove-label "agent:in-progress" || true
           done

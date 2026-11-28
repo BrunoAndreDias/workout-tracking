@@ -104,7 +104,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     console.log(`No open issue labelled ${LABEL}. Exiting.`)
     break
   }
-  for (const issue of issues) console.log(`  #${issue.number}: ${issue.title} → ${issue.branch}`)
+  for (const issue of issues) console.log(`  #${issue.number}: ${issue.title}, on ${issue.branch}`)
 
   const slot = limit(MAX_PARALLEL)
   const settled = await Promise.allSettled(issues.map((issue) => slot(() => buildAndReview(issue))))

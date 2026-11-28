@@ -224,7 +224,11 @@ jobs:
             echo "---"
             echo ""
             echo "Implement PR run on the latest \"Request changes\" review, see the [logs](${RUN_URL})."
-            echo "It pushed ${COMMITS} commit(s) after \`npm run check\` passed, and answered each unresolved thread of that review. Resolving them is yours."
+            if [ "$COMMITS" = "0" ]; then
+              echo "It made no commits, so nothing was pushed and \`npm run check\` did not run. It answered each unresolved thread of that review. Resolving them is yours."
+            else
+              echo "It pushed ${COMMITS} commit(s) after \`npm run check\` passed, and answered each unresolved thread of that review. Resolving them is yours."
+            fi
           } >> "$summary"
           shopt -s nullglob
           attach=()

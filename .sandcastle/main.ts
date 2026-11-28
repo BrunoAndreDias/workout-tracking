@@ -5,6 +5,8 @@ import { docker } from '@ai-hero/sandcastle/sandboxes/docker'
 import { claudeAgent, required } from './agent-workflows/shared/common.ts'
 import { IMPLEMENT_PROMPT, localImplementArgs } from './agent-workflows/implement/prompt-args.ts'
 import { localReviewArgs, REVIEW_PROMPT } from './agent-workflows/review/prompt-args.ts'
+import { parsePlan } from './plan.ts'
+import type { PlannedIssue } from './plan.ts'
 
 const ENV_FILE = '.sandcastle/.env'
 const IMAGE_NAME = 'sandcastle:treino'
@@ -12,8 +14,6 @@ const LABEL = 'agent:local'
 const MAX_ITERATIONS = 10
 const MAX_PARALLEL = 3
 const IDLE_TIMEOUT_SECONDS = 60 * 60
-
-type PlannedIssue = { number: number; title: string; branch: string }
 
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE)
 required('CLAUDE_CODE_OAUTH_TOKEN')
@@ -39,11 +39,7 @@ const workspaceHooks = {
 
 const unmergedCommits = (branch: string) => Number(git('rev-list', '--count', `${runBranch}..${branch}`)) > 0
 
-const parsePlan = (stdout: string): PlannedIssue[] => {
-  const match = /<plan>([\s\S]*?)<\/plan>/.exec(stdout)
-  if (!match) throw new Error(`The planner did not produce a <plan> tag.\n\n${stdout}`)
-  return (JSON.parse(match[1]) as { issues: PlannedIssue[] }).issues
-}
+const openLocalIssues = () => new Set((JSON.parse(gh('issue', 'list', '--state', 'open', '--label', LABEL, '--limit', '100', '--json', 'number')) as { number: number }[]).map((issue) => issue.number))
 
 const limit = (max: number) => {
   let running = 0
@@ -99,7 +95,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     promptFile: './.sandcastle/plan-prompt.md',
     promptArgs: { LABEL },
   })
-  const issues = parsePlan(plan.stdout)
+  const issues = parsePlan(plan.stdout, openLocalIssues())
   if (issues.length === 0) {
     console.log(`No open issue labelled ${LABEL}. Exiting.`)
     break

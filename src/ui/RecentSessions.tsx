@@ -1,13 +1,12 @@
 import { useId, useState } from 'react'
 import type { Dispatch } from 'react'
-import { ratingWord } from '../domain/rating.ts'
 import type { ExerciseId, IsoDate, LocalDateTime } from '../domain/types.ts'
 import { doneSets, nameLookup } from '../domain/workouts.ts'
 import { recentSessions } from '../domain/sessions.ts'
 import type { AfterEffect, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { AfterEffects } from './AfterEffects.tsx'
-import { formatDaysAgo, plural, sessionTitle } from './format.ts'
+import { formatDaysAgo, formatEndFeel, plural, sessionTitle } from './format.ts'
 import { TimedNoteField } from './TimedNoteField.tsx'
 
 interface Props {
@@ -45,13 +44,14 @@ function Recent({ session, title, date, nameOf, dispatch }: RecentProps) {
   const edit = (exerciseId: ExerciseId | null) => (text: string, now: LocalDateTime) =>
     dispatch({ type: 'setAfterEffect', sessionId: session.id, date, exerciseId, text, now })
   const ago = formatDaysAgo(session.date, date)
+  const feel = formatEndFeel(session)
   return (
     <div className="recent-session" role="group" aria-label={`${title}, ${ago}`}>
       <h3 className="recent-head">
         <span className="lift-name">{title}</span>
         <span className="recent-meta">
           {ago}
-          {session.feel !== undefined && ` · no fim: ${ratingWord(session.feel)}`}
+          {feel !== null && ` · ${feel}`}
         </span>
       </h3>
       <span className="rating-label" aria-hidden="true">Como está o corpo</span>

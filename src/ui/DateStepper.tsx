@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function DateStepper({ state, date, today, onDate, label }: Props) {
-  const [calendar, setCalendar] = useState(false)
+  const [calendarOpen, setCalendarOpen] = useState(false)
   return (
     <section className="card date-stepper" aria-label={label}>
       <button type="button" className="icon-btn" aria-label="Dia anterior" onClick={() => onDate(addDays(date, -1))}>
@@ -23,7 +23,7 @@ export function DateStepper({ state, date, today, onDate, label }: Props) {
       </button>
       <div className="date-stepper-title">
         <h2 className="cal-title">
-          <button type="button" className="date-open" aria-haspopup="dialog" aria-label={`${formatLongDate(date)}, abrir calendário`} onClick={() => setCalendar(true)}>
+          <button type="button" className="date-open" aria-haspopup="dialog" aria-label={`${formatLongDate(date)}, abrir calendário`} onClick={() => setCalendarOpen(true)}>
             <span className="date-title">{formatLongDate(date)}</span>
             <CalendarIcon />
           </button>
@@ -37,14 +37,14 @@ export function DateStepper({ state, date, today, onDate, label }: Props) {
       <button type="button" className="icon-btn" aria-label="Dia seguinte" disabled={date >= today} onClick={() => onDate(addDays(date, 1))}>
         <ChevronIcon left={false} />
       </button>
-      {calendar && (
+      {calendarOpen && (
         <CalendarPanel
           state={state}
           date={date}
           today={today}
-          onClose={() => setCalendar(false)}
+          onClose={() => setCalendarOpen(false)}
           onPick={(picked) => {
-            setCalendar(false)
+            setCalendarOpen(false)
             onDate(picked)
           }}
         />

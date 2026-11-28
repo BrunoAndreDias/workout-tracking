@@ -2,13 +2,25 @@ import { describe, expect, it } from 'vitest'
 import { freshEquipment } from '../domain/equipment.ts'
 import type { AppData } from '../domain/stores.ts'
 import type { IsoDate, LocalDateTime } from '../domain/types.ts'
-import { CASA, created, material, P, trained } from '../domain/workoutFixtures.ts'
-import { describeBackup, formatAfterDay, formatDaysAgo, formatNoteTimes, formatPlanned } from './format.ts'
+import { CASA, created, date, material, P, session, trained } from '../domain/workoutFixtures.ts'
+import { describeBackup, formatAfterDay, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatWeekdayDay } from './format.ts'
 
 describe('pt-PT formatting', () => {
   it('writes a planned exercise', () => {
     expect(formatPlanned({ sets: 3, reps: { min: 8, max: 12 } })).toBe('3 × 8–12')
     expect(formatPlanned({ sets: 4, reps: { min: 6, max: 6 } })).toBe('4 × 6')
+  })
+
+  it('writes a calendar month and its days', () => {
+    expect(formatMonthYear(date('2026-11-01'))).toBe('Novembro de 2026')
+    expect(formatMonthName(date('2026-11-01'))).toBe('novembro')
+    expect(formatWeekdayDay(date('2026-11-26'))).toBe('qui, 26')
+    expect(formatWeekdayDay(date('2026-11-01'))).toBe('dom, 1')
+  })
+
+  it('writes how a session felt at the end, or nothing without a feel', () => {
+    expect(formatEndFeel({ ...session('s1', '2026-11-26', []), feel: 4 })).toBe('no fim: Bem')
+    expect(formatEndFeel(session('s2', '2026-11-26', []))).toBeNull()
   })
 })
 

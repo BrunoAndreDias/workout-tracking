@@ -23,13 +23,16 @@ twice, or several symptoms of one root cause.
 
 ## 2. Explore
 
-Run one subagent per group, in parallel, with the group's issue numbers, your
-hypothesis and these rules. Turn each issue into evidence the implementer can
-start from:
+Run at most four subagents for the whole run, in parallel, each spawned once.
+With more than four groups, give a subagent several groups. Hand each one its
+groups' issue numbers, your hypothesis and these rules. Turn each issue into
+evidence the implementer can start from:
 
-- Reproduce the problem. Drive the app with verify-treino: its `launch.sh`
-  serves on port 5190 with `WORKOUT_TEST=1` and a temp database. Never use
-  port 5180 and never open the user's database.
+- Reproduce the problem. Subagents reproduce in code. You drive the app
+  yourself, one group at a time, after they return: verify-treino's
+  `launch.sh` serves on port 5190 with `WORKOUT_TEST=1` and a temp database,
+  and one server at a time holds that port. Never use port 5180 and never
+  open the user's database.
 - Name the files and the lines that cause it, or that a change would touch.
 - When it shows in the UI, save a screenshot as
   `/tmp/evidence/<issue-number>-<name>.png`.

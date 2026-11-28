@@ -1,0 +1,42 @@
+name: Agent setup
+description: Node 24, the repo's dependencies, Claude Code, Playwright Chromium, a temp database, the bot's git identity and the repo's hooks.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js 24
+      uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+        cache: npm
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Install Claude Code
+      shell: bash
+      run: npm install -g @anthropic-ai/claude-code
+
+    - name: Install Playwright Chromium
+      shell: bash
+      run: npx playwright install --with-deps chromium
+
+    - name: Give the job a temp database
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/treino"
+        echo "WORKOUT_DB=$RUNNER_TEMP/treino/workout.sqlite" >> "$GITHUB_ENV"
+        echo "WORKOUT_TEST=1" >> "$GITHUB_ENV"
+
+    - name: Check the hooks and set the bot's identity
+      shell: bash
+      run: |
+        set -euo pipefail
+        git config user.name "agent-factory[bot]"
+        git config user.email "agent-factory[bot]@users.noreply.github.com"
+        if [ "$(git config core.hooksPath)" != ".githooks" ]; then
+          echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
+          echo "The pre-commit hook is not installed: core.hooksPath is '$(git config core.hooksPath)', not .githooks." > "$RUNNER_TEMP/failure_reason.txt"
+          exit 1
+        fi

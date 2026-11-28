@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event.label.name == 'agent:review' && format('agent-review-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
+  group: ${{ github.event.label.name == 'agent:review' && format('agent-pr-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -25,7 +25,6 @@ jobs:
       BASE_REF: ${{ github.event.pull_request.base.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      WORKOUT_TEST: "1"
 
     steps:
       - name: Transition labels
@@ -65,37 +64,14 @@ jobs:
           fi
           cat /tmp/review-spec.md
 
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Give the job a temp database
-        run: |
-          mkdir -p "$RUNNER_TEMP/treino"
-          echo "WORKOUT_DB=$RUNNER_TEMP/treino/workout.sqlite" >> "$GITHUB_ENV"
+      - name: Set up the agent
+        uses: ./.github/actions/agent-setup
 
       - name: Open the branch
         run: |
           set -euo pipefail
-          git config user.name "agent-factory[bot]"
-          git config user.email "agent-factory[bot]@users.noreply.github.com"
           git branch -f main "origin/main"
           git checkout -B "$BRANCH"
-          if [ "$(git config core.hooksPath)" != ".githooks" ]; then
-            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
-            exit 1
-          fi
 
       - name: Review the pull request
         env:
@@ -128,7 +104,10 @@ jobs:
             exit 0
           fi
           echo "::warning::The push to $BRANCH was rejected. Pushing the fixes to $FALLBACK_BRANCH instead."
-          push_to "$FALLBACK_BRANCH"
+          push_to "$FALLBACK_BRANCH" || {
+            echo "The push to \`$BRANCH\` was rejected, and so was the push of the fixes to \`$FALLBACK_BRANCH\`." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          }
           echo "fallback=true" >> "$GITHUB_OUTPUT"
 
       - name: Open a pull request for the rejected push
@@ -213,7 +192,24 @@ jobs:
         if: failure() || steps.push.outputs.fallback == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+          [ "$JOB_STATUS" = "failure" ] || exit 0
+          {
+            echo "Review run **failed**, see the [logs](${RUN_URL})."
+            echo ""
+            if [ -s "$RUNNER_TEMP/failure_reason.txt" ]; then
+              echo "**Reason:**"
+              echo ""
+              sed 's/^/> /' "$RUNNER_TEMP/failure_reason.txt"
+            else
+              echo "**Reason:** no reason file written, see the run logs."
+            fi
+            echo ""
+            echo "Re-add \`agent:review\` to retry. <!-- factory:status -->"
+          } > /tmp/blocked.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || true
 
       - name: Remove in-progress
         if: always()

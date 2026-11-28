@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   implement:
-    if: github.event.label.name == 'agent:implement'
+    if: github.event.label.name == 'agent:implement' && !github.event.issue.pull_request
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -22,7 +22,6 @@ jobs:
       ISSUE_NUMBER: ${{ github.event.issue.number }}
       BRANCH: agent/issue-${{ github.event.issue.number }}-${{ github.run_id }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      WORKOUT_TEST: "1"
 
     steps:
       - name: Transition labels
@@ -43,39 +42,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Give the job a temp database
-        run: |
-          mkdir -p "$RUNNER_TEMP/treino"
-          echo "WORKOUT_DB=$RUNNER_TEMP/treino/workout.sqlite" >> "$GITHUB_ENV"
+      - name: Set up the agent
+        uses: ./.github/actions/agent-setup
 
       - name: Open the branch
         id: branch
         run: |
           set -euo pipefail
-          git config user.name "agent-factory[bot]"
-          git config user.email "agent-factory[bot]@users.noreply.github.com"
           git checkout -B main origin/main
           git checkout -b "$BRANCH"
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          if [ "$(git config core.hooksPath)" != ".githooks" ]; then
-            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
-            exit 1
-          fi
 
       - name: Read the ticket
         env:
@@ -99,6 +75,7 @@ jobs:
       - name: Build the ticket
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
         run: node .sandcastle/agent-workflows/implement/implement.ts
 
       - name: Check the agent committed
@@ -108,18 +85,24 @@ jobs:
           set -euo pipefail
           if [ "$(git rev-list --count "$BASE..HEAD")" -eq 0 ]; then
             echo "::error::The agent finished without committing anything. Nothing to open a PR for."
+            echo "The agent finished without committing anything, so there was nothing to open a pull request for." > "$RUNNER_TEMP/failure_reason.txt"
             git status --short
             exit 1
           fi
           if [ -n "$(git status --porcelain)" ]; then
             echo "::error::The agent left uncommitted changes. The PR would not contain them."
+            echo "The agent left uncommitted changes, which the pull request would not contain." > "$RUNNER_TEMP/failure_reason.txt"
             git status --short
             exit 1
           fi
           git log --oneline "$BASE..HEAD"
 
       - name: Run npm run check
-        run: npm run check
+        run: |
+          npm run check || {
+            echo "\`npm run check\` failed on the agent's commits. The run logs name the failing step." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          }
 
       - name: Push
         env:
@@ -129,7 +112,10 @@ jobs:
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c core.hooksPath=/dev/null \
             -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-            push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}"
+            push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}" || {
+            echo "The push of \`${BRANCH}\` was rejected." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          }
 
       - name: Open the draft pull request
         id: pr
@@ -182,18 +168,31 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
-          where=""
-          [ -n "$PR_URL" ] && where=" Pull request: ${PR_URL}, from \`${BRANCH}\`."
-          retry=""
-          if [ "$JOB_STATUS" = "failure" ]; then
+          set -euo pipefail
+          {
+            echo "Implementer run **${JOB_STATUS}**, see the [logs](${RUN_URL})."
             if [ -n "$PR_URL" ]; then
-              retry=" The pull request was not handed to the reviewer. Add \`agent:review\` to it to have it reviewed."
-            else
-              retry=" Re-add \`agent:implement\` to retry."
+              echo "Pull request: ${PR_URL}, from \`${BRANCH}\`."
             fi
-          fi
-          gh issue comment "$ISSUE_NUMBER" --body \
-            "Implementer run **${JOB_STATUS}**, see the [logs](${RUN_URL}).${where}${retry} <!-- factory:status -->"
+            if [ "$JOB_STATUS" = "failure" ]; then
+              echo ""
+              if [ -s "$RUNNER_TEMP/failure_reason.txt" ]; then
+                echo "**Reason:**"
+                echo ""
+                sed 's/^/> /' "$RUNNER_TEMP/failure_reason.txt"
+              else
+                echo "**Reason:** no reason file written, see the run logs."
+              fi
+              echo ""
+              if [ -n "$PR_URL" ]; then
+                echo "The pull request was not handed to the reviewer. Add \`agent:review\` to it to have it reviewed."
+              else
+                echo "Re-add \`agent:implement\` to retry."
+              fi
+            fi
+            echo "<!-- factory:status -->"
+          } > /tmp/report.md
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/report.md
 
       - name: Remove in-progress
         if: always()

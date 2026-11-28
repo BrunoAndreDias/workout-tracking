@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as sandcastle from '@ai-hero/sandcastle'
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox'
-import { claudeAgent, required, writeJson } from '../shared/common.ts'
+import { claudeAgent, required, withFailureReason, writeJson } from '../shared/common.ts'
 import { extractionPrompt } from '../shared/extraction-prompt.ts'
 import { runWithExtraction } from '../shared/run-with-extraction.ts'
 import { diffLines } from './diff-lines.ts'
@@ -13,16 +13,20 @@ import { reviewSchema } from './review-schema.ts'
 const BASE_REF = required('BASE_REF')
 const VERDICT = '/tmp/review-verdict.md'
 
-const result = await runWithExtraction({
-  name: 'review',
-  agent: claudeAgent(),
-  sandbox: noSandbox(),
-  logging: { type: 'stdout' },
-  promptFile: REVIEW_PROMPT,
-  promptArgs: actionsReviewArgs({ prNumber: required('PR_NUMBER'), branch: required('BRANCH'), baseRef: BASE_REF }),
-  output: sandcastle.Output.object({ tag: 'comments', schema: reviewSchema }),
-  extractionPrompt: extractionPrompt('comments', reviewSchema),
-})
+const promptArgs = actionsReviewArgs({ prNumber: required('PR_NUMBER'), branch: required('BRANCH'), baseRef: BASE_REF })
+
+const result = await withFailureReason('The review agent stopped', () =>
+  runWithExtraction({
+    name: 'review',
+    agent: claudeAgent(),
+    sandbox: noSandbox(),
+    logging: { type: 'stdout' },
+    promptFile: REVIEW_PROMPT,
+    promptArgs,
+    output: sandcastle.Output.object({ tag: 'comments', schema: reviewSchema }),
+    extractionPrompt: extractionPrompt('comments', reviewSchema),
+  }),
+)
 
 const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 

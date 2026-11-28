@@ -188,6 +188,19 @@ export async function addGym(page, name, has = []) {
   }
 }
 
+export const offlineLine = (page) => page.getByRole('status').filter({ hasText: 'Sem ligação ao servidor. As alterações ficam neste navegador até voltar.' })
+
+export async function addGymWhileServerUnreachable(page, name) {
+  await page.route('**/api/stores**', (route) => route.abort())
+  await addGym(page, name)
+  await offlineLine(page).waitFor()
+}
+
+export async function serverReachableAgain(page) {
+  await page.unroute('**/api/stores**')
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+}
+
 /** Shows one day of the selected Training Block in Plano de treino and returns its card. */
 export async function workoutDay(page, name) {
   await page.getByRole('navigation', { name: /^Dias de / }).getByRole('button', { name, exact: true }).click()

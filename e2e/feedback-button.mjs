@@ -1,7 +1,6 @@
 import { chromium } from 'playwright'
-import { addGym, appUrl, assert, createWorkoutPlan, openFresh, openPage, openWorkoutTab, reloadApp, SHOTS } from './_driver.mjs'
+import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
 const URL = appUrl()
-const OFFLINE = 'Sem ligação ao servidor. As alterações ficam neste navegador até voltar.'
 
 const browser = await chromium.launch()
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
@@ -46,16 +45,13 @@ for (const mobile of [true, false]) {
   }
 
   await openWorkoutTab(page, 'Material')
-  await page.route('**/api/stores**', (route) => route.abort())
-  await addGym(page, 'Casa')
-  const offline = page.getByRole('status').filter({ hasText: OFFLINE })
-  await offline.waitFor()
+  await addGymWhileServerUnreachable(page, 'Casa')
+  const offline = offlineLine(page)
   const line = await offline.boundingBox()
   const fab = await corner('with a sync line')
   assert(line.y + line.height <= fab.y && !overlaps(line, fab), `${where}: the sync line sits above Enviar feedback`)
   await page.screenshot({ path: `${SHOTS}/feedback-button-${where}-sync.png` })
-  await page.unroute('**/api/stores**')
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await serverReachableAgain(page)
   await offline.waitFor({ state: 'detached' })
 
   await button.click()

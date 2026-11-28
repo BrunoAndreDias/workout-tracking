@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { actionsImplementArgs, IMPLEMENT_PROMPT, localImplementArgs } from './implement/prompt-args.ts'
 import { actionsReviewArgs, localReviewArgs, REVIEW_PROMPT } from './review/prompt-args.ts'
@@ -21,5 +22,9 @@ describe('one prompt for local and Actions runs', () => {
   it('reviews against the base the branch started from', () => {
     expect(actionsReviewArgs({ prNumber: '9', branch: 'b', baseRef: 'main' }).FIXED_POINT).toBe('origin/main')
     expect(localReviewArgs(issue, 'sandcastle/run-1').FIXED_POINT).toBe('sandcastle/run-1')
+  })
+
+  it('gives the explore prompt nothing to fill: the batch is a file', () => {
+    expect(placeholders(fileURLToPath(new URL('./explore/prompt.md', import.meta.url)))).toEqual([])
   })
 })

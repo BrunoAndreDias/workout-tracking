@@ -1,0 +1,260 @@
+name: "Agent: explore the tickets"
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event.label.name == 'agent:explore' && !github.event.issue.pull_request && 'agent-explore' || format('ignore-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  explore:
+    if: github.event.label.name == 'agent:explore' && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    outputs:
+      batch: ${{ steps.batch.outputs.numbers }}
+      plan: ${{ steps.plan.outputs.json }}
+      reason: ${{ steps.reason.outputs.text }}
+
+    env:
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: List the batch
+        id: batch
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          sleep 5
+          mkdir -p /tmp/explore
+          gh issue list --state open --label "agent:explore" --limit 100 \
+            --json number,title,body,createdAt,comments \
+            | jq 'map(.comments |= map(select(
+                (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                and (.body | contains("<!-- factory:status -->") | not))))' \
+            > /tmp/explore/issues.json
+          numbers="$(jq -c '[.[].number] | sort' /tmp/explore/issues.json)"
+          echo "Batch: $numbers"
+          echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
+          if [ "$numbers" != "[]" ]; then
+            gh label create "agent:in-progress" --color FBCA04 \
+              --description "An agent is working on this right now" || true
+            gh label create "agent:blocked" --color B60205 \
+              --description "An agent run failed here. Its comment says how to retry" || true
+          fi
+          for n in $(jq -r '.[]' <<< "$numbers"); do
+            gh issue edit "$n" --remove-label "agent:explore" || true
+            gh issue edit "$n" --remove-label "agent:blocked" || true
+            gh issue edit "$n" --add-label "agent:in-progress"
+          done
+
+      - name: Set up the agent
+        if: steps.batch.outputs.numbers != '[]'
+        uses: ./.github/actions/agent-setup
+
+      - name: Explore
+        if: steps.batch.outputs.numbers != '[]'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: node .sandcastle/agent-workflows/explore/explore.ts
+
+      - name: Check the explorer changed nothing
+        if: steps.batch.outputs.numbers != '[]'
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain --untracked-files=no)" ] || [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            git status --short
+            echo "The explorer changed the checkout, and explore is read-only. Its plan is not applied." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
+
+      - name: Hand the plan to the apply job
+        id: plan
+        if: steps.batch.outputs.numbers != '[]'
+        run: |
+          set -euo pipefail
+          echo "json=$(jq -c . "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Hand the screenshots to the apply job
+        if: steps.batch.outputs.numbers != '[]'
+        uses: actions/upload-artifact@v4
+        with:
+          name: explore-evidence
+          path: /tmp/evidence/*.png
+          if-no-files-found: ignore
+
+      - name: Hand the failure reason to the finish job
+        id: reason
+        if: failure()
+        run: |
+          file="$RUNNER_TEMP/failure_reason.txt"
+          [ -s "$file" ] || exit 0
+          delimiter="reason_$(openssl rand -hex 16)"
+          { echo "text<<$delimiter"; cat "$file"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+
+  apply:
+    needs: explore
+    if: needs.explore.outputs.batch != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions: {}
+
+    outputs:
+      reason: ${{ steps.reason.outputs.text }}
+
+    env:
+      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Take the screenshots from the explore job
+        uses: actions/download-artifact@v4
+        with:
+          pattern: explore-evidence
+          path: /tmp/evidence
+          merge-multiple: true
+
+      - name: Check the plan
+        env:
+          BATCH: ${{ needs.explore.outputs.batch }}
+          PLAN: ${{ needs.explore.outputs.plan }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PLAN" > /tmp/plan.json
+          if [ ! -s /tmp/plan.json ]; then
+            echo "The explore run returned no plan." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
+          jq -r --argjson batch "$BATCH" '
+            .issues as $plan
+            | [
+                (if ([$plan[].number] | sort) != $batch
+                 then "The plan needs exactly one entry for each of \($batch)."
+                 else empty end),
+                ($plan[] | select(.tag | IN("easy-call", "needs-a-human", "blocked") | not)
+                 | "#\(.number) has a tag this workflow does not know: \(.tag)."),
+                ($plan[] | select((.comment // "") | test("\\S") | not)
+                 | "#\(.number) has an empty comment."),
+                ($plan[] | select(.duplicate_of) | . as $dup
+                 | select([$plan[] | select(.number == $dup.duplicate_of and (.duplicate_of | not))] == [])
+                 | "#\(.number) is a duplicate of #\(.duplicate_of), which is not a surviving issue in this batch.")
+              ]
+            | .[]
+          ' /tmp/plan.json > /tmp/problems.txt
+          if [ -s /tmp/problems.txt ]; then
+            {
+              echo "The explore plan was refused whole, so nothing was written:"
+              echo ""
+              sed 's/^/- /' /tmp/problems.txt
+            } > "$RUNNER_TEMP/failure_reason.txt"
+            cat "$RUNNER_TEMP/failure_reason.txt" >&2
+            exit 1
+          fi
+
+      - name: Apply the plan
+        run: |
+          set -euo pipefail
+          gh label create "needs-a-human" --color D93F0B \
+            --description "The factory stopped here" || true
+          gh label create "agent:implement" --color 5319E7 \
+            --description "Hand this issue to the implementer agent" || true
+          shopt -s nullglob
+          for n in $(jq -r '.issues | sort_by([.duplicate_of != null, .number]) | .[].number' /tmp/plan.json); do
+            entry="$(jq -c --argjson n "$n" '.issues[] | select(.number == $n)' /tmp/plan.json)"
+            dup="$(jq -r '.duplicate_of // empty' <<< "$entry")"
+            tag="$(jq -r '.tag' <<< "$entry")"
+            if [ -n "$dup" ]; then
+              next="Closed as duplicate of #$dup."
+            elif [ "$tag" = "easy-call" ]; then
+              next="Easy call. Handed to the implementer with \`agent:implement\`."
+            else
+              next="Stopped at \`$tag\`. Settle the open questions, then add \`agent:implement\` yourself."
+            fi
+            jq -r '.comment' <<< "$entry" > /tmp/comment.md
+            printf '\n\n---\n\n_%s_ [Logs](%s)\n' "$next" "$RUN_URL" >> /tmp/comment.md
+            attach=()
+            for png in /tmp/evidence/"$n"-*.png; do attach+=(--attach "$png"); done
+            gh issue comment "$n" --body-file /tmp/comment.md "${attach[@]}"
+            if [ -n "$dup" ]; then
+              gh issue edit "$n" --remove-label "agent:in-progress"
+              gh api --method PATCH "repos/$GH_REPO/issues/$n" \
+                -f state=closed -f state_reason=duplicate --silent
+            elif [ "$tag" = "easy-call" ]; then
+              gh issue edit "$n" \
+                --remove-label "agent:in-progress" --add-label "agent:implement"
+            else
+              gh issue edit "$n" \
+                --remove-label "agent:in-progress" --add-label "needs-a-human"
+            fi
+          done
+
+      - name: Hand the failure reason to the finish job
+        id: reason
+        if: failure()
+        run: |
+          file="$RUNNER_TEMP/failure_reason.txt"
+          [ -s "$file" ] || exit 0
+          delimiter="reason_$(openssl rand -hex 16)"
+          { echo "text<<$delimiter"; cat "$file"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+
+  finish:
+    needs: [explore, apply]
+    if: always() && needs.explore.outputs.batch != '' && needs.explore.outputs.batch != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions: {}
+
+    env:
+      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_REPO: ${{ github.repository }}
+      BATCH: ${{ needs.explore.outputs.batch }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Mark blocked on failure
+        if: contains(needs.*.result, 'failure')
+        env:
+          REASON: ${{ needs.apply.outputs.reason || needs.explore.outputs.reason }}
+        run: |
+          {
+            echo "Explore run **failed**, see the [logs](${RUN_URL})."
+            echo ""
+            if [ -n "$REASON" ]; then
+              echo "**Reason:**"
+              echo ""
+              printf '%s\n' "$REASON" | sed 's/^/> /'
+            else
+              echo "**Reason:** no reason file written, see the run logs."
+            fi
+            echo ""
+            echo "Re-add \`agent:explore\` to retry. <!-- factory:status -->"
+          } > /tmp/blocked.md
+          for n in $(jq -r '.[]' <<< "$BATCH"); do
+            gh issue view "$n" --json labels --jq '.labels[].name' \
+              | grep -qx "agent:in-progress" || continue
+            gh issue edit "$n" --add-label "agent:blocked" || true
+            gh issue comment "$n" --body-file /tmp/blocked.md || true
+          done
+
+      - name: Remove in-progress
+        if: always()
+        run: |
+          for n in $(jq -r '.[]' <<< "$BATCH"); do
+            gh issue edit "$n" --remove-label "agent:in-progress" || true
+          done

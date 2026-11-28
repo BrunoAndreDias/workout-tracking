@@ -32,10 +32,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/workarounds
-          gh issue list --state open --label "agent:improvements" --limit 200 \
-            --json number,title,body \
-            | jq 'sort_by(.number)' > /tmp/workarounds/open-issues.json
-          echo "Open improvement issues: $(jq length /tmp/workarounds/open-issues.json)"
+          gh issue list --state all --label "agent:improvements" --limit 500 \
+            --json number,title,body,state,stateReason \
+            | jq 'map(select(.state == "OPEN" or .stateReason == "NOT_PLANNED"))
+                  | map({number, title, body, status: (if .state == "OPEN" then "open" else "declined" end)})
+                  | sort_by(.number)' \
+            > /tmp/workarounds/known-issues.json
+          echo "Known improvement issues: $(jq length /tmp/workarounds/known-issues.json)"
 
       - name: Set up the agent
         uses: ./.github/actions/agent-setup

@@ -100,11 +100,11 @@ The flow: the button files an issue with `agent:explore`. Explore hands an easy 
 
 ### Weekly workaround hunter
 
-`.github/workflows/agent-workarounds.yml` runs every Saturday at 00:00 UTC. A read-only agent reads the whole repo with four subagents, finds the workarounds, the code that routes around a problem instead of fixing its cause. It groups them into patterns and ranks them. A second job files up to ten new patterns as issues labelled `agent:improvements`, and writes the full ranking, known patterns included, to the run's summary page. A pattern an open `agent:improvements` issue already describes is not filed again.
+`.github/workflows/agent-workarounds.yml` runs every Saturday at 00:00 UTC. A read-only agent reads the whole repo with four subagents, finds the workarounds, the code that routes around a problem instead of fixing its cause. It groups them into patterns and ranks them. A second job files up to ten new patterns as issues labelled `agent:improvements`, and writes the full ranking, known patterns included, to the run's summary page. A pattern an `agent:improvements` issue already describes is not filed again, whether that issue is open or closed as not planned.
 
 Run it by hand with `gh workflow run agent-workarounds.yml`, then `gh run watch` to follow it.
 
-The issues only wait. Read each one, settle its open questions, and add `agent:explore` to have it checked first or `agent:implement` to have it built. The hunter checks only open issues, so one you close comes back the next week while its workaround is still in the code.
+The issues only wait. Read each one, settle its open questions, and add `agent:explore` to have it checked first or `agent:implement` to have it built. To keep a workaround on purpose, close its issue as **not planned**: the hunter leaves it alone from then on. An issue closed as completed comes back if the workaround is still in the code.
 
 ### The local loop
 

@@ -1,12 +1,11 @@
 import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, rendered, resetServer, SHOTS, synced } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, createWorkoutPlan, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, rendered, resetServer, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
 
-const OFFLINE = 'Sem ligação ao servidor. As alterações ficam neste navegador até voltar.'
 const row = (name) => new DatabaseSync(DB, { readOnly: true }).prepare('SELECT doc, rev FROM stores WHERE key = ?').get(STORE_KEY[name])
 const gyms = () => JSON.parse(row('equipment').doc).gyms.map((g) => g.name).join('|')
 
@@ -49,20 +48,17 @@ assert(await a.page.getByRole('alert').count() === 0, 'the conflict line is gone
 
 await b.context.setOffline(true)
 await addGym(b.page, 'Rua')
-await b.page.getByRole('status').filter({ hasText: OFFLINE }).waitFor()
+await offlineLine(b.page).waitFor()
 await b.page.screenshot({ path: `${SHOTS}/disk-store-offline-390.png` })
 assert(await noHorizontalScroll(b.page), 'the offline line fits a 390 px phone')
 assert(gyms() === 'Casa', 'offline, the server still holds one Local')
 await b.context.setOffline(false)
-await b.page.getByRole('status').filter({ hasText: OFFLINE }).waitFor({ state: 'detached' })
+await offlineLine(b.page).waitFor({ state: 'detached' })
 assert(gyms() === 'Casa|Rua', 'back online, the offline change reaches the server')
 
-await b.page.route('**/api/stores**', (route) => route.abort())
-await addGym(b.page, 'Parque')
-await b.page.getByRole('status').filter({ hasText: OFFLINE }).waitFor()
-await b.page.unroute('**/api/stores**')
-await b.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-await b.page.getByRole('status').filter({ hasText: OFFLINE }).waitFor({ state: 'detached', timeout: 3000 })
+await addGymWhileServerUnreachable(b.page, 'Parque')
+await serverReachableAgain(b.page)
+await offlineLine(b.page).waitFor({ state: 'detached', timeout: 3000 })
 assert(gyms() === 'Casa|Rua|Parque', 'coming back into view sends a change the server missed, before the retry timer')
 
 await resetServer(a.page, URL)

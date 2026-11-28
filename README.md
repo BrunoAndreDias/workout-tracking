@@ -83,7 +83,7 @@ npm run check            # all of the above plus vite build: run before every co
 
 Agents explore issues, build them, review the pull requests they open and fix what you ask for in a review, with Claude Code through [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle). Everything lives in `.sandcastle/`: one shared agent setup and the explore, implement, review, Implement PR and workaround hunter prompts. The implement and review prompts also drive the local loop. A human always merges. [ADR-0009](docs/adr/0009-software-factory-security-model.md) explains the security model, and [ADR-0010](docs/adr/0010-factory-agents-verify-and-show-evidence.md) what the agents must show.
 
-`Enviar feedback`, at the bottom of `Treino` under `npm run dev` and `npm run serve`, files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore`. It is hidden under `WORKOUT_TEST=1`.
+`Enviar feedback`, the round button floating in the bottom-right corner of every Treino tab under `npm run dev` and `npm run serve`, files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore`. It is hidden under `WORKOUT_TEST=1`.
 
 The flow: the button files an issue with `agent:explore`. Explore hands an easy call to the implementer with `agent:implement`. The implementer opens a draft pull request and labels it `agent:review` for the reviewer. You submit a "Request changes" review and add `agent:implement` to the pull request, the agent fixes that review, and you merge.
 

@@ -81,15 +81,20 @@ npm run check            # all of the above plus vite build: run before every co
 
 ## Software factory
 
-Agents build issues and review the pull requests they open, with Claude Code through [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle). Everything lives in `.sandcastle/`: one shared agent setup and one implement and one review prompt, used both on GitHub Actions and in the local loop. A human always merges. [ADR-0009](docs/adr/0009-software-factory-security-model.md) explains the security model.
+Agents explore issues, build them, review the pull requests they open and fix what you ask for in a review, with Claude Code through [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle). Everything lives in `.sandcastle/`: one shared agent setup and the explore, implement, review and Implement PR prompts. The implement and review prompts also drive the local loop. A human always merges. [ADR-0009](docs/adr/0009-software-factory-security-model.md) explains the security model.
 
-`Enviar feedback`, at the bottom of `Treino` under `npm run dev` and `npm run serve`, files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac. It is hidden under `WORKOUT_TEST=1`.
+`Enviar feedback`, at the bottom of `Treino` under `npm run dev` and `npm run serve`, files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore`. It is hidden under `WORKOUT_TEST=1`.
+
+The flow: the button files an issue with `agent:explore`. Explore hands an easy call to the implementer with `agent:implement`. The implementer opens a draft pull request and labels it `agent:review` for the reviewer. You submit a "Request changes" review and add `agent:implement` to the pull request, the agent fixes that review, and you merge.
 
 ### Labels
 
+- `agent:explore` on an issue: `.github/workflows/agent-explore.yml` explores every open `agent:explore` issue as one batch, read-only. It posts what it found on each, closes duplicates onto the oldest, and moves an easy call to `agent:implement` and any other issue to `needs-a-human`. The button adds it; add it by hand to explore an issue you wrote.
+- `needs-a-human` on an issue: explore stopped there. Settle its open questions, then add `agent:implement` yourself.
 - `agent:implement` on an issue: `.github/workflows/agent-implement.yml` builds it, runs `npm run check` and opens a draft pull request. Add it again to retry.
 - `agent:review` on a pull request: `.github/workflows/agent-review.yml` reviews it, commits its fixes, posts a verdict and inline comments, and marks it ready. The implementer adds it; add it by hand to review again.
-- `agent:in-progress` and `agent:blocked` are set by the workflows. A blocked run's comment says how to retry.
+- `agent:implement` on a pull request: `.github/workflows/agent-implement-pr.yml` fixes your latest "Request changes" review: its body and its unresolved comments, nothing else on the pull request. It runs `npm run check`, pushes, and replies on each of those threads; resolving them is yours. Without such a review, or with nothing unresolved left, it refuses with a comment. It never runs on a fork.
+- `agent:in-progress` and `agent:blocked` are set by the workflows. A blocked run's comment quotes why it failed and says how to retry.
 - `agent:local` on an issue: the local loop picks it up.
 
 ### The local loop
@@ -107,7 +112,7 @@ A planner picks the unblocked open issues labelled `agent:local`. Up to three im
 - A fine-grained PAT on this repo only, with Actions, Issues, Pull requests, Contents and Workflows, all read and write, saved as the repo secret `FACTORY_PAT`.
 - `claude setup-token`, saved as the repo secret `CLAUDE_CODE_OAUTH_TOKEN`.
 - Limit issue and pull request creation to collaborators: the repo is public.
-- Create the starting labels: `gh label create agent:implement --color 5319E7`, `gh label create agent:review --color 5319E7` and `gh label create agent:local --color 5319E7`.
+- Create the starting labels: `gh label create agent:implement --color 5319E7`, `gh label create agent:review --color 5319E7`, `gh label create agent:local --color 5319E7`, `gh label create agent:explore --color 5319E7` and `gh label create needs-a-human --color D93F0B`. The button fails to file an issue while `agent:explore` is missing.
 - The workflows run from `main`, so the first end-to-end test happens after they merge.
 
 ## Performance

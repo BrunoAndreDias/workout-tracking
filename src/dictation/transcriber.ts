@@ -24,7 +24,7 @@ function start(): Worker {
     else { pending.get(m.id)?.reject(new Error(m.message)); pending.delete(m.id) }
   })
   worker.addEventListener('error', (e) => {
-    const err = new Error(e.message || 'O modelo de voz falhou.')
+    const err = new Error(e.message || 'Speech model worker crashed')
     settleReady?.reject(err)
     pending.forEach((p) => p.reject(err))
     pending.clear()

@@ -1,6 +1,5 @@
-import { createContext } from 'react'
+import { createContext, useContext } from 'react'
 import type { Dispatch } from 'react'
-import { freshEquipment } from '../domain/equipment.ts'
 import type { EquipmentAction, EquipmentState } from '../domain/equipment.ts'
 
 interface EquipmentStore {
@@ -8,4 +7,10 @@ interface EquipmentStore {
   readonly dispatch: Dispatch<EquipmentAction>
 }
 
-export const EquipmentContext = createContext<EquipmentStore>({ state: freshEquipment(), dispatch: () => {} })
+export const EquipmentContext = createContext<EquipmentStore | null>(null)
+
+export function useEquipment(): EquipmentStore {
+  const store = useContext(EquipmentContext)
+  if (!store) throw new Error('useEquipment must be used inside an EquipmentContext provider')
+  return store
+}

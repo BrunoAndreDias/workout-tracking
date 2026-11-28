@@ -66,7 +66,7 @@ export function useDictation(onText: (text: string) => void) {
       progress = p
       if (stopped) setState({ kind: 'loading', ...p })
     })
-    warm.catch(() => {}) // surfaced below, once the user stops
+    warm.catch((error: unknown) => console.error('Dictation warm-up failed', error)) // surfaced below, once the user stops
 
     r.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop())
@@ -79,7 +79,8 @@ export function useDictation(onText: (text: string) => void) {
         const text = await transcribe(audio)
         latest.current(text)
         setState({ kind: 'idle' })
-      } catch {
+      } catch (error) {
+        console.error('Dictation failed', error)
         setState({ kind: 'error', message: 'Não foi possível transcrever. Tenta outra vez.' })
       }
     }

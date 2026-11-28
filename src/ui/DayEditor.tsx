@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import type { Dispatch } from 'react'
 import { missingAt } from '../domain/equipment.ts'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
@@ -12,7 +12,7 @@ import { nameLookup } from '../domain/workouts.ts'
 import type { Role, WorkoutDay, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { CountField } from './CountField.tsx'
-import { EquipmentContext } from './equipmentContext.ts'
+import { useEquipment } from './equipmentContext.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { materialText, plural } from './format.ts'
 import { CloseIcon, PlusIcon } from './icons.tsx'
@@ -56,7 +56,7 @@ function RunLine({ weeks, done }: { weeks: number | null; done: number }) {
 
 export function DayEditor({ planId, blockId, day, before, exercises, runs, today, dispatch }: DayProps) {
   const [picking, setPicking] = useState<{ swapping: ExerciseId | null } | null>(null)
-  const { state: equipment } = useContext(EquipmentContext)
+  const { state: equipment } = useEquipment()
   const dayId: WorkoutDayId = day.id
   const nameOf = nameLookup(exercises)
   const muscles = dayMuscleSets(day, nameOf)

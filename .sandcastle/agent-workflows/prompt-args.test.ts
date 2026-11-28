@@ -29,6 +29,10 @@ describe('one prompt for local and Actions runs', () => {
     expect(placeholders(fileURLToPath(new URL('./explore/prompt.md', import.meta.url)))).toEqual([])
   })
 
+  it('gives the workaround prompt nothing to fill: the open issues are a file', () => {
+    expect(placeholders(fileURLToPath(new URL('./workarounds/prompt.md', import.meta.url)))).toEqual([])
+  })
+
   it('gives the Implement PR prompt exactly its placeholders', () => {
     expect(keys(implementPrArgs({ prNumber: '9', branch: 'agent/issue-7-1' }))).toEqual(placeholders(IMPLEMENT_PR_PROMPT))
   })

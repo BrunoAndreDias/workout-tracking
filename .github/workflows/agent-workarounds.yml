@@ -1,0 +1,135 @@
+name: "Agent: hunt the workarounds"
+
+on:
+  schedule:
+    - cron: "0 0 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-workarounds
+  cancel-in-progress: false
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: List the open improvement issues
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/workarounds
+          gh issue list --state all --label "agent:improvements" --limit 500 \
+            --json number,title,body,state,stateReason \
+            | jq 'map(select(.state == "OPEN" or .stateReason == "NOT_PLANNED"))
+                  | map({number, title, body, status: (if .state == "OPEN" then "open" else "declined" end)})
+                  | sort_by(.number)' \
+            > /tmp/workarounds/known-issues.json
+          echo "Known improvement issues: $(jq length /tmp/workarounds/known-issues.json)"
+
+      - name: Set up the agent
+        uses: ./.github/actions/agent-setup
+
+      - name: Hunt
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: node .sandcastle/agent-workflows/workarounds/workarounds.ts
+
+      - name: Check the hunter changed nothing
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain --untracked-files=no)" ] || [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            git status --short
+            echo "The workaround hunter changed the checkout, and it is read-only. Its plan is not filed." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
+
+      - name: Hand the plan to the apply job
+        uses: actions/upload-artifact@v4
+        with:
+          name: workarounds-plan
+          path: ${{ runner.temp }}/plan.json
+          if-no-files-found: error
+
+      - name: Say why it failed
+        if: failure()
+        run: |
+          file="$RUNNER_TEMP/failure_reason.txt"
+          [ -s "$file" ] || exit 0
+          { echo "## The workaround hunter failed"; echo ""; cat "$file"; } >> "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    needs: hunt
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      FOOTER: "Found by the weekly workaround hunter: [run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}). Add `agent:explore` or `agent:implement` to build it."
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Take the plan from the hunt job
+        uses: actions/download-artifact@v4
+        with:
+          name: workarounds-plan
+          path: /tmp/hunt
+
+      - name: Check the plan
+        env:
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: node .sandcastle/agent-workflows/workarounds/check-plan.ts /tmp/hunt/plan.json
+
+      - name: File the issues
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          plan="$RUNNER_TEMP/checked-plan.json"
+          jq -r '.report' "$plan" >> "$GITHUB_STEP_SUMMARY"
+          count="$(jq '.issues | length' "$plan")"
+          [ "$count" -gt 0 ] || { printf '\nNo new issues filed.\n' >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          gh label create "agent:improvements" --color C5DEF5 \
+            --description "A workaround the weekly hunter found. Add agent:explore or agent:implement to build it" || true
+          printf '\n## Filed\n\n' >> "$GITHUB_STEP_SUMMARY"
+          for i in $(seq 0 $((count - 1))); do
+            jq -r --argjson i "$i" '.issues[$i].title' "$plan" > /tmp/title.txt
+            jq -r --argjson i "$i" --arg footer "$FOOTER" \
+              '.issues[$i].body + "\n\n---\n\n_" + $footer + "_"' "$plan" > /tmp/body.md
+            url="$(gh issue create --title "$(cat /tmp/title.txt)" --body-file /tmp/body.md --label "agent:improvements")"
+            echo "- $url" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Say why it failed
+        if: failure()
+        run: |
+          file="$RUNNER_TEMP/failure_reason.txt"
+          [ -s "$file" ] || exit 0
+          { echo "## The workaround plan was not filed"; echo ""; cat "$file"; } >> "$GITHUB_STEP_SUMMARY"

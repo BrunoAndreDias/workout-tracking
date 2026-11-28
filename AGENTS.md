@@ -6,7 +6,7 @@ Run `npm run check` before every commit. It runs typecheck, lint, unit tests, `v
 
 `npm run perf` measures load and interaction times on a year of history and rewrites `perf/STATUS.md`. Run it after a change that could affect speed, and commit `perf/` with the change (README, Performance).
 
-`.sandcastle/` is the software factory (README, Software factory; ADR-0009): the Claude Code agent setup, the explore, implement, review and Implement PR prompts and scripts that `.github/workflows/agent-*.yml` run, and the local Docker loop `main.ts`. The local loop shares the implement and review prompts, so fix a prompt once. `.github/actions/agent-setup` is the setup every agent job shares. An agent building an issue leaves `.github/` and `.sandcastle/` alone.
+`.sandcastle/` is the software factory (README, Software factory; ADR-0009): the Claude Code agent setup, the explore, implement, review, Implement PR and weekly workaround hunter prompts and scripts that `.github/workflows/agent-*.yml` run, and the local Docker loop `main.ts`. The local loop shares the implement and review prompts, so fix a prompt once. `.github/actions/agent-setup` is the setup every agent job shares. An agent building an issue leaves `.github/` and `.sandcastle/` alone.
 
 Before merging, review the diff against `CODING_STANDARDS.md`.
 PRs target `main`.

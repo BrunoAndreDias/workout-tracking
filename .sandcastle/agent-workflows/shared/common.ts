@@ -44,8 +44,8 @@ export const writeJson = (filename: string, value: unknown): void => {
   fs.writeFileSync(path.join(outputDir(), filename), JSON.stringify(value, null, 2))
 }
 
-export const claudeAgent = (effort: ClaudeCodeOptions['effort'] = 'high') =>
+export const claudeAgent = (effort: ClaudeCodeOptions['effort'] = 'high', env: Record<string, string> = {}) =>
   sandcastle.claudeCode(MODEL, {
     effort,
-    env: { CLAUDE_CODE_OAUTH_TOKEN: required('CLAUDE_CODE_OAUTH_TOKEN') },
+    env: { ...env, CLAUDE_CODE_OAUTH_TOKEN: required('CLAUDE_CODE_OAUTH_TOKEN') },
   })

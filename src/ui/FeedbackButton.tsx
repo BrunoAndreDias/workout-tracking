@@ -1,10 +1,11 @@
 import { useEffect, useId, useState } from 'react'
+import { FeedbackIcon } from './icons.tsx'
 import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
 
-type Filing = { readonly state: 'idle' } | { readonly state: 'sending' } | { readonly state: 'filed'; readonly issueUrl: string } | { readonly state: 'failed'; readonly error: string }
+type Filing = { readonly state: 'idle' } | { readonly state: 'sending' } | { readonly state: 'failed'; readonly error: string }
 
-async function postFeedback(title: string, description: string): Promise<Filing> {
+async function postFeedback(title: string, description: string): Promise<string | null> {
   try {
     const res = await fetch('/api/feedback', {
       method: 'POST',
@@ -12,10 +13,10 @@ async function postFeedback(title: string, description: string): Promise<Filing>
       body: JSON.stringify({ title, description, page: window.location.hash || '#treino' }),
     })
     const body = (await res.json()) as { issueUrl?: string; error?: string }
-    if (res.ok && body.issueUrl) return { state: 'filed', issueUrl: body.issueUrl }
-    return { state: 'failed', error: body.error ?? `O servidor respondeu ${res.status}.` }
+    if (res.ok && body.issueUrl) return null
+    return body.error ?? `O servidor respondeu ${res.status}.`
   } catch {
-    return { state: 'failed', error: 'Sem ligação ao servidor.' }
+    return 'Sem ligação ao servidor.'
   }
 }
 
@@ -34,7 +35,7 @@ function useFeedbackAvailable(): boolean {
   return available
 }
 
-export function FeedbackSection() {
+export function FeedbackButton() {
   const available = useFeedbackAvailable()
   const formId = useId()
   const [open, setOpen] = useState(false)
@@ -46,27 +47,22 @@ export function FeedbackSection() {
 
   const submit = async () => {
     setFiling({ state: 'sending' })
-    const result = await postFeedback(title, description)
-    setFiling(result)
-    if (result.state !== 'filed') return
+    const error = await postFeedback(title, description)
+    if (error !== null) {
+      setFiling({ state: 'failed', error })
+      return
+    }
+    setFiling({ state: 'idle' })
     setTitle('')
     setDescription('')
     setOpen(false)
   }
 
   return (
-    <section className="feedback" aria-label="Feedback">
-      <button type="button" className="secondary" onClick={() => setOpen(true)}>
-        Enviar feedback
+    <>
+      <button type="button" className="feedback-fab" aria-label="Enviar feedback" onClick={() => setOpen(true)}>
+        <FeedbackIcon />
       </button>
-      {filing.state === 'filed' && !open && (
-        <Notice tone="info">
-          Issue criada:{' '}
-          <a href={filing.issueUrl} target="_blank" rel="noreferrer">
-            {filing.issueUrl}
-          </a>
-        </Notice>
-      )}
       {open && (
         <Panel eyebrow="Enviar feedback" title="Nova issue no GitHub" onClose={() => setOpen(false)}>
           <form
@@ -95,6 +91,6 @@ export function FeedbackSection() {
           </div>
         </Panel>
       )}
-    </section>
+    </>
   )
 }

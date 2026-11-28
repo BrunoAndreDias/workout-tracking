@@ -10,6 +10,8 @@ export type FeedbackReply = { readonly status: number; readonly body: { readonly
 
 const MAX_BODY_BYTES = 64 * 1024
 
+export const EXPLORE_LABEL = 'agent:explore'
+
 const execFileAsync = promisify(execFile)
 
 export const runCommand: RunCommand = async (command, args) => (await execFileAsync(command, [...args])).stdout
@@ -42,7 +44,7 @@ export async function fileFeedback(deps: FeedbackDeps, input: unknown): Promise<
   const remote = await deps.run('git', ['remote', 'get-url', 'origin'])
   const repo = githubRepoFromRemote(remote)
   if (!repo) return { status: 500, body: { error: `O origin não é um repositório do GitHub: ${remote.trim()}` } }
-  const stdout = await deps.run('gh', ['issue', 'create', '--repo', repo, '--title', feedback.title, '--body', issueBody(feedback)])
+  const stdout = await deps.run('gh', ['issue', 'create', '--repo', repo, '--title', feedback.title, '--body', issueBody(feedback), '--label', EXPLORE_LABEL])
   return { status: 201, body: { issueUrl: stdout.trim() } }
 }
 

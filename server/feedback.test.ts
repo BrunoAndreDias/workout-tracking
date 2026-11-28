@@ -28,7 +28,7 @@ describe('fileFeedback', () => {
       { command: 'git', args: ['remote', 'get-url', 'origin'] },
       {
         command: 'gh',
-        args: ['issue', 'create', '--repo', 'alice/treino', '--title', 'O registo perdeu uma série', '--body', '_Sent from the feedback button on `#treino/2026-10-06`._\n\nMarquei a série 3 e desapareceu.\n'],
+        args: ['issue', 'create', '--repo', 'alice/treino', '--title', 'O registo perdeu uma série', '--body', '_Sent from the feedback button on `#treino/2026-10-06`._\n\nMarquei a série 3 e desapareceu.\n', '--label', 'agent:explore'],
       },
     ])
   })
@@ -38,7 +38,7 @@ describe('fileFeedback', () => {
 
     await fileFeedback({ enabled: true, run }, { title: '  Título  ', description: ' Texto \n' })
 
-    expect(calls[1].args.slice(4)).toEqual(['--title', 'Título', '--body', '_Sent from the feedback button on `#treino`._\n\nTexto\n'])
+    expect(calls[1].args.slice(4, 8)).toEqual(['--title', 'Título', '--body', '_Sent from the feedback button on `#treino`._\n\nTexto\n'])
   })
 
   it('answers 404 and runs nothing when disabled', async () => {

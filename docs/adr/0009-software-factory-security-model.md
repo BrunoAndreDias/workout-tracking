@@ -38,7 +38,7 @@ Once the verdict is posted, the pull request goes ready for review, on a fail as
 
 ## The feedback button
 
-`Enviar feedback` files an issue with `gh issue create` on the Mac that runs the server, as whoever ran `gh auth login`. It files no label, so a person still decides what the factory builds. Under `WORKOUT_TEST=1`, which every test and agent server sets, the button is absent and `POST /api/feedback` answers 404, so no test or agent ever files a real issue.
+`Enviar feedback` files an issue with `gh issue create` on the Mac that runs the server, as whoever ran `gh auth login`. It labels the issue `agent:explore`, and because the label comes from a person's `gh` and not from `GITHUB_TOKEN`, it starts the explore run. Explore decides only what goes on to the implementer; anything that is not an easy call waits for a person. Under `WORKOUT_TEST=1`, which every test and agent server sets, the button is absent and `POST /api/feedback` answers 404, so no test or agent ever files a real issue.
 
 ## Consequences
 

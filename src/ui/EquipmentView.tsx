@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import { activeGym, allEquipment, equipmentLabel, isChanged, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
 import type { EquipmentId } from '../domain/equipment.ts'
 import { CATALOG } from '../domain/catalogEntries.ts'
@@ -9,7 +9,7 @@ import { newId } from '../domain/ids.ts'
 import { nameMatcher } from '../domain/names.ts'
 import type { GymId } from '../domain/types.ts'
 import type { Exercise } from '../domain/workouts.ts'
-import { EquipmentContext } from './equipmentContext.ts'
+import { useEquipment } from './equipmentContext.ts'
 import { materialText } from './format.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
@@ -44,7 +44,7 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
 }
 
 function Gyms() {
-  const { state, dispatch } = useContext(EquipmentContext)
+  const { state, dispatch } = useEquipment()
   const gym = activeGym(state)
   return (
     <section className="card equipment-card" aria-labelledby="locais-treino">
@@ -102,7 +102,7 @@ function Gyms() {
 }
 
 function OwnEquipment() {
-  const { state, dispatch } = useContext(EquipmentContext)
+  const { state, dispatch } = useEquipment()
   return (
     <section className="card equipment-card" aria-labelledby="o-teu-material">
       <h2 id="o-teu-material" className="blocks-title">
@@ -134,7 +134,7 @@ function OwnEquipment() {
 }
 
 function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
-  const { state, dispatch } = useContext(EquipmentContext)
+  const { state, dispatch } = useEquipment()
   const needs = needsOf(state, name)
   const missing = missingAt(state, name)
   const set = (next: readonly EquipmentId[]) => dispatch({ type: 'setNeeds', name, needs: next })
@@ -195,7 +195,7 @@ type Shelf = Muscle | 'changed' | 'own'
 
 /** One shelf at a time keeps the list short; a search looks through every Exercise instead. */
 function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
-  const { state } = useContext(EquipmentContext)
+  const { state } = useEquipment()
   const [query, setQuery] = useState('')
   const [shelf, setShelf] = useState<Shelf>('chest')
   const searching = query.trim() !== ''

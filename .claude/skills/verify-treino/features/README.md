@@ -13,6 +13,7 @@ This directory is the maintained source for verifying what a user can do in Trei
 
 - Reach things by role and accessible name. Labels are in Portuguese and must match exactly, including accents and curly quotes.
 - Panels are `role=dialog`. Wait for `dialog.waitFor({ state: 'detached' })` after a confirm before asserting on the plan.
+- Name fields (the `<label>: <name>. Clique para renomear` buttons and the plan title) save on Enter and on blur, and Escape drops the draft. A blank or unchanged name saves nothing.
 - Gram fields commit on every keystroke. `fill('150')` is enough, and you don't need Enter or blur.
 - Destructive actions use `window.confirm`. The harness accepts it and records the message in `app.confirms`, so assert on that text.
 - The app renders only after it has fetched the server's stores, after the page's `load` event. After a reload use `reloadApp(page)` from `e2e/_driver.mjs`, or a locator that waits, before `.count()`.

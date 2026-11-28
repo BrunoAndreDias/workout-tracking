@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { activationByName } from '../domain/anatomy.ts'
 import { activeGym, missingAt, needsOf, readyFirst } from '../domain/equipment.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
@@ -6,7 +6,7 @@ import { catalogEntry, MUSCLE_LABEL, pickerList } from '../domain/exerciseCatalo
 import { MUSCLES } from '../domain/muscles.ts'
 import { nameKey, nameMatcher } from '../domain/names.ts'
 import type { Exercise } from '../domain/workouts.ts'
-import { EquipmentContext } from './equipmentContext.ts'
+import { useEquipment } from './equipmentContext.ts'
 import { materialText } from './format.ts'
 import { BodySprite, BodyThumb } from './BodyMap.tsx'
 import { ChevronIcon } from './icons.tsx'
@@ -38,7 +38,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
   const listRef = useRef<HTMLDivElement>(null)
   const listScroll = useRef(0)
   const returnTo = useRef<string | null>(null)
-  const { state: equipment, dispatch: dispatchEquipment } = useContext(EquipmentContext)
+  const { state: equipment, dispatch: dispatchEquipment } = useEquipment()
   const listed = pickerList(query, muscle, current)
   const same = readyFirst(equipment, listed.same, (e) => e.name)
   const others = readyFirst(equipment, listed.others, (e) => e.name)

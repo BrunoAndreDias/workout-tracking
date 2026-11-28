@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { PencilIcon } from './icons.tsx'
+import { useRenameDraft } from './useRenameDraft.ts'
 
 interface Props {
   name: string
@@ -8,49 +8,28 @@ interface Props {
 
 /** The Workout Plan's title, with a pencil that opens a field to rename it. */
 export function PlanTitle({ name, onRename }: Props) {
-  const [draft, setDraft] = useState<string | null>(null)
+  const rename = useRenameDraft(name, onRename)
 
-  if (draft === null) {
+  if (!rename.editing) {
     return (
       <div className="plan-title-row">
         <h2 className="workout-plan-title">{name}</h2>
-        <button type="button" className="icon-btn" aria-label="Mudar o nome do plano" title="Mudar nome" onClick={() => setDraft(name)}>
+        <button type="button" className="icon-btn" aria-label="Mudar o nome do plano" title="Mudar nome" onClick={rename.start}>
           <PencilIcon />
         </button>
       </div>
     )
   }
 
-  const save = () => {
-    const trimmed = draft.trim()
-    if (trimmed && trimmed !== name) onRename(trimmed)
-    setDraft(null)
-  }
   return (
-    <form
-      className="plan-title-form"
-      onSubmit={(e) => {
-        e.preventDefault()
-        save()
-      }}
-    >
-      <input
-        className="field-input plan-title-input"
-        autoFocus
-        aria-label="Nome do plano de treino"
-        value={draft}
-        onFocus={(e) => e.currentTarget.select()}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') setDraft(null)
-        }}
-      />
-      <button type="submit" className="primary">
+    <div className="plan-title-form">
+      <input className="field-input plan-title-input" aria-label="Nome do plano de treino" {...rename.inputProps} />
+      <button type="button" className="primary" onClick={rename.commit}>
         Guardar
       </button>
-      <button type="button" className="secondary" onClick={() => setDraft(null)}>
+      <button type="button" className="secondary" onMouseDown={(e) => e.preventDefault()} onClick={rename.cancel}>
         Cancelar
       </button>
-    </form>
+    </div>
   )
 }

@@ -11,8 +11,16 @@ export function NewPlan({ count, today, onCreate, onCancel }: { count: number; t
   const defaultName = `Plano de treino ${count + 1}`
   const [name, setName] = useState(defaultName)
   const [split, setSplit] = useState<Split>('ppf')
+  const create = () => onCreate({ type: 'createPlan', planId: newId<WorkoutPlanId>(), blockId: newId<WorkoutBlockId>(), name: name.trim() || defaultName, split, today })
   return (
-    <section className="card new-plan" aria-labelledby="novo-plano-treino">
+    <form
+      className="card new-plan"
+      aria-labelledby="novo-plano-treino"
+      onSubmit={(e) => {
+        e.preventDefault()
+        create()
+      }}
+    >
       <h2 id="novo-plano-treino" className="session-title">
         Novo plano de treino
       </h2>
@@ -30,11 +38,7 @@ export function NewPlan({ count, today, onCreate, onCancel }: { count: number; t
       </div>
       <p className="muted workout-empty">Cada dia vem com exercícios, séries e repetições. Troca o que quiseres depois.</p>
       <div className="day-start">
-        <button
-          type="button"
-          className="primary"
-          onClick={() => onCreate({ type: 'createPlan', planId: newId<WorkoutPlanId>(), blockId: newId<WorkoutBlockId>(), name: name.trim() || defaultName, split, today })}
-        >
+        <button type="submit" className="primary">
           Criar plano
         </button>
         {onCancel && (
@@ -43,6 +47,6 @@ export function NewPlan({ count, today, onCreate, onCancel }: { count: number; t
           </button>
         )}
       </div>
-    </section>
+    </form>
   )
 }

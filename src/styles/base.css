@@ -74,6 +74,10 @@ button { cursor: pointer; }
 .backup { display: grid; gap: 10px; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .backup-summary { margin: 0 0 12px; font: 500 20px/1.3 var(--font-serif); }
+.feedback { display: grid; justify-items: start; gap: 10px; }
+.feedback .notice { overflow-wrap: anywhere; }
+.feedback a { color: var(--accent); }
+.feedback-form { display: grid; gap: 14px; align-content: start; }
 
 /* date titles and empty days */
 .cal-title { font: 500 26px/1.1 var(--font-serif); }

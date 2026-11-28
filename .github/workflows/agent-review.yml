@@ -1,0 +1,225 @@
+name: "Agent: review a pull request"
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event.label.name == 'agent:review' && format('agent-pr-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: github.event.label.name == 'agent:review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      FALLBACK_BRANCH: ${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Transition labels
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          gh label create "agent:in-progress" --color FBCA04 \
+            --description "An agent is working on this right now" || true
+          gh label create "agent:blocked" --color B60205 \
+            --description "An agent run failed here. Its comment says how to retry" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:review" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
+          gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
+
+      - name: Checkout the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Collect the spec
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
+          issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
+            | head -n1 | grep -oE '[0-9]+' || true)
+          if [ -n "$issue" ]; then
+            gh issue view "$issue" --json number,title,body \
+              --jq '"# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
+              > /tmp/review-spec.md
+          else
+            echo "No spec available: this PR does not say which ticket it closes." \
+              > /tmp/review-spec.md
+          fi
+          cat /tmp/review-spec.md
+
+      - name: Set up the agent
+        uses: ./.github/actions/agent-setup
+
+      - name: Open the branch
+        run: |
+          set -euo pipefail
+          git branch -f main "origin/main"
+          git checkout -B "$BRANCH"
+
+      - name: Review the pull request
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: node .sandcastle/agent-workflows/review/review.ts
+
+      - name: Push the review's fixes
+        id: push
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::warning::The review left uncommitted changes. Only its commits are pushed."
+            git status --short
+          fi
+          if [ "$(git rev-parse HEAD)" = "$HEAD_SHA" ]; then
+            echo "The review made no commits. Nothing to push."
+            exit 0
+          fi
+          git log --oneline "$HEAD_SHA..HEAD"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          push_to() {
+            git -c core.hooksPath=/dev/null \
+              -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+              push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$1"
+          }
+          if push_to "$BRANCH" 2> /tmp/push-error.txt; then
+            exit 0
+          fi
+          cat /tmp/push-error.txt >&2
+          if ! grep -qiE 'stale info|rejected|non-fast-forward|fetch first' /tmp/push-error.txt; then
+            echo "The push of the review's fixes to \`$BRANCH\` failed: $(head -c 500 /tmp/push-error.txt)" > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
+          echo "::warning::The push to $BRANCH was rejected. Pushing the fixes to $FALLBACK_BRANCH instead."
+          push_to "$FALLBACK_BRANCH" 2> /tmp/push-error.txt || {
+            cat /tmp/push-error.txt >&2
+            echo "The push to \`$BRANCH\` was rejected, and the push of the fixes to \`$FALLBACK_BRANCH\` failed: $(head -c 500 /tmp/push-error.txt)" > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          }
+          echo "fallback=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open a pull request for the rejected push
+        id: fallback
+        if: steps.push.outputs.fallback == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          {
+            echo "The \`agent:review\` run on #${PR_NUMBER} committed fixes on top of \`${BRANCH}\`,"
+            echo "but \`${BRANCH}\` moved during the run and the push was rejected. These are those fixes,"
+            echo "so they are not lost. Keep this PR or #${PR_NUMBER}, and close the other."
+            echo ""
+            echo "Built unattended by [this run](${RUN_URL})."
+          } > /tmp/review-fallback.md
+          url="$(gh pr create \
+            --draft \
+            --base "$BASE_REF" \
+            --head "$FALLBACK_BRANCH" \
+            --title "$(gh pr view "$PR_NUMBER" --json title --jq .title) (review run ${{ github.run_id }})" \
+            --body-file /tmp/review-fallback.md)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Post the verdict on the pull request
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          FALLBACK: ${{ steps.push.outputs.fallback }}
+          FALLBACK_URL: ${{ steps.fallback.outputs.url }}
+        run: |
+          set -euo pipefail
+          [ -s /tmp/review-verdict.md ] || \
+            echo "The review run produced no verdict. See the logs. Re-add \`agent:review\` to retry." \
+              > /tmp/review-verdict.md
+          if [ "$FALLBACK" = "true" ]; then
+            {
+              echo ""
+              echo "The push of this review's fixes to \`$BRANCH\` was **rejected**: the branch moved during this run. Nothing was force-pushed."
+              echo "The fixes are on \`$FALLBACK_BRANCH\`${FALLBACK_URL:+, opened as ${FALLBACK_URL}}. Labelled \`agent:blocked\`: keep one of the two PRs."
+            } >> /tmp/review-verdict.md
+          fi
+          {
+            echo ""
+            echo "---"
+            echo ""
+            echo "Reviewed by the review workflow, see the [logs](${RUN_URL}). This run"
+            echo "saw the diff, the standards and the ticket, and nothing else."
+          } >> /tmp/review-verdict.md
+          shopt -s nullglob
+          attach=()
+          for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          gh pr comment "$PR_NUMBER" --body-file /tmp/review-verdict.md "${attach[@]}"
+
+      - name: Post the inline comments
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          TARGET: ${{ steps.fallback.outputs.number || github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          review="$RUNNER_TEMP/review-comments.json"
+          if [ "$(jq '.comments | length' "$review")" -eq 0 ]; then
+            echo "No inline comments: the review fixed or passed everything."
+            exit 0
+          fi
+          gh api --method POST "repos/$GH_REPO/pulls/$TARGET/reviews" \
+            --input "$review" --silent
+
+      - name: Mark the pull request ready
+        if: steps.push.outputs.fallback != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          if grep -q '## Standards:' /tmp/review-verdict.md; then
+            gh pr ready "$PR_NUMBER"
+          else
+            echo "No verdict, so the PR stays a draft."
+          fi
+
+      - name: Mark blocked on failure or a rejected push
+        if: failure() || steps.push.outputs.fallback == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+          [ "$JOB_STATUS" = "failure" ] || exit 0
+          {
+            echo "Review run **failed**, see the [logs](${RUN_URL})."
+            echo ""
+            if [ -s "$RUNNER_TEMP/failure_reason.txt" ]; then
+              echo "**Reason:**"
+              echo ""
+              sed 's/^/> /' "$RUNNER_TEMP/failure_reason.txt"
+            else
+              echo "**Reason:** no reason file written, see the run logs."
+            fi
+            echo ""
+            echo "Re-add \`agent:review\` to retry. <!-- factory:status -->"
+          } > /tmp/blocked.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || true
+
+      - name: Remove in-progress
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true

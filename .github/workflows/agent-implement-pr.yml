@@ -1,0 +1,263 @@
+name: "Agent: implement a review on a pull request"
+
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event.label.name == 'agent:implement' && format('agent-pr-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  implement-pr:
+    if: github.event.label.name == 'agent:implement'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_STATE: ${{ github.event.pull_request.state }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Refuse a closed or forked pull request
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          gh pr edit "$PR_NUMBER" --remove-label "agent:implement" || true
+          refuse() {
+            printf "Refused to run \`agent:implement\`: %s <!-- factory:status -->\n" "$1" > /tmp/refusal.md
+            gh pr comment "$PR_NUMBER" --body-file /tmp/refusal.md
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if [ "$PR_STATE" != "open" ]; then
+            refuse "the pull request is not open."
+          fi
+          if [ "$HEAD_REPO" != "$GH_REPO" ]; then
+            refuse "the pull request's branch is not in this repository. The factory never runs on a fork."
+          fi
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the reviews, threads and ticket
+        if: steps.gate.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          QUERY: |
+            query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
+                  reviewThreads(first: 100, after: $endCursor) {
+                    pageInfo { hasNextPage endCursor }
+                    nodes {
+                      id isResolved isOutdated path line originalLine
+                      comments(first: 100) {
+                        nodes {
+                          id databaseId body createdAt authorAssociation
+                          author { login }
+                          pullRequestReview { id }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/implement-pr"
+          mkdir -p "$dir" /tmp/implement-pr
+          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/reviews" | jq -s 'add // []' > "$dir/reviews.json"
+          gh api graphql --paginate \
+            -F owner="${GH_REPO%/*}" -F repo="${GH_REPO#*/}" -F number="$PR_NUMBER" \
+            -f query="$QUERY" \
+            | jq -s '[.[].data.repository.pullRequest.reviewThreads.nodes[]]' > "$dir/threads.json"
+          gh pr view "$PR_NUMBER" --json comments --jq '.comments' > "$dir/comments.json"
+          gh pr view "$PR_NUMBER" --json title,body \
+            --jq '"# Pull request: " + .title + "\n\n" + .body' > /tmp/implement-pr/ticket.md
+          issue=$(gh pr view "$PR_NUMBER" --json body --jq .body \
+            | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)
+          if [ -n "$issue" ]; then
+            gh issue view "$issue" --json number,title,body \
+              --jq '"\n\n# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
+              >> /tmp/implement-pr/ticket.md
+          fi
+          echo "Reviews: $(jq length "$dir/reviews.json"), threads: $(jq length "$dir/threads.json")"
+
+      - name: Checkout the pull request
+        if: steps.gate.outputs.proceed == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the agent
+        if: steps.gate.outputs.proceed == 'true'
+        uses: ./.github/actions/agent-setup
+
+      - name: Select the comments to act on
+        id: select
+        if: steps.gate.outputs.proceed == 'true'
+        env:
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          node .sandcastle/agent-workflows/implement-pr/select.ts
+          if [ -s "$RUNNER_TEMP/implement-pr-refusal.md" ]; then
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+            cat /tmp/implement-pr/feedback.md
+          fi
+
+      - name: Refuse when there is nothing to act on
+        if: steps.select.outputs.proceed == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          echo "<!-- factory:status -->" >> "$RUNNER_TEMP/implement-pr-refusal.md"
+          gh pr comment "$PR_NUMBER" --body-file "$RUNNER_TEMP/implement-pr-refusal.md"
+
+      - name: Transition labels
+        if: steps.select.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          gh label create "agent:in-progress" --color FBCA04 \
+            --description "An agent is working on this right now" || true
+          gh label create "agent:blocked" --color B60205 \
+            --description "An agent run failed here. Its comment says how to retry" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
+          gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
+
+      - name: Open the branch
+        if: steps.select.outputs.proceed == 'true'
+        run: |
+          set -euo pipefail
+          git branch -f main "origin/main"
+          git checkout -B "$BRANCH"
+
+      - name: Implement the review
+        if: steps.select.outputs.proceed == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: node .sandcastle/agent-workflows/implement-pr/implement-pr.ts
+
+      - name: Check what the agent left
+        id: commits
+        if: steps.select.outputs.proceed == 'true'
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "The agent left uncommitted changes. Nothing was pushed and no thread was answered." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
+          count="$(git rev-list --count "$HEAD_SHA..HEAD")"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          git log --oneline "$HEAD_SHA..HEAD"
+
+      - name: Run npm run check
+        if: steps.select.outputs.proceed == 'true' && steps.commits.outputs.count != '0'
+        run: |
+          npm run check || {
+            echo "\`npm run check\` failed on the agent's commits. Nothing was pushed and no thread was answered." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          }
+
+      - name: Push
+        if: steps.select.outputs.proceed == 'true' && steps.commits.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          if ! git -c core.hooksPath=/dev/null \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push --force-with-lease="refs/heads/$BRANCH:$HEAD_SHA" \
+            "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$BRANCH" 2> /tmp/push-error.txt; then
+            cat /tmp/push-error.txt >&2
+            if grep -qiE 'stale info|rejected|non-fast-forward|fetch first' /tmp/push-error.txt; then
+              echo "\`$BRANCH\` moved during the run: it is no longer at \`$HEAD_SHA\`. Nothing was pushed and no thread was answered. Re-add \`agent:implement\` to run on the new head." > "$RUNNER_TEMP/failure_reason.txt"
+            else
+              echo "The push of \`$BRANCH\` failed: $(head -c 500 /tmp/push-error.txt)" > "$RUNNER_TEMP/failure_reason.txt"
+            fi
+            exit 1
+          fi
+
+      - name: Answer the threads
+        if: steps.select.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          replies="$RUNNER_TEMP/implement-pr-replies.json"
+          for i in $(jq -r 'keys[]' "$replies"); do
+            jq -r ".[$i].body" "$replies" > /tmp/reply.md
+            id="$(jq -r ".[$i].replyTo" "$replies")"
+            gh api --method POST "repos/$GH_REPO/pulls/$PR_NUMBER/comments/$id/replies" \
+              -F body=@/tmp/reply.md --silent
+          done
+
+      - name: Post the summary
+        if: steps.select.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          COMMITS: ${{ steps.commits.outputs.count }}
+        run: |
+          set -euo pipefail
+          summary="$RUNNER_TEMP/implement-pr-summary.md"
+          {
+            echo ""
+            echo "---"
+            echo ""
+            echo "Implement PR run on the latest \"Request changes\" review, see the [logs](${RUN_URL})."
+            if [ "$COMMITS" = "0" ]; then
+              echo "It made no commits, so nothing was pushed and \`npm run check\` did not run. It answered each unresolved thread of that review. Resolving them is yours."
+            else
+              echo "It pushed ${COMMITS} commit(s) after \`npm run check\` passed, and answered each unresolved thread of that review. Resolving them is yours."
+            fi
+          } >> "$summary"
+          shopt -s nullglob
+          attach=()
+          for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          gh pr comment "$PR_NUMBER" --body-file "$summary" "${attach[@]}"
+
+      - name: Mark blocked on failure
+        if: failure() && steps.gate.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+          {
+            echo "\`agent:implement\` run on this pull request **failed**, see the [logs](${RUN_URL})."
+            echo ""
+            if [ -s "$RUNNER_TEMP/failure_reason.txt" ]; then
+              echo "**Reason:**"
+              echo ""
+              sed 's/^/> /' "$RUNNER_TEMP/failure_reason.txt"
+            else
+              echo "**Reason:** no reason file written, see the run logs."
+            fi
+            echo ""
+            echo "Re-add \`agent:implement\` to retry. <!-- factory:status -->"
+          } > /tmp/blocked.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || true
+
+      - name: Remove in-progress
+        if: always() && steps.select.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true

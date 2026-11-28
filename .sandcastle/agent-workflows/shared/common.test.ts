@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FAILURE_REASON, withFailureReason, writeFailureReason } from './common.ts'
+import { claudeAgent, FAILURE_REASON, withFailureReason, writeFailureReason } from './common.ts'
 
 let dir = ''
 const reason = () => fs.readFileSync(path.join(dir, FAILURE_REASON), 'utf8')
@@ -44,5 +44,18 @@ describe('failure reasons', () => {
 
   it('passes a result through when nothing fails', async () => {
     expect(await withFailureReason('x', async () => 42)).toBe(42)
+  })
+})
+
+describe('the Claude Code agent', () => {
+  it('caps subagents at four, one level deep, unless a caller overrides it', () => {
+    vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'token')
+
+    expect(claudeAgent().env).toEqual({
+      CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS: '4',
+      CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '1',
+      CLAUDE_CODE_OAUTH_TOKEN: 'token',
+    })
+    expect(claudeAgent('high', { CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS: '2' }).env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS).toBe('2')
   })
 })

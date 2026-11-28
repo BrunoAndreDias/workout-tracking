@@ -11,7 +11,7 @@ import { replySchema } from './reply-schema.ts'
 import type { RequestedChanges } from './select-feedback.ts'
 
 const promptArgs = implementPrArgs({ prNumber: required('PR_NUMBER'), branch: required('BRANCH') })
-const selection = JSON.parse(fs.readFileSync(path.join(outputDir(), SELECTION), 'utf8')) as RequestedChanges
+const selection = await withFailureReason('Reading the selected review failed', async () => JSON.parse(fs.readFileSync(path.join(outputDir(), SELECTION), 'utf8')) as RequestedChanges)
 
 const result = await withFailureReason('The Implement PR agent stopped', () =>
   runWithExtraction({

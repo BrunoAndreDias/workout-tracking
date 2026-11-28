@@ -5,6 +5,7 @@ import { loadAll, saveStore, STORES } from './domain/stores.ts'
 import type { IsoDate } from './domain/types.ts'
 import { workoutReducer } from './domain/workoutReducer.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
+import { FeedbackSection } from './ui/FeedbackSection.tsx'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutView } from './ui/WorkoutView.tsx'
 import type { Sync } from './sync.ts'
@@ -77,6 +78,7 @@ export default function App({ sync }: { sync: Sync | null }) {
           <WorkoutView state={workouts} dispatch={dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={dispatchEquipment} />
         </main>
         <BackupSection />
+        <FeedbackSection />
       </div>
     </div>
   )

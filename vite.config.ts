@@ -1,13 +1,14 @@
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
+import { withFeedback } from './server/feedback.ts'
 import { dbPath, openStores, storeHandler } from './server/storeApi.ts'
 import type { Stores } from './server/storeApi.ts'
 
 /** Mounts the store API in `vite` and `vite preview`. The database opens on the first request, so vitest never opens it. */
 function storeApi(): Plugin {
   let stores: Stores | undefined
-  const handle = storeHandler(() => (stores ??= openStores(dbPath())), { allowReset: process.env.WORKOUT_TEST === '1' })
+  const handle = withFeedback(storeHandler(() => (stores ??= openStores(dbPath())), { allowReset: process.env.WORKOUT_TEST === '1' }))
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
     if (req.url?.startsWith('/api/')) void handle(req, res).catch(next)
     else next()

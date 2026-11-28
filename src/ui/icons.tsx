@@ -31,3 +31,7 @@ export const StopIcon = () => (
 export const PencilIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
 )
+
+export const FeedbackIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z" /></svg>
+)

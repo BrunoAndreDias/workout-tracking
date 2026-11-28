@@ -1,6 +1,7 @@
 @media (max-width: 640px) {
   :root { --gutter: 16px; }
   .page { padding: 20px var(--gutter) 64px; gap: 20px; }
+  .page:has(> .feedback-fab) { padding-bottom: 92px; }
   .main { gap: 16px; }
   .plan-bar { flex-direction: column; align-items: stretch; }
   .view-bar { flex-direction: row; align-items: flex-end; }

@@ -5,7 +5,7 @@
 // Every check and artifact path is appended to <RUN_DIR>/<feature>/steps.log.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { fakeWhisper, openFresh, openPage, openWorkoutTab, readStored, rendered } from '../../../../e2e/_driver.mjs'
+import { fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored } from '../../../../e2e/_driver.mjs'
 
 export async function openApp({ feature, mobile = false, fresh = true, init, mic = false, expectErrors = [], url = process.env.APP_URL, runDir = process.env.RUN_DIR } = {}) {
   if (!url || !runDir) throw new Error('set APP_URL and RUN_DIR from launch.sh output')
@@ -27,11 +27,7 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
     log(`confirm: ${d.message()} -> accepted`)
     d.accept()
   })
-  if (fresh) await openFresh(page, url + '#treino')
-  else {
-    await page.goto(url + '#treino')
-    await rendered(page)
-  }
+  await (fresh ? openFresh : loadApp)(page, url + '#treino')
   log(`open ${url} (${mobile ? 'mobile 390' : 'desktop 1280'})`)
 
   const dialog = page.getByRole('dialog')

@@ -5,7 +5,7 @@ import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox'
 import { claudeAgent, fail, required, withFailureReason } from '../shared/common.ts'
 import { prBodyFeedback, prBodyProblems } from '../shared/pr-body.ts'
 import { resumeUntilValid } from '../shared/resume-until-valid.ts'
-import { evidenceFiles, missingScreenshots, withScreenshotWarning } from '../shared/screenshots.ts'
+import { evidenceFiles, missingScreenshots, screenshotTable, withScreenshotTable, withScreenshotWarning } from '../shared/screenshots.ts'
 import { actionsImplementArgs, IMPLEMENT_PROMPT, PR_BODY } from './prompt-args.ts'
 
 const branch = required('BRANCH')
@@ -33,3 +33,4 @@ if (missingScreenshots(changed, evidenceFiles())) {
   console.error('The change touches src/ui/ or src/styles/ and /tmp/evidence/ has no PNG, so the pull request body says so.')
   fs.writeFileSync(PR_BODY, withScreenshotWarning(fs.readFileSync(PR_BODY, 'utf8')))
 }
+fs.writeFileSync(PR_BODY, withScreenshotTable(fs.readFileSync(PR_BODY, 'utf8'), screenshotTable(evidenceFiles())))

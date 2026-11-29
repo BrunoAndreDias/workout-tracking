@@ -38,8 +38,9 @@ code, change nothing for it and say why in your reply.
   (`.claude/skills/verify-treino/features/`, edited by hand) and any
   `GLOSSARY.md` line that describes it, in the same commit.
 - When a change shows in the UI, check it with the `verify-treino` skill on
-  port 5190 and save an AFTER screenshot as `/tmp/evidence/after.png` (more
-  as `after-<name>.png`). The workflow attaches them to its summary.
+  port 5190 and save an AFTER screenshot as `/tmp/evidence/after-<view>.png`,
+  where `<view>` names what it shows. The workflow adds them to its summary
+  in a table; embed none yourself.
 - Run at most four subagents in the whole run.
 - Never use port 5180 and never open the user's database. Run browser checks
   with `npm run e2e -- <name>`.

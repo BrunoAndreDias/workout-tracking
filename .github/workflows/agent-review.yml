@@ -170,10 +170,14 @@ jobs:
           attach=()
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
           if [ "${#attach[@]}" -gt 0 ]; then
-            printf 'Screenshots from the review run, see the [logs](%s). <!-- factory:review -->\n' "$RUN_URL" > /tmp/review-shots.md
+            {
+              printf 'Screenshots from the review run, see the [logs](%s). <!-- factory:review -->\n\n' "$RUN_URL"
+              cat "$RUNNER_TEMP/review-shots.md" 2>/dev/null || true
+              echo ""
+            } > /tmp/review-shots.md
             gh pr comment "$TARGET" --body-file /tmp/review-shots.md "${attach[@]}"
           fi
-          sed -E 's#!\[([^]]*)\]\(/tmp/evidence/([^)]+)\)#\2 (in the screenshots comment)#g' \
+          sed -E 's#!\[([^]]*)\]\(/tmp/evidence/([^)]+)\)#\2 (in the screenshots table)#g' \
             /tmp/review-verdict.md > /tmp/review-body.md
           payload="$RUNNER_TEMP/review-payload.json"
           if [ -s "$payload" ]; then

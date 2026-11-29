@@ -86,15 +86,25 @@ jobs:
         if: steps.gate.outputs.proceed == 'true'
         uses: ./.github/actions/agent-setup
 
-      - name: Open the branch
+      - name: Open the branch and merge main in
         if: steps.gate.outputs.proceed == 'true'
         run: |
           set -euo pipefail
           git branch -f main "origin/main"
           git checkout -B "$BRANCH"
           echo "MAIN_SHA=$(git rev-parse origin/main)" >> "$GITHUB_ENV"
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "MERGE_STATE=up-to-date" >> "$GITHUB_ENV"
+          elif git merge origin/main --no-edit; then
+            echo "MERGE_STATE=clean" >> "$GITHUB_ENV"
+          elif [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            echo "MERGE_STATE=conflict" >> "$GITHUB_ENV"
+          else
+            echo "\`git merge origin/main\` failed without leaving a conflict. See the logs." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
 
-      - name: Merge main in
+      - name: Resolve the conflicts
         if: steps.gate.outputs.proceed == 'true'
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -118,6 +128,9 @@ jobs:
       - name: Run npm run check
         if: steps.gate.outputs.proceed == 'true'
         run: |
+          if ! git diff --quiet "$HEAD_SHA" HEAD -- package-lock.json; then
+            npm ci
+          fi
           if node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
             echo "\`npm run check\` already passed on this exact tree in the agent's run, so it is not run again."
           else

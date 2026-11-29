@@ -11,6 +11,7 @@ import { COMMENT, MERGE_PROMPT, mergeArgs } from './paths.ts'
 
 const prNumber = required('PR_NUMBER')
 const branch = required('BRANCH')
+const mergeState = required('MERGE_STATE')
 
 const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const succeeds = (...args: string[]): boolean => {
@@ -26,18 +27,20 @@ const writeComment = (body: string): void => fs.writeFileSync(path.join(outputDi
 
 const main = git('rev-parse', '--short', 'origin/main')
 
-if (succeeds('merge-base', '--is-ancestor', 'origin/main', 'HEAD')) {
+if (mergeState === 'up-to-date') {
   writeComment(`\`${branch}\` already has every commit on \`main\` (\`${main}\`), so there was nothing to merge in.`)
   process.exit(0)
 }
 
-if (succeeds('merge', 'origin/main', '--no-edit')) {
+if (mergeState === 'clean') {
   writeComment(`Merged \`main\` (\`${main}\`) into \`${branch}\` with no conflicts.`)
   process.exit(0)
 }
 
+if (mergeState !== 'conflict') fail(`Unknown MERGE_STATE \`${mergeState}\`: the workflow step that merges \`main\` in sets up-to-date, clean or conflict.`)
+
 const conflicts = unresolved()
-if (conflicts.length === 0) fail('`git merge origin/main` failed without leaving a conflict. See the logs.')
+if (conflicts.length === 0) fail('MERGE_STATE is conflict, but git reports no conflicting file.')
 console.log(`Merging main left conflicts in ${conflicts.length} file(s): ${conflicts.join(', ')}`)
 
 const result = await withFailureReason('The merge agent stopped', () =>

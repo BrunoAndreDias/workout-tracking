@@ -13,15 +13,15 @@ const MAX_RETRIES = 2
 
 type Implementer = {
   readonly name: string
-  readonly prompt: { readonly promptFile: string } | { readonly prompt: string }
+  readonly promptFile: string
   readonly promptArgs: PromptArgs
   readonly diffBase: string
 }
 
-export async function runImplementer({ name, prompt, promptArgs, diffBase }: Implementer): Promise<void> {
+export async function runImplementer({ name, promptFile, promptArgs, diffBase }: Implementer): Promise<void> {
   const options = { name, agent: claudeAgent(), sandbox: noSandbox(), logging: { type: 'stdout' as const } }
 
-  const produced = await withFailureReason('The implementer agent stopped', () => sandcastle.run({ ...options, ...prompt, promptArgs }))
+  const produced = await withFailureReason('The implementer agent stopped', () => sandcastle.run({ ...options, promptFile, promptArgs }))
 
   const bodyProblems = () => prBodyProblems(fs.existsSync(PR_BODY) ? fs.readFileSync(PR_BODY, 'utf8') : '')
 

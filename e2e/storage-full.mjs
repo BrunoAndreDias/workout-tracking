@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { STORE_KEY } from '../src/domain/storeKeys.ts'
+import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
 import { addGym, allowWrites, appUrl, assert, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced } from './_driver.mjs'
 const URL = appUrl()
 
@@ -22,14 +22,14 @@ await full.waitFor({ state: 'detached' })
 await synced(page)
 assert((await readStored(page)).equipment.gyms.map((g) => g.name).join() === 'Casa,Ginásio', 'the next save that succeeds keeps both Locais and clears the line')
 
-await refuseWrites(page, { keys: ['workout-tracking:theme'] })
+await refuseWrites(page, { keys: [DEVICE_KEY.theme] })
 await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()
 await full.waitFor()
 assert(await full.count() === 1, 'a theme the storage refuses shows the storage-full line')
 await allowWrites(page)
 await page.getByRole('button', { name: 'Mudar para modo claro' }).click()
 await full.waitFor({ state: 'detached' })
-assert(await page.evaluate(() => localStorage.getItem('workout-tracking:theme')) === 'light', 'the next theme saved clears the line')
+assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY.theme) === 'light', 'the next theme saved clears the line')
 
 const old = await browser.newPage()
 const v1Plans = JSON.stringify({ version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' })

@@ -13,3 +13,14 @@ export function memoryStorage(initial: Record<string, string> = {}): BrowserStor
     },
   }
 }
+
+export function fullStorage(initial: Record<string, string> = {}) {
+  const storage = memoryStorage(initial)
+  const write = storage.setItem
+  const full = Object.assign(storage, { refuse: (_key: string): boolean => false })
+  full.setItem = (key: string, value: string) => {
+    if (full.refuse(key)) throw new DOMException('full', 'QuotaExceededError')
+    write(key, value)
+  }
+  return full
+}

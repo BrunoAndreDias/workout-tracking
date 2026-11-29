@@ -4,6 +4,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 import { withFeedback } from './server/feedback.ts'
 import { dbPath, openStores, storeHandler } from './server/storeApi.ts'
 import type { Stores } from './server/storeApi.ts'
+import { USER_DEV_PORT } from './server/userDevPort.ts'
 
 /** Mounts the store API in `vite` and `vite preview`. The database opens on the first request, so vitest never opens it. */
 function storeApi(): Plugin {
@@ -23,7 +24,7 @@ function storeApi(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), storeApi()],
-  server: { port: 5180, strictPort: true },
+  server: { port: USER_DEV_PORT, strictPort: true },
   // Only the whisper worker imports it, and the dependency scan skips workers. Without this, vite finds it on the first mic tap and reloads the page mid-recording.
   optimizeDeps: { include: ['@huggingface/transformers'] },
   // Agent worktrees hold whole copies of the repo.

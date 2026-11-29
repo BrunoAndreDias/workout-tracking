@@ -1,11 +1,11 @@
 import { chromium } from 'playwright'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readServerStore, SHOTS, synced } from './_driver.mjs'
+import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, FAILED_LOAD, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readServerStore, SHOTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const REFUSED = 'O servidor recusou uma alteração. Fica guardada neste navegador. Exporta os dados e recarrega.'
 
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, allowFailedLoads: true })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD] })
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 const gyms = async () => ((await readServerStore(page, URL, 'equipment'))?.gyms ?? []).map((g) => g.name).join('|')

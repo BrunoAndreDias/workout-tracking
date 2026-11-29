@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CatalogId } from './catalogEntries.ts'
-import { defaultRole, mapDays, splitForDayCount, SPLITS, templateBlock } from './splits.ts'
-import type { ExerciseId, IsoDate, WorkoutBlockId } from './types.ts'
+import { blocksOf, daysOf, defaultRole, hasSplitDays, mapDays, splitForDayCount, SPLITS, templateBlock, templateDayNames, withPlan } from './splits.ts'
+import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 
 const newId = (id: CatalogId) => `x-${id}` as ExerciseId
 
@@ -52,8 +52,29 @@ describe('Training Splits', () => {
     expect(['Planks', 'Leg Press', 'Hammer Curls', 'Supino'].map(defaultRole)).toEqual(['abs', 'secondary', 'isolation', 'isolation'])
   })
 
-  it('mapDays keeps the block’s days in order', () => {
+  it.each([
+    ['ppf', ['0', '1', '2']],
+    ['ul', ['0', '1', '2', '3']],
+  ] as const)('mapDays keeps every day of a %s block, in order', (split, names) => {
+    const { block } = templateBlock(split, 'b' as WorkoutBlockId, 'Bloco A', '2026-01-05' as IsoDate, [], newId)
+    const days = mapDays(block, (d, i) => ({ ...d, name: `${i}` }))
+    expect(days).toHaveLength(SPLITS[split].days.length)
+    expect(days.map((d) => d.name)).toEqual(names)
+  })
+
+  it('a block has its split’s days only with the split’s day count', () => {
+    const { block } = templateBlock('ppf', 'b' as WorkoutBlockId, 'Bloco A', '2026-01-05' as IsoDate, [], newId)
+    expect(hasSplitDays('ppf', block.days)).toBe(true)
+    expect(hasSplitDays('ul', block.days)).toBe(false)
+    expect(hasSplitDays('ppf', block.days.slice(0, 2))).toBe(false)
+  })
+
+  it('reads a plan’s blocks and days, and maps a plan of either split to one of the same split', () => {
     const { block } = templateBlock('ul', 'b' as WorkoutBlockId, 'Bloco A', '2026-01-05' as IsoDate, [], newId)
-    expect(mapDays(block, (d, i) => ({ ...d, name: `${i}` })).map((d) => d.name)).toEqual(['0', '1', '2', '3'])
+    const plan = { id: 'p' as WorkoutPlanId, name: 'Força', split: 'ul' as const, blocks: [block] as const, start: null }
+    expect(blocksOf(plan)).toEqual([block])
+    expect(daysOf(block).map((d) => d.name)).toEqual(templateDayNames('ul'))
+    const renamed = withPlan(plan, (p) => ({ ...p, name: 'Hipertrofia' }))
+    expect([renamed.split, renamed.name, renamed.blocks]).toEqual(['ul', 'Hipertrofia', [block]])
   })
 })

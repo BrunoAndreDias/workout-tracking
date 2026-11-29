@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { parseFeedbackReply } from '../domain/storeProtocol.ts'
 import { FeedbackIcon } from './icons.tsx'
 import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
@@ -6,18 +7,16 @@ import { Panel } from './Panel.tsx'
 type Filing = { readonly state: 'idle' } | { readonly state: 'sending' } | { readonly state: 'failed'; readonly error: string }
 
 async function postFeedback(title: string, description: string): Promise<string | null> {
-  try {
-    const res = await fetch('/api/feedback', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ title, description, page: window.location.hash || '#treino' }),
-    })
-    const body = (await res.json()) as { issueUrl?: string; error?: string }
-    if (res.ok && body.issueUrl) return null
-    return body.error ?? `O servidor respondeu ${res.status}.`
-  } catch {
-    return 'Sem ligação ao servidor.'
-  }
+  const res = await fetch('/api/feedback', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ title, description, page: window.location.hash || '#treino' }),
+  }).catch(() => null)
+  if (!res) return 'Sem ligação ao servidor.'
+  const reply = parseFeedbackReply(await res.json().catch(() => null))
+  if (!reply) return `O servidor respondeu ${res.status} com uma resposta inválida.`
+  if (res.ok && reply.issueUrl) return null
+  return reply.error ?? `O servidor respondeu ${res.status}.`
 }
 
 function useFeedbackAvailable(): boolean {

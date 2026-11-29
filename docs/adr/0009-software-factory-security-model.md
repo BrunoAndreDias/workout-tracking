@@ -1,4 +1,4 @@
-# The software factory runs on one PAT, kept out of the agent's steps, and a human merges
+# The software factory runs on one PAT, kept out of the agent's steps, and a human decides every merge
 
 Treino has a software factory, ported from part one of the course. Its workflows in `.github/workflows/agent-*.yml` are these:
 
@@ -6,6 +6,7 @@ Treino has a software factory, ported from part one of the course. Its workflows
 - `agent:implement` on an issue runs the implementer, which builds it and opens a draft pull request. On a spec with sub-issues it runs the spec chain instead.
 - `agent:review` on a pull request runs the reviewer.
 - The owner's "address the comments" comment, or `agent:implement`, on a pull request runs Implement PR, which fixes the open comment threads.
+- `agent:merge` on a pull request runs the merger, which merges `main` into the branch, resolves any conflicts and merges the pull request.
 - A daily schedule runs the workaround hunter, which files the workarounds it finds as issues.
 
 The agent is Claude Code through `@ai-hero/sandcastle`, from `.sandcastle/agent-workflows/`. The workflow files carry no comments, so this record holds why they are shaped as they are.
@@ -76,7 +77,7 @@ An implementer that argued itself into a shortcut would argue a reviewer that sh
 
 It commits a fix for every finding that is not a decision for a person. It leaves the rest as inline comments on one `COMMENT` review whose body is the verdict. Findings on lines outside the diff go into the verdict, since GitHub rejects a whole review for one such comment. Its push is never forced. When someone pushed during the run, the fixes go to `<branch>-<run id>` as a draft pull request of their own, and the original gets `agent:blocked`. It merges `main` rather than rebasing, so the push stays a fast-forward.
 
-Once the verdict is posted, the pull request goes ready for review, on a fail as on a pass. Ready is not approved. A human always merges.
+Once the verdict is posted, the pull request goes ready for review, on a fail as on a pass. Ready is not approved. A human decides every merge: with the merge button, or by adding `agent:merge`.
 
 ## What Implement PR does
 
@@ -84,7 +85,17 @@ It acts on every open thread. An open thread is unresolved, has a comment from s
 
 The PAT fetches the threads before the checkout, and the choice runs after it with no token. The push uses `--force-with-lease` against the head SHA read in the first step, so a branch that moved during the run fails it and nothing is pushed or answered. It never resolves a thread, because that is the owner's call.
 
-The reviewer and Implement PR share the concurrency group `agent-pr-<n>`, so they never push to one branch at once.
+The reviewer, Implement PR and the merger share the concurrency group `agent-pr-<n>`, so they never push to one branch at once.
+
+## What the merger does
+
+The merger is the one agent that merges into `main`. It is ported from the `agent:update-branch` workflow in Matt Pocock's Sandcastle, which resolves the conflicts and stops, with a last step added that merges. The label is the owner's approval of the merge: only a collaborator can add it, and adding it says "this goes in". Nothing adds it for the owner, and no agent holds a token that could.
+
+It runs on `pull_request_target` for the reason Implement PR does: a pull request with a conflict is exactly the one it must run on. Its first step refuses, with a comment and before any checkout, a pull request that is not open, is from a fork, or does not target `main`. It removes the label first, so the label never lingers as a standing approval.
+
+The workflow merges `origin/main` into the branch in a shell step, before any script from the repository runs. A branch made before `agent:merge` existed has no `merge.ts`, and the merge brings it in from `main`. A branch that already has `main`, or that merges cleanly, needs no agent. On a conflict, `.sandcastle/agent-workflows/merge/merge.ts` runs the agent. The agent, with no GitHub token, resolves the conflict, keeping both sides' intents, or the pull request's goal where they cannot both stand. It invents no behaviour. A conflict that needs a person's decision comes back as `safeToMerge: false`, and the run fails without pushing, quoting the agent's account of the conflict. The script also fails when conflicts are left, the merge is uncommitted, or the branch no longer contains `main`.
+
+Then `npm run check` runs, always, since this tree is what lands on `main`, after `npm ci` when the merge changed the lockfile. The push is a fast-forward with `--force-with-lease` against the head SHA the first step read. Before merging, the job reads `main` again. If it moved during the run, `npm run check` did not test what would land, so the pull request is left open with the branch pushed and `agent:blocked`. Otherwise it marks a draft ready and runs `gh pr merge --merge --match-head-commit`, so GitHub merges only the commit that passed. The repository deletes the merged branch.
 
 ## Failure reasons
 

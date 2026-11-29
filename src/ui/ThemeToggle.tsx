@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { defaultStorage, saveItem } from '../domain/persistence.ts'
 import { DEVICE_KEY } from '../domain/storeKeys.ts'
 
 type Theme = 'light' | 'dark'
@@ -9,7 +10,7 @@ export function ThemeToggle() {
 
   function toggle() {
     document.documentElement.dataset.theme = next
-    try { localStorage.setItem(DEVICE_KEY.theme, next) } catch {}
+    saveItem(defaultStorage(), DEVICE_KEY.theme, next)
     setTheme(next)
   }
 

@@ -21,12 +21,22 @@ export const SHOTS = process.env.SHOTS ?? 'e2e/shots'
 export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 export const DESKTOP = { viewport: { width: 1280, height: 900 } }
 
-export async function openPage(browser, { mobile = false, allowFailedLoads = false, ...options } = {}) {
+export const FAILED_LOAD = /^Failed to load resource/
+
+export async function openPage(browser, { mobile = false, expectErrors = [], ...options } = {}) {
   const page = await browser.newPage({ ...(mobile ? PHONE : DESKTOP), ...options })
   const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && !(allowFailedLoads && m.text().startsWith('Failed to load resource')) && errors.push(m.text()))
-  return { page, errors, noErrors: () => assert(errors.length === 0, 'no console errors: ' + errors.join(' / ')) }
+  const expected = []
+  const matches = (text, re) => text.search(re) !== -1
+  const record = (text) => (expectErrors.some((re) => matches(text, re)) ? expected : errors).push(text)
+  page.on('pageerror', (e) => record(e.message))
+  page.on('console', (m) => m.type() === 'error' && record(m.text()))
+  const noErrors = (check = assert) => {
+    check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' / ') : ''))
+    const missing = expectErrors.filter((re) => !expected.some((text) => matches(text, re)))
+    if (expectErrors.length) check(missing.length === 0, 'every expected console error appeared' + (missing.length ? ', missing: ' + missing.join(' ') : ''))
+  }
+  return { page, errors, expected, noErrors }
 }
 
 /** A flow failed for a reason the caller can act on; `fix` says how. Playwright's own timeouts say neither. */
@@ -60,10 +70,14 @@ export async function resetServer(page, url) {
 export const rendered = (page) => page.locator('#root > *').first().waitFor()
 
 /** Opens the app on an empty server, as a first visit: the page's context must be new, so its localStorage is empty. */
-export async function openFresh(page, url) {
-  await resetServer(page, url)
+export async function loadApp(page, url) {
   await page.goto(url)
   await rendered(page)
+}
+
+export async function openFresh(page, url) {
+  await resetServer(page, url)
+  await loadApp(page, url)
 }
 
 /** page.reload(), then waits until the app has rendered again. */
@@ -223,3 +237,32 @@ export async function fakeWhisper(context) {
   await context.route('**/__fake-whisper', (route) => route.fulfill({ contentType: 'text/plain; charset=utf-8', body: text }))
   return { say: (said) => { text = said } }
 }
+
+function refuse({ keys = [], prefixes = [], times = Infinity, once = null }) {
+  if (once !== null) {
+    if (sessionStorage.getItem(once)) return
+    sessionStorage.setItem(once, '1')
+  }
+  const setItem = (window.e2eSetItem ??= Storage.prototype.setItem)
+  let left = times
+  Storage.prototype.setItem = function (key, value) {
+    if (left > 0 && (keys.includes(key) || prefixes.some((prefix) => key.startsWith(prefix)))) {
+      left--
+      throw new DOMException('full', 'QuotaExceededError')
+    }
+    return setItem.call(this, key, value)
+  }
+}
+
+export const refuseWrites = (page, keys) => page.evaluate(refuse, keys)
+
+export const refuseWritesOnNextLoad = (page, keys) => page.addInitScript(refuse, { ...keys, once: `e2e-refuse-${Math.random()}` })
+
+export const allowWrites = (page) =>
+  page.evaluate(() => {
+    if (window.e2eSetItem) Storage.prototype.setItem = window.e2eSetItem
+  })
+
+export const storageFullLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível guardar neste navegador: o armazenamento está cheio. Exporta os dados.' })
+
+export const conflictLine = (page) => page.getByRole('alert').filter({ hasText: 'Os dados mudaram noutro dispositivo.' })

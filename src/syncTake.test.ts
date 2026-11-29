@@ -21,6 +21,7 @@ describe('a server copy this browser cannot take', () => {
     const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 }, [EXERCISES]: { doc: '"e"', rev: 1 } })
     const storage = fullStorage({ [PLANS]: '{"v":"local"}' })
     storage.refuse = (key) => key.startsWith(`${PLANS}:unsynced:`)
+    expect(storageFull()).toBe(false)
     const sync = await startSync({ storage, fetch: server.fetch })
     expect(storage.data[PLANS]).toBe('{"v":"local"}')
     expect(storage.data[EXERCISES]).toBe('"e"')
@@ -52,6 +53,7 @@ describe('a server copy this browser cannot take', () => {
     await startSync({ storage, fetch: server.fetch })
     server.stores.set(EXERCISES, { doc: '"two, from another device"', rev: 2 })
     storage.refuse = (key) => key === EXERCISES
+    expect(storageFull()).toBe(false)
     const sync = await startSync({ storage, fetch: server.fetch })
     expect(storage.data[EXERCISES]).toBe('"one"')
     expect(sync.status()).toBe('conflict')

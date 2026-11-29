@@ -25,6 +25,7 @@ describe.each([
   it('stays in place, and every save of the store fails and says the storage is full', () => {
     const storage = refusingCopies()
     const loaded = loadStore(STORES.workoutSessions, storage)
+    expect(storageFull()).toBe(false)
     expect(saveStore(STORES.workoutSessions, loaded, storage)).toBe(false)
     expect(storageFull()).toBe(true)
     expect(saveStore(STORES.workoutSessions, [...loaded, logged], storage)).toBe(false)

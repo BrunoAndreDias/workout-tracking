@@ -4,7 +4,7 @@ import { addGym, appUrl, assert, clickAndReload, conflictLine, noHorizontalScrol
 const URL = appUrl()
 
 const browser = await chromium.launch()
-const a = await openPage(browser, { mobile: true, allowFailedLoads: true })
+const a = await openPage(browser, { mobile: true, expectErrors: [/^Failed to load resource/] })
 const page = a.page
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
@@ -29,7 +29,7 @@ await page.evaluate(() => window.dispatchEvent(new Event('online')))
 await synced(page)
 assert(await serverGyms() === 'Casa|Ginásio', 'the next start sends the change, since its text differs from the one last synced')
 
-const other = await openPage(browser, { allowFailedLoads: true })
+const other = await openPage(browser)
 await other.page.goto(URL + '#treino')
 await rendered(other.page)
 await openWorkoutTab(other.page, 'Material')

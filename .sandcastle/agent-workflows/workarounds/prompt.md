@@ -6,7 +6,7 @@ Your inputs:
 - `/tmp/workarounds/known-issues.json`: the `agent:improvements` issues filed by earlier runs that are still open (`status: "open"`) or that the owner closed as not planned (`status: "declined"`).
 - The repository, checked out at `main`.
 
-Read `AGENTS.md`, `CODING_STANDARDS.md` and `CONTEXT.md` first. AGENTS.md's rules table already records some known compromises and what enforces each one. `lint/comment-baseline.json` lists files that still carry old comments, and the comments there often explain a workaround.
+Read `AGENTS.md`, `CODING_STANDARDS.md` and `GLOSSARY.md` first. AGENTS.md's rules table already records some known compromises and what enforces each one. `lint/comment-baseline.json` lists files that still carry old comments, and the comments there often explain a workaround.
 
 1. **SURVEY.** Split the tracked files into exactly four areas of similar size, and run four subagents, one per area, in parallel. That is the whole subagent budget for the run: four, each spawned once, and each one reads its area itself. A good split:
    - `src/domain`

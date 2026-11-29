@@ -24,7 +24,7 @@ code, change nothing for it and say why in your reply.
 ## Read first
 
 - `AGENTS.md`, above all its rules table. Every row binds you.
-- `CODING_STANDARDS.md` and `CONTEXT.md`.
+- `CODING_STANDARDS.md` and `GLOSSARY.md`.
 
 ## How to change it
 
@@ -33,7 +33,7 @@ code, change nothing for it and say why in your reply.
   behaviour.
 - A behaviour change updates the `e2e/` checks, the verify-treino feature map
   (`.claude/skills/verify-treino/features/`, edited by hand) and any
-  `CONTEXT.md` line that describes it, in the same commit.
+  `GLOSSARY.md` line that describes it, in the same commit.
 - When a change shows in the UI, check it with the `verify-treino` skill on
   port 5190 and save an AFTER screenshot as `/tmp/evidence/after.png` (more
   as `after-<name>.png`). The workflow attaches them to its summary.

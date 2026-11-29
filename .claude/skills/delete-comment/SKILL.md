@@ -34,7 +34,7 @@ If a deleted Tautology leaves the code unclear, the name is wrong. Rename the fu
 
 ## Decision Records go into ADRs
 
-ADRs live in `docs/adr/`, numbered `0001-slug.md` upwards. A short title stating the decision, then 1–3 sentences: the context, the choice and why. Add **Considered Options** or **Consequences** only when they matter. Group comments about one decision into one ADR, and extend an existing ADR rather than writing a second one on the same decision. Cite `docs/research/` notes where the comment did. If `CONTEXT.md` already says it fully, there's no need for an ADR.
+ADRs live in `docs/adr/`, numbered `0001-slug.md` upwards. A short title stating the decision, then 1–3 sentences: the context, the choice and why. Add **Considered Options** or **Consequences** only when they matter. Group comments about one decision into one ADR, and extend an existing ADR rather than writing a second one on the same decision. Cite `docs/research/` notes where the comment did. If `GLOSSARY.md` already says it fully, there's no need for an ADR.
 
 ## Excuses become issues
 

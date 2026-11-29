@@ -8,7 +8,7 @@ branch `{{BRANCH}}`.
 
 - `AGENTS.md`, above all its rules table. Every row binds you.
 - `CODING_STANDARDS.md`: what the reviewer checks beyond `npm run check`.
-- `CONTEXT.md`: the domain words. Use its terms in code and its Portuguese
+- `GLOSSARY.md`: the domain words. Use its terms in code and its Portuguese
   names in the UI.
 - The tests next to the code you touch.
 
@@ -49,7 +49,7 @@ PNG that `app.shot` saved. Keep the scenario script for the AFTER shot, and run
 - No file over 5000 tokens (bytes / 4). Split a file that grows past it.
 - A behaviour change updates the `e2e/` checks, the verify-treino feature map
   (`.claude/skills/verify-treino/features/`, edited by hand) and any
-  `CONTEXT.md` line that describes it, in the same commit.
+  `GLOSSARY.md` line that describes it, in the same commit.
 - You hold no GitHub token. Where a rule or skill says to file an issue, such
   as for a hack, list it under Follow-ups when you are done instead.
 - Never use port 5180 and never open the user's database. Run browser checks

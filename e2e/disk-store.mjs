@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, createWorkoutPlan, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, rendered, resetServer, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, createWorkoutPlan, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
@@ -12,22 +12,22 @@ const gyms = () => JSON.parse(row('equipment').doc).gyms.map((g) => g.name).join
 const browser = await chromium.launch()
 const devices = []
 /** A new browser profile: its own localStorage, the same server. The browser itself logs each refused request (409, offline). */
-async function device({ mobile = false } = {}) {
-  const opened = await openPage(browser, { mobile, acceptDownloads: true, allowFailedLoads: true })
+async function device({ mobile = false, expectErrors } = {}) {
+  const opened = await openPage(browser, { mobile, acceptDownloads: true, expectErrors })
   const { page } = opened
   devices.push(opened)
   page.on('dialog', (d) => d.accept())
-  return { context: page.context(), page, open: async () => { await page.goto(URL + '#treino'); await rendered(page) } }
+  return { context: page.context(), page, open: () => loadApp(page, URL + '#treino') }
 }
 
-const a = await device()
+const a = await device({ expectErrors: [FAILED_LOAD] })
 await openFresh(a.page, URL + '#treino')
 await openWorkoutTab(a.page, 'Plano de treino')
 await createWorkoutPlan(a.page, { name: 'Força' })
 await synced(a.page)
 assert(JSON.parse(row('workoutPlans').doc).plans[0].name === 'Força', `device A's workout plan is on disk (rev ${row('workoutPlans').rev})`)
 
-const b = await device({ mobile: true })
+const b = await device({ mobile: true, expectErrors: [FAILED_LOAD] })
 await b.open()
 await openWorkoutTab(b.page, 'Plano de treino')
 assert((await planTabs(b.page)).includes('Força'), 'a fresh browser on the same server shows the plan')

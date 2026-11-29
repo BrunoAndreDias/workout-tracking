@@ -71,6 +71,13 @@ export const STORE_NAMES = Object.keys(STORES) as StoreName[]
 
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 
+const STORE_DEFS: { readonly [N in StoreName]: StoreDef<AppData[N]> } = STORES
+
+export const storeDef = <N extends StoreName>(name: N): StoreDef<AppData[N]> => STORE_DEFS[name]
+
+export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData =>
+  Object.fromEntries(STORE_NAMES.map(<N extends StoreName>(name: N) => [name, fn(name, storeDef(name))])) as AppData
+
 const readFrom = new WeakMap<object, string>()
 const refused = new Map<StoreKey, string>()
 const uncopied = new Map<StoreKey, { text: string; reason: CopyReason }>()
@@ -135,5 +142,4 @@ export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | 
   }
 }
 
-export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData =>
-  Object.fromEntries(STORE_NAMES.map((name) => [name, loadStore<unknown>(STORES[name], storage)])) as AppData
+export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData => mapStores((_, def) => loadStore(def, storage))

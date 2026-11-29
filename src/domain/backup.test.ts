@@ -99,6 +99,18 @@ describe('backup', () => {
       { app: 'workout-tracking', version: 1, stores: { workoutPlans: { version: 3, plans: [PEITO], activePlanId: 'gone' } } },
       'A cópia de segurança está danificada: os dados de planos de treino não são válidos. Não foi alterado nada.',
     ],
+    [
+      'two invalid stores, listed in another order, by the first the app keeps',
+      {
+        app: 'workout-tracking',
+        version: 1,
+        stores: {
+          workoutSessions: { version: 1, sessions: [{ ...workout('s', SUPINO), exercises: [{ exerciseId: 'x', sets: [{ reps: 2.5, kg: null }] }] }] },
+          exercises: { version: 1, exercises: [SUPINO_EXERCISE, { id: 'other', name: 'supino ' }] },
+        },
+      },
+      'A cópia de segurança está danificada: os dados de exercícios não são válidos. Não foi alterado nada.',
+    ],
   ])('rejects %s', (_, raw, error) => {
     expect(parseBackup(raw)).toEqual({ ok: false, error })
   })

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, createWorkoutPlan, exactly, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, rendered, seedStored, SHOTS, synced, todayIso, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser)
@@ -120,8 +120,7 @@ await seedStored(fresh, URL, {
   },
   workoutSessions: { version: 2, sessions: [{ id: 'old', date: mondayWeeksAgo(1), workoutDayId: 'b5a', exercises: [{ exerciseId: 'x1', sets: [{ reps: 5, kg: 100 }, { reps: null, kg: 100 }] }] }] },
 })
-await fresh.goto(URL + '#treino')
-await rendered(fresh)
+await loadApp(fresh, URL + '#treino')
 await openWorkoutTab(fresh, 'Plano de treino')
 assert((await planTabs(fresh)).join('|') === 'Antigo|+ Novo plano', 'a version 2 plan of 3 days is kept and one of 5 days is dropped')
 assert((await fresh.getByRole('navigation', { name: 'Dias de Bloco A' }).getByRole('button').allTextContents()).join('|') === 'Pernas|Peito|Costas', 'keeping its own day names')

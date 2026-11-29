@@ -21,12 +21,22 @@ export const SHOTS = process.env.SHOTS ?? 'e2e/shots'
 export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 export const DESKTOP = { viewport: { width: 1280, height: 900 } }
 
-export async function openPage(browser, { mobile = false, allowFailedLoads = false, ...options } = {}) {
+export const FAILED_LOAD = /^Failed to load resource/
+
+export async function openPage(browser, { mobile = false, expectErrors = [], ...options } = {}) {
   const page = await browser.newPage({ ...(mobile ? PHONE : DESKTOP), ...options })
   const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && !(allowFailedLoads && m.text().startsWith('Failed to load resource')) && errors.push(m.text()))
-  return { page, errors, noErrors: () => assert(errors.length === 0, 'no console errors: ' + errors.join(' / ')) }
+  const expected = []
+  const matches = (text, re) => text.search(re) !== -1
+  const record = (text) => (expectErrors.some((re) => matches(text, re)) ? expected : errors).push(text)
+  page.on('pageerror', (e) => record(e.message))
+  page.on('console', (m) => m.type() === 'error' && record(m.text()))
+  const noErrors = (check = assert) => {
+    check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' / ') : ''))
+    const missing = expectErrors.filter((re) => !expected.some((text) => matches(text, re)))
+    if (expectErrors.length) check(missing.length === 0, 'every expected console error appeared' + (missing.length ? ', missing: ' + missing.join(' ') : ''))
+  }
+  return { page, errors, expected, noErrors }
 }
 
 /** A flow failed for a reason the caller can act on; `fix` says how. Playwright's own timeouts say neither. */
@@ -60,10 +70,14 @@ export async function resetServer(page, url) {
 export const rendered = (page) => page.locator('#root > *').first().waitFor()
 
 /** Opens the app on an empty server, as a first visit: the page's context must be new, so its localStorage is empty. */
-export async function openFresh(page, url) {
-  await resetServer(page, url)
+export async function loadApp(page, url) {
   await page.goto(url)
   await rendered(page)
+}
+
+export async function openFresh(page, url) {
+  await resetServer(page, url)
+  await loadApp(page, url)
 }
 
 /** page.reload(), then waits until the app has rendered again. */

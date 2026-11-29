@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
+import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -7,12 +7,13 @@ const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b
 
 for (const mobile of [true, false]) {
   const where = mobile ? 'phone' : 'desktop'
-  const { page, noErrors } = await openPage(browser, { mobile, allowFailedLoads: true })
+  const { page, noErrors } = await openPage(browser, { mobile, expectErrors: [FAILED_LOAD] })
   const posted = []
   await page.route('**/api/feedback', (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } })
     posted.push(route.request().postDataJSON())
-    if (posted.length === 1) return route.fulfill({ status: 502, json: { error: 'O gh não criou a issue: offline' } })
+    if (posted.length === 1) return route.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad Gateway</html>' })
+    if (posted.length === 2) return route.fulfill({ status: 502, json: { error: 'O gh não criou a issue: offline' } })
     return route.fulfill({ status: 201, json: { issueUrl: 'https://example.test/issues/1' } })
   })
   await openFresh(page, URL + '#treino')
@@ -60,11 +61,13 @@ for (const mobile of [true, false]) {
   await dialog.getByLabel('Título').fill('Teste')
   await dialog.getByLabel('O que aconteceu?').fill('Só um teste.')
   await dialog.getByRole('button', { name: 'Criar issue' }).click()
+  await dialog.getByRole('alert').filter({ hasText: 'Não foi possível criar a issue: O servidor respondeu 502 com uma resposta inválida.' }).waitFor()
+  await dialog.getByRole('button', { name: 'Criar issue' }).click()
   await dialog.getByRole('alert').filter({ hasText: 'Não foi possível criar a issue: O gh não criou a issue: offline' }).waitFor()
   assert(await dialog.getByLabel('Título').inputValue() === 'Teste', `${where}: a refused filing keeps the panel open with what was typed`)
   await dialog.getByRole('button', { name: 'Criar issue' }).click()
   await dialog.waitFor({ state: 'detached' })
-  assert(posted.length === 2 && posted[1].title === 'Teste', `${where}: Criar issue again posts the feedback once more`)
+  assert(posted.length === 3 && posted[2].title === 'Teste', `${where}: Criar issue again posts the feedback once more`)
   await button.click()
   assert(await dialog.getByRole('alert').count() === 0 && await dialog.getByLabel('Título').inputValue() === '', `${where}: after filing, the panel opens empty, without the old error`)
   await dialog.getByRole('button', { name: 'Fechar' }).click()

@@ -1,6 +1,6 @@
 import { isRecord } from './records.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
-import { saveStore, STORE_NAMES, STORES } from './stores.ts'
+import { mapStores, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreName } from './stores.ts'
 import type { ExerciseId } from './types.ts'
 import { mergeEquipment } from './equipment.ts'
@@ -60,16 +60,17 @@ export function parseBackup(raw: unknown): ParsedBackup {
   if (!isRecord(raw) || raw.app !== BACKUP_APP) return { ok: false, error: 'Este ficheiro não é uma cópia de segurança do Treino.' }
   if (raw.version !== BACKUP_VERSION) return { ok: false, error: 'Esta cópia de segurança é de uma versão que a app não conhece.' }
   if (!isRecord(raw.stores)) return { ok: false, error: 'A cópia de segurança está danificada: faltam os dados.' }
-  const data = Object.fromEntries(STORE_NAMES.map((name) => [name, STORES[name].fresh()])) as { -readonly [K in StoreName]: unknown }
-  for (const name of STORE_NAMES) {
-    const { label, parse } = STORES[name]
-    const doc = raw.stores[name]
-    if (doc === undefined) continue
-    const value = parse(doc)
-    if (value === null) return { ok: false, error: `A cópia de segurança está danificada: os dados de ${label} não são válidos. Não foi alterado nada.` }
-    data[name] = value
-  }
-  return { ok: true, data: data as AppData }
+  const stores = raw.stores
+  let invalidLabel: string | undefined
+  const data = mapStores((name, { label, parse, fresh }) => {
+    const doc = stores[name]
+    const value = doc === undefined ? fresh() : parse(doc)
+    if (value !== null) return value
+    invalidLabel ??= label
+    return fresh()
+  })
+  if (invalidLabel !== undefined) return { ok: false, error: `A cópia de segurança está danificada: os dados de ${invalidLabel} não são válidos. Não foi alterado nada.` }
+  return { ok: true, data }
 }
 
 const uniqueBy = <T>(items: readonly T[], key: (item: T) => string): T[] => items.filter((item, i) => items.findIndex((other) => key(other) === key(item)) === i)
@@ -126,7 +127,7 @@ const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi p
 
 export function writeAll(data: AppData, storage: RemovableStorage): ApplyResult {
   const snapshot = STORE_NAMES.map((name) => [STORES[name].key, storage.getItem(STORES[name].key)] as const)
-  if (STORE_NAMES.every((name) => saveStore<unknown>(STORES[name], data[name], storage))) return { ok: true }
+  if (STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(storeDef(name), data[name], storage))) return { ok: true }
   let restored = true
   for (const [key, raw] of snapshot) {
     try {

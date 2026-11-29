@@ -21,6 +21,8 @@ export interface CurrentReply {
   readonly rev: number
 }
 
+export const currentReply = (stored: Stored | null): CurrentReply => stored ?? { doc: null, rev: 0 }
+
 export type StoreList = Partial<Record<StoreKey, Stored>>
 
 export type StoreListReply = Partial<Record<StoreKey, Stored | PutReply>>
@@ -75,4 +77,29 @@ export function parseStoreList(raw: unknown, unchanged: (key: StoreKey, rev: num
     if (known !== null) list[key] = { doc: known, rev }
   }
   return list
+}
+
+export type PutDecision = { readonly outcome: 'write' | 'same-doc'; readonly rev: number } | { readonly outcome: 'conflict' }
+
+export function decidePut(current: Stored | null, doc: string, baseRev: number | null): PutDecision {
+  if (current && current.doc === doc) return { outcome: 'same-doc', rev: current.rev }
+  if ((current?.rev ?? null) !== baseRev) return { outcome: 'conflict' }
+  return { outcome: 'write', rev: (current?.rev ?? 0) + 1 }
+}
+
+export function answerList(stored: StoreList, have: string | null): StoreListReply {
+  const revs: Partial<Record<string, number>> = parseHave(have)
+  return Object.fromEntries(Object.entries(stored).map(([key, s]) => [key, revs[key] === s.rev ? ({ rev: s.rev } satisfies PutReply) : s]))
+}
+
+export interface FeedbackReply {
+  readonly issueUrl: string | null
+  readonly error: string | null
+}
+
+export function parseFeedbackReply(body: unknown): FeedbackReply | null {
+  if (!isRecord(body)) return null
+  const issueUrl = typeof body.issueUrl === 'string' && body.issueUrl !== '' ? body.issueUrl : null
+  const error = typeof body.error === 'string' ? body.error : null
+  return issueUrl === null && error === null ? null : { issueUrl, error }
 }

@@ -9,6 +9,7 @@ await openFresh(page, URL + '#treino')
 
 const today = todayIso()
 const logged = addDays(today, -2)
+const empty = addDays(today, -3)
 const dayLabel = (iso) => longDate.format(new Date(`${iso}T12:00:00`))
 const monthTitle = (iso) => {
   const name = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${iso}T12:00:00`))
@@ -29,6 +30,8 @@ const bench = page.getByRole('group', { name: 'Flat Barbell Bench Press' })
 await bench.getByLabel('Repetições da série 1').fill('8')
 await page.getByRole('button', { name: 'Série 1 de Flat Barbell Bench Press feita' }).click()
 await page.getByRole('button', { name: 'No fim do treino: Bem' }).click()
+await stepper.getByRole('button', { name: 'Dia anterior' }).click()
+await page.getByRole('button', { name: 'Treino livre' }).click()
 await stepper.getByRole('button', { name: 'Voltar a hoje' }).click()
 await reloadApp(page)
 
@@ -47,6 +50,10 @@ if (monthOf(logged) !== monthOf(today)) await dialog.getByRole('button', { name:
 const marked = cell(logged)
 assert(await marked.getAttribute('aria-label') === `${dayLabel(logged)}, Push · no fim: Bem`, 'a date with a session names its Workout Day and end feel')
 assert(await marked.locator('.calendar-mark').textContent() === 'Push', 'the marked date shows the Workout Day')
+if (monthOf(empty) === monthOf(logged)) {
+  assert(await cell(empty).getAttribute('aria-label') === dayLabel(empty), 'a session with no done set adds nothing to its date')
+  assert(await cell(empty).locator('.calendar-mark').count() === 0, 'a session with no done set marks nothing')
+}
 const list = dialog.getByRole('region', { name: `Treinos de ${monthTitle(logged).split(' ')[0].toLowerCase()}` })
 assert(await list.getByRole('button').count() === 1, 'the month lists its one session')
 assert((await list.getByRole('button').textContent()).endsWith('Push · no fim: Bem'), 'the listed session reads its Workout Day and end feel')

@@ -33,10 +33,15 @@ describe('the calendar month', () => {
   })
 
   it('groups the sessions of the month by date, in the order they were logged', () => {
-    const sameDay = [...HISTORY, session('s5', '2026-10-03', []), session('s6', '2026-11-01', [])]
+    const sameDay = [...HISTORY, session('s5', '2026-10-03', HISTORY[0].exercises), session('s6', '2026-11-01', HISTORY[0].exercises)]
     const byDate = sessionsInMonth(sameDay, monthOf(date('2026-10-20')))
-    expect([...byDate.keys()].sort()).toEqual(['2026-10-01', '2026-10-03', '2026-10-05', '2026-10-09'])
+    expect([...byDate.keys()].sort()).toEqual(['2026-10-01', '2026-10-03', '2026-10-09'])
     expect(byDate.get(date('2026-10-03'))?.map((s) => s.id)).toEqual(['s2', 's5'])
     expect(sessionsInMonth(sameDay, monthOf(date('2026-12-01'))).size).toBe(0)
+  })
+
+  it('leaves out a session with no done set', () => {
+    const byDate = sessionsInMonth([session('s7', '2026-10-12', []), HISTORY[2]], monthOf(date('2026-10-01')))
+    expect(byDate.size).toBe(0)
   })
 })

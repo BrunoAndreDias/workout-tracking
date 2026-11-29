@@ -1,5 +1,6 @@
 import { addDays, weekdayOf } from './dates.ts'
 import type { IsoDate } from './types.ts'
+import { loggedCounts } from './workouts.ts'
 import type { WorkoutSession } from './workouts.ts'
 
 export type Month = IsoDate & { readonly __month: true }
@@ -21,7 +22,7 @@ export function monthWeeks(month: Month): (IsoDate | null)[][] {
 export function sessionsInMonth(sessions: readonly WorkoutSession[], month: Month): Map<IsoDate, WorkoutSession[]> {
   const byDate = new Map<IsoDate, WorkoutSession[]>()
   for (const s of sessions) {
-    if (monthOf(s.date) !== month) continue
+    if (monthOf(s.date) !== month || loggedCounts(s).sets === 0) continue
     const sameDate = byDate.get(s.date)
     if (sameDate) sameDate.push(s)
     else byDate.set(s.date, [s])

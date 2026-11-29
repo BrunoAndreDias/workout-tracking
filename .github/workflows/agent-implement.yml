@@ -24,6 +24,11 @@ jobs:
       ISSUE_NUMBER: ${{ github.event.issue.number }}
 
     steps:
+      - name: Create the factory's labels
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-labels@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+
       - name: Leave a spec to its own workflow, and refuse a sub-issue
         id: shape
         env:
@@ -37,8 +42,6 @@ jobs:
             echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
             echo "proceed=false" >> "$GITHUB_OUTPUT"
           elif [ -n "$parent" ]; then
-            gh label create "agent:blocked" --color B60205 \
-              --description "An agent run failed here. Its comment says how to retry" || true
             gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
             gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked" || true
             spec="${parent##*/}"
@@ -66,10 +69,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh label create "agent:in-progress" --color FBCA04 \
-            --description "An agent is working on this right now" || true
-          gh label create "agent:blocked" --color B60205 \
-            --description "An agent run failed here. Its comment says how to retry" || true
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:blocked" || true
           gh issue edit "$ISSUE_NUMBER" --add-label "agent:in-progress"
@@ -97,9 +96,7 @@ jobs:
         run: |
           set -euo pipefail
           gh issue view "$ISSUE_NUMBER" --json number,title,body,labels,comments \
-            | jq '.comments |= map(select(
-                (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
-                and (.body | contains("<!-- factory:status -->") | not)))' \
+            | node .sandcastle/agent-workflows/shared/trusted-comments-cli.ts \
             > /tmp/ticket.json
           jq -r '
             "# " + .title + "\n\n" + .body
@@ -193,8 +190,6 @@ jobs:
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
           set -euo pipefail
-          gh label create "agent:review" --color 5319E7 \
-            --description "Ask the review workflow to read this pull request" || true
           gh pr edit "$PR_URL" --add-label "agent:review"
 
       - name: Mark blocked on failure

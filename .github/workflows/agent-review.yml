@@ -27,14 +27,15 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Create the factory's labels
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-labels@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+
       - name: Transition labels
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh label create "agent:in-progress" --color FBCA04 \
-            --description "An agent is working on this right now" || true
-          gh label create "agent:blocked" --color B60205 \
-            --description "An agent run failed here. Its comment says how to retry" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:review" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
@@ -46,6 +47,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Set up the agent
+        uses: ./.github/actions/agent-setup
+
       - name: Collect the spec
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -56,14 +60,12 @@ jobs:
             | head -n1 | grep -oE '[0-9]+' || true)
           if [ -n "$issue" ]; then
             gh issue view "$issue" --json number,title,body,comments \
+              | node .sandcastle/agent-workflows/shared/trusted-comments-cli.ts \
               | jq -r '
-                (.comments | map(select(
-                  (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
-                  and (.body | contains("<!-- factory:status -->") | not)))) as $comments
-                | "# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body
-                + (if ($comments | length) > 0
+                "# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body
+                + (if (.comments | length) > 0
                    then "\n\n## Comments\n"
-                     + ([$comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
+                     + ([.comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
                    else "" end)
               ' > /tmp/review-spec.md
           else
@@ -71,9 +73,6 @@ jobs:
               > /tmp/review-spec.md
           fi
           cat /tmp/review-spec.md
-
-      - name: Set up the agent
-        uses: ./.github/actions/agent-setup
 
       - name: Open the branch
         run: |

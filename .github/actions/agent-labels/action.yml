@@ -1,0 +1,30 @@
+name: Agent labels
+description: Creates or updates every label the factory's workflows add, with its colour and description.
+
+inputs:
+  token:
+    description: A token that can write this repository's labels.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Create or update the labels
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        gh label create "agent:in-progress" --force --color FBCA04 \
+          --description "An agent is working on this right now"
+        gh label create "agent:blocked" --force --color B60205 \
+          --description "An agent run failed here. Its comment says how to retry"
+        gh label create "agent:implement" --force --color 5319E7 \
+          --description "Hand this issue to the implementer agent"
+        gh label create "agent:review" --force --color 5319E7 \
+          --description "Ask the review workflow to read this pull request"
+        gh label create "needs-a-human" --force --color D93F0B \
+          --description "Explore stopped here: a person has to decide something"
+        gh label create "agent:improvements" --force --color C5DEF5 \
+          --description "Filed by the daily workaround hunter; add agent:explore or agent:implement to build it"

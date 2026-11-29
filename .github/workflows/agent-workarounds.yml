@@ -104,6 +104,11 @@ jobs:
       FOOTER: "Found by the daily workaround hunter: [run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}). Add `agent:explore` or `agent:implement` to build it."
 
     steps:
+      - name: Create the factory's labels
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-labels@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -145,8 +150,6 @@ jobs:
             printf '\n%s of the %s planned issues fit under the cap of %s open; the rest stay in the report.\n' "$count" "$planned" "$MAX_OPEN" >> "$GITHUB_STEP_SUMMARY"
           fi
           [ "$count" -gt 0 ] || { printf '\nNo new issues filed.\n' >> "$GITHUB_STEP_SUMMARY"; exit 0; }
-          gh label create "agent:improvements" --color C5DEF5 \
-            --description "A workaround the daily hunter found. Add agent:explore or agent:implement to build it" || true
           printf '\n## Filed\n\n' >> "$GITHUB_STEP_SUMMARY"
           for i in $(seq 0 $((count - 1))); do
             jq -r --argjson i "$i" '.issues[$i].title' "$plan" > /tmp/title.txt

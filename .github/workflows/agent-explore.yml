@@ -26,10 +26,20 @@ jobs:
       GH_REPO: ${{ github.repository }}
 
     steps:
+      - name: Create the factory's labels
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-labels@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
 
       - name: List the batch
         id: batch
@@ -41,19 +51,11 @@ jobs:
           mkdir -p /tmp/explore
           gh issue list --state open --label "agent:explore" --limit 100 \
             --json number,title,body,createdAt,comments \
-            | jq 'map(.comments |= map(select(
-                (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
-                and (.body | contains("<!-- factory:status -->") | not))))' \
+            | node .sandcastle/agent-workflows/shared/trusted-comments-cli.ts \
             > /tmp/explore/issues.json
           numbers="$(jq -c '[.[].number] | sort' /tmp/explore/issues.json)"
           echo "Batch: $numbers"
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
-          if [ "$numbers" != "[]" ]; then
-            gh label create "agent:in-progress" --color FBCA04 \
-              --description "An agent is working on this right now" || true
-            gh label create "agent:blocked" --color B60205 \
-              --description "An agent run failed here. Its comment says how to retry" || true
-          fi
           for n in $(jq -r '.[]' <<< "$numbers"); do
             gh issue edit "$n" --remove-label "agent:explore" || true
             gh issue edit "$n" --remove-label "agent:blocked" || true
@@ -170,10 +172,6 @@ jobs:
       - name: Apply the plan
         run: |
           set -euo pipefail
-          gh label create "needs-a-human" --color D93F0B \
-            --description "The factory stopped here" || true
-          gh label create "agent:implement" --color 5319E7 \
-            --description "Hand this issue to the implementer agent" || true
           shopt -s nullglob
           : > /tmp/processed.txt
           for n in $(jq -r '.issues | sort_by([.duplicate_of != null, .number]) | .[].number' /tmp/plan.json); do

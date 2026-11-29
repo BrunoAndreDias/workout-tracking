@@ -1,8 +1,7 @@
-import { isCollaborator } from '../implement-pr/github-data.ts'
-import { STATUS_MARKER } from '../implement-pr/select-feedback.ts'
+import { isTrustedComment } from '../shared/trusted-comments.ts'
 import type { IssueComment, Spec, SubIssue } from './spec-data.ts'
 
-const kept = (comments: IssueComment[]): IssueComment[] => comments.filter((comment) => isCollaborator(comment.authorAssociation) && !comment.body.includes(STATUS_MARKER))
+const kept = (comments: IssueComment[]): IssueComment[] => comments.filter(isTrustedComment)
 
 const commentsSection = (comments: IssueComment[]): string[] => {
   const shown = kept(comments)

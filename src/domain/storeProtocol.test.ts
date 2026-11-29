@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerList, decidePut, formatHave, parseFeedbackReply, parseHave, parsePut, parsePutReply, parseStoreList } from './storeProtocol.ts'
+import { answerList, currentReply, decidePut, formatHave, parseFeedbackReply, parseHave, parsePut, parsePutReply, parseStoreList } from './storeProtocol.ts'
 
 const PLANS = 'workout-tracking:workout-plans'
 const EXERCISES = 'workout-tracking:exercises'
@@ -82,6 +82,13 @@ describe('decidePut', () => {
     expect(decidePut({ doc: '{"a":2}', rev: 2 }, '{"a":3}', 1)).toEqual({ outcome: 'conflict' })
     expect(decidePut({ doc: '{"a":2}', rev: 2 }, '{"a":3}', null)).toEqual({ outcome: 'conflict' })
     expect(decidePut(null, '{"a":1}', 4)).toEqual({ outcome: 'conflict' })
+  })
+})
+
+describe('currentReply', () => {
+  it('is the stored doc and rev, or null and 0 for a store never written', () => {
+    expect(currentReply({ doc: '{"a":1}', rev: 3 })).toEqual({ doc: '{"a":1}', rev: 3 })
+    expect(currentReply(null)).toEqual({ doc: null, rev: 0 })
   })
 })
 

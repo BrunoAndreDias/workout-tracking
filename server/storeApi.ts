@@ -8,8 +8,8 @@ import { toIsoDate } from '../src/domain/dates.ts'
 import { isStoreKey, STORE_KEYS } from '../src/domain/storeKeys.ts'
 import type { StoreKey } from '../src/domain/storeKeys.ts'
 import { isRecord } from '../src/domain/records.ts'
-import { answerList, decidePut, isRev, parsePut } from '../src/domain/storeProtocol.ts'
-import type { CurrentReply, PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts'
+import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/domain/storeProtocol.ts'
+import type { PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts'
 
 /** `current` is null when the store has never been written. */
 export type PutResult = { readonly ok: true; readonly rev: number } | { readonly ok: false; readonly current: Stored | null }
@@ -149,7 +149,7 @@ export function storeHandler(stores: () => Stores, { allowReset = false, maxBody
     const key = decodeKey(match[1])
     if (key === null) return send(res, 400, { error: 'bad store key' })
     if (!isStoreKey(key)) return send(res, 404, { error: `unknown store ${key}`, stores: STORE_KEYS })
-    if (req.method === 'GET') return send(res, 200, (stores().get(key) ?? { doc: null, rev: 0 }) satisfies CurrentReply)
+    if (req.method === 'GET') return send(res, 200, currentReply(stores().get(key)))
     if (req.method !== 'PUT') return send(res, 405, { error: 'method not allowed' })
     const text = await readBody(req, maxBodyBytes)
     if (text === null) return send(res, 413, { error: `body over ${maxBodyBytes} bytes` })
@@ -157,7 +157,7 @@ export function storeHandler(stores: () => Stores, { allowReset = false, maxBody
     if (!body) return send(res, 400, { error: 'expected { doc: <JSON text>, baseRev: <rev> | null }' })
     const result = stores().put(key, body.doc, body.baseRev)
     if (result.ok) return send(res, 200, { rev: result.rev } satisfies PutReply)
-    return send(res, 409, { doc: result.current?.doc ?? null, rev: result.current?.rev ?? 0 } satisfies CurrentReply)
+    return send(res, 409, currentReply(result.current))
   }
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     try {

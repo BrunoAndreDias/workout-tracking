@@ -21,6 +21,8 @@ export interface CurrentReply {
   readonly rev: number
 }
 
+export const currentReply = (stored: Stored | null): CurrentReply => stored ?? { doc: null, rev: 0 }
+
 export type StoreList = Partial<Record<StoreKey, Stored>>
 
 export type StoreListReply = Partial<Record<StoreKey, Stored | PutReply>>

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from './domain/memoryStorage.ts'
-import { answerList, decidePut, parsePut } from './domain/storeProtocol.ts'
+import { answerList, currentReply, decidePut, parsePut } from './domain/storeProtocol.ts'
 import type { Stored } from './domain/storeProtocol.ts'
 import { startSync } from './sync.ts'
 
@@ -22,11 +22,11 @@ function fakeServer(initial: Record<string, Stored> = {}) {
       if (!init?.method && path === '/api/stores') return Response.json(answerList(Object.fromEntries(stores), new URLSearchParams(query).get('have')))
       const key = decodeURIComponent(path.slice('/api/stores/'.length))
       const current = stores.get(key) ?? null
-      if (!init?.method) return Response.json(current ?? { doc: null, rev: 0 })
+      if (!init?.method) return Response.json(currentReply(current))
       const body = parsePut(String(init.body))
       if (!body) return Response.json({ error: 'bad body' }, { status: 400 })
       const decision = decidePut(current, body.doc, body.baseRev)
-      if (decision.outcome === 'conflict') return Response.json({ doc: current?.doc ?? null, rev: current?.rev ?? 0 }, { status: 409 })
+      if (decision.outcome === 'conflict') return Response.json(currentReply(current), { status: 409 })
       stores.set(key, { doc: body.doc, rev: decision.rev })
       return Response.json({ rev: decision.rev })
     },

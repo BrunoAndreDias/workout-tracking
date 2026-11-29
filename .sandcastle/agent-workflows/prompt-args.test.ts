@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { actionsImplementArgs, IMPLEMENT_PROMPT, localImplementArgs } from './implement/prompt-args.ts'
 import { IMPLEMENT_PR_PROMPT, implementPrArgs } from './implement-pr/paths.ts'
+import { MERGE_PROMPT, mergeArgs } from './merge/paths.ts'
 import { SPEC_PROMPT, specImplementArgs, specPrompt } from './implement-spec/prompt-args.ts'
 import { actionsReviewArgs, localReviewArgs, REVIEW_PROMPT } from './review/prompt-args.ts'
 import { NO_SCREENSHOTS } from './shared/screenshots.ts'
@@ -43,6 +44,10 @@ describe('one prompt for local and Actions runs', () => {
 
   it('gives the Implement PR prompt exactly its placeholders', () => {
     expect(keys(implementPrArgs({ prNumber: '9', branch: 'agent/issue-7-1' }))).toEqual(placeholders(IMPLEMENT_PR_PROMPT))
+  })
+
+  it('gives the merge prompt exactly its placeholders', () => {
+    expect(keys(mergeArgs({ prNumber: '9', branch: 'agent/issue-7-1', conflicts: ['src/a.ts'] }))).toEqual(placeholders(MERGE_PROMPT))
   })
 
   it('gives the spec run the implement prompt and its own section, with exactly their placeholders', () => {

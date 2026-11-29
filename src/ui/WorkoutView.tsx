@@ -5,6 +5,7 @@ import { newId } from '../domain/ids.ts'
 import type { IsoDate, WorkoutSessionId } from '../domain/types.ts'
 import { blockChanges, currentBlock, exerciseRuns, findDay, nextDay } from '../domain/blocks.ts'
 import { sessionsBefore, sessionsOn } from '../domain/sessions.ts'
+import { daysOf } from '../domain/splits.ts'
 import type { BlockPosition } from '../domain/blocks.ts'
 import { nameLookup } from '../domain/workouts.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay, WorkoutState } from '../domain/workouts.ts'
@@ -59,7 +60,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
   const { block, position } = activePlan ? currentBlock(activePlan, state.sessions, date) : { block: undefined, position: null }
   const next = activePlan && nextDay(activePlan, state.sessions, date)
-  const days: readonly WorkoutDay[] = block?.days ?? []
+  const days = block ? daysOf(block) : []
   const goTo = (to: IsoDate) => {
     setAdding(false)
     onDate(to)

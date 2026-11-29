@@ -6,10 +6,10 @@ import { isId } from './persistence.ts'
 import { isRecord } from './records.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { nameKey } from './names.ts'
-import { ROLE_WEEKS, ROLES, splitForDayCount, SPLITS } from './splits.ts'
+import { hasSplitDays, ROLE_WEEKS, ROLES, splitForDayCount, SPLITS } from './splits.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isSetCount } from './workouts.ts'
 import { isRunWeeks } from './blocks.ts'
-import type { AfterEffect, CycleStart, Exercise, LoggedSet, PlannedExercise, Role, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
+import type { AfterEffect, BlockOf, CycleStart, Exercise, LoggedSet, PlannedExercise, PlanOf, Role, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
 export const EXERCISES_SCHEMA_VERSION = 1
 export const WORKOUT_PLANS_SCHEMA_VERSION = 4
@@ -18,7 +18,6 @@ export const WORKOUT_SESSIONS_SCHEMA_VERSION = 4
 const V1_BLOCK_NAME = 'Bloco A'
 const V1_BLOCK_WEEKS = 6
 
-/** Every item parsed, or null when one fails or, given `key`, two share a key. */
 function parseList<T>(raw: unknown, parse: (raw: unknown, index: number) => T | null, key?: (item: T) => string): T[] | null {
   if (!Array.isArray(raw)) return null
   const items = []
@@ -37,7 +36,6 @@ function parseExercise(raw: unknown): Exercise | null {
 
 const EXERCISE_VERSIONS = [1] as const
 
-/** Version 1; null for anything else, including one bad exercise or two with the same id or name. */
 export function parseExercises(raw: unknown): Exercise[] | null {
   const version = isRecord(raw) ? EXERCISE_VERSIONS.find((v) => v === raw.version) : undefined
   if (!isRecord(raw) || version === undefined) return null
@@ -48,10 +46,6 @@ export function parseExercises(raw: unknown): Exercise[] | null {
 const isRole = (v: unknown): v is Role => ROLES.includes(v as Role)
 const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
-/**
- * Before version 3 a Planned Exercise had no role. A store cannot see the Exercises' names, so the role is guessed
- * from the place in the day: the first is the main lift and the rest are isolation work, which the user can change.
- */
 function parsePlanned(raw: unknown, legacyIndex: number | null): PlannedExercise | null {
   if (!isRecord(raw) || !isId(raw.exerciseId) || !isSetCount(raw.sets) || !isRepRange(raw.reps)) return null
   const role = legacyIndex === null ? raw.role : legacyIndex === 0 ? 'main' : 'isolation'
@@ -68,7 +62,6 @@ function parseDay(raw: unknown, legacy: boolean): WorkoutDay | null {
   return exercises && { id: raw.id as WorkoutDayId, name: raw.name, exercises }
 }
 
-/** A block or plan as read, before its days are checked against a split. */
 interface ReadBlock {
   readonly id: WorkoutBlockId
   readonly name: string
@@ -116,12 +109,20 @@ function parsePlanV1(raw: unknown): ReadPlan | null {
   return { id: raw.id as WorkoutPlanId, name: raw.name, split: null, blocks: [block], start: null }
 }
 
-/** The plan as its split, given or found from the first block's day count; null when a block has another count. */
+function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {
+  const blocks: BlockOf<S>[] = []
+  for (const block of plan.blocks) {
+    if (!hasSplitDays(split, block.days)) return null
+    blocks.push({ ...block, days: block.days })
+  }
+  const [first, ...rest] = blocks
+  return first ? { ...plan, split, blocks: [first, ...rest] } : null
+}
+
 function asSplit(plan: ReadPlan): WorkoutPlan | null {
   const split = plan.split ?? splitForDayCount(plan.blocks[0].days.length)
-  if (!split || plan.blocks.some((b) => b.days.length !== SPLITS[split].days.length)) return null
-  // Every block's day count was just checked against the split's.
-  return { ...plan, split } as WorkoutPlan
+  if (!split) return null
+  return split === 'ppf' ? checkedPlan(plan, 'ppf') : checkedPlan(plan, 'ul')
 }
 
 const isUnique = (ids: readonly string[]) => new Set(ids).size === ids.length
@@ -144,7 +145,6 @@ export function parseWorkoutPlans(raw: unknown): WorkoutPlanState | null {
   return { plans, activePlanId: active?.id ?? null }
 }
 
-/** Before version 3 a set with reps counted as logged, so it reads as done. */
 function parseSet(raw: unknown, legacy: boolean): LoggedSet | null {
   if (!isRecord(raw) || (raw.reps !== null && !isReps(raw.reps)) || (raw.kg !== null && !isKg(raw.kg))) return null
   if (legacy) return raw.reps === null ? { done: false, kg: raw.kg, reps: null, rir: null } : { done: true, kg: raw.kg, reps: raw.reps, rir: null }
@@ -169,7 +169,6 @@ function parseSessionExercise(raw: unknown, legacy: boolean): SessionExercise | 
   return { exerciseId: raw.exerciseId as ExerciseId, sets, ...(target && { target }), ...(note && { note }) }
 }
 
-/** A version 1 note was plain text with no time: it counts as written at midday of the session's date. */
 function legacyNote(notes: string, date: IsoDate): TimedNote | undefined {
   if (notes.trim() === '') return undefined
   const at = atTime(date, '12:00')
@@ -209,7 +208,6 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
   }
 }
 
-/** Versions 1 to 4; null for anything else, including one bad session or two with the same id. */
 export function parseWorkoutSessions(raw: unknown): WorkoutSession[] | null {
   const version = isRecord(raw) ? SESSION_VERSIONS.find((v) => v === raw.version) : undefined
   if (!isRecord(raw) || version === undefined) return null

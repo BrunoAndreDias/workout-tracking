@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { Dispatch } from 'react'
 import { newId } from '../domain/ids.ts'
-import { SPLITS } from '../domain/splits.ts'
+import { blocksOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId } from '../domain/types.ts'
 import { currentBlock } from '../domain/blocks.ts'
-import type { WorkoutBlock, WorkoutState } from '../domain/workouts.ts'
+import type { WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { BlockEditor } from './BlockEditor.tsx'
 import { plural, splitDayNames } from './format.ts'
@@ -30,7 +30,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
 
   const planId = plan.id
   const { block: current, position } = currentBlock(plan, state.sessions, today)
-  const blocks: readonly WorkoutBlock[] = plan.blocks
+  const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const addBlock = () => {
     const blockId = newId<WorkoutBlockId>()

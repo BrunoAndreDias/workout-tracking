@@ -30,7 +30,6 @@
   "src/domain/rating.ts": 2,
   "src/domain/sessions.ts": 4,
   "src/domain/storeKeys.ts": 1,
-  "src/domain/stores.ts": 12,
   "src/domain/types.ts": 3,
   "src/domain/volume.test.ts": 2,
   "src/domain/volume.ts": 6,

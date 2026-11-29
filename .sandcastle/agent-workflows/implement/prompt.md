@@ -8,7 +8,7 @@ branch `{{BRANCH}}`.
 
 - `AGENTS.md`, above all its rules table. Every row binds you.
 - `CODING_STANDARDS.md`: what the reviewer checks beyond `npm run check`.
-- `CONTEXT.md`: the domain words. Use its terms in code and its Portuguese
+- `GLOSSARY.md`: the domain words. Use its terms in code and its Portuguese
   names in the UI.
 - The tests next to the code you touch.
 
@@ -30,26 +30,31 @@ branch `{{BRANCH}}`.
 When the ticket shows in the UI, see it first, on the code as it is now.
 Start the app with the `verify-treino` skill: its `launch.sh` serves on port
 5190 with `WORKOUT_TEST=1` and a temp database. Drive it to what the ticket
-describes with a scenario script that imports its `session.mjs`, and save the
-BEFORE screenshot as `{{EVIDENCE_DIR}}/before.png` (more as
-`before-<name>.png`; create the folder first), with `app.page.screenshot({ path })` or by copying the
-PNG that `app.shot` saved. Keep the scenario script for the AFTER shot, and run
-`cleanup.sh` when you are done with the server.
+describes with a scenario script that imports its `session.mjs`, and save a
+BEFORE screenshot of each view the ticket changes as
+`{{EVIDENCE_DIR}}/before-<view>.png` (create the folder first), with
+`app.page.screenshot({ path })` or by copying the PNG that `app.shot` saved.
+`<view>` is a short kebab-case name for what the shot shows, such as
+`plano-mobile` or `registo-end`. Keep the scenario script for the AFTER shots,
+and run `cleanup.sh` when you are done with the server.
 
 ## How to build it
 
 - Build test-first with the `tdd` skill: one failing test, the code that
   passes it, repeat. For a bug, find its cause with the `diagnosing-bugs`
   skill before you fix it.
-- Once the change works, drive the same path again with verify-treino and save
-  the AFTER screenshot as `{{EVIDENCE_DIR}}/after.png` (more as
-  `after-<name>.png`). A layout change also needs a `{ mobile: true }` shot.
+- Once the change works, run the same scenario script again and save each
+  AFTER as `{{EVIDENCE_DIR}}/after-<view>.png`, with the same `<view>` as its
+  BEFORE. The pair is shown side by side, so take both with the same viewport,
+  data and scroll position, framing the same part of the screen. A view that
+  is new has only an AFTER. A layout change also needs a `{ mobile: true }`
+  pair.
 - Run at most four subagents in the whole run.
 - Code has no comments. A decision goes into an ADR in `docs/adr/`.
 - No file over 5000 tokens (bytes / 4). Split a file that grows past it.
 - A behaviour change updates the `e2e/` checks, the verify-treino feature map
   (`.claude/skills/verify-treino/features/`, edited by hand) and any
-  `CONTEXT.md` line that describes it, in the same commit.
+  `GLOSSARY.md` line that describes it, in the same commit.
 - You hold no GitHub token. Where a rule or skill says to file an issue, such
   as for a hack, list it under Follow-ups when you are done instead.
 - Never use port 5180 and never open the user's database. Run browser checks

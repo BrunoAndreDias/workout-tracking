@@ -1,0 +1,27 @@
+import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+
+const root = process.argv[2] ?? 'src'
+const KNOWN = '.dependency-cruiser-known-violations.json'
+const args = [root, '--output-type', 'json', '--cache', 'node_modules/.cache/dependency-cruiser', '--cache-strategy', 'content']
+if (existsSync(KNOWN)) args.push('--ignore-known', KNOWN)
+
+const run = spawnSync('node_modules/.bin/depcruise', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+if (run.status !== 0 || !run.stdout) {
+  console.error(run.stderr || run.error?.message || 'depcruise failed')
+  process.exit(1)
+}
+
+const { summary } = JSON.parse(run.stdout)
+if (summary.totalCruised === 0) {
+  console.error(`dependency-cruiser read 0 files under ${root}. Check that the installed \`typescript\` is 6.x or 7.1+ (7.0 is unsupported).`)
+  process.exit(1)
+}
+
+const errors = summary.violations.filter((v) => v.rule.severity === 'error')
+for (const v of errors) console.error(`error ${v.rule.name}: ${v.from} → ${v.to}`)
+if (errors.length > 0) {
+  console.error(`\n${errors.length} boundary violations. See the modules README for the rules.`)
+  process.exit(1)
+}
+console.log(`✔ boundaries hold (${summary.totalCruised} files, ${summary.ignore} known violations)`)

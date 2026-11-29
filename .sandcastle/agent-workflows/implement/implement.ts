@@ -1,35 +1,5 @@
-import { execFileSync } from 'node:child_process'
-import * as fs from 'node:fs'
-import * as sandcastle from '@ai-hero/sandcastle'
-import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox'
-import { claudeAgent, fail, required, withFailureReason } from '../shared/common.ts'
-import { prBodyFeedback, prBodyProblems } from '../shared/pr-body.ts'
-import { resumeUntilValid } from '../shared/resume-until-valid.ts'
-import { evidenceFiles, missingScreenshots, withScreenshotWarning } from '../shared/screenshots.ts'
-import { actionsImplementArgs, IMPLEMENT_PROMPT, PR_BODY } from './prompt-args.ts'
+import { required } from '../shared/common.ts'
+import { actionsImplementArgs, IMPLEMENT_PROMPT } from './prompt-args.ts'
+import { runImplementer } from './run-implementer.ts'
 
-const branch = required('BRANCH')
-const MAX_RETRIES = 2
-
-const options = { name: 'implement', agent: claudeAgent(), sandbox: noSandbox(), logging: { type: 'stdout' as const } }
-
-const produced = await withFailureReason('The implementer agent stopped', () => sandcastle.run({ ...options, promptFile: IMPLEMENT_PROMPT, promptArgs: actionsImplementArgs(branch) }))
-
-const bodyProblems = () => prBodyProblems(fs.existsSync(PR_BODY) ? fs.readFileSync(PR_BODY, 'utf8') : '')
-
-const problems = await withFailureReason('The implementer agent stopped while fixing the pull request body', () =>
-  resumeUntilValid({
-    ...options,
-    produced,
-    check: bodyProblems,
-    feedback: ({ problems, retry, maxRetries }) => prBodyFeedback(PR_BODY, problems, retry, maxRetries),
-    maxRetries: MAX_RETRIES,
-  }),
-)
-if (problems.length > 0) fail([`${PR_BODY} still fails its check after ${MAX_RETRIES} retries:`, '', ...problems.map((problem) => `- ${problem}`)].join('\n'))
-
-const changed = execFileSync('git', ['diff', '--name-only', 'main...HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean)
-if (missingScreenshots(changed, evidenceFiles())) {
-  console.error('The change touches src/ui/ or src/styles/ and /tmp/evidence/ has no PNG, so the pull request body says so.')
-  fs.writeFileSync(PR_BODY, withScreenshotWarning(fs.readFileSync(PR_BODY, 'utf8')))
-}
+await runImplementer({ name: 'implement', prompt: { promptFile: IMPLEMENT_PROMPT }, promptArgs: actionsImplementArgs(required('BRANCH')), diffBase: 'main' })

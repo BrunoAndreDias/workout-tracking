@@ -1,49 +1,71 @@
-name: "Agent: implement a review on a pull request"
+name: "Agent: address the open comments on a pull request"
 
 on:
   pull_request_target:
     types: [labeled]
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.event.label.name == 'agent:implement' && format('agent-pr-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
-  cancel-in-progress: false
-
 jobs:
   implement-pr:
-    if: github.event.label.name == 'agent:implement'
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.label.name == 'agent:implement')
+      || (github.event_name == 'issue_comment' && github.event.issue.pull_request
+          && github.event.comment.author_association == 'OWNER'
+          && !contains(github.event.comment.body, '<!-- factory:')
+          && (contains(github.event.comment.body, 'comment') || contains(github.event.comment.body, 'review')
+              || contains(github.event.comment.body, 'feedback') || contains(github.event.comment.body, 'thread')))
+    concurrency:
+      group: agent-pr-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     env:
       GH_REPO: ${{ github.repository }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      PR_STATE: ${{ github.event.pull_request.state }}
-      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-      BRANCH: ${{ github.event.pull_request.head.ref }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+      REQUEST_COMMENT_ID: ${{ github.event.comment.node_id }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
-      - name: Refuse a closed or forked pull request
+      - name: Refuse a closed or forked pull request, or a comment that asks for something else
         id: gate
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_ID: ${{ github.event.comment.id }}
         run: |
           set -euo pipefail
-          gh pr edit "$PR_NUMBER" --remove-label "agent:implement" || true
+          if [ "$GITHUB_EVENT_NAME" = "issue_comment" ]; then
+            first_line="$(printf '%s\n' "$COMMENT_BODY" | sed -n '1p')"
+            if ! printf '%s\n' "$first_line" | grep -qiE '^[[:space:]]*(please[[:space:],]+)?(address|fix|handle|apply|implement|resolve|tackle|do)[[:space:]].{0,40}(comments?|review|feedback|threads?)\b'; then
+              echo "The comment does not ask to address the comments."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            gh api --method POST "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent || true
+          else
+            gh pr edit "$PR_NUMBER" --remove-label "agent:implement" || true
+          fi
+          gh pr view "$PR_NUMBER" --json state,isCrossRepository,headRefName,headRefOid > /tmp/pr.json
+          PR_STATE="$(jq -r .state /tmp/pr.json)"
+          {
+            echo "BRANCH=$(jq -r .headRefName /tmp/pr.json)"
+            echo "HEAD_SHA=$(jq -r .headRefOid /tmp/pr.json)"
+          } >> "$GITHUB_ENV"
           refuse() {
-            printf "Refused to run \`agent:implement\`: %s <!-- factory:status -->\n" "$1" > /tmp/refusal.md
+            printf "Refused to address the comments: %s <!-- factory:status -->\n" "$1" > /tmp/refusal.md
             gh pr comment "$PR_NUMBER" --body-file /tmp/refusal.md
             echo "proceed=false" >> "$GITHUB_OUTPUT"
             exit 0
           }
-          if [ "$PR_STATE" != "open" ]; then
+          if [ "$PR_STATE" != "OPEN" ]; then
             refuse "the pull request is not open."
           fi
-          if [ "$HEAD_REPO" != "$GH_REPO" ]; then
+          if [ "$(jq -r .isCrossRepository /tmp/pr.json)" != "false" ]; then
             refuse "the pull request's branch is not in this repository. The factory never runs on a fork."
           fi
           echo "proceed=true" >> "$GITHUB_OUTPUT"
@@ -97,7 +119,7 @@ jobs:
         if: steps.gate.outputs.proceed == 'true'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ env.HEAD_SHA }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -190,7 +212,7 @@ jobs:
             "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$BRANCH" 2> /tmp/push-error.txt; then
             cat /tmp/push-error.txt >&2
             if grep -qiE 'stale info|rejected|non-fast-forward|fetch first' /tmp/push-error.txt; then
-              echo "\`$BRANCH\` moved during the run: it is no longer at \`$HEAD_SHA\`. Nothing was pushed and no thread was answered. Re-add \`agent:implement\` to run on the new head." > "$RUNNER_TEMP/failure_reason.txt"
+              echo "\`$BRANCH\` moved during the run: it is no longer at \`$HEAD_SHA\`. Nothing was pushed and no thread was answered. Ask again to run on the new head." > "$RUNNER_TEMP/failure_reason.txt"
             else
               echo "The push of \`$BRANCH\` failed: $(head -c 500 /tmp/push-error.txt)" > "$RUNNER_TEMP/failure_reason.txt"
             fi
@@ -205,7 +227,7 @@ jobs:
           set -euo pipefail
           replies="$RUNNER_TEMP/implement-pr-replies.json"
           for i in $(jq -r 'keys[]' "$replies"); do
-            jq -r ".[$i].body" "$replies" > /tmp/reply.md
+            { jq -r ".[$i].body" "$replies"; echo ""; echo "<!-- factory:reply -->"; } > /tmp/reply.md
             id="$(jq -r ".[$i].replyTo" "$replies")"
             gh api --method POST "repos/$GH_REPO/pulls/$PR_NUMBER/comments/$id/replies" \
               -F body=@/tmp/reply.md --silent
@@ -223,12 +245,13 @@ jobs:
             echo ""
             echo "---"
             echo ""
-            echo "Implement PR run on the latest \"Request changes\" review, see the [logs](${RUN_URL})."
+            echo "Run on the open comment threads, see the [logs](${RUN_URL})."
             if [ "$COMMITS" = "0" ]; then
-              echo "It made no commits, so nothing was pushed and \`npm run check\` did not run. It answered each unresolved thread of that review. Resolving them is yours."
+              echo "It made no commits, so nothing was pushed and \`npm run check\` did not run. It answered each open thread. Resolving them is yours."
             else
-              echo "It pushed ${COMMITS} commit(s) after \`npm run check\` passed, and answered each unresolved thread of that review. Resolving them is yours."
+              echo "It pushed ${COMMITS} commit(s) after \`npm run check\` passed, and answered each open thread. Resolving them is yours."
             fi
+            echo "<!-- factory:summary -->"
           } >> "$summary"
           shopt -s nullglob
           attach=()
@@ -242,7 +265,7 @@ jobs:
         run: |
           gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
           {
-            echo "\`agent:implement\` run on this pull request **failed**, see the [logs](${RUN_URL})."
+            echo "The run on this pull request's open comments **failed**, see the [logs](${RUN_URL})."
             echo ""
             if [ -s "$RUNNER_TEMP/failure_reason.txt" ]; then
               echo "**Reason:**"
@@ -252,7 +275,7 @@ jobs:
               echo "**Reason:** no reason file written, see the run logs."
             fi
             echo ""
-            echo "Re-add \`agent:implement\` to retry. <!-- factory:status -->"
+            echo "Comment \"address the comments\" or re-add \`agent:implement\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md
           gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || true
 

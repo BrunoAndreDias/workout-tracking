@@ -27,13 +27,23 @@ The setup caches Playwright's browsers, keyed on the Playwright version, and the
 
 The implementer writes `/tmp/pr-body.md` with the `pr` skill. `.sandcastle/agent-workflows/shared/pr-body.ts` checks it as a pure function: one non-empty `## Summary`, `## Evidence` and `## Merge Danger` each; in Merge Danger, exactly one `**Door:**` line reading `one-way` or `two-way` and one `**Blast Radius:**` line with a description; and none of the template's placeholders left in. Other sections, such as Follow-ups, are allowed.
 
-`implement.ts` runs the check right after the agent. When it fails, it resumes the same Claude Code session with the list of problems and asks for the body alone, up to two times (`resume-until-valid.ts`, after course-video-manager's `run-with-retry.ts`). The session still holds the agent's work, so it only rewrites the body. If the body still fails, the script exits non-zero with the problems in `failure_reason.txt`, and nothing is pushed.
+`implement.ts`, and the spec chain's `implement-spec.ts`, run the check right after the agent, through `implement/run-implementer.ts`. When it fails, it resumes the same Claude Code session with the list of problems and asks for the body alone, up to two times (`resume-until-valid.ts`, after course-video-manager's `run-with-retry.ts`). The session still holds the agent's work, so it only rewrites the body. If the body still fails, the script exits non-zero with the problems in `failure_reason.txt`, and nothing is pushed.
 
 The reviewer and Implement PR hold no GitHub token, so neither can edit the body: what the implementer wrote, and the script checked, is what stays.
 
 ## A UI change without screenshots says so
 
-After the body passes, `implement.ts` lists the files the branch changed against `main`. When one is under `src/ui/` or `src/styles/` and `/tmp/evidence/` holds no PNG, it puts `⚠️ No screenshots` at the top of the body. The reviewer's prompt looks for that line and then takes the BEFORE, from a `git worktree` of the base served on port 5191, and the AFTER itself. The line stays visible to the owner either way.
+After the body passes, the script lists the files the run changed: against `main` for an issue, against the commit the run started from for a spec's sub-issue. When one is under `src/ui/` or `src/styles/` and `/tmp/evidence/` holds no PNG, it puts `⚠️ No screenshots` at the top of the body. The reviewer's prompt looks for that line and then takes the BEFORE, from a `git worktree` of the base served on port 5191, and the AFTER itself. The line stays visible to the owner either way.
+
+## Screenshots go in a table, each BEFORE beside its AFTER
+
+`gh --attach` used to append every PNG the agent had not embedded at the end of the body, and the agent embedded BEFOREs and AFTERs in rows of its own, so a pair was hard to compare and stray shots piled up at the bottom. Every shot is now named by the view it shows: `before-<view>.png` and `after-<view>.png`, taken with the same viewport, data and scroll position. `screenshotTable()` in `.sandcastle/agent-workflows/shared/screenshots.ts` pairs them by `<view>`, one row per view, BEFORE on the left and AFTER on the right, with a dash for a missing side and no Before column when the run took none. The scripts build the table in the agent's step, which holds no GitHub token, and the steps that post only attach the files, whose paths `gh` rewrites into the uploaded images:
+
+- `implement.ts` puts it under `### Screenshots` at the end of the Evidence section. The body check refuses a body that embeds a screenshot itself, since it would show twice.
+- `review.ts` writes it to `$RUNNER_TEMP/review-shots.md`, under the screenshots comment's first line.
+- `implement-pr.ts` puts it at the end of the summary.
+
+The table is Markdown, not HTML, because `gh` documents the rewrite for `![alt](path)` references only.
 
 The implementer takes its BEFORE before it changes any code, so it needs no second server. The local loop has no pull request: its agents save screenshots in the worktree's ignored `e2e/shots/evidence/`, and `main.ts` copies them to `.sandcastle/logs/evidence/issue-<n>/` before the worktree goes.
 

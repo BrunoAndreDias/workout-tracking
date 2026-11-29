@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { actionsImplementArgs, IMPLEMENT_PROMPT, localImplementArgs } from './implement/prompt-args.ts'
 import { IMPLEMENT_PR_PROMPT, implementPrArgs } from './implement-pr/paths.ts'
+import { SPEC_PROMPT, specImplementArgs, specPrompt } from './implement-spec/prompt-args.ts'
 import { actionsReviewArgs, localReviewArgs, REVIEW_PROMPT } from './review/prompt-args.ts'
 import { NO_SCREENSHOTS } from './shared/screenshots.ts'
 
@@ -42,5 +43,13 @@ describe('one prompt for local and Actions runs', () => {
 
   it('gives the Implement PR prompt exactly its placeholders', () => {
     expect(keys(implementPrArgs({ prNumber: '9', branch: 'agent/issue-7-1' }))).toEqual(placeholders(IMPLEMENT_PR_PROMPT))
+  })
+
+  it('gives the spec run the implement prompt and its own section, with exactly their placeholders', () => {
+    const prompt = specPrompt()
+    expect(prompt.startsWith(readFileSync(IMPLEMENT_PROMPT, 'utf8').trimEnd())).toBe(true)
+    expect(prompt.endsWith(readFileSync(SPEC_PROMPT, 'utf8'))).toBe(true)
+    const inPrompt = [...new Set([...prompt.matchAll(/\{\{\s*([A-Za-z_]\w*)\s*\}\}/g)].map((m) => m[1]))].sort()
+    expect(keys(specImplementArgs({ specNumber: '3', subIssueNumber: '5', branch: 'spec/3-rir', base: 'abc123' }))).toEqual(inPrompt)
   })
 })

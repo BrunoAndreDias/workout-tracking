@@ -12,8 +12,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  implement:
+  shape:
     if: github.event.label.name == 'agent:implement' && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      proceed: ${{ steps.shape.outputs.proceed }}
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+
+    steps:
+      - name: Leave a spec to its own workflow, and refuse a sub-issue
+        id: shape
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" > /tmp/issue.json
+          subs="$(jq '.sub_issues_summary.total // 0' /tmp/issue.json)"
+          parent="$(jq -r '.parent_issue_url // empty' /tmp/issue.json)"
+          if [ "$subs" != "0" ]; then
+            echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$parent" ]; then
+            gh label create "agent:blocked" --color B60205 \
+              --description "An agent run failed here. Its comment says how to retry" || true
+            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
+            gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked" || true
+            spec="${parent##*/}"
+            echo "Refused to build #${ISSUE_NUMBER}: it is a sub-issue of #${spec}, and a spec is built one sub-issue at a time on one branch. Add \`agent:implement\` to #${spec} instead. <!-- factory:status -->" > /tmp/refusal.md
+            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/refusal.md
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  implement:
+    needs: shape
+    if: needs.shape.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 

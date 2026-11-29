@@ -69,23 +69,25 @@ Every note has a mic button: exercise, workout and after-workout notes. Speech i
 npm test                 # vitest: domain logic
 npm run typecheck
 npm run lint
+npm run lint:boundaries  # dependency-cruiser: deep-module and layer rules (src/modules/README.md)
+npm run lint:modules     # every src/modules/<name>/ has tests
 npm run e2e              # every e2e/*.mjs against its own dev server (a free port per run, or `E2E_PORT`); screenshots in e2e/shots/
 npm run e2e -- workout   # one script
 npm run perf:smoke       # one perf run on two weeks of history against dist/; writes nothing
 npm run check            # all of the above plus vite build: run before every commit
 ```
 
-`git config core.hooksPath .githooks` makes every `git commit` refuse a staged file over 5000 tokens and every `git push` run `npm run check` first.
+`git config core.hooksPath .githooks` makes every `git commit` refuse a staged file over 5000 tokens, a boundary violation or an untested module, and every `git push` run `npm run check` first.
 
-`CONTEXT.md` holds the domain vocabulary.
+`GLOSSARY.md` holds the domain vocabulary.
 
 ## Software factory
 
-Agents explore issues, build them, review the pull requests they open and fix what you ask for in a review, with Claude Code through [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle). Everything lives in `.sandcastle/`: one shared agent setup and the explore, implement, review, Implement PR and workaround hunter prompts. The implement and review prompts also drive the local loop. A human always merges. [ADR-0009](docs/adr/0009-software-factory-security-model.md) explains the security model, and [ADR-0010](docs/adr/0010-factory-agents-verify-and-show-evidence.md) what the agents must show.
+Agents explore issues, build them, review the pull requests they open and fix what you ask for in a review, with Claude Code through [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle). Everything lives in `.sandcastle/`: one shared agent setup and the explore, implement, spec chain, review, Implement PR and workaround hunter prompts. The implement and review prompts also drive the local loop. A human always merges. [ADR-0009](docs/adr/0009-software-factory-security-model.md) explains the security model, and [ADR-0010](docs/adr/0010-factory-agents-verify-and-show-evidence.md) what the agents must show.
 
 `Enviar feedback`, the round button floating in the bottom-right corner of every Treino tab under `npm run dev` and `npm run serve`, files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore`. It is hidden under `WORKOUT_TEST=1`.
 
-The flow: the button files an issue with `agent:explore`. Explore hands an easy call to the implementer with `agent:implement`. The implementer opens a draft pull request and labels it `agent:review` for the reviewer. You submit a "Request changes" review and add `agent:implement` to the pull request, the agent fixes that review, and you merge.
+The flow: the button files an issue with `agent:explore`. Explore hands an easy call to the implementer with `agent:implement`. The implementer opens a draft pull request and labels it `agent:review` for the reviewer. A spec with sub-issues is built one sub-issue per run onto one pull request, which goes to the reviewer once the last sub-issue is closed. You leave comments on the diff and comment "address the comments" on the pull request, the agent fixes every open thread, and you merge.
 
 Every agent job installs Matt Pocock's `pr`, `tdd`, `code-review` and `diagnosing-bugs` skills into `~/.claude/skills` on the runner, pinned, and checks that verify-treino can start the app on port 5190 and screenshot it before the agent starts. Every agent runs at most four subagents at once, none of which can spawn its own.
 
@@ -94,15 +96,16 @@ Every agent job installs Matt Pocock's `pr`, `tdd`, `code-review` and `diagnosin
 - `agent:explore` on an issue: `.github/workflows/agent-explore.yml` explores every open `agent:explore` issue as one batch, read-only. It posts what it found on each, closes duplicates onto the oldest, and moves an easy call to `agent:implement` and any other issue to `needs-a-human`. The button adds it; add it by hand to explore an issue you wrote.
 - `needs-a-human` on an issue: explore stopped there. Settle its open questions, then add `agent:implement` yourself.
 - `agent:implement` on an issue: `.github/workflows/agent-implement.yml` builds it test-first, runs `npm run check` and opens a draft pull request. Add it again to retry. When the ticket shows in the UI, the implementer saves a BEFORE screenshot before it changes any code and an AFTER once the change works. It writes the body with Matt Pocock's `pr` skill: `## Summary`, `## Evidence` and `## Merge Danger` with a `**Door:**` (one-way or two-way) and a `**Blast Radius:**`. A script checks the body and hands it back to the same session up to twice; a body that still fails blocks the run. A change to `src/ui/` or `src/styles/` without a screenshot gets a `⚠️ No screenshots` line on top, and the reviewer takes them.
+- `agent:implement` on a spec, an issue with sub-issues: `.github/workflows/agent-implement-spec.yml` builds one sub-issue per run, the first open one in the spec's order that no open issue blocks, on the branch `spec/<n>-<slug>`. Each run merges `main` into the branch, builds the sub-issue as the implementer does, runs `npm run check`, pushes and closes the sub-issue. The first run opens the draft pull request, which closes the spec when merged; later runs post their body and screenshots on it as a comment. While sub-issues remain open the run adds `agent:implement` back to the spec to start the next one, and after the last it labels the pull request `agent:review`. It refuses a spec whose sub-issues have sub-issues of their own, are all closed, or are all blocked. Label the spec, never a sub-issue: `agent-implement.yml` refuses a sub-issue and names its spec.
 - `agent:review` on a pull request: `.github/workflows/agent-review.yml` reviews it with Matt Pocock's `code-review` skill against `CODING_STANDARDS.md`, the rules table and the ticket, commits its fixes, checks the change in the browser with verify-treino, posts the verdict and inline comments as one review, and marks it ready. It never approves. The implementer adds it; add it by hand to review again.
-- `agent:implement` on a pull request: `.github/workflows/agent-implement-pr.yml` fixes your latest "Request changes" review: its body and its unresolved comments, nothing else on the pull request. It runs `npm run check`, pushes, and replies on each of those threads; resolving them is yours. Without such a review, or with nothing unresolved left, it refuses with a comment. It never runs on a fork.
+- A comment from you on a pull request whose first line starts with "address the comments" or similar (address, fix, handle, apply, implement, resolve, tackle or do, then comments, review, feedback or threads within 40 characters), or `agent:implement` on a pull request: `.github/workflows/agent-implement-pr.yml` fixes every open thread, nothing else on the pull request. A thread is open when it is unresolved and its last comment is not the factory's answer, so the reviewer bot's threads count and an answered thread waits until you reply in it. The rest of your comment reaches the agent as part of the ask. It reacts 👀 to the comment, runs `npm run check`, pushes, and replies on each open thread; resolving them is yours. With no open thread it refuses with a comment. It never runs on a fork. GitHub never lets you request changes on your own pull request, and the factory opens them as you, so a comment is the way to ask.
 - `agent:in-progress` and `agent:blocked` are set by the workflows. A blocked run's comment quotes why it failed and says how to retry.
 - `agent:local` on an issue: the local loop picks it up.
-- `agent:improvements` on an issue: the weekly workaround hunter filed it. It starts nothing.
+- `agent:improvements` on an issue: the daily workaround hunter filed it. It starts nothing.
 
-### Weekly workaround hunter
+### Daily workaround hunter
 
-`.github/workflows/agent-workarounds.yml` runs every Saturday at 00:00 UTC. A read-only agent reads the whole repo with four subagents, finds the workarounds, the code that routes around a problem instead of fixing its cause. It groups them into patterns and ranks them. A second job files up to ten new patterns as issues labelled `agent:improvements`, and writes the full ranking, known patterns included, to the run's summary page. A pattern an `agent:improvements` issue already describes is not filed again, whether that issue is open or closed as not planned.
+`.github/workflows/agent-workarounds.yml` runs every day at 00:00 UTC. A read-only agent reads the whole repo with four subagents, finds the workarounds, the code that routes around a problem instead of fixing its cause. It groups them into patterns and ranks them. A second job files up to ten new patterns as issues labelled `agent:improvements`, but never so many that more than 15 of them are open. With 15 open, the run skips the hunt and says so on its summary page. The second job also writes the full ranking, known patterns included, to the run's summary page. A pattern an `agent:improvements` issue already describes is not filed again, whether that issue is open or closed as not planned.
 
 Run it by hand with `gh workflow run agent-workarounds.yml`, then `gh run watch` to follow it.
 

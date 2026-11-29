@@ -14,7 +14,7 @@ export const replySchema = z
       .string()
       .trim()
       .min(1)
-      .describe("A short Markdown comment for the pull request: how you answered the review's body, what you changed, and anything you left for the reviewer."),
+      .describe("A short Markdown comment for the pull request: what you changed for the open threads and the owner's request, and anything you left for the reviewer."),
   })
   .describe('What the workflow posts once your commits are pushed.')
 

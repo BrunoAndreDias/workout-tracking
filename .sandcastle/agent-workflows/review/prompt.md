@@ -4,7 +4,7 @@ comment: improve the code on `{{BRANCH}}`, and say what you changed.
 
 ## Read first
 
-`CONTEXT.md` (the domain words), `CODING_STANDARDS.md`, the rules table in
+`GLOSSARY.md` (the domain words), `CODING_STANDARDS.md`, the rules table in
 `AGENTS.md`, and any ADR in `docs/adr/` the diff touches.
 
 ## 1. Analyse with the `code-review` skill
@@ -24,7 +24,7 @@ stops to ask:
   implementer's description of its work. Do not look for an issue tracker
   doc and do not run `/setup-matt-pocock-skills`: the spec is given.
 - **Standards:** `CODING_STANDARDS.md` and every row of the rules table in
-  `AGENTS.md`, with `CONTEXT.md` for names and UI copy. The skill's smell
+  `AGENTS.md`, with `GLOSSARY.md` for names and UI copy. The skill's smell
   baseline applies on top, and a documented rule always wins.
 
 A split that the 5000-token check (`scripts/check-file-tokens.ts`) forced is
@@ -64,11 +64,13 @@ When the diff shows in the UI, drive it with the `verify-treino` skill: its
 imports its `session.mjs`. Walk the ticket's path the way a user would.
 
 When {{MISSING_SHOTS}}, take the screenshots yourself: the AFTER on this
-branch as `{{EVIDENCE_DIR}}/after.png`, and the BEFORE from the base. For the
-BEFORE, check the base out with
+branch as `{{EVIDENCE_DIR}}/after-<view>.png`, and the BEFORE of the same view,
+with the same viewport, data and scroll position, from the base. `<view>` is a
+short kebab-case name for what the shot shows. For the BEFORE, check the base
+out with
 `git worktree add --detach /tmp/treino-base {{FIXED_POINT}}`, run its own
 `.claude/skills/verify-treino/scripts/launch.sh 5191`, save
-`{{EVIDENCE_DIR}}/before.png`, then run its `cleanup.sh` and
+`{{EVIDENCE_DIR}}/before-<view>.png`, then run its `cleanup.sh` and
 `git worktree remove --force /tmp/treino-base`. If the base cannot be served,
 take the AFTER alone and say why in the verdict.
 

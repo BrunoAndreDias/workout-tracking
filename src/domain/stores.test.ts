@@ -3,7 +3,7 @@ import type { BrowserStorage } from './persistence.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import type { PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
 import { storageFull, subscribeStorageHealth } from './storageHealth.ts'
-import { loadAll, loadStore, mapStores, saveStore, STORE_NAMES, STORES } from './stores.ts'
+import { loadAll, loadStore, mapStores, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { note } from './workoutFixtures.ts'
 
@@ -131,6 +131,12 @@ describe('mapStores', () => {
     expect(data).toEqual(loadAll(memoryStorage()))
   })
 
+  it('storeDef gives each name its own store', () => {
+    for (const name of STORE_NAMES) expect(storeDef(name)).toBe(STORES[name])
+  })
+})
+
+describe('loadAll', () => {
   it('reads every store in the order of STORE_NAMES, so their unreadable copies are kept in that order', () => {
     const storage = memoryStorage()
     for (const name of STORE_NAMES) storage.setItem(STORES[name].key, '{')

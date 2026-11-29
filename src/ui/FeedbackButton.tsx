@@ -15,8 +15,8 @@ async function postFeedback(title: string, description: string): Promise<string 
   if (!res) return 'Sem ligação ao servidor.'
   const reply = parseFeedbackReply(await res.json().catch(() => null))
   if (!reply) return `O servidor respondeu ${res.status} com uma resposta inválida.`
-  if ('error' in reply) return reply.error
-  return res.ok ? null : `O servidor respondeu ${res.status}.`
+  if (res.ok && reply.issueUrl) return null
+  return reply.error ?? `O servidor respondeu ${res.status}.`
 }
 
 function useFeedbackAvailable(): boolean {

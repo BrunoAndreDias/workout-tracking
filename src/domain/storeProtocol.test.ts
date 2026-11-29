@@ -100,12 +100,13 @@ describe('answerList', () => {
 })
 
 describe('parseFeedbackReply', () => {
-  it('reads an issue URL or an error', () => {
-    expect(parseFeedbackReply({ issueUrl: 'https://example.test/issues/1' })).toEqual({ issueUrl: 'https://example.test/issues/1' })
-    expect(parseFeedbackReply({ error: 'Diz o que aconteceu.' })).toEqual({ error: 'Diz o que aconteceu.' })
+  it('reads an issue URL, an error, or both', () => {
+    expect(parseFeedbackReply({ issueUrl: 'https://example.test/issues/1' })).toEqual({ issueUrl: 'https://example.test/issues/1', error: null })
+    expect(parseFeedbackReply({ error: 'Diz o que aconteceu.' })).toEqual({ issueUrl: null, error: 'Diz o que aconteceu.' })
+    expect(parseFeedbackReply({ issueUrl: 'https://example.test/issues/1', error: 'X' })).toEqual({ issueUrl: 'https://example.test/issues/1', error: 'X' })
   })
 
-  it('refuses anything else', () => {
-    for (const body of [null, 'x', 3, [], {}, { issueUrl: 1 }, { error: null }, { enabled: true }]) expect(parseFeedbackReply(body)).toBeNull()
+  it('refuses anything else, an empty issue URL included', () => {
+    for (const body of [null, 'x', 3, [], {}, { issueUrl: 1 }, { issueUrl: '' }, { error: null }, { enabled: true }]) expect(parseFeedbackReply(body)).toBeNull()
   })
 })

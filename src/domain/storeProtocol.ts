@@ -90,10 +90,14 @@ export function answerList(stored: StoreList, have: string | null): StoreListRep
   return Object.fromEntries(Object.entries(stored).map(([key, s]) => [key, revs[key] === s.rev ? ({ rev: s.rev } satisfies PutReply) : s]))
 }
 
-export type FeedbackReply = { readonly issueUrl: string } | { readonly error: string }
+export interface FeedbackReply {
+  readonly issueUrl: string | null
+  readonly error: string | null
+}
 
 export function parseFeedbackReply(body: unknown): FeedbackReply | null {
   if (!isRecord(body)) return null
-  if (typeof body.issueUrl === 'string') return { issueUrl: body.issueUrl }
-  return typeof body.error === 'string' ? { error: body.error } : null
+  const issueUrl = typeof body.issueUrl === 'string' && body.issueUrl !== '' ? body.issueUrl : null
+  const error = typeof body.error === 'string' ? body.error : null
+  return issueUrl === null && error === null ? null : { issueUrl, error }
 }

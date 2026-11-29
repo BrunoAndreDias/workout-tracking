@@ -2,7 +2,7 @@ name: "Agent: hunt the workarounds"
 
 on:
   schedule:
-    - cron: "0 0 * * 6"
+    - cron: "35 7 29 11 *"
   workflow_dispatch:
 
 permissions:

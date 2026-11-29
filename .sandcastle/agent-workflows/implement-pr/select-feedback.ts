@@ -2,8 +2,9 @@ import { isCollaborator } from './github-data.ts'
 import type { PrComment, Review, Thread } from './github-data.ts'
 
 export const STATUS_MARKER = '<!-- factory:status -->'
+export const REPLY_MARKER = '<!-- factory:reply -->'
 
-export type ThreadComment = { readonly author: string; readonly body: string; readonly createdAt: string; readonly inReview: boolean }
+export type ThreadComment = { readonly author: string; readonly body: string; readonly createdAt: string; readonly toActOn: boolean }
 
 export type SelectedThread = {
   readonly id: string
@@ -14,86 +15,87 @@ export type SelectedThread = {
   readonly comments: readonly ThreadComment[]
 }
 
-export type ContextThread = Omit<SelectedThread, 'replyTo'> & { readonly resolved: boolean }
+export type ContextThread = Omit<SelectedThread, 'replyTo'> & { readonly status: 'resolved' | 'answered' }
 
 export type ContextEntry = { readonly author: string; readonly body: string; readonly at: string; readonly kind: string }
 
-export type RequestedChanges = {
+export type OwnerRequest = { readonly author: string; readonly body: string; readonly at: string; readonly url: string | null }
+
+export type OpenComments = {
   readonly act: true
-  readonly review: { readonly id: number; readonly author: string; readonly body: string; readonly submittedAt: string; readonly url: string | null }
+  readonly request: OwnerRequest | null
   readonly threads: readonly SelectedThread[]
   readonly context: { readonly entries: readonly ContextEntry[]; readonly threads: readonly ContextThread[] }
 }
 
-export type Selection = RequestedChanges | { readonly act: false; readonly refusal: string }
+export type Selection = OpenComments | { readonly act: false; readonly refusal: string }
 
-export type Fetched = { readonly reviews: readonly Review[]; readonly threads: readonly Thread[]; readonly comments: readonly PrComment[] }
+export type Fetched = {
+  readonly reviews: readonly Review[]
+  readonly threads: readonly Thread[]
+  readonly comments: readonly PrComment[]
+  readonly requestId?: string
+}
+
+type Node = Thread['comments']['nodes'][number]
 
 const who = (user: { login: string } | null): string => user?.login ?? 'ghost'
 
-const latestRequestedChanges = (reviews: readonly Review[]): Review | undefined =>
-  reviews
-    .filter((review) => review.state === 'CHANGES_REQUESTED' && isCollaborator(review.author_association))
-    .toSorted((a, b) => (a.submitted_at ?? '').localeCompare(b.submitted_at ?? '') || a.id - b.id)
-    .at(-1)
+const isReply = (comment: Node): boolean => comment.body.includes(REPLY_MARKER)
 
-const threadComments = (thread: Thread, reviewNodeId: string): ThreadComment[] =>
-  thread.comments.nodes
-    .filter((comment) => isCollaborator(comment.authorAssociation))
-    .map((comment) => ({
-    author: who(comment.author),
-    body: comment.body,
-    createdAt: comment.createdAt,
-    inReview: comment.pullRequestReview?.id === reviewNodeId,
-  }))
+const collaboratorComments = (thread: Thread): Node[] => thread.comments.nodes.filter((comment) => isCollaborator(comment.authorAssociation))
 
-const shape = (thread: Thread, reviewNodeId: string) => ({
-  id: thread.id,
-  path: thread.path,
-  line: thread.line ?? thread.originalLine,
-  outdated: thread.isOutdated,
-  comments: threadComments(thread, reviewNodeId),
-})
+const isOpen = (thread: Thread): boolean => {
+  const last = collaboratorComments(thread).at(-1)
+  return !thread.isResolved && last !== undefined && !isReply(last)
+}
 
-const contextEntries = ({ reviews, comments }: Fetched, chosen: Review): ContextEntry[] => [
+const shape = (thread: Thread) => {
+  const comments = collaboratorComments(thread)
+  const lastReply = comments.findLastIndex(isReply)
+  return {
+    id: thread.id,
+    path: thread.path,
+    line: thread.line ?? thread.originalLine,
+    outdated: thread.isOutdated,
+    comments: comments.map((comment, i) => ({ author: who(comment.author), body: comment.body, createdAt: comment.createdAt, toActOn: i > lastReply })),
+  }
+}
+
+const ownerRequest = ({ comments, requestId }: Fetched): OwnerRequest | null => {
+  const comment = comments.find((c) => c.id === requestId && isCollaborator(c.authorAssociation))
+  return comment ? { author: who(comment.author), body: comment.body.trim(), at: comment.createdAt, url: comment.url ?? null } : null
+}
+
+const contextEntries = ({ reviews, comments, requestId }: Fetched): ContextEntry[] => [
   ...reviews
-    .filter((review) => review.id !== chosen.id && isCollaborator(review.author_association) && review.body?.trim())
+    .filter((review) => isCollaborator(review.author_association) && review.body?.trim())
     .map((review) => ({ author: who(review.user), body: review.body ?? '', at: review.submitted_at ?? '', kind: `review, ${review.state}` })),
   ...comments
-    .filter((comment) => isCollaborator(comment.authorAssociation) && !comment.body.includes(STATUS_MARKER))
+    .filter((comment) => comment.id !== requestId && isCollaborator(comment.authorAssociation) && !comment.body.includes(STATUS_MARKER))
     .map((comment) => ({ author: who(comment.author), body: comment.body, at: comment.createdAt, kind: 'comment' })),
 ]
 
 export function selectFeedback(fetched: Fetched): Selection {
-  const review = latestRequestedChanges(fetched.reviews)
-  if (!review)
+  const open = fetched.threads.filter(isOpen)
+  if (open.length === 0)
     return {
       act: false,
-      refusal: 'this pull request has no "Request changes" review from a collaborator. Submit one with the comments to fix, then add `agent:implement` again.',
+      refusal:
+        'this pull request has no open comment thread: each one is resolved, or its last comment is an answer from this factory. Reply in a thread or start a new one, then ask again.',
     }
 
-  const inReview = (thread: Thread) => thread.comments.nodes.some((comment) => comment.pullRequestReview?.id === review.node_id)
-  const threads = fetched.threads
-    .filter((thread) => !thread.isResolved && inReview(thread) && thread.comments.nodes.length > 0)
-    .map((thread) => ({ ...shape(thread, review.node_id), replyTo: thread.comments.nodes[0].databaseId }))
-  const body = review.body?.trim() ?? ''
-
-  if (!body && threads.length === 0)
-    return {
-      act: false,
-      refusal: `the latest "Request changes" review, by ${who(review.user)}, has nothing left to act on: its body is empty and every one of its comments is resolved.`,
-    }
-
+  const threads = open.map((thread) => ({ ...shape(thread), replyTo: thread.comments.nodes[0].databaseId }))
   const selected = new Set(threads.map((thread) => thread.id))
   return {
     act: true,
-    review: { id: review.id, author: who(review.user), body, submittedAt: review.submitted_at ?? '', url: review.html_url ?? null },
+    request: ownerRequest(fetched),
     threads,
     context: {
-      entries: contextEntries(fetched, review),
+      entries: contextEntries(fetched),
       threads: fetched.threads
-        .filter((thread) => !selected.has(thread.id) && thread.comments.nodes.length > 0)
-        .map((thread) => ({ ...shape(thread, review.node_id), resolved: thread.isResolved })),
+        .filter((thread) => !selected.has(thread.id) && collaboratorComments(thread).length > 0)
+        .map((thread) => ({ ...shape(thread), status: thread.isResolved ? ('resolved' as const) : ('answered' as const) })),
     },
   }
 }

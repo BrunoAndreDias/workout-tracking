@@ -34,7 +34,7 @@ This keeps the token out of the agent's way, but it is not a wall. The agent run
 
 ## What the implementer does
 
-Every run works on its own branch, `agent/issue-<n>-<run id>`, so a retry never pushes onto a branch an earlier run left. The repository's pre-commit hook runs on every agent commit, and the workflow fails if `core.hooksPath` is not `.githooks`. The checkout gets a local `main` for the branch to start from, because the hook refuses a branch missing commits from it. After the agent, the job runs `npm run check`, and only a passing run pushes and opens the pull request. There is no other CI.
+Every run works on its own branch, `agent/issue-<n>-<run id>`, so a retry never pushes onto a branch an earlier run left. The repository's pre-commit hook runs on every agent commit, and the workflow fails if `core.hooksPath` is not `.githooks`. The checkout gets a local `main` for the branch to start from, and the hook refuses a branch missing commits from `origin/main`, the base its pull request merges into. It reads `origin/main` and not local `main`, so another session's unpushed commit on `main` never blocks a branch. After the agent, the job runs `npm run check`, and only a passing run pushes and opens the pull request. A passing `npm run check` stamps the working tree's hash in `.git/treino-check-passed` (`.sandcastle/agent-workflows/shared/check-stamp.ts`). When the agent's last run of it passed on the exact tree it committed, the job skips the second run and saves the minutes its browser checks take. The stamp trusts the agent as far as the rest of this section does: a determined agent could forge it, as it could leave something behind for a later step. The local pre-push hook ignores the stamp. There is no other CI.
 
 The pull request is always a draft, and the implementer hands it on with `agent:review`. A failed run labels the issue `agent:blocked` and says how to retry.
 
@@ -68,7 +68,7 @@ It shares nothing with the implementer: no session, no transcript, no scratch fi
 
 - the diff against the base,
 - `CODING_STANDARDS.md` with the rules table in `AGENTS.md`,
-- the issue the pull request closes, read from the issue and not from the pull request's description.
+- the issue the pull request closes, read from the issue and not from the pull request's description, with the comments of people with write access, as the implementer reads it, since the owner answers open questions there.
 
 An implementer that argued itself into a shortcut would argue a reviewer that shares its context into the same one.
 
@@ -78,7 +78,7 @@ Once the verdict is posted, the pull request goes ready for review, on a fail as
 
 ## What Implement PR does
 
-It acts on every open thread. An open thread is unresolved, has a comment from someone with write access, and does not end on the factory's own answer. Each reply carries `<!-- factory:reply -->`, so an answered thread waits until the owner writes in it again. Implement PR used to act on the latest "Request changes" review, which the owner can never submit on a pull request the factory opened as them. The comment that started the run reaches the agent as the owner's ask. Everything else reaches it as context it must not act on. `.sandcastle/agent-workflows/implement-pr/select-feedback.ts` makes that choice as a pure function, tested apart from GitHub.
+It acts on every open thread. An open thread is unresolved, has a comment from someone with write access, and does not end on the factory's own answer. Each reply carries `<!-- factory:reply -->`, so an answered thread waits until the owner writes in it again. Each finding the reviewer leaves carries `<!-- factory:finding -->` and waits the same way. The reviewer posts as the owner, so without the marker its decision questions would read as the owner's requests, and the agent would answer them itself. Implement PR used to act on the latest "Request changes" review, which the owner can never submit on a pull request the factory opened as them. The comment that started the run reaches the agent as the owner's ask. Everything else reaches it as context it must not act on. `.sandcastle/agent-workflows/implement-pr/select-feedback.ts` makes that choice as a pure function, tested apart from GitHub.
 
 The PAT fetches the threads before the checkout, and the choice runs after it with no token. The push uses `--force-with-lease` against the head SHA read in the first step, so a branch that moved during the run fails it and nothing is pushed or answered. It never resolves a thread, because that is the owner's call.
 

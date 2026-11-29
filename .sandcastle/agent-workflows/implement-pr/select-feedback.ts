@@ -1,3 +1,4 @@
+import { FINDING_MARKER } from '../shared/common.ts'
 import { isCollaborator } from './github-data.ts'
 import type { PrComment, Review, Thread } from './github-data.ts'
 
@@ -41,18 +42,18 @@ type Node = Thread['comments']['nodes'][number]
 
 const who = (user: { login: string } | null): string => user?.login ?? 'ghost'
 
-const isReply = (comment: Node): boolean => comment.body.includes(REPLY_MARKER)
+const isFactory = (comment: Node): boolean => comment.body.includes(REPLY_MARKER) || comment.body.includes(FINDING_MARKER)
 
 const collaboratorComments = (thread: Thread): Node[] => thread.comments.nodes.filter((comment) => isCollaborator(comment.authorAssociation))
 
 const isOpen = (thread: Thread): boolean => {
   const last = collaboratorComments(thread).at(-1)
-  return !thread.isResolved && last !== undefined && !isReply(last)
+  return !thread.isResolved && last !== undefined && !isFactory(last)
 }
 
 const shape = (thread: Thread) => {
   const comments = collaboratorComments(thread)
-  const lastReply = comments.findLastIndex(isReply)
+  const lastReply = comments.findLastIndex(isFactory)
   return {
     id: thread.id,
     path: thread.path,
@@ -82,7 +83,7 @@ export function selectFeedback(fetched: Fetched): Selection {
     return {
       act: false,
       refusal:
-        'this pull request has no open comment thread: each one is resolved, or its last comment is an answer from this factory. Reply in a thread or start a new one, then ask again.',
+        'this pull request has no open comment thread: each one is resolved, or its last comment is a finding or an answer from this factory. Reply in a thread or start a new one, then ask again.',
     }
 
   const threads = open.map((thread) => ({ ...shape(thread), replyTo: thread.comments.nodes[0].databaseId }))

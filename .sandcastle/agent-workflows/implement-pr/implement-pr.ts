@@ -8,10 +8,10 @@ import { runWithExtraction } from '../shared/run-with-extraction.ts'
 import { IMPLEMENT_PR_PROMPT, implementPrArgs, REPLIES, SELECTION, SUMMARY } from './paths.ts'
 import { planReplies } from './plan-replies.ts'
 import { replySchema } from './reply-schema.ts'
-import type { RequestedChanges } from './select-feedback.ts'
+import type { OpenComments } from './select-feedback.ts'
 
 const promptArgs = implementPrArgs({ prNumber: required('PR_NUMBER'), branch: required('BRANCH') })
-const selection = await withFailureReason('Reading the selected review failed', async () => JSON.parse(fs.readFileSync(path.join(outputDir(), SELECTION), 'utf8')) as RequestedChanges)
+const selection = await withFailureReason('Reading the selected threads failed', async () => JSON.parse(fs.readFileSync(path.join(outputDir(), SELECTION), 'utf8')) as OpenComments)
 
 const result = await withFailureReason('The Implement PR agent stopped', () =>
   runWithExtraction({
@@ -27,10 +27,10 @@ const result = await withFailureReason('The Implement PR agent stopped', () =>
 )
 
 const { replies, unknown } = planReplies(selection.threads, result.output)
-for (const thread of unknown) console.error(`Dropping the reply to ${thread}: it is not a thread of the review this run acts on.`)
+for (const thread of unknown) console.error(`Dropping the reply to ${thread}: it is not one of the open threads this run acts on.`)
 
 if (result.commits.length === 0 && selection.threads.length > 0 && !replies.some((reply) => reply.answered))
-  fail('The agent made no commits and answered none of the review threads, so this run did nothing.')
+  fail('The agent made no commits and answered none of the open threads, so this run did nothing.')
 
 writeJson(REPLIES, replies)
 fs.writeFileSync(path.join(outputDir(), SUMMARY), `${result.output.summary}\n`)

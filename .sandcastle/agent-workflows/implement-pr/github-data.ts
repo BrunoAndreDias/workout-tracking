@@ -41,6 +41,8 @@ export const threadsSchema = z.array(
 
 export const prCommentsSchema = z.array(
   z.object({
+    id: z.string(),
+    url: z.string().optional(),
     author: login,
     authorAssociation: z.string(),
     body: z.string(),

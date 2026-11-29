@@ -14,6 +14,8 @@ The agent is Claude Code through `@ai-hero/sandcastle`, from `.sandcastle/agent-
 
 Labels are the interface, with one exception below. A label is an approval only a collaborator can give. The repository is public, so only collaborators can create issues and pull requests. The ticket the implementer reads keeps only comments from people with write access (`OWNER`, `MEMBER`, `COLLABORATOR`). It drops the factory's own status lines, which carry a hidden `<!-- factory:status -->`.
 
+That rule lives once, as `isTrustedComment` in `.sandcastle/agent-workflows/shared/trusted-comments.ts`. Explore, the implementer and the reviewer pipe `gh`'s JSON through `trusted-comments-cli.ts`, and the spec chain and Implement PR call it from TypeScript. Explore and the implementer run it from the default branch's checkout, in a step before the agent starts. The reviewer runs it from the pull request's checkout, the same trust as its workflow file, which `pull_request` also reads from the branch.
+
 The exception is Implement PR, which also runs on `issue_comment`. GitHub never lets a pull request's author request changes on it. The factory opens every pull request as the owner through `FACTORY_PAT`, so a comment is the owner's only way to ask for changes. The job runs only for a comment on a pull request whose `author_association` is `OWNER`, so a member or a stranger cannot start it. It skips any comment holding `<!-- factory:`. The factory posts as the owner too, and every comment it writes carries such a marker, so its own comments never start a run. The job's `if` checks for the trigger words before the job starts, so an unrelated comment never takes the concurrency group's one pending slot.
 
 `issues: labeled` cannot come from a fork. A label on a pull request fires `pull_request`, not `issues`, and the implementer also skips any issue that is a pull request.
@@ -91,6 +93,8 @@ Every agent script writes `$OUTPUT_DIR/failure_reason.txt` before it exits non-z
 ## The shared setup
 
 The steps every agent job needs live once in the composite action `.github/actions/agent-setup`. [ADR-0010](0010-factory-agents-verify-and-show-evidence.md) explains its skills and smoke check. A local action loads from the checkout, so on Implement PR it is the pull request's copy. It gets no token, the same trust as `npm ci` running the branch's `prepare` script.
+
+The labels the workflows add are defined once, with their colours and descriptions, in the composite action `.github/actions/agent-labels`. In each workflow, the first job that changes a label runs it as its first step, with `FACTORY_PAT`. It runs `gh label create --force`, which creates or updates a label and fails only on a real error, such as a bad token. The workflows load it from `main` by its full name, not from the checkout, because it holds the PAT and on Implement PR the checkout is the pull request's branch. That keeps `agent-setup` free of tokens.
 
 ## The local loop
 

@@ -53,7 +53,3 @@ export const prCommentsSchema = z.array(
 export type Review = z.infer<typeof reviewsSchema>[number]
 export type Thread = z.infer<typeof threadsSchema>[number]
 export type PrComment = z.infer<typeof prCommentsSchema>[number]
-
-export const COLLABORATORS = ['OWNER', 'MEMBER', 'COLLABORATOR']
-
-export const isCollaborator = (association: string): boolean => COLLABORATORS.includes(association)

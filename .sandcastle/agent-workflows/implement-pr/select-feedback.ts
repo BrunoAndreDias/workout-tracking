@@ -1,8 +1,7 @@
 import { FINDING_MARKER } from '../shared/common.ts'
-import { isCollaborator } from './github-data.ts'
+import { isCollaborator, isTrustedComment } from '../shared/trusted-comments.ts'
 import type { PrComment, Review, Thread } from './github-data.ts'
 
-export const STATUS_MARKER = '<!-- factory:status -->'
 export const REPLY_MARKER = '<!-- factory:reply -->'
 
 export type ThreadComment = { readonly author: string; readonly body: string; readonly createdAt: string; readonly toActOn: boolean }
@@ -73,7 +72,7 @@ const contextEntries = ({ reviews, comments, requestId }: Fetched): ContextEntry
     .filter((review) => isCollaborator(review.author_association) && review.body?.trim())
     .map((review) => ({ author: who(review.user), body: review.body ?? '', at: review.submitted_at ?? '', kind: `review, ${review.state}` })),
   ...comments
-    .filter((comment) => comment.id !== requestId && isCollaborator(comment.authorAssociation) && !comment.body.includes(STATUS_MARKER))
+    .filter((comment) => comment.id !== requestId && isTrustedComment(comment))
     .map((comment) => ({ author: who(comment.author), body: comment.body, at: comment.createdAt, kind: 'comment' })),
 ]
 

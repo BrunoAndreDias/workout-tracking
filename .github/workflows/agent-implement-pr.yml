@@ -31,6 +31,11 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Create the factory's labels
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-labels@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+
       - name: Refuse a closed or forked pull request, or a comment that asks for something else
         id: gate
         env:
@@ -156,10 +161,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh label create "agent:in-progress" --color FBCA04 \
-            --description "An agent is working on this right now" || true
-          gh label create "agent:blocked" --color B60205 \
-            --description "An agent run failed here. Its comment says how to retry" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 

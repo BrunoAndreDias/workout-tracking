@@ -23,6 +23,11 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Create the factory's labels
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-labels@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+
       - name: Read the spec
         id: spec
         env:
@@ -68,10 +73,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh label create "agent:in-progress" --color FBCA04 \
-            --description "An agent is working on this right now" || true
-          gh label create "agent:blocked" --color B60205 \
-            --description "An agent run failed here. Its comment says how to retry" || true
           gh issue edit "$SPEC_NUMBER" --remove-label "agent:implement" || true
           gh issue edit "$SPEC_NUMBER" --remove-label "agent:blocked" || true
           gh issue edit "$SPEC_NUMBER" --add-label "agent:in-progress"
@@ -267,8 +268,6 @@ jobs:
             gh issue edit "$SPEC_NUMBER" --add-label "agent:implement"
             echo "next=chain" >> "$GITHUB_OUTPUT"
           else
-            gh label create "agent:review" --color 5319E7 \
-              --description "Ask the review workflow to read this pull request" || true
             gh pr edit "$PR_URL" --add-label "agent:review"
             echo "next=review" >> "$GITHUB_OUTPUT"
           fi

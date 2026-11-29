@@ -140,11 +140,11 @@ describe('store API', () => {
     expect(await res.json()).toEqual({ error: 'bad store key' })
   })
 
-  it('leaves out a row the database still holds under a key the app no longer keeps', async () => {
+  it('leaves out a row the database still holds under a key the app no longer keeps, before checking it', async () => {
     const api = await start()
     await api.put(PLANS, '{"a":1}', null)
     const db = new DatabaseSync(api.file)
-    db.prepare("INSERT INTO stores (key, doc, rev, updated_at) VALUES ('workout-tracking:health', '{}', 3, '')").run()
+    db.prepare("INSERT INTO stores (key, doc, rev, updated_at) VALUES ('workout-tracking:health', '{}', 0, '')").run()
     db.close()
     expect(await api.get()).toEqual({ [PLANS]: { doc: '{"a":1}', rev: 1 } })
     expect((await fetch(`${api.base}/${encodeURIComponent('workout-tracking:health')}`)).status).toBe(404)
@@ -160,6 +160,19 @@ describe('store API', () => {
     expect((await fetch(`${api.base}/${encodeURIComponent(PLANS)}`)).status).toBe(500)
     expect((await api.put(PLANS, '{"a":2}', 1)).status).toBe(500)
     expect(db.prepare('SELECT doc, rev FROM stores').all()).toEqual([{ doc: '{"a":1}', rev: 'x' }])
+    db.close()
+    error.mockRestore()
+  })
+
+  it('answers 500 to a row at rev 0, a negative rev or a fractional one', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const api = await start()
+    await api.put(PLANS, '{"a":1}', null)
+    const db = new DatabaseSync(api.file)
+    for (const rev of [0, -1, 1.5]) {
+      db.prepare('UPDATE stores SET rev = ? WHERE key = ?').run(rev, PLANS)
+      expect((await fetch(api.base)).status).toBe(500)
+    }
     db.close()
     error.mockRestore()
   })

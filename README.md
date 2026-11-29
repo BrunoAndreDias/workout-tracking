@@ -100,11 +100,11 @@ Every agent job installs Matt Pocock's `pr`, `tdd`, `code-review` and `diagnosin
 - A comment from you on a pull request whose first line starts with "address the comments" or similar (address, fix, handle, apply, implement, resolve, tackle or do, then comments, review, feedback or threads within 40 characters), or `agent:implement` on a pull request: `.github/workflows/agent-implement-pr.yml` fixes every open thread, nothing else on the pull request. A thread is open when it is unresolved and its last comment is not the factory's answer, so the reviewer bot's threads count and an answered thread waits until you reply in it. The rest of your comment reaches the agent as part of the ask. It reacts 👀 to the comment, runs `npm run check`, pushes, and replies on each open thread; resolving them is yours. With no open thread it refuses with a comment. It never runs on a fork. GitHub never lets you request changes on your own pull request, and the factory opens them as you, so a comment is the way to ask.
 - `agent:in-progress` and `agent:blocked` are set by the workflows. A blocked run's comment quotes why it failed and says how to retry.
 - `agent:local` on an issue: the local loop picks it up.
-- `agent:improvements` on an issue: the weekly workaround hunter filed it. It starts nothing.
+- `agent:improvements` on an issue: the daily workaround hunter filed it. It starts nothing.
 
-### Weekly workaround hunter
+### Daily workaround hunter
 
-`.github/workflows/agent-workarounds.yml` runs every Saturday at 00:00 UTC. A read-only agent reads the whole repo with four subagents, finds the workarounds, the code that routes around a problem instead of fixing its cause. It groups them into patterns and ranks them. A second job files up to ten new patterns as issues labelled `agent:improvements`, and writes the full ranking, known patterns included, to the run's summary page. A pattern an `agent:improvements` issue already describes is not filed again, whether that issue is open or closed as not planned.
+`.github/workflows/agent-workarounds.yml` runs every day at 00:00 UTC. A read-only agent reads the whole repo with four subagents, finds the workarounds, the code that routes around a problem instead of fixing its cause. It groups them into patterns and ranks them. A second job files up to ten new patterns as issues labelled `agent:improvements`, but never so many that more than 15 of them are open. With 15 open, the run skips the hunt and says so on its summary page. The second job also writes the full ranking, known patterns included, to the run's summary page. A pattern an `agent:improvements` issue already describes is not filed again, whether that issue is open or closed as not planned.
 
 Run it by hand with `gh workflow run agent-workarounds.yml`, then `gh run watch` to follow it.
 

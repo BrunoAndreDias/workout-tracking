@@ -126,8 +126,7 @@ async function readBody(req: IncomingMessage, maxBytes: number): Promise<string 
 
 /**
  * The store API, for any request under `/api/`:
- * `GET /api/stores` → `{ [key]: { doc, rev } }`, where `?have=key:rev,…` lists the client's copies and a store still at
- * that rev goes back as `{ rev }` alone, so a reopen with nothing new downloads none of the year of stores it holds; `GET /api/stores/:key` → `{ doc, rev }` (null and 0 for a store never
+ * `GET /api/stores` → `{ [key]: { doc, rev } }`; `GET /api/stores/:key` → `{ doc, rev }` (null and 0 for a store never
  * written); `PUT /api/stores/:key` with `{ doc, baseRev }` → `{ rev }`, or 409
  * `{ doc, rev }` (null and 0 for a store never written) when another device wrote first, 413 for a body over
  * `maxBodyBytes` (read to its end, so the client gets the answer) and 400 for a malformed one. `DELETE /api/stores` empties

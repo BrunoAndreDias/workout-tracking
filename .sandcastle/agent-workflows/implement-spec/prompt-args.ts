@@ -8,6 +8,7 @@ export const SPEC_PROMPT = fileURLToPath(new URL('./prompt.md', import.meta.url)
 
 export const AGENT_INPUT_DIR = '/tmp/implement-spec'
 export const TICKET_FILE = `${AGENT_INPUT_DIR}/ticket.md`
+export const COMBINED_PROMPT = `${AGENT_INPUT_DIR}/prompt.md`
 
 export const fetchedSpec = (): string => path.join(outputDir(), 'implement-spec', 'spec.json')
 

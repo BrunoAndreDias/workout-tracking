@@ -1,41 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from './domain/memoryStorage.ts'
-import { answerList, currentReply, decidePut, parsePut } from './domain/storeProtocol.ts'
-import type { Stored } from './domain/storeProtocol.ts'
 import { startSync } from './sync.ts'
+import { fakeServer, hang } from './syncFixtures.ts'
 
 const PLANS = 'workout-tracking:workout-plans'
 const EXERCISES = 'workout-tracking:exercises'
 const THEME = 'workout-tracking:theme'
 const EQUIPMENT = 'workout-tracking:equipment'
-
-function fakeServer(initial: Record<string, Stored> = {}) {
-  const stores = new Map(Object.entries(initial))
-  const server = {
-    stores,
-    pulls: [] as string[],
-    up: true,
-    fetch: async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
-      if (!server.up) throw new TypeError('Failed to fetch')
-      const [path, query] = String(url).split('?')
-      server.pulls.push(String(url))
-      if (!init?.method && path === '/api/stores') return Response.json(answerList(Object.fromEntries(stores), new URLSearchParams(query).get('have')))
-      const key = decodeURIComponent(path.slice('/api/stores/'.length))
-      const current = stores.get(key) ?? null
-      if (!init?.method) return Response.json(currentReply(current))
-      const body = parsePut(String(init.body))
-      if (!body) return Response.json({ error: 'bad body' }, { status: 400 })
-      const decision = decidePut(current, body.doc, body.baseRev)
-      if (decision.outcome === 'conflict') return Response.json(currentReply(current), { status: 409 })
-      stores.set(key, { doc: body.doc, rev: decision.rev })
-      return Response.json({ rev: decision.rev })
-    },
-  }
-  return server
-}
-
-const hang = (_url: string | URL | Request, init?: RequestInit) =>
-  new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)))
 
 const revs = (storage: { data: Record<string, string> }) => JSON.parse(storage.data['workout-tracking:sync']).revs
 
@@ -64,7 +35,7 @@ describe('startSync', () => {
     const storage = memoryStorage({ [PLANS]: '{"v":"local"}', [EXERCISES]: '"same"' })
     await startSync({ storage, fetch: server.fetch })
     await startSync({ storage, fetch: server.fetch })
-    const { 'workout-tracking:sync': _meta, ...docs } = storage.data
+    const { 'workout-tracking:sync': _meta, 'workout-tracking:synced-text': _synced, ...docs } = storage.data
     expect(docs).toEqual({
       [PLANS]: '{"v":"server"}',
       [EXERCISES]: '"same"',
@@ -79,7 +50,7 @@ describe('startSync', () => {
     await startSync({ storage, fetch: server.fetch })
     server.stores.set(PLANS, { doc: '{"v":"two"}', rev: 2 })
     await startSync({ storage, fetch: server.fetch })
-    const { 'workout-tracking:sync': _meta, ...docs } = storage.data
+    const { 'workout-tracking:sync': _meta, 'workout-tracking:synced-text': _synced, ...docs } = storage.data
     expect(docs).toEqual({ [PLANS]: '{"v":"two"}' })
   })
 

@@ -2,7 +2,7 @@ import { freshEquipment } from './equipment.ts'
 import type { EquipmentState } from './equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
 import { defaultStorage, preserveCopy } from './persistence.ts'
-import type { StorageLike } from './persistence.ts'
+import type { CopyReason, StorageLike } from './persistence.ts'
 import { isRecord } from './records.ts'
 import { reportSave } from './storageHealth.ts'
 import { STORE_KEY } from './storeKeys.ts'
@@ -80,6 +80,22 @@ export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
 
 const readFrom = new WeakMap<object, string>()
 const refused = new Map<StoreKey, string>()
+const uncopied = new Map<StoreKey, { text: string; reason: CopyReason }>()
+
+function keepCopy(storage: StorageLike, key: StoreKey, text: string, reason: CopyReason): void {
+  if (preserveCopy(storage, key, text, reason)) uncopied.delete(key)
+  else uncopied.set(key, { text, reason })
+}
+
+function parseText<T>(def: StoreDef<T>, text: string): { raw: unknown; value: T } | null {
+  try {
+    const raw: unknown = JSON.parse(text)
+    const value = def.parse(raw)
+    return value === null ? null : { raw, value }
+  } catch {
+    return null
+  }
+}
 
 export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
   let text: string | null | undefined
@@ -88,17 +104,15 @@ export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = def
   } catch {
     return def.fresh()
   }
+  uncopied.delete(def.key)
   if (!storage || !text) return def.fresh()
-  try {
-    const raw: unknown = JSON.parse(text)
-    const value = def.parse(raw)
-    if (value !== null) {
-      if (isRecord(raw) && raw.version !== def.version) preserveCopy(storage, def.key, text, 'migrated')
-      else if (typeof value === 'object') readFrom.set(value, text)
-      return value
-    }
-  } catch {}
-  preserveCopy(storage, def.key, text, 'unreadable')
+  const parsed = parseText(def, text)
+  if (parsed) {
+    if (isRecord(parsed.raw) && parsed.raw.version !== def.version) keepCopy(storage, def.key, text, 'migrated')
+    else if (typeof parsed.value === 'object' && parsed.value !== null) readFrom.set(parsed.value, text)
+    return parsed.value
+  }
+  keepCopy(storage, def.key, text, 'unreadable')
   refused.set(def.key, text)
   return def.fresh()
 }
@@ -111,6 +125,12 @@ const leavesRefusedInPlace = <T>(def: StoreDef<T>, value: T, storage: StorageLik
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
   if (!storage) return false
   try {
+    const original = uncopied.get(def.key)
+    if (original && storage.getItem(def.key) === original.text && !preserveCopy(storage, def.key, original.text, original.reason)) {
+      reportSave(def.key, false)
+      return false
+    }
+    uncopied.delete(def.key)
     const text = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
     const unchanged = text !== undefined && storage.getItem(def.key) === text
     if (!unchanged && !leavesRefusedInPlace(def, value, storage)) storage.setItem(def.key, serializeStore(def, value))

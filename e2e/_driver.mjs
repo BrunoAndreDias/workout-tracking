@@ -237,3 +237,32 @@ export async function fakeWhisper(context) {
   await context.route('**/__fake-whisper', (route) => route.fulfill({ contentType: 'text/plain; charset=utf-8', body: text }))
   return { say: (said) => { text = said } }
 }
+
+function refuse({ keys = [], prefixes = [], times = Infinity, once = null }) {
+  if (once !== null) {
+    if (sessionStorage.getItem(once)) return
+    sessionStorage.setItem(once, '1')
+  }
+  const setItem = (window.e2eSetItem ??= Storage.prototype.setItem)
+  let left = times
+  Storage.prototype.setItem = function (key, value) {
+    if (left > 0 && (keys.includes(key) || prefixes.some((prefix) => key.startsWith(prefix)))) {
+      left--
+      throw new DOMException('full', 'QuotaExceededError')
+    }
+    return setItem.call(this, key, value)
+  }
+}
+
+export const refuseWrites = (page, keys) => page.evaluate(refuse, keys)
+
+export const refuseWritesOnNextLoad = (page, keys) => page.addInitScript(refuse, { ...keys, once: `e2e-refuse-${Math.random()}` })
+
+export const allowWrites = (page) =>
+  page.evaluate(() => {
+    if (window.e2eSetItem) Storage.prototype.setItem = window.e2eSetItem
+  })
+
+export const storageFullLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível guardar neste navegador: o armazenamento está cheio. Exporta os dados.' })
+
+export const conflictLine = (page) => page.getByRole('alert').filter({ hasText: 'Os dados mudaram noutro dispositivo.' })

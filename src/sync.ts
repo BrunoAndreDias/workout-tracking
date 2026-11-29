@@ -1,16 +1,18 @@
-import { preserveCopy } from './domain/persistence.ts'
+import { preserveCopy, saveItem } from './domain/persistence.ts'
 import type { BrowserStorage } from './domain/persistence.ts'
 import { isRecord } from './domain/records.ts'
+import { reportSave } from './domain/storageHealth.ts'
 import { DEVICE_KEY, isStoreKey, STORE_KEYS } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
 import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
 import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtocol.ts'
+import { changedSince, hashText, isSyncedText, readSyncedTexts, saveSyncedTexts } from './syncedText.ts'
 
 /**
  * `connected`: every change made here has reached the server or is on its way. `offline`: the server did not answer, it
  * failed (5xx), or its answer was not the expected JSON, and changes wait in this browser. `conflict`: another device
- * wrote a store this browser also changed (409), so this browser stops sending it until the user reloads the server's
- * copy. `refused`: the server refused a change (any other 4xx), so this browser keeps it pending and stops sending
+ * wrote a store this browser also changed (409), or this browser's storage could not take the server's copy, so this
+ * browser stops sending it until the user reloads the server's copy. `refused`: the server refused a change (any other 4xx), so this browser keeps it pending and stops sending
  * that store until the next start ([ADR-0008](../docs/adr/0008-refused-changes-and-the-crash-page.md)). Only a reload
  * leaves `conflict` or `refused`, and either outranks `offline`.
  */
@@ -85,16 +87,22 @@ function readMeta(storage: BrowserStorage): SyncMeta {
 
 /**
  * Brings localStorage in step with the server before the app reads it: a store changed here and not yet sent is sent
- * (it may conflict), any other store the server has replaces the local one (a local one this browser never synced is
- * first kept under `<key>:unsynced:<ISO time>`), and a store only this browser has is
- * uploaded, which is how data from before the server arrives there. With no server it changes nothing and starts
- * `offline`, and while `offline` it tries again every `retryMs` until the server answers. Then every change to a store
- * through `storage` is sent after `debounceMs`, except the first write of a store this browser did not have: that is
- * the app saving its default, and uploading it could replace another browser's real data. Such a store is sent once a
- * later write changes it.
+ * (it may conflict), and so is one whose text differs from the text last synced at its rev, even when the bookkeeping
+ * lost that it changed. Any other store the server has replaces the local one (a local one that is not the text this
+ * browser last synced at its rev is first kept under `<key>:unsynced:<ISO time>`); when the storage can keep neither that copy nor the server's, the store
+ * is a conflict. A store only this browser has is uploaded, which is how data from before the server arrives there.
+ * With no server it changes nothing and starts `offline`, and while `offline` it tries again every `retryMs` until the
+ * server answers. Then every change to a store through `storage` is sent after `debounceMs`, except the first write of
+ * a store this browser did not have: that is the app saving its default, and uploading it could replace another
+ * browser's real data. Such a store is sent once a later write changes it.
  */
 export async function startSync({ storage, fetch: request = globalThis.fetch, base = '/api/stores', debounceMs = 300, retryMs = 15_000, pullTimeoutMs = 4000, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
   const meta = readMeta(storage)
+  const synced = readSyncedTexts(storage)
+  for (const key of STORE_KEYS) {
+    const local = storage.getItem(key)
+    if (local !== null && !meta.pending.includes(key) && changedSince(synced, key, meta.revs[key], local)) meta.pending = [...meta.pending, key]
+  }
   const conflicts = new Set<StoreKey>()
   const refused = new Set<StoreKey>()
   const listeners = new Set<() => void>()
@@ -102,11 +110,16 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
   let retry: ReturnType<typeof setTimeout> | undefined
 
   const saveMeta = () => {
-    try {
-      storage.setItem(DEVICE_KEY.sync, JSON.stringify(meta))
-    } catch {
-      // a full storage loses only the bookkeeping: the next start pulls or re-sends
-    }
+    saveSyncedTexts(storage, synced)
+    saveItem(storage, DEVICE_KEY.sync, JSON.stringify(meta))
+  }
+  const inStep = (key: StoreKey, rev: number, doc: string) => {
+    meta.revs[key] = rev
+    if (synced[key]?.rev !== rev) synced[key] = { rev, hash: hashText(doc) }
+  }
+  const forget = (key: StoreKey) => {
+    delete meta.revs[key]
+    delete synced[key]
   }
   const setStatus = (next: SyncStatus) => {
     if (RANK[status] > RANK.offline && RANK[next] <= RANK[status]) return
@@ -131,7 +144,7 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
     if (answer.kind === 'conflict') conflicts.add(key)
     if (answer.kind === 'refused') refused.add(key)
     if (answer.kind !== 'ok') return answer.kind
-    meta.revs[key] = answer.body.rev
+    inStep(key, answer.body.rev, doc)
     if (storage.getItem(key) === doc) unpend(key)
     return 'connected'
   }
@@ -169,17 +182,19 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
     return answer.kind === 'ok' ? answer.body : null
   }
 
-  function take(key: StoreKey, server: Stored) {
+  const takeReport = (key: StoreKey) => `${key}:take` as const
+
+  function take(key: StoreKey, server: Stored): boolean {
     const local = storage.getItem(key)
-    if (local !== null && local !== server.doc && meta.revs[key] === undefined && !meta.fresh.includes(key)) preserveCopy(storage, key, local, 'unsynced')
-    try {
-      if (local !== server.doc) storage.setItem(key, server.doc)
-      meta.revs[key] = server.rev
-      unpend(key)
-      meta.fresh = meta.fresh.filter((k) => k !== key)
-    } catch {
-      // a full storage keeps the old copy and its old rev, so a later change here conflicts instead of overwriting
+    if (local !== server.doc) {
+      const unsent = local !== null && !meta.fresh.includes(key) && !isSyncedText(synced, key, meta.revs[key], local)
+      if (unsent && !preserveCopy(storage, key, local, 'unsynced')) return false
+      if (!saveItem(storage, key, server.doc, takeReport(key))) return false
     }
+    inStep(key, server.rev, server.doc)
+    unpend(key)
+    meta.fresh = meta.fresh.filter((k) => k !== key)
+    return true
   }
 
   const remote = await fetchRemote()
@@ -188,12 +203,17 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
       const local = storage.getItem(key)
       const server = remote[key]
       if (local !== null && meta.pending.includes(key)) continue
-      if (server) take(key, server)
-      else if (local !== null && !meta.fresh.includes(key)) {
-        delete meta.revs[key]
+      if (server) {
+        if (!take(key, server)) {
+          conflicts.add(key)
+          reportSave(takeReport(key), false)
+        }
+      } else if (local !== null && !meta.fresh.includes(key)) {
+        forget(key)
         meta.pending = [...meta.pending, key]
       }
     }
+    if (conflicts.size > 0) setStatus('conflict')
   } else {
     setStatus('offline')
   }
@@ -233,7 +253,7 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
     dropConflicts() {
       for (const key of conflicts) {
         unpend(key)
-        delete meta.revs[key]
+        forget(key)
       }
       saveMeta()
     },

@@ -182,7 +182,7 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
     return answer.kind === 'ok' ? answer.body : null
   }
 
-  const takeReport = (key: StoreKey) => `${key}:take`
+  const takeReport = (key: StoreKey) => `${key}:take` as const
 
   function take(key: StoreKey, server: Stored): boolean {
     const local = storage.getItem(key)

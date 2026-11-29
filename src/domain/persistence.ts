@@ -1,4 +1,6 @@
 import { reportSave } from './storageHealth.ts'
+import type { SaveTarget } from './storageHealth.ts'
+import type { DeviceKey, StoreKey } from './storeKeys.ts'
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'key' | 'length'>>
 export type RemovableStorage = StorageLike & Pick<Storage, 'removeItem'>
@@ -41,7 +43,7 @@ export function preserveCopy(storage: StorageLike, key: string, text: string, re
   }
 }
 
-export function saveItem(storage: StorageLike | null, key: string, text: string, reportAs: string = key): boolean {
+export function saveItem(storage: StorageLike | null, key: StoreKey | DeviceKey, text: string, reportAs: SaveTarget = key): boolean {
   if (!storage) return false
   try {
     storage.setItem(key, text)

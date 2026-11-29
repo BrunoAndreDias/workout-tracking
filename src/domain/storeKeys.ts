@@ -16,3 +16,5 @@ export const DEVICE_KEY = {
   sync: 'workout-tracking:sync',
   syncedText: 'workout-tracking:synced-text',
 } as const
+
+export type DeviceKey = (typeof DEVICE_KEY)[keyof typeof DEVICE_KEY]

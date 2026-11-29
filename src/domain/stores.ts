@@ -81,11 +81,6 @@ export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
 const readFrom = new WeakMap<object, string>()
 const refused = new Map<StoreKey, string>()
 
-/**
- * The one way a store is read: the parsed document, or `fresh()` when there is none, storage is blocked, or the
- * document does not parse, in which case its raw text is first preserved under `<key>:unreadable:<ISO time>` and
- * `saveStore` leaves it in place until the store differs from `fresh()`. A document of an older version that parses is preserved under `<key>:migrated:<ISO time>`.
- */
 export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
   let text: string | null | undefined
   try {
@@ -102,9 +97,7 @@ export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = def
       else if (typeof value === 'object') readFrom.set(value, text)
       return value
     }
-  } catch {
-    // corrupt JSON
-  }
+  } catch {}
   preserveCopy(storage, def.key, text, 'unreadable')
   refused.set(def.key, text)
   return def.fresh()

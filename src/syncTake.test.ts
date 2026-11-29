@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fullStorage } from './domain/memoryStorage.ts'
+import { fullStorage, memoryStorage } from './domain/memoryStorage.ts'
 import { storageFull } from './domain/storageHealth.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
@@ -45,6 +45,23 @@ describe('a server copy this browser cannot take', () => {
     expect(second.status()).toBe('connected')
     expect(storage.data[PLANS]).toBe('{"v":"server"}')
     expect(storage.data['workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z']).toBe('{"v":"local, edited"}')
+  })
+
+  it('keeps the never-synced copy when a second device writes the store before this browser starts again with room', async () => {
+    vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
+    const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 } })
+    const storage = fullStorage({ [PLANS]: '{"v":"local"}' })
+    storage.refuse = (key) => key.startsWith(`${PLANS}:unsynced:`)
+    const first = await startSync({ storage, fetch: server.fetch })
+    const other = await startSync({ storage: memoryStorage(), fetch: server.fetch, debounceMs: 0 })
+    other.storage.setItem(PLANS, '{"v":"other device"}')
+    await other.flush()
+    first.dropConflicts()
+    storage.refuse = () => false
+    const again = await startSync({ storage, fetch: server.fetch })
+    expect(again.status()).toBe('connected')
+    expect(storage.data[PLANS]).toBe('{"v":"other device"}')
+    expect(storage.data[`${PLANS}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('{"v":"local"}')
   })
 
   it('keeps the old copy when the storage refuses the server’s newer one, and says conflict and storage full', async () => {

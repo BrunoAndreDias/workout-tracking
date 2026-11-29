@@ -161,9 +161,9 @@ export function defaultRole(name: string): Role {
 
 export const splitForDayCount = (n: number): Split | null => SPLIT_IDS.find((s) => SPLITS[s].days.length === n) ?? null
 
-const mapEach = <S extends Split, T>(items: readonly T[], fn: (item: T, index: number) => WorkoutDay): DaysOf<S> => items.map(fn) as unknown as DaysOf<S>
+const mapToDays = <S extends Split, T>(items: readonly T[], fn: (item: T, index: number) => WorkoutDay): DaysOf<S> => items.map(fn) as unknown as DaysOf<S>
 
-export const mapDays = <S extends Split>(block: BlockOf<S>, fn: (day: WorkoutDay, index: number) => WorkoutDay): DaysOf<S> => mapEach<S, WorkoutDay>(block.days, fn)
+export const mapDays = <S extends Split>(block: BlockOf<S>, fn: (day: WorkoutDay, index: number) => WorkoutDay): DaysOf<S> => mapToDays<S, WorkoutDay>(block.days, fn)
 
 export const daysOf = (block: WorkoutBlock): readonly WorkoutDay[] => block.days
 
@@ -194,7 +194,7 @@ export function templateBlock<S extends Split>(
     known = resolved.exercises
     return resolved.id
   }
-  const days = mapEach<S, DaySpec>(SPLITS[split].days, (spec, i) => ({
+  const days = mapToDays<S, DaySpec>(SPLITS[split].days, (spec, i) => ({
     id: blockDayId(blockId, i),
     name: spec.name,
     exercises: spec.slots.map((slot) => ({ exerciseId: idOf(slot.exercise), role: slot.role, sets: DEFAULT_SETS, reps: ROLE_REPS[slot.role], weeks: ROLE_WEEKS[slot.role], since })),

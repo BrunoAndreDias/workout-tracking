@@ -109,7 +109,7 @@ function parsePlanV1(raw: unknown): ReadPlan | null {
   return { id: raw.id as WorkoutPlanId, name: raw.name, split: null, blocks: [block], start: null }
 }
 
-function planOf<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {
+function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {
   const blocks: BlockOf<S>[] = []
   for (const block of plan.blocks) {
     if (!hasSplitDays(split, block.days)) return null
@@ -122,7 +122,7 @@ function planOf<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {
 function asSplit(plan: ReadPlan): WorkoutPlan | null {
   const split = plan.split ?? splitForDayCount(plan.blocks[0].days.length)
   if (!split) return null
-  return split === 'ppf' ? planOf(plan, 'ppf') : planOf(plan, 'ul')
+  return split === 'ppf' ? checkedPlan(plan, 'ppf') : checkedPlan(plan, 'ul')
 }
 
 const isUnique = (ids: readonly string[]) => new Set(ids).size === ids.length

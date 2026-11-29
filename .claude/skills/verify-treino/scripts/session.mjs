@@ -5,9 +5,9 @@
 // Every check and artifact path is appended to <RUN_DIR>/<feature>/steps.log.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { fakeWhisper, openWorkoutTab, readStored, rendered, resetServer } from '../../../../e2e/_driver.mjs'
+import { fakeWhisper, openFresh, openPage, openWorkoutTab, readStored, rendered } from '../../../../e2e/_driver.mjs'
 
-export async function openApp({ feature, mobile = false, fresh = true, init, mic = false, url = process.env.APP_URL, runDir = process.env.RUN_DIR } = {}) {
+export async function openApp({ feature, mobile = false, fresh = true, init, mic = false, expectErrors = [], url = process.env.APP_URL, runDir = process.env.RUN_DIR } = {}) {
   if (!url || !runDir) throw new Error('set APP_URL and RUN_DIR from launch.sh output')
   if (!feature) throw new Error('pass the feature id, e.g. { feature: "workouts" }')
   const dir = `${runDir}/${feature}`
@@ -18,26 +18,20 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
   }
 
   const browser = await chromium.launch(mic ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } : {})
-  // A new context has empty localStorage and `fresh` empties the server, so a drive starts with no data.
-  // `fresh: false` opens a second device on the same server instead.
-  const page = await browser.newPage({
-    ...(mobile ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 900 } }),
-    ...(mic ? { permissions: ['microphone'] } : {}),
-  })
+  const { page, errors, expected, noErrors } = await openPage(browser, { mobile, expectErrors, ...(mic ? { permissions: ['microphone'] } : {}) })
   if (init) await page.addInitScript(...(Array.isArray(init) ? init : [init]))
   const whisper = mic ? await fakeWhisper(page.context()) : null
-  const errors = []
   const confirms = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('dialog', (d) => {
     confirms.push(d.message())
     log(`confirm: ${d.message()} -> accepted`)
     d.accept()
   })
-  if (fresh) await resetServer(page, url)
-  await page.goto(url + '#treino')
-  await rendered(page)
+  if (fresh) await openFresh(page, url + '#treino')
+  else {
+    await page.goto(url + '#treino')
+    await rendered(page)
+  }
   log(`open ${url} (${mobile ? 'mobile 390' : 'desktop 1280'})`)
 
   const dialog = page.getByRole('dialog')
@@ -46,6 +40,7 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
     dialog,
     confirms,
     errors,
+    expected,
     log,
     say: (text) => whisper.say(text),
     /** A region by its exact accessible name: a Workout Day card, a session card, … */
@@ -95,10 +90,9 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
       })()
       return { filename, path, json }
     },
-    /** Fails the drive on any console error, then closes the browser. */
     async close() {
       try {
-        app.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' / ') : ''))
+        noErrors(app.check)
       } finally {
         await browser.close()
       }

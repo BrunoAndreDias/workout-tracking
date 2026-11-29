@@ -21,12 +21,19 @@ export const SHOTS = process.env.SHOTS ?? 'e2e/shots'
 export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 export const DESKTOP = { viewport: { width: 1280, height: 900 } }
 
-export async function openPage(browser, { mobile = false, allowFailedLoads = false, ...options } = {}) {
+export async function openPage(browser, { mobile = false, expectErrors = [], ...options } = {}) {
   const page = await browser.newPage({ ...(mobile ? PHONE : DESKTOP), ...options })
   const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && !(allowFailedLoads && m.text().startsWith('Failed to load resource')) && errors.push(m.text()))
-  return { page, errors, noErrors: () => assert(errors.length === 0, 'no console errors: ' + errors.join(' / ')) }
+  const expected = []
+  const record = (text) => (expectErrors.some((re) => re.test(text)) ? expected : errors).push(text)
+  page.on('pageerror', (e) => record(e.message))
+  page.on('console', (m) => m.type() === 'error' && record(m.text()))
+  const noErrors = (check = assert) => {
+    check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' / ') : ''))
+    const missing = expectErrors.filter((re) => !expected.some((text) => re.test(text)))
+    if (expectErrors.length) check(missing.length === 0, 'every expected console error appeared' + (missing.length ? ', missing: ' + missing.join(' ') : ''))
+  }
+  return { page, errors, expected, noErrors }
 }
 
 /** A flow failed for a reason the caller can act on; `fix` says how. Playwright's own timeouts say neither. */

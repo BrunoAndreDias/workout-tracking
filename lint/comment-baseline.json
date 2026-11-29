@@ -1,5 +1,5 @@
 {
-  ".claude/skills/verify-treino/scripts/session.mjs": 11,
+  ".claude/skills/verify-treino/scripts/session.mjs": 8,
   "e2e/_driver.mjs": 22,
   "e2e/dictation.mjs": 4,
   "e2e/disk-store.mjs": 1,
@@ -9,7 +9,6 @@
   "scripts/e2e.mjs": 2,
   "scripts/perf.mjs": 8,
   "scripts/perfStatus.mjs": 1,
-  "scripts/testServer.mjs": 5,
   "server/compress.ts": 3,
   "server/serve.ts": 2,
   "server/storeApi.test.ts": 1,

@@ -7,7 +7,7 @@ const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b
 
 for (const mobile of [true, false]) {
   const where = mobile ? 'phone' : 'desktop'
-  const { page, noErrors } = await openPage(browser, { mobile, allowFailedLoads: true })
+  const { page, noErrors } = await openPage(browser, { mobile, expectErrors: [/^Failed to load resource/] })
   const posted = []
   await page.route('**/api/feedback', (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } })

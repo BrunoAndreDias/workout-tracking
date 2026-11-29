@@ -5,7 +5,7 @@ const URL = appUrl()
 const REFUSED = 'O servidor recusou uma alteração. Fica guardada neste navegador. Exporta os dados e recarrega.'
 
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, allowFailedLoads: true })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [/^Failed to load resource/] })
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 const gyms = async () => ((await readServerStore(page, URL, 'equipment'))?.gyms ?? []).map((g) => g.name).join('|')

@@ -16,9 +16,29 @@ export const freePort = () =>
     })
   })
 
+function logFile(path) {
+  const fd = openSync(path, 'w')
+  return {
+    stdio: [fd, fd],
+    attach: () => closeSync(fd),
+    read: () => readFileSync(path, 'utf8'),
+    failure: (message) => new Error(`${message}; ${path} says:\n${readFileSync(path, 'utf8')}`),
+  }
+}
+
+function piped() {
+  let text = ''
+  return {
+    stdio: ['pipe', 'inherit'],
+    attach: (server) => server.stdout.on('data', (d) => (text += d.toString())),
+    read: () => text,
+    failure: (message) => new Error(message),
+  }
+}
+
 export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite', dir, detach = false, timeoutMs = 30_000 } = {}) {
   const chosen = String(port ?? (await freePort()))
-  if (chosen === String(USER_DEV_PORT)) throw new Error(`refusing port ${USER_DEV_PORT}: it is the user's own dev server`)
+  if (Number(chosen) === USER_DEV_PORT) throw new Error(`refusing port ${USER_DEV_PORT}: it is the user's own dev server`)
   if (detach && !dir) throw new Error('a detached test server needs a dir for its database and log')
   if (dir) mkdirSync(dir, { recursive: true })
   const dbDir = dir ?? mkdtempSync(join(tmpdir(), 'workout-test-'))
@@ -28,13 +48,9 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
   const [command, args, ready] = serve
     ? ['node', ['server/serve.ts'], 'Treino on']
     : [join(cwd, 'node_modules/.bin/vite'), ['--port', chosen, '--strictPort', '--host', '127.0.0.1'], 'Local:']
-  const log = detach ? join(dbDir, `${mode}.log`) : undefined
-  const out = log ? openSync(log, 'w') : 'pipe'
-  const server = spawn(command, args, { cwd, stdio: ['ignore', out, log ? out : 'inherit'], detached: true, env: serve ? { ...env, PORT: chosen, HOST: '127.0.0.1', NODE_NO_WARNINGS: '1' } : env })
-  if (log) closeSync(out)
-  let output = ''
-  server.stdout?.on('data', (d) => (output += d.toString()))
-  const read = () => (log ? readFileSync(log, 'utf8') : output)
+  const output = detach ? logFile(join(dbDir, `${mode}.log`)) : piped()
+  const server = spawn(command, args, { cwd, stdio: ['ignore', ...output.stdio], detached: true, env: serve ? { ...env, PORT: chosen, HOST: '127.0.0.1', NODE_NO_WARNINGS: '1' } : env })
+  output.attach(server)
   const stop = () => {
     try { process.kill(-server.pid) } catch {}
     if (!dir) rmSync(dbDir, { recursive: true, force: true })
@@ -43,10 +59,10 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
   let poll
   try {
     await new Promise((resolve, reject) => {
-      const where = log ? `; see ${log}` : ''
-      timer = setTimeout(() => reject(new Error(`${mode} in ${cwd} did not listen on port ${chosen} within ${timeoutMs} ms${where}`)), timeoutMs)
-      poll = setInterval(() => stripVTControlCharacters(read()).includes(ready) && resolve(), 100)
-      server.on('exit', (code) => reject(new Error(`${mode} exited with ${code}; is port ${chosen} taken?${where}`)))
+      timer = setTimeout(() => reject(output.failure(`${mode} in ${cwd} did not listen on port ${chosen} within ${timeoutMs} ms`)), timeoutMs)
+      poll = setInterval(() => stripVTControlCharacters(output.read()).includes(ready) && resolve(), 100)
+      server.on('error', (e) => reject(new Error(`could not start ${command}: ${e.message}`)))
+      server.on('exit', (code) => reject(output.failure(`${mode} exited with ${code}; is port ${chosen} taken?`)))
     })
   } catch (e) {
     stop()
@@ -54,6 +70,7 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
   } finally {
     clearTimeout(timer)
     clearInterval(poll)
+    server.removeAllListeners('exit')
   }
   if (detach) server.unref()
   return { url, env, pid: server.pid, stop }

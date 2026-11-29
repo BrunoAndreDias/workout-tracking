@@ -10,5 +10,6 @@ if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then echo "port $PORT is
 RUN_DIR="$ROOT/e2e/shots/verify/$(date +%Y%m%d-%H%M%S)-$PORT"
 cd "$ROOT"
 APP_URL="$(node scripts/testServer.mjs --port "$PORT" --dir "$RUN_DIR" --detach)"
+[ -n "$APP_URL" ] || { echo "scripts/testServer.mjs printed no URL; it needs Node 24.2 or later (node -v: $(node -v))" >&2; exit 1; }
 echo "RUN_DIR=$RUN_DIR"
 echo "APP_URL=$APP_URL"

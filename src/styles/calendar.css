@@ -1,0 +1,22 @@
+.date-open { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: center; }
+.date-open:hover { background: var(--rule); }
+.date-open .calendar-icon { flex: none; color: var(--muted); }
+
+.calendar-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calendar-nav .icon-btn { width: 44px; height: 44px; color: var(--ink-2); }
+.calendar { display: flex; flex-direction: column; gap: 18px; }
+.calendar-grid { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+.calendar-grid th { font-size: 12px; font-weight: 500; color: var(--muted); padding: 4px 0; text-align: center; }
+.calendar-grid td { padding: 0; vertical-align: top; }
+.calendar-day { width: 100%; min-height: 56px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--ink); font-size: 15px; }
+.calendar-day:hover:not(:disabled) { background: var(--rule); }
+.calendar-day:disabled { color: var(--faint); cursor: default; }
+.calendar-day.has-session { background: var(--accent-tint); border-color: var(--accent); }
+.calendar-day[aria-current='date'] .calendar-number { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.calendar-day[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: -2px; }
+.calendar-mark { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--accent-dark); font-weight: 600; }
+.calendar-sessions ul { list-style: none; margin: 0; padding: 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.calendar-sessions .muted { padding: 0 4px; }
+.calendar-session { width: 100%; min-height: 44px; display: flex; align-items: baseline; gap: 12px; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 14px; text-align: left; }
+.calendar-session:hover { border-color: var(--muted); }
+.calendar-session-date { flex: none; width: 56px; color: var(--muted); }

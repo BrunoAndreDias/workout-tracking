@@ -89,7 +89,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
         <WorkoutPlanEditor state={state} dispatch={dispatch} today={today} />
       ) : (
         <>
-          <DateStepper date={date} today={today} onDate={goTo} label="Data do treino" />
+          <DateStepper state={state} date={date} today={today} onDate={goTo} label="Data do treino" />
           {date <= today && <RecentSessions state={state} date={date} dispatch={dispatch} />}
 
           {sessions.map((s) => {

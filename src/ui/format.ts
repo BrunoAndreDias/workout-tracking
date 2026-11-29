@@ -1,4 +1,5 @@
-import { daysBetween, fromIsoDate } from '../domain/dates.ts'
+import { daysBetween, fromIsoDate, weekdayOf } from '../domain/dates.ts'
+import { ratingWord } from '../domain/rating.ts'
 import { equipmentLabel } from '../domain/equipment.ts'
 import type { EquipmentId, EquipmentState } from '../domain/equipment.ts'
 import type { TimedNote } from '../domain/notes.ts'
@@ -35,6 +36,22 @@ export function sessionTitle(session: WorkoutSession, plans: readonly WorkoutPla
   if (session.workoutDayId === null) return 'Treino livre'
   return findDay(plans, session.workoutDayId)?.name ?? 'Dia de treino eliminado'
 }
+
+export const formatEndFeel = (session: WorkoutSession): string | null =>
+  session.feel === undefined ? null : `no fim: ${ratingWord(session.feel)}`
+
+const monthYear = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' })
+const monthOnly = new Intl.DateTimeFormat('pt-PT', { month: 'long' })
+export const WEEKDAYS_SHORT = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'] as const
+const dayOfMonth = (date: IsoDate) => Number(date.slice(8, 10))
+
+export const formatMonthYear = (month: IsoDate) => {
+  const text = monthYear.format(fromIsoDate(month))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+export const formatMonthName = (month: IsoDate) => monthOnly.format(fromIsoDate(month))
+export const formatDayNumber = (date: IsoDate) => String(dayOfMonth(date))
+export const formatWeekdayDay = (date: IsoDate) => `${WEEKDAYS_SHORT[weekdayOf(date)]}, ${dayOfMonth(date)}`
 
 const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const
 const dayMonth = (at: IsoDate | LocalDateTime) => `${Number(at.slice(8, 10))} ${MONTHS_SHORT[Number(at.slice(5, 7)) - 1]}`

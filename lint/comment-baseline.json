@@ -49,7 +49,6 @@
   "src/ui/bodyFront.ts": 1,
   "src/ui/BodyMap.tsx": 6,
   "src/ui/bodyShape.ts": 3,
-  "src/ui/DateStepper.tsx": 1,
   "src/ui/EquipmentView.tsx": 3,
   "src/ui/ExercisePicker.tsx": 4,
   "src/ui/ExerciseRunsNotice.tsx": 2,

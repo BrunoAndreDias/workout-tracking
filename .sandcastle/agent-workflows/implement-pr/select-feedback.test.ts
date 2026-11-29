@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PrComment, Review, Thread } from './github-data.ts'
+import { FINDING_MARKER } from '../shared/common.ts'
 import { REPLY_MARKER, selectFeedback } from './select-feedback.ts'
 
 const review = (over: Partial<Review> & Pick<Review, 'id'>): Review => ({
@@ -78,6 +79,23 @@ describe('selectFeedback', () => {
       ['Also move the test', true],
     ])
     expect(selection.context.threads.map((t) => [t.id, t.status])).toEqual([['T1', 'answered']])
+  })
+
+  it("leaves the reviewer's findings alone until the owner answers in their thread", () => {
+    const finding = thread('T1', [comment(`Decision needed: should a future date open? ${FINDING_MARKER}`, 'OWNER', 'bot')])
+    const answered = thread('T2', [comment(`Decision needed: mark empty sessions? ${FINDING_MARKER}`, 'OWNER', 'bot'), comment('Only with a done set')])
+
+    const selection = acted(select([finding, answered]))
+
+    expect(selection.threads.map((t) => t.id)).toEqual(['T2'])
+    expect(selection.threads[0].comments.map((c) => c.toActOn)).toEqual([false, true])
+    expect(selection.context.threads.map((t) => [t.id, t.status])).toEqual([['T1', 'answered']])
+  })
+
+  it('refuses when only findings are open', () => {
+    const selection = select([thread('T1', [comment(`Decision needed ${FINDING_MARKER}`, 'OWNER', 'bot')])])
+
+    expect(selection.act).toBe(false)
   })
 
   it('takes the comment that asked as the request, and leaves it out of the context', () => {

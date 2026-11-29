@@ -3,7 +3,7 @@ import * as fs from 'node:fs'
 import * as sandcastle from '@ai-hero/sandcastle'
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox'
 import * as path from 'node:path'
-import { claudeAgent, outputDir, required, withFailureReason, writeJson } from '../shared/common.ts'
+import { claudeAgent, FINDING_MARKER, outputDir, required, withFailureReason, writeJson } from '../shared/common.ts'
 import { extractionPrompt } from '../shared/extraction-prompt.ts'
 import { runWithExtraction } from '../shared/run-with-extraction.ts'
 import { evidenceFiles, screenshotTable } from '../shared/screenshots.ts'
@@ -47,5 +47,5 @@ fs.writeFileSync(path.join(outputDir(), 'review-shots.md'), screenshotTable(evid
 writeJson('review-payload.json', {
   commit_id: git('rev-parse', 'HEAD').trim(),
   event: 'COMMENT',
-  comments: posted.map(({ path, line, body }) => ({ path, line, body, side: 'RIGHT' })),
+  comments: posted.map(({ path, line, body }) => ({ path, line, body: `${body}\n\n${FINDING_MARKER}`, side: 'RIGHT' })),
 })

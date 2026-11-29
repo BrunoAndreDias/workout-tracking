@@ -91,13 +91,13 @@ function parseText<T>(def: StoreDef<T>, text: string): { raw: unknown; value: T 
 }
 
 export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
-  uncopied.delete(def.key)
   let text: string | null | undefined
   try {
     text = storage?.getItem(def.key)
   } catch {
     return def.fresh()
   }
+  uncopied.delete(def.key)
   if (!storage || !text) return def.fresh()
   const parsed = parseText(def, text)
   if (parsed) {

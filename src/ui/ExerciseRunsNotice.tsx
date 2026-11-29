@@ -4,7 +4,8 @@ import { newId } from '../domain/ids.ts'
 import type { ExerciseId, IsoDate, WorkoutPlanId } from '../domain/types.ts'
 import { nameLookup } from '../domain/workouts.ts'
 import { RUN_EXTENSION, runExtended } from '../domain/blocks.ts'
-import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
+import { daysOf } from '../domain/splits.ts'
+import type { Exercise, WorkoutBlock } from '../domain/workouts.ts'
 import type { ExerciseRun } from '../domain/blocks.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
@@ -26,8 +27,7 @@ export function ExerciseRunsNotice({ planId, block, due, exercises, today, dispa
   if (due.length === 0) return null
   const nameOf = nameLookup(exercises)
   const blockId = block.id
-  const days: readonly WorkoutDay[] = block.days
-  const daysOf = (run: ExerciseRun) => days.filter((d) => run.dayIds.includes(d.id))
+  const runDays = (run: ExerciseRun) => daysOf(block).filter((d) => run.dayIds.includes(d.id))
   const extend = (run: ExerciseRun) => dispatch({ type: 'extendExerciseRun', planId, blockId, exerciseId: run.exerciseId, weeks: runExtended(run) })
   const swap = (run: ExerciseRun, name: string) => dispatch({ type: 'swapExerciseRun', planId, blockId, exerciseId: run.exerciseId, name, newExerciseId: newId<ExerciseId>(), today })
 
@@ -59,7 +59,7 @@ export function ExerciseRunsNotice({ planId, block, due, exercises, today, dispa
           eyebrow={`Trocar ${nameOf(swapping.exerciseId)}`}
           current={nameOf(swapping.exerciseId)}
           exercises={exercises}
-          taken={daysOf(swapping).flatMap((d) => d.exercises.map((p) => nameOf(p.exerciseId)))}
+          taken={runDays(swapping).flatMap((d) => d.exercises.map((p) => nameOf(p.exerciseId)))}
           onPick={(name) => swap(swapping, name)}
           onClose={() => setSwapping(null)}
         />

@@ -17,7 +17,7 @@ Run from the repo root. Never use or stop port 5180: that is the user's own `npm
 .claude/skills/verify-treino/scripts/launch.sh          # port 5190; pass another port if busy
 ```
 
-It starts `vite --port <port> --strictPort --host 127.0.0.1` with `WORKOUT_TEST=1` and `WORKOUT_DB=$RUN_DIR/workout.sqlite`, waits until `/` serves `<title>Treino</title>`, and prints:
+It runs `node scripts/testServer.mjs --port <port> --dir "$RUN_DIR" --detach`, the same code that starts the `npm run check` servers: `vite --port <port> --strictPort --host 127.0.0.1` with `WORKOUT_TEST=1` and `WORKOUT_DB=$RUN_DIR/workout.sqlite`, refusing port 5180. It creates `$RUN_DIR`, waits until vite is ready, leaves it running, writes `server.pid`, `server.port` and `vite.log` into `$RUN_DIR`, and prints (a vite that fails to start exits 1 and prints `vite.log` instead):
 
 ```
 RUN_DIR=<repo>/e2e/shots/verify/<timestamp>-<port>
@@ -54,11 +54,11 @@ await app.close()                                              // fails on any c
 APP_URL=$APP_URL RUN_DIR=$RUN_DIR node "$RUN_DIR/workouts.mjs"
 ```
 
-`openApp` also takes `init`, a function (or `[function, arg]`) run in the page before the app's first load, to plant a browser-only store such as data from before the server, and `mic: true`, which adds a fake microphone and the `fakeWhisper` worker; `app.say(text)` then sets the next transcription.
+`openApp` opens its page with `openPage` from `e2e/_driver.mjs`, then `openFresh` (or `loadApp`, a load that waits for the render, with `fresh: false`). It also takes `expectErrors`, a list of RegExps for the console errors a fault you inject should log (`FAILED_LOAD` from `e2e/_driver.mjs` matches a refused request): those don't fail `close()`, any other error does, and so does an expected error that never appeared. It also takes `init`, a function (or `[function, arg]`) run in the page before the app's first load, to plant a browser-only store such as data from before the server, and `mic: true`, which adds a fake microphone and the `fakeWhisper` worker; `app.say(text)` then sets the next transcription.
 
-The helper gives you `page`, `dialog`, `region(name)`, `workoutTab(name)`, `check(ok, msg)`, `stored()`, `saveStored(name)`, `shot(name)`, `aria(name, locator?)`, `confirms`, `errors`, `say(text)` (with `mic`), `download(locator)`, and `close()`. `download` clicks, saves the file in `$RUN_DIR/<feature>/` under its suggested name, and returns `{ filename, path, json }` (`json` is `null` for a file that is not JSON). `window.confirm` prompts are accepted automatically and recorded in `confirms`. `workoutTab('Material')` clicks a Treino tab and waits until it is current. The other helpers don't navigate.
+The helper gives you `page`, `dialog`, `region(name)`, `workoutTab(name)`, `check(ok, msg)`, `stored()`, `saveStored(name)`, `shot(name)`, `aria(name, locator?)`, `confirms`, `errors` (unexpected console errors), `expected` (the ones `expectErrors` matched), `say(text)` (with `mic`), `download(locator)`, and `close()`. `download` clicks, saves the file in `$RUN_DIR/<feature>/` under its suggested name, and returns `{ filename, path, json }` (`json` is `null` for a file that is not JSON). `window.confirm` prompts are accepted automatically and recorded in `confirms`. `workoutTab('Material')` clicks a Treino tab and waits until it is current. The other helpers don't navigate.
 
-The shared flows live once in `e2e/_driver.mjs`: `createWorkoutPlan`, `workoutDay`, `addExercise`, `swapExercise`, `pickExercise`, `openPicker`, `closePicker`, `addGym`, `openWorkoutTab`, `planTabs`, `reloadApp`, `clickAndReload`, `synced`, `putStore`, `seedStored`, `noHorizontalScroll` and `fakeWhisper`. Import them instead of copying them. `clickAndReload(page, button)` clicks a button that reloads the page and waits for the render.
+The shared flows live once in `e2e/_driver.mjs`: `createWorkoutPlan`, `workoutDay`, `addExercise`, `swapExercise`, `pickExercise`, `openPicker`, `closePicker`, `addGym`, `openWorkoutTab`, `planTabs`, `loadApp`, `reloadApp`, `clickAndReload`, `synced`, `putStore`, `seedStored`, `noHorizontalScroll` and `fakeWhisper`. Import them instead of copying them. `clickAndReload(page, button)` clicks a button that reloads the page and waits for the render.
 
 Handles. Use accessible names, not CSS position:
 
@@ -89,7 +89,7 @@ Everything goes to `$RUN_DIR/<feature>/`, which is gitignored under `e2e/shots/`
 - **Side effects.** A change that persists is proven by `reloadApp(page)` from `e2e/_driver.mjs` (a reload that waits for the app to render, which happens after it fetches the stores) followed by the same assertions, plus `saveStored()` showing the stored value. A status line on screen alone is not proof. To show what reached the server's database, run `scripts/stores.sh "$RUN_DIR"`. It prints one line per store with its rev, last write and size. `scripts/stores.sh "$RUN_DIR" workout-plans` prints that store's document, and `--snapshots` prints the daily copies instead. It opens only `$RUN_DIR/workout.sqlite`, read-only; save its output in the feature folder.
 - **Numbers.** Assert exact rendered values: kg, reps, set counts. "Something changed" is not an assertion. Numbers use pt-PT formatting: a decimal comma, and a narrow no-break space as the thousands separator.
 - **Phone layout.** A layout change also needs `{ mobile: true }`, a screenshot, and `page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)`.
-- **Console.** `close()` must pass, which means no console errors.
+- **Console.** `close()` must pass, which means no console errors beyond the `expectErrors` you passed, and each of those appeared.
 
 Report which feature IDs and entry points you drove, with the artifact paths. A path you didn't drive is unverified, even if a sibling path works.
 

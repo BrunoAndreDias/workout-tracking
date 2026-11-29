@@ -4,4 +4,6 @@ A new key in a stored document bumps its version, so code that predates the key 
 
 ## Consequences
 
+An optional key with no value is left out of the document, never stored as `undefined`, and a session with no After-effects has no `after` list rather than an empty one.
+
 Builds before this rule save an empty store over a document they refuse. None can start on one now: there is no service worker and `index.html` isn't cached, so every start loads the current build.

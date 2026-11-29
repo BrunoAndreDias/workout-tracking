@@ -6,10 +6,10 @@ import { isId } from './persistence.ts'
 import { isRecord } from './records.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { nameKey } from './names.ts'
-import { ROLE_WEEKS, ROLES, splitForDayCount, SPLITS } from './splits.ts'
+import { hasSplitDays, ROLE_WEEKS, ROLES, splitForDayCount, SPLITS } from './splits.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isSetCount } from './workouts.ts'
 import { isRunWeeks } from './blocks.ts'
-import type { AfterEffect, CycleStart, Exercise, LoggedSet, PlannedExercise, Role, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
+import type { AfterEffect, BlockOf, CycleStart, Exercise, LoggedSet, PlannedExercise, PlanOf, Role, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
 export const EXERCISES_SCHEMA_VERSION = 1
 export const WORKOUT_PLANS_SCHEMA_VERSION = 4
@@ -111,10 +111,20 @@ function parsePlanV1(raw: unknown): ReadPlan | null {
   return { id: raw.id as WorkoutPlanId, name: raw.name, split: null, blocks: [block], start: null }
 }
 
+function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {
+  const blocks: BlockOf<S>[] = []
+  for (const block of plan.blocks) {
+    if (!hasSplitDays(split, block.days)) return null
+    blocks.push({ ...block, days: block.days })
+  }
+  const [first, ...rest] = blocks
+  return first ? { ...plan, split, blocks: [first, ...rest] } : null
+}
+
 function asSplit(plan: ReadPlan): WorkoutPlan | null {
   const split = plan.split ?? splitForDayCount(plan.blocks[0].days.length)
-  if (!split || plan.blocks.some((b) => b.days.length !== SPLITS[split].days.length)) return null
-  return { ...plan, split } as WorkoutPlan
+  if (!split) return null
+  return split === 'ppf' ? checkedPlan(plan, 'ppf') : checkedPlan(plan, 'ul')
 }
 
 const isUnique = (ids: readonly string[]) => new Set(ids).size === ids.length

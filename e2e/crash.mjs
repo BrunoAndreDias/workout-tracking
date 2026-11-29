@@ -5,7 +5,11 @@ const URL = appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 
 const browser = await chromium.launch()
-const { page } = await openPage(browser, { mobile: true, acceptDownloads: true })
+const { page, noErrors } = await openPage(browser, {
+  mobile: true,
+  acceptDownloads: true,
+  expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/],
+})
 const crash = page.getByRole('heading', { name: 'Algo correu mal no Treino.' })
 
 await seedStored(page, URL, fixture.stores)
@@ -42,4 +46,5 @@ await rendered(page)
 await page.getByRole('region', { name: 'Dados' }).waitFor()
 assert(await crash.count() === 0, 'Recarregar starts the app again')
 
+noErrors()
 await browser.close()

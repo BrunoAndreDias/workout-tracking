@@ -137,10 +137,14 @@ jobs:
 
       - name: Run npm run check
         run: |
-          npm run check || {
-            echo "\`npm run check\` failed on the agent's commits. The run logs name the failing step." > "$RUNNER_TEMP/failure_reason.txt"
-            exit 1
-          }
+          if node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
+            echo "\`npm run check\` already passed on this exact tree in the agent's run, so it is not run again."
+          else
+            npm run check || {
+              echo "\`npm run check\` failed on the agent's commits. The run logs name the failing step." > "$RUNNER_TEMP/failure_reason.txt"
+              exit 1
+            }
+          fi
 
       - name: Push
         env:

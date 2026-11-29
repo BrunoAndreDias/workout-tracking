@@ -55,9 +55,17 @@ jobs:
           issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
             | head -n1 | grep -oE '[0-9]+' || true)
           if [ -n "$issue" ]; then
-            gh issue view "$issue" --json number,title,body \
-              --jq '"# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
-              > /tmp/review-spec.md
+            gh issue view "$issue" --json number,title,body,comments \
+              | jq -r '
+                (.comments | map(select(
+                  (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                  and (.body | contains("<!-- factory:status -->") | not)))) as $comments
+                | "# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body
+                + (if ($comments | length) > 0
+                   then "\n\n## Comments\n"
+                     + ([$comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
+                   else "" end)
+              ' > /tmp/review-spec.md
           else
             echo "No spec available: this PR does not say which ticket it closes." \
               > /tmp/review-spec.md

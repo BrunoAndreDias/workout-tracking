@@ -5,6 +5,8 @@ import type { ClaudeCodeOptions } from '@ai-hero/sandcastle'
 
 export const MODEL = 'claude-opus-5-5'
 
+export const FINDING_MARKER = '<!-- factory:finding -->'
+
 export const outputDir = (): string => process.env.OUTPUT_DIR ?? '/tmp'
 
 export const FAILURE_REASON = 'failure_reason.txt'

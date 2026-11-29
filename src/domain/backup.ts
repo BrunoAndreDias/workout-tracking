@@ -61,15 +61,15 @@ export function parseBackup(raw: unknown): ParsedBackup {
   if (raw.version !== BACKUP_VERSION) return { ok: false, error: 'Esta cópia de segurança é de uma versão que a app não conhece.' }
   if (!isRecord(raw.stores)) return { ok: false, error: 'A cópia de segurança está danificada: faltam os dados.' }
   const stores = raw.stores
-  let invalid: string | undefined
+  let invalidLabel: string | undefined
   const data = mapStores((name, { label, parse, fresh }) => {
     const doc = stores[name]
     const value = doc === undefined ? fresh() : parse(doc)
     if (value !== null) return value
-    invalid ??= label
+    invalidLabel ??= label
     return fresh()
   })
-  if (invalid !== undefined) return { ok: false, error: `A cópia de segurança está danificada: os dados de ${invalid} não são válidos. Não foi alterado nada.` }
+  if (invalidLabel !== undefined) return { ok: false, error: `A cópia de segurança está danificada: os dados de ${invalidLabel} não são válidos. Não foi alterado nada.` }
   return { ok: true, data }
 }
 

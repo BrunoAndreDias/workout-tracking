@@ -69,8 +69,8 @@ describe('formatHave and parseHave', () => {
 
 describe('decidePut', () => {
   it('writes the next rev when baseRev is the current rev, or null on a store never written', () => {
-    expect(decidePut(null, '{"a":1}', null)).toEqual({ outcome: 'ok', rev: 1 })
-    expect(decidePut({ doc: '{"a":1}', rev: 2 }, '{"a":2}', 2)).toEqual({ outcome: 'ok', rev: 3 })
+    expect(decidePut(null, '{"a":1}', null)).toEqual({ outcome: 'write', rev: 1 })
+    expect(decidePut({ doc: '{"a":1}', rev: 2 }, '{"a":2}', 2)).toEqual({ outcome: 'write', rev: 3 })
   })
 
   it('answers a retry of the current doc with its rev, whatever baseRev it carries', () => {

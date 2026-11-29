@@ -85,7 +85,7 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
       try {
         const current = toStoredOrNull(selectOne.get(key))
         const decision = decidePut(current, doc, baseRev)
-        if (decision.outcome !== 'ok') {
+        if (decision.outcome !== 'write') {
           db.exec('COMMIT')
           return decision.outcome === 'same-doc' ? { ok: true, rev: decision.rev } : { ok: false, current }
         }

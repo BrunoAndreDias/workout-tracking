@@ -77,12 +77,12 @@ export function parseStoreList(raw: unknown, unchanged: (key: StoreKey, rev: num
   return list
 }
 
-export type PutDecision = { readonly outcome: 'ok' | 'same-doc'; readonly rev: number } | { readonly outcome: 'conflict' }
+export type PutDecision = { readonly outcome: 'write' | 'same-doc'; readonly rev: number } | { readonly outcome: 'conflict' }
 
 export function decidePut(current: Stored | null, doc: string, baseRev: number | null): PutDecision {
   if (current && current.doc === doc) return { outcome: 'same-doc', rev: current.rev }
   if ((current?.rev ?? null) !== baseRev) return { outcome: 'conflict' }
-  return { outcome: 'ok', rev: (current?.rev ?? 0) + 1 }
+  return { outcome: 'write', rev: (current?.rev ?? 0) + 1 }
 }
 
 export function answerList(stored: StoreList, have: string | null): StoreListReply {

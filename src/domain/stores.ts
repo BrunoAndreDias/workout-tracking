@@ -10,11 +10,6 @@ import type { StoreKey } from './storeKeys.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
-/**
- * A Store: one versioned document under its own key. `parse` reads every version this build understands, or returns
- * null; `toDoc` is what is saved beside `version`; `fresh` is the value when there is no readable document; `label`
- * names the store to the user.
- */
 export interface StoreDef<T> {
   readonly key: StoreKey
   readonly label: string
@@ -22,14 +17,11 @@ export interface StoreDef<T> {
   parse(raw: unknown): T | null
   toDoc(value: T): object
   fresh(): T
-  /** The same text as the default, `JSON.stringify({ version, ...toDoc(value) })`, made faster. */
   serialize?(value: T): string
 }
 
 const store = <T>(def: StoreDef<T>): StoreDef<T> => def
 
-// Sessions are saved on every set tick and keystroke, and the reducer keeps every session it did not change as the
-// same object, so each session's text is kept and only the edited one is serialized again.
 const sessionText = new WeakMap<WorkoutSession, string>()
 const sessionJson = (session: WorkoutSession): string => {
   let text = sessionText.get(session)
@@ -37,7 +29,6 @@ const sessionJson = (session: WorkoutSession): string => {
   return text
 }
 
-/** Every store the app keeps, in the order a Backup lists them. */
 export const STORES = {
   exercises: store<readonly Exercise[]>({
     key: STORE_KEY.exercises,
@@ -78,11 +69,15 @@ export type StoreName = keyof typeof STORES
 
 export const STORE_NAMES = Object.keys(STORES) as StoreName[]
 
-/** What the stores hold once parsed. */
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 
-// The text each value was read from, at the current version. The app saves every store as it starts, and writing one
-// back over the very text it was read from costs a year of data's serialization for nothing.
+const STORE_DEFS: { readonly [N in StoreName]: StoreDef<AppData[N]> } = STORES
+
+export const storeDef = <N extends StoreName>(name: N): StoreDef<AppData[N]> => STORE_DEFS[name]
+
+export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData =>
+  Object.fromEntries(STORE_NAMES.map(<N extends StoreName>(name: N) => [name, fn(name, storeDef(name))])) as AppData
+
 const readFrom = new WeakMap<object, string>()
 const refused = new Map<StoreKey, string>()
 
@@ -115,16 +110,11 @@ export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = def
   return def.fresh()
 }
 
-/** The exact text a store is saved as, in the browser and by the server. */
 const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
 
 const leavesRefusedInPlace = <T>(def: StoreDef<T>, value: T, storage: StorageLike | null): boolean =>
   refused.has(def.key) && storage?.getItem(def.key) === refused.get(def.key) && serializeStore(def, value) === serializeStore(def, def.fresh())
 
-/**
- * False when the write failed or there is no storage. A value still stored as the text it was read from is left as it is.
- * A write the storage refuses, such as a full one, is reported to `storageFull` until a later save of the store succeeds.
- */
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
   if (!storage) return false
   try {
@@ -139,5 +129,4 @@ export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | 
   }
 }
 
-export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData =>
-  Object.fromEntries(STORE_NAMES.map((name) => [name, loadStore<unknown>(STORES[name], storage)])) as AppData
+export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData => mapStores((_, def) => loadStore(def, storage))

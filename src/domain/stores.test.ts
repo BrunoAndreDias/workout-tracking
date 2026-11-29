@@ -3,7 +3,7 @@ import type { BrowserStorage } from './persistence.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import type { PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
 import { storageFull, subscribeStorageHealth } from './storageHealth.ts'
-import { loadStore, saveStore, STORES } from './stores.ts'
+import { loadAll, loadStore, mapStores, saveStore, STORE_NAMES, STORES } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { note } from './workoutFixtures.ts'
 
@@ -115,5 +115,27 @@ describe('a storage that refuses a write', () => {
   it('reports nothing when there is no storage at all', () => {
     expect(saveStore(STORES.exercises, [], null)).toBe(false)
     expect(storageFull()).toBe(false)
+  })
+})
+
+describe('mapStores', () => {
+  it('calls the function once per store, in the order of STORE_NAMES, with that store and keeps what it returns under its name', () => {
+    const seen: string[] = []
+    const data = mapStores((name, def) => {
+      seen.push(name)
+      expect(def).toBe(STORES[name])
+      return def.fresh()
+    })
+    expect(seen).toEqual(STORE_NAMES)
+    expect(Object.keys(data)).toEqual(STORE_NAMES)
+    expect(data).toEqual(loadAll(memoryStorage()))
+  })
+
+  it('reads every store in the order of STORE_NAMES, so their unreadable copies are kept in that order', () => {
+    const storage = memoryStorage()
+    for (const name of STORE_NAMES) storage.setItem(STORES[name].key, '{')
+    loadAll(storage)
+    const preserved = Object.keys(storage.data).filter((key) => key.includes(':unreadable:'))
+    expect(preserved.map((key) => key.slice(0, key.indexOf(':unreadable:')))).toEqual(STORE_NAMES.map((name) => STORES[name].key))
   })
 })

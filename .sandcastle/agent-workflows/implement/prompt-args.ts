@@ -11,7 +11,6 @@ export const actionsImplementArgs = (branch: string) => ({
   EVIDENCE_DIR,
   FINISH: [
     `Write the pull request body to ${PR_BODY} with the \`pr\` skill, in its template: \`## Summary\`, \`## Evidence\` and \`## Merge Danger\`.`,
-    'Take the domain words from `CONTEXT.md`, where the skill says `GLOSSARY.md`.',
     `Under Evidence, reference each screenshot by its absolute path, e.g. \`![after](${EVIDENCE_DIR}/after.png)\`, and name the test that failed before and passes now.`,
     'Under Merge Danger, write `**Door:** one-way` or `**Door:** two-way` on a line of its own, then `**Blast Radius:**` and its description on one line.',
     'Add a `## Follow-ups` section for anything the rules send to an issue.',

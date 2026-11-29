@@ -4,7 +4,7 @@ comment: improve the code on `{{BRANCH}}`, and say what you changed.
 
 ## Read first
 
-`CONTEXT.md` (the domain words), `CODING_STANDARDS.md`, the rules table in
+`GLOSSARY.md` (the domain words), `CODING_STANDARDS.md`, the rules table in
 `AGENTS.md`, and any ADR in `docs/adr/` the diff touches.
 
 ## 1. Analyse with the `code-review` skill
@@ -24,7 +24,7 @@ stops to ask:
   implementer's description of its work. Do not look for an issue tracker
   doc and do not run `/setup-matt-pocock-skills`: the spec is given.
 - **Standards:** `CODING_STANDARDS.md` and every row of the rules table in
-  `AGENTS.md`, with `CONTEXT.md` for names and UI copy. The skill's smell
+  `AGENTS.md`, with `GLOSSARY.md` for names and UI copy. The skill's smell
   baseline applies on top, and a documented rule always wins.
 
 A split that the 5000-token check (`scripts/check-file-tokens.ts`) forced is

@@ -16,7 +16,7 @@ when:
 - B needs code or data that A introduces;
 - B and A change the same files, so building both at once would conflict
   (Treino's hot spots: `src/domain/workouts.ts`, `src/domain/stores.ts`,
-  `src/ui/WorkoutView.tsx`, `CONTEXT.md`);
+  `src/ui/WorkoutView.tsx`, `GLOSSARY.md`);
 - B depends on a decision or API shape that A settles.
 
 An issue is **unblocked** when nothing open blocks it. A spec issue whose

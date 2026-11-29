@@ -77,7 +77,7 @@ npm run check            # all of the above plus vite build: run before every co
 
 `git config core.hooksPath .githooks` makes every `git commit` refuse a staged file over 5000 tokens and every `git push` run `npm run check` first.
 
-`CONTEXT.md` holds the domain vocabulary.
+`GLOSSARY.md` holds the domain vocabulary.
 
 ## Software factory
 

@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { appUrl, assert, clickAndReload, openFresh, openPage, readStored, SHOTS } from './_driver.mjs'
+import { STORE_KEY } from '../src/domain/storeKeys.ts'
+import { allowWrites, appUrl, assert, clickAndReload, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
 const URL = appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
@@ -27,6 +28,20 @@ const stored = await readStored(page)
 assert(stored.workoutPlans.plans.map((p) => p.name).join() === 'Força', 'the workout plan came in')
 assert(stored.workoutSessions.sessions[0].note.text === 'Bom treino', 'the session came in with its note')
 assert(stored.equipment.gyms.map((g) => g.name).join() === 'Casa', 'the material came in')
+
+const raw = () => page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), Object.values(STORE_KEY))
+const before = await raw()
+await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
+await panel.locator('.backup-summary').waitFor()
+await refuseWrites(page, { keys: [STORE_KEY.workoutSessions], times: 1 })
+page.once('dialog', (d) => d.accept())
+await panel.getByRole('button', { name: 'Substituir tudo' }).click()
+const failedApply = data.getByRole('alert')
+await failedApply.waitFor()
+assert(await failedApply.textContent() === 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.', 'a write the storage refuses fails the whole apply')
+assert(JSON.stringify(await raw()) === JSON.stringify(before), 'every store key is as it was before the apply')
+assert(await panel.count() === 1 && (await storageFullLine(page).count()) === 1, 'the import panel stays open and the storage-full line shows')
+await allowWrites(page)
 
 await page.goto(`${URL}#treino/2026-05-01`)
 await page.getByRole('heading', { name: 'Push' }).first().waitFor()

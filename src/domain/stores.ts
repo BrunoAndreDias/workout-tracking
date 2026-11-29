@@ -2,7 +2,7 @@ import { freshEquipment } from './equipment.ts'
 import type { EquipmentState } from './equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
 import { defaultStorage, preserveCopy } from './persistence.ts'
-import type { StorageLike } from './persistence.ts'
+import type { CopyReason, StorageLike } from './persistence.ts'
 import { isRecord } from './records.ts'
 import { reportSave } from './storageHealth.ts'
 import { STORE_KEY } from './storeKeys.ts'
@@ -10,11 +10,6 @@ import type { StoreKey } from './storeKeys.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
-/**
- * A Store: one versioned document under its own key. `parse` reads every version this build understands, or returns
- * null; `toDoc` is what is saved beside `version`; `fresh` is the value when there is no readable document; `label`
- * names the store to the user.
- */
 export interface StoreDef<T> {
   readonly key: StoreKey
   readonly label: string
@@ -22,14 +17,11 @@ export interface StoreDef<T> {
   parse(raw: unknown): T | null
   toDoc(value: T): object
   fresh(): T
-  /** The same text as the default, `JSON.stringify({ version, ...toDoc(value) })`, made faster. */
   serialize?(value: T): string
 }
 
 const store = <T>(def: StoreDef<T>): StoreDef<T> => def
 
-// Sessions are saved on every set tick and keystroke, and the reducer keeps every session it did not change as the
-// same object, so each session's text is kept and only the edited one is serialized again.
 const sessionText = new WeakMap<WorkoutSession, string>()
 const sessionJson = (session: WorkoutSession): string => {
   let text = sessionText.get(session)
@@ -37,7 +29,6 @@ const sessionJson = (session: WorkoutSession): string => {
   return text
 }
 
-/** Every store the app keeps, in the order a Backup lists them. */
 export const STORES = {
   exercises: store<readonly Exercise[]>({
     key: STORE_KEY.exercises,
@@ -78,20 +69,29 @@ export type StoreName = keyof typeof STORES
 
 export const STORE_NAMES = Object.keys(STORES) as StoreName[]
 
-/** What the stores hold once parsed. */
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 
-// The text each value was read from, at the current version. The app saves every store as it starts, and writing one
-// back over the very text it was read from costs a year of data's serialization for nothing.
 const readFrom = new WeakMap<object, string>()
 const refused = new Map<StoreKey, string>()
+const uncopied = new Map<StoreKey, { text: string; reason: CopyReason }>()
 
-/**
- * The one way a store is read: the parsed document, or `fresh()` when there is none, storage is blocked, or the
- * document does not parse, in which case its raw text is first preserved under `<key>:unreadable:<ISO time>` and
- * `saveStore` leaves it in place until the store differs from `fresh()`. A document of an older version that parses is preserved under `<key>:migrated:<ISO time>`.
- */
+function keepCopy(storage: StorageLike, key: StoreKey, text: string, reason: CopyReason): void {
+  if (preserveCopy(storage, key, text, reason)) uncopied.delete(key)
+  else uncopied.set(key, { text, reason })
+}
+
+function parseText<T>(def: StoreDef<T>, text: string): { raw: unknown; value: T } | null {
+  try {
+    const raw: unknown = JSON.parse(text)
+    const value = def.parse(raw)
+    return value === null ? null : { raw, value }
+  } catch {
+    return null
+  }
+}
+
 export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
+  uncopied.delete(def.key)
   let text: string | null | undefined
   try {
     text = storage?.getItem(def.key)
@@ -99,35 +99,31 @@ export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = def
     return def.fresh()
   }
   if (!storage || !text) return def.fresh()
-  try {
-    const raw: unknown = JSON.parse(text)
-    const value = def.parse(raw)
-    if (value !== null) {
-      if (isRecord(raw) && raw.version !== def.version) preserveCopy(storage, def.key, text, 'migrated')
-      else if (typeof value === 'object') readFrom.set(value, text)
-      return value
-    }
-  } catch {
-    // corrupt JSON
+  const parsed = parseText(def, text)
+  if (parsed) {
+    if (isRecord(parsed.raw) && parsed.raw.version !== def.version) keepCopy(storage, def.key, text, 'migrated')
+    else if (typeof parsed.value === 'object' && parsed.value !== null) readFrom.set(parsed.value, text)
+    return parsed.value
   }
-  preserveCopy(storage, def.key, text, 'unreadable')
+  keepCopy(storage, def.key, text, 'unreadable')
   refused.set(def.key, text)
   return def.fresh()
 }
 
-/** The exact text a store is saved as, in the browser and by the server. */
 const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
 
 const leavesRefusedInPlace = <T>(def: StoreDef<T>, value: T, storage: StorageLike | null): boolean =>
   refused.has(def.key) && storage?.getItem(def.key) === refused.get(def.key) && serializeStore(def, value) === serializeStore(def, def.fresh())
 
-/**
- * False when the write failed or there is no storage. A value still stored as the text it was read from is left as it is.
- * A write the storage refuses, such as a full one, is reported to `storageFull` until a later save of the store succeeds.
- */
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
   if (!storage) return false
   try {
+    const original = uncopied.get(def.key)
+    if (original && storage.getItem(def.key) === original.text && !preserveCopy(storage, def.key, original.text, original.reason)) {
+      reportSave(def.key, false)
+      return false
+    }
+    uncopied.delete(def.key)
     const text = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
     const unchanged = text !== undefined && storage.getItem(def.key) === text
     if (!unchanged && !leavesRefusedInPlace(def, value, storage)) storage.setItem(def.key, serializeStore(def, value))

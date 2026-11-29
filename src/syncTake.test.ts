@@ -1,0 +1,77 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fullStorage } from './domain/memoryStorage.ts'
+import { storageFull } from './domain/storageHealth.ts'
+import { startSync } from './sync.ts'
+import { fakeServer } from './syncFixtures.ts'
+
+const PLANS = 'workout-tracking:workout-plans'
+const EXERCISES = 'workout-tracking:exercises'
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+})
+
+afterEach(() => {
+  vi.clearAllTimers()
+  vi.useRealTimers()
+})
+
+describe('a server copy this browser cannot take', () => {
+  it('leaves a never-synced local copy in place when the storage refuses to keep it aside, and says conflict and storage full', async () => {
+    const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 }, [EXERCISES]: { doc: '"e"', rev: 1 } })
+    const storage = fullStorage({ [PLANS]: '{"v":"local"}' })
+    storage.refuse = (key) => key.startsWith(`${PLANS}:unsynced:`)
+    const sync = await startSync({ storage, fetch: server.fetch })
+    expect(storage.data[PLANS]).toBe('{"v":"local"}')
+    expect(storage.data[EXERCISES]).toBe('"e"')
+    expect(sync.status()).toBe('conflict')
+    expect(storageFull()).toBe(true)
+    expect(server.stores.get(PLANS)).toEqual({ doc: '{"v":"server"}', rev: 3 })
+  })
+
+  it('keeps the never-synced copy and takes the server’s once a reload after Recarregar has room', async () => {
+    vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
+    const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 } })
+    const storage = fullStorage({ [PLANS]: '{"v":"local"}' })
+    storage.refuse = (key) => key.startsWith(`${PLANS}:unsynced:`)
+    const first = await startSync({ storage, fetch: server.fetch, debounceMs: 60_000 })
+    first.storage.setItem(PLANS, '{"v":"local, edited"}')
+    await first.flush()
+    expect(server.stores.get(PLANS)).toEqual({ doc: '{"v":"server"}', rev: 3 })
+    first.dropConflicts()
+    storage.refuse = () => false
+    const second = await startSync({ storage, fetch: server.fetch })
+    expect(second.status()).toBe('connected')
+    expect(storage.data[PLANS]).toBe('{"v":"server"}')
+    expect(storage.data['workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z']).toBe('{"v":"local, edited"}')
+  })
+
+  it('keeps the old copy when the storage refuses the server’s newer one, and says conflict and storage full', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"one"', rev: 1 } })
+    const storage = fullStorage()
+    await startSync({ storage, fetch: server.fetch })
+    server.stores.set(EXERCISES, { doc: '"two, from another device"', rev: 2 })
+    storage.refuse = (key) => key === EXERCISES
+    const sync = await startSync({ storage, fetch: server.fetch })
+    expect(storage.data[EXERCISES]).toBe('"one"')
+    expect(sync.status()).toBe('conflict')
+    expect(storageFull()).toBe(true)
+  })
+
+  it('does not send a change made on the old copy, and a reload after Recarregar keeps it aside before taking the server’s', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"one"', rev: 1 } })
+    const storage = fullStorage()
+    await startSync({ storage, fetch: server.fetch })
+    server.stores.set(EXERCISES, { doc: '"two"', rev: 2 })
+    storage.refuse = (key) => key === EXERCISES
+    const first = await startSync({ storage, fetch: server.fetch, debounceMs: 60_000 })
+    storage.refuse = () => false
+    first.storage.setItem(EXERCISES, '"one, edited"')
+    await first.flush()
+    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"two"', rev: 2 })
+    first.dropConflicts()
+    await startSync({ storage, fetch: server.fetch })
+    expect(storage.data[EXERCISES]).toBe('"two"')
+    expect(Object.entries(storage.data).filter(([k]) => k.startsWith(`${EXERCISES}:unsynced:`)).map(([, v]) => v)).toEqual(['"one, edited"'])
+  })
+})

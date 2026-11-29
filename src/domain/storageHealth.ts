@@ -1,9 +1,7 @@
-import type { StoreKey } from './storeKeys.ts'
-
-const failing = new Set<StoreKey>()
+const failing = new Set<string>()
 const listeners = new Set<() => void>()
 
-export function reportSave(key: StoreKey, saved: boolean): void {
+export function reportSave(key: string, saved: boolean): void {
   if (saved === !failing.has(key)) return
   if (saved) failing.delete(key)
   else failing.add(key)

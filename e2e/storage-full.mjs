@@ -1,34 +1,53 @@
 import { chromium } from 'playwright'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, appUrl, assert, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, SHOTS, synced } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced } from './_driver.mjs'
 const URL = appUrl()
-const FULL = 'Não foi possível guardar neste navegador: o armazenamento está cheio. Exporta os dados.'
 
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true })
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 
-await page.evaluate((fullKey) => {
-  const setItem = Storage.prototype.setItem
-  window.restoreSetItem = () => (Storage.prototype.setItem = setItem)
-  Storage.prototype.setItem = function (key, value) {
-    if (key.startsWith(fullKey)) throw new DOMException('full', 'QuotaExceededError')
-    return setItem.call(this, key, value)
-  }
-}, STORE_KEY.equipment)
+await refuseWrites(page, { prefixes: [STORE_KEY.equipment] })
 await addGym(page, 'Casa')
-const full = page.getByRole('alert').filter({ hasText: FULL })
+const full = storageFullLine(page)
 await full.waitFor()
 assert(((await readStored(page)).equipment?.gyms ?? []).length === 0, 'the Local could not be saved')
 await page.screenshot({ path: `${SHOTS}/storage-full-390.png` })
 assert(await noHorizontalScroll(page), 'the line fits a 390 px phone')
 
-await page.evaluate(() => window.restoreSetItem())
+await allowWrites(page)
 await addGym(page, 'Ginásio')
 await full.waitFor({ state: 'detached' })
 await synced(page)
 assert((await readStored(page)).equipment.gyms.map((g) => g.name).join() === 'Casa,Ginásio', 'the next save that succeeds keeps both Locais and clears the line')
+
+await refuseWrites(page, { keys: ['workout-tracking:theme'] })
+await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()
+await full.waitFor()
+assert(await full.count() === 1, 'a theme the storage refuses shows the storage-full line')
+await allowWrites(page)
+await page.getByRole('button', { name: 'Mudar para modo claro' }).click()
+await full.waitFor({ state: 'detached' })
+assert(await page.evaluate(() => localStorage.getItem('workout-tracking:theme')) === 'light', 'the next theme saved clears the line')
+
+const old = await browser.newPage()
+const v1Plans = JSON.stringify({ version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' })
+await old.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_KEY.workoutPlans, v1Plans])
+await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_KEY.workoutPlans}:migrated:`] })
+await old.goto(URL + '#treino')
+await rendered(old)
+await storageFullLine(old).waitFor()
+await openWorkoutTab(old, 'Plano de treino')
+assert((await planTabs(old)).includes('Plano antigo'), 'a version 1 plan whose copy the storage refuses still opens')
+const keys = () => old.evaluate(() => Object.keys(localStorage))
+assert(await old.evaluate((key) => localStorage.getItem(key), STORE_KEY.workoutPlans) === v1Plans, 'the version 1 text stays in place while its copy cannot be kept')
+assert(!(await keys()).some((k) => k.includes(':migrated:')), 'no copy was kept')
+await reloadApp(old)
+await synced(old)
+assert((await keys()).some((k) => k.startsWith(`${STORE_KEY.workoutPlans}:migrated:`)), 'a start with room keeps the copy')
+assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_KEY.workoutPlans)).version === 4, 'and then saves the plans at version 4')
+assert(await storageFullLine(old).count() === 0, 'and the line is gone')
 
 noErrors()
 await browser.close()

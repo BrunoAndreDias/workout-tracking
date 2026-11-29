@@ -5,6 +5,7 @@ import type { PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts
 import { storageFull, subscribeStorageHealth } from './storageHealth.ts'
 import { loadAll, loadStore, mapStores, saveStore, STORE_NAMES, STORES } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
+import { freshEquipment } from './equipment.ts'
 import { note } from './workoutFixtures.ts'
 
 function written(save: (storage: BrowserStorage) => boolean): Record<string, string> {
@@ -127,10 +128,19 @@ describe('mapStores', () => {
       return def.fresh()
     })
     expect(seen).toEqual(STORE_NAMES)
-    expect(Object.keys(data)).toEqual(STORE_NAMES)
-    expect(data).toEqual(loadAll(memoryStorage()))
+    expect(data).toEqual({ exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment() })
   })
 
+  it("does not compile a function that gives a store another store's value", () => {
+    // @ts-expect-error the exercises' value for every store
+    mapStores(() => STORES.exercises.fresh())
+    // @ts-expect-error a value that is not a store's
+    mapStores(() => null)
+    expect(Object.keys(mapStores((_, def) => def.fresh()))).toEqual(STORE_NAMES)
+  })
+})
+
+describe('loadAll', () => {
   it('reads every store in the order of STORE_NAMES, so their unreadable copies are kept in that order', () => {
     const storage = memoryStorage()
     for (const name of STORE_NAMES) storage.setItem(STORES[name].key, '{')

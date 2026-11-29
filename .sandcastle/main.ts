@@ -3,6 +3,7 @@ import { cpSync, existsSync } from 'node:fs'
 import * as path from 'node:path'
 import * as sandcastle from '@ai-hero/sandcastle'
 import { docker } from '@ai-hero/sandcastle/sandboxes/docker'
+import { z } from 'zod'
 import { claudeAgent, required } from './agent-workflows/shared/common.ts'
 import { IMPLEMENT_PROMPT, localImplementArgs } from './agent-workflows/implement/prompt-args.ts'
 import { localReviewArgs, REVIEW_PROMPT } from './agent-workflows/review/prompt-args.ts'
@@ -42,7 +43,9 @@ const workspaceHooks = {
 
 const unmergedCommits = (branch: string) => Number(git('rev-list', '--count', `${runBranch}..${branch}`)) > 0
 
-const openLocalIssues = () => new Set((JSON.parse(gh('issue', 'list', '--state', 'open', '--label', LABEL, '--limit', '100', '--json', 'number')) as { number: number }[]).map((issue) => issue.number))
+const issueNumbersSchema = z.array(z.object({ number: z.number() }))
+
+const openLocalIssues = () => new Set(issueNumbersSchema.parse(JSON.parse(gh('issue', 'list', '--state', 'open', '--label', LABEL, '--limit', '100', '--json', 'number'))).map((issue) => issue.number))
 
 const limit = (max: number) => {
   let running = 0

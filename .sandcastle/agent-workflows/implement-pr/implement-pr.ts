@@ -9,10 +9,10 @@ import { evidenceFiles, screenshotTable, withScreenshotTable } from '../shared/s
 import { IMPLEMENT_PR_PROMPT, implementPrArgs, REPLIES, SELECTION, SUMMARY } from './paths.ts'
 import { planReplies } from './plan-replies.ts'
 import { replySchema } from './reply-schema.ts'
-import type { OpenComments } from './select-feedback.ts'
+import { openCommentsSchema } from './select.ts'
 
 const promptArgs = implementPrArgs({ prNumber: required('PR_NUMBER'), branch: required('BRANCH') })
-const selection = await withFailureReason('Reading the selected threads failed', async () => JSON.parse(fs.readFileSync(path.join(outputDir(), SELECTION), 'utf8')) as OpenComments)
+const selection = await withFailureReason('Reading the selected threads failed', async () => openCommentsSchema.parse(JSON.parse(fs.readFileSync(path.join(outputDir(), SELECTION), 'utf8'))))
 
 const result = await withFailureReason('The Implement PR agent stopped', () =>
   runWithExtraction({

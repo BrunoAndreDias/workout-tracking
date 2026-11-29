@@ -43,6 +43,8 @@ export function parseExercises(raw: unknown): Exercise[] | null {
   return exercises && new Set(exercises.map((e) => nameKey(e.name))).size === exercises.length ? exercises : null
 }
 
+const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isId(v)
+
 const isRole = (v: unknown): v is Role => ROLES.includes(v as Role)
 const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
@@ -179,9 +181,8 @@ function parseAfterEffect(raw: unknown, session: { date: IsoDate; exercises: rea
   if (!isRecord(raw) || typeof raw.date !== 'string') return null
   const date = parseIsoDate(raw.date)
   const note = parseTimedNote(raw.note)
-  const exerciseId = raw.exerciseId as ExerciseId | null
-  if (!date || !note || !afterEffectFits(session, date, exerciseId)) return null
-  return { date, exerciseId, note }
+  if (!date || !note || !isOptionalExerciseId(raw.exerciseId) || !afterEffectFits(session, date, raw.exerciseId)) return null
+  return { date, exerciseId: raw.exerciseId, note }
 }
 
 const SESSION_VERSIONS = [1, 2, 3, 4] as const

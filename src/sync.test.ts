@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from './domain/memoryStorage.ts'
+import { answerList, currentReply, decidePut, parsePut } from './domain/storeProtocol.ts'
+import type { Stored } from './domain/storeProtocol.ts'
 import { startSync } from './sync.ts'
 
 const PLANS = 'workout-tracking:workout-plans'
@@ -7,8 +9,7 @@ const EXERCISES = 'workout-tracking:exercises'
 const THEME = 'workout-tracking:theme'
 const EQUIPMENT = 'workout-tracking:equipment'
 
-/** The store API's rules over a map: a write needs the current rev, and `up: false` refuses every request. */
-function fakeServer(initial: Record<string, { doc: string; rev: number }> = {}) {
+function fakeServer(initial: Record<string, Stored> = {}) {
   const stores = new Map(Object.entries(initial))
   const server = {
     stores,
@@ -18,18 +19,16 @@ function fakeServer(initial: Record<string, { doc: string; rev: number }> = {}) 
       if (!server.up) throw new TypeError('Failed to fetch')
       const [path, query] = String(url).split('?')
       server.pulls.push(String(url))
-      if (!init?.method && path === '/api/stores') {
-        const have = new URLSearchParams(query).get('have')?.split(',') ?? []
-        return Response.json(Object.fromEntries([...stores].map(([key, s]) => [key, have.includes(`${key}:${s.rev}`) ? { rev: s.rev } : s])))
-      }
+      if (!init?.method && path === '/api/stores') return Response.json(answerList(Object.fromEntries(stores), new URLSearchParams(query).get('have')))
       const key = decodeURIComponent(path.slice('/api/stores/'.length))
-      if (!init?.method) return Response.json(stores.get(key) ?? { doc: null, rev: 0 })
-      const { doc, baseRev } = JSON.parse(String(init.body)) as { doc: string; baseRev: number | null }
-      const current = stores.get(key)
-      if (current?.doc !== doc && (current?.rev ?? null) !== baseRev) return Response.json({ doc: current?.doc ?? null, rev: current?.rev ?? 0 }, { status: 409 })
-      const rev = current?.doc === doc ? current.rev : (current?.rev ?? 0) + 1
-      stores.set(key, { doc, rev })
-      return Response.json({ rev })
+      const current = stores.get(key) ?? null
+      if (!init?.method) return Response.json(currentReply(current))
+      const body = parsePut(String(init.body))
+      if (!body) return Response.json({ error: 'bad body' }, { status: 400 })
+      const decision = decidePut(current, body.doc, body.baseRev)
+      if (decision.outcome === 'conflict') return Response.json(currentReply(current), { status: 409 })
+      stores.set(key, { doc: body.doc, rev: decision.rev })
+      return Response.json({ rev: decision.rev })
     },
   }
   return server

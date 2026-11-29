@@ -69,13 +69,15 @@ Every note has a mic button: exercise, workout and after-workout notes. Speech i
 npm test                 # vitest: domain logic
 npm run typecheck
 npm run lint
+npm run lint:boundaries  # dependency-cruiser: deep-module and layer rules (src/modules/README.md)
+npm run lint:modules     # every src/modules/<name>/ has tests
 npm run e2e              # every e2e/*.mjs against its own dev server (a free port per run, or `E2E_PORT`); screenshots in e2e/shots/
 npm run e2e -- workout   # one script
 npm run perf:smoke       # one perf run on two weeks of history against dist/; writes nothing
 npm run check            # all of the above plus vite build: run before every commit
 ```
 
-`git config core.hooksPath .githooks` makes every `git commit` refuse a staged file over 5000 tokens and every `git push` run `npm run check` first.
+`git config core.hooksPath .githooks` makes every `git commit` refuse a staged file over 5000 tokens, a boundary violation or an untested module, and every `git push` run `npm run check` first.
 
 `GLOSSARY.md` holds the domain vocabulary.
 

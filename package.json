@@ -12,14 +12,16 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "e2e": "node scripts/e2e.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && vite build && npm run perf:smoke && npm run e2e",
+    "check": "npm run typecheck && npm run lint && npm run lint:boundaries && npm run lint:modules && npm test && vite build && npm run perf:smoke && npm run e2e",
     "serve": "npm run build && node server/serve.ts",
     "serve:phone": "HOST=0.0.0.0 npm run serve",
     "perf": "node scripts/perf.mjs",
     "perf:smoke": "node scripts/perf.mjs --no-build --no-write --runs 1 --weeks 2",
     "comments:ratchet": "node scripts/comment-ratchet.mjs",
     "sandcastle": "node .sandcastle/main.ts",
-    "sandcastle:build": "sandcastle docker build-image --image-name sandcastle:treino"
+    "sandcastle:build": "sandcastle docker build-image --image-name sandcastle:treino",
+    "lint:boundaries": "node scripts/lint-boundaries.mjs src",
+    "lint:modules": "node scripts/check-module-tests.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.1",
@@ -32,6 +34,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "dependency-cruiser": "^18.9.0",
     "oxlint": "^1.81.0",
     "playwright": "^1.63.0",
     "typescript": "~6.0.2",

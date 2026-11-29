@@ -53,7 +53,9 @@ Preserve behaviour: a fix changes how the code does what it does, never what
 it does, unless the finding is that what it does is wrong.
 
 Leave the owner **decisions** only: product behaviour the ticket leaves open,
-a spec gap, or a trade-off between two documented rules. Each finding you
+a spec gap, or a trade-off between two documented rules. The ticket is its
+body and its comments, so a question the owner answered in a comment is
+settled: follow the answer. Each finding you
 leave goes on the first line it concerns, one per finding, saying what
 decision it needs. {{LEFT}}
 

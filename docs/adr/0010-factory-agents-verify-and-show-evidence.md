@@ -35,6 +35,16 @@ The reviewer and Implement PR hold no GitHub token, so neither can edit the body
 
 After the body passes, `implement.ts` lists the files the branch changed against `main`. When one is under `src/ui/` or `src/styles/` and `/tmp/evidence/` holds no PNG, it puts `⚠️ No screenshots` at the top of the body. The reviewer's prompt looks for that line and then takes the BEFORE, from a `git worktree` of the base served on port 5191, and the AFTER itself. The line stays visible to the owner either way.
 
+## Screenshots go in a table, each BEFORE beside its AFTER
+
+`gh --attach` used to append every PNG the agent had not embedded at the end of the body, and the agent embedded BEFOREs and AFTERs in rows of its own, so a pair was hard to compare and stray shots piled up at the bottom. Every shot is now named by the view it shows: `before-<view>.png` and `after-<view>.png`, taken with the same viewport, data and scroll position. `screenshotTable()` in `.sandcastle/agent-workflows/shared/screenshots.ts` pairs them by `<view>`, one row per view, BEFORE on the left and AFTER on the right, with a dash for a missing side and no Before column when the run took none. The scripts build the table in the agent's step, which holds no GitHub token, and the steps that post only attach the files, whose paths `gh` rewrites into the uploaded images:
+
+- `implement.ts` puts it under `### Screenshots` at the end of the Evidence section. The body check refuses a body that embeds a screenshot itself, since it would show twice.
+- `review.ts` writes it to `$RUNNER_TEMP/review-shots.md`, under the screenshots comment's first line.
+- `implement-pr.ts` puts it at the end of the summary.
+
+The table is Markdown, not HTML, because `gh` documents the rewrite for `![alt](path)` references only.
+
 The implementer takes its BEFORE before it changes any code, so it needs no second server. The local loop has no pull request: its agents save screenshots in the worktree's ignored `e2e/shots/evidence/`, and `main.ts` copies them to `.sandcastle/logs/evidence/issue-<n>/` before the worktree goes.
 
 ## The reviewer works like course-video-manager's

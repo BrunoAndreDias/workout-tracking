@@ -13,8 +13,8 @@ export const actionsReviewArgs = ({ prNumber, branch, baseRef }: { prNumber: str
   EVIDENCE_DIR,
   MISSING_SHOTS: 'the pull request body (`/tmp/pr-body.md`) opens with `⚠️ No screenshots`',
   EVIDENCE: [
-    `When your fixes change the UI, save an after screenshot of each as a PNG in ${EVIDENCE_DIR}/ too.`,
-    `Reference each screenshot in the verdict by its absolute path, e.g. \`![after](${EVIDENCE_DIR}/after.png)\`. The workflow uploads them.`,
+    `When your fixes change the UI, save an \`after-<view>.png\` of each in ${EVIDENCE_DIR}/ too, and a \`before-<view>.png\` of the same view on the branch before your fix.`,
+    'Embed no image in the verdict; name the view instead. The workflow uploads the screenshots in a comment with a table that puts each BEFORE on the left of its AFTER.',
     'You cannot edit the pull request body: its Summary, Evidence and Merge Danger stay as the implementer wrote them, so put what is new in the verdict.',
     'The workflow pushes your commits, posts the verdict as a review with your inline comments, and marks the pull request ready. It never approves.',
   ].join(' '),

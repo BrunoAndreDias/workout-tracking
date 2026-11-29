@@ -64,11 +64,13 @@ When the diff shows in the UI, drive it with the `verify-treino` skill: its
 imports its `session.mjs`. Walk the ticket's path the way a user would.
 
 When {{MISSING_SHOTS}}, take the screenshots yourself: the AFTER on this
-branch as `{{EVIDENCE_DIR}}/after.png`, and the BEFORE from the base. For the
-BEFORE, check the base out with
+branch as `{{EVIDENCE_DIR}}/after-<view>.png`, and the BEFORE of the same view,
+with the same viewport, data and scroll position, from the base. `<view>` is a
+short kebab-case name for what the shot shows. For the BEFORE, check the base
+out with
 `git worktree add --detach /tmp/treino-base {{FIXED_POINT}}`, run its own
 `.claude/skills/verify-treino/scripts/launch.sh 5191`, save
-`{{EVIDENCE_DIR}}/before.png`, then run its `cleanup.sh` and
+`{{EVIDENCE_DIR}}/before-<view>.png`, then run its `cleanup.sh` and
 `git worktree remove --force /tmp/treino-base`. If the base cannot be served,
 take the AFTER alone and say why in the verdict.
 

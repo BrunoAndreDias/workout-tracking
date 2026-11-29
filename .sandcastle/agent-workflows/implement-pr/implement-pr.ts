@@ -5,6 +5,7 @@ import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox'
 import { claudeAgent, fail, outputDir, required, withFailureReason, writeJson } from '../shared/common.ts'
 import { extractionPrompt } from '../shared/extraction-prompt.ts'
 import { runWithExtraction } from '../shared/run-with-extraction.ts'
+import { evidenceFiles, screenshotTable, withScreenshotTable } from '../shared/screenshots.ts'
 import { IMPLEMENT_PR_PROMPT, implementPrArgs, REPLIES, SELECTION, SUMMARY } from './paths.ts'
 import { planReplies } from './plan-replies.ts'
 import { replySchema } from './reply-schema.ts'
@@ -33,4 +34,4 @@ if (result.commits.length === 0 && selection.threads.length > 0 && !replies.some
   fail('The agent made no commits and answered none of the open threads, so this run did nothing.')
 
 writeJson(REPLIES, replies)
-fs.writeFileSync(path.join(outputDir(), SUMMARY), `${result.output.summary}\n`)
+fs.writeFileSync(path.join(outputDir(), SUMMARY), withScreenshotTable(`${result.output.summary.trimEnd()}\n`, screenshotTable(evidenceFiles())))

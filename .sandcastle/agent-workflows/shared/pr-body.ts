@@ -1,3 +1,5 @@
+import { EVIDENCE_DIR } from './screenshots.ts'
+
 const SECTIONS = ['## Summary', '## Evidence', '## Merge Danger'] as const
 
 const TEMPLATE_PLACEHOLDERS = ['<diagram, diff-sketch, or tree>', '<screenshot/output/failing test run>', '<screenshot/output/passing test run>', '<one-way or two-way>', '<one-word description>']
@@ -32,6 +34,8 @@ export const prBodyProblems = (body: string): string[] => {
   const radius = danger.split('\n').filter((line) => line.startsWith('**Blast Radius:**'))
   if (radius.length !== 1) problems.push('`## Merge Danger` needs exactly one `**Blast Radius:**` line.')
   else if (!/^\*\*Blast Radius:\*\* \S/.test(radius[0])) problems.push('The `**Blast Radius:**` line needs a description after it.')
+
+  if (body.includes(`](${EVIDENCE_DIR}/`)) problems.push(`The body embeds a screenshot from \`${EVIDENCE_DIR}/\`. Leave the images out. The workflow adds a table that puts each BEFORE beside its AFTER, so name each view in text instead.`)
 
   for (const placeholder of TEMPLATE_PLACEHOLDERS) if (body.includes(placeholder)) problems.push(`The template placeholder \`${placeholder}\` is still in the body.`)
 

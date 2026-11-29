@@ -2,9 +2,11 @@ import { execFileSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as sandcastle from '@ai-hero/sandcastle'
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox'
-import { claudeAgent, required, withFailureReason, writeJson } from '../shared/common.ts'
+import * as path from 'node:path'
+import { claudeAgent, outputDir, required, withFailureReason, writeJson } from '../shared/common.ts'
 import { extractionPrompt } from '../shared/extraction-prompt.ts'
 import { runWithExtraction } from '../shared/run-with-extraction.ts'
+import { evidenceFiles, screenshotTable } from '../shared/screenshots.ts'
 import { diffLines } from './diff-lines.ts'
 import { addLeftFindings } from './left-findings.ts'
 import { actionsReviewArgs, REVIEW_PROMPT } from './prompt-args.ts'
@@ -39,6 +41,8 @@ for (const { path, line } of dropped) console.error(`${path}:${line} is not in t
 
 const verdict = fs.existsSync(VERDICT) ? fs.readFileSync(VERDICT, 'utf8') : 'The review run produced no verdict. See the logs. Re-add `agent:review` to retry.\n'
 fs.writeFileSync(VERDICT, addLeftFindings(verdict, posted, dropped))
+
+fs.writeFileSync(path.join(outputDir(), 'review-shots.md'), screenshotTable(evidenceFiles()))
 
 writeJson('review-payload.json', {
   commit_id: git('rev-parse', 'HEAD').trim(),

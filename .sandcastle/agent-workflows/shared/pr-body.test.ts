@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { prBodyFeedback, prBodyProblems } from './pr-body.ts'
 
 const body = (danger = '**Door:** two-way\n\n**Blast Radius:** Registo\n\nOnly the session card changes.') =>
-  ['## Summary', '', '```diff', ' <SessionCard>', '+  <RirTarget />', '```', '', '## Evidence', '', '- **Before:** ![before](/tmp/evidence/before.png)', '  **After:** ![after](/tmp/evidence/after.png)', '', '## Merge Danger', '', danger, ''].join('\n')
+  ['## Summary', '', '```diff', ' <SessionCard>', '+  <RirTarget />', '```', '', '## Evidence', '', '- **plano:** the button sat below `Importar dados`; now it floats bottom-right.', '', '## Merge Danger', '', danger, ''].join('\n')
 
 describe('the pull request body check', () => {
   it('passes a body with the three sections, one door and a blast radius', () => {
     expect(prBodyProblems(body())).toEqual([])
     expect(prBodyProblems(body('**Door:** one-way\n\nThe stored document gains a key.\n\n**Blast Radius:** sync'))).toEqual([])
+  })
+
+  it('refuses a screenshot embedded in the body, which the table would show twice', () => {
+    expect(prBodyProblems(body().replace('now it floats', '![after](/tmp/evidence/after-plano.png) now it floats'))).toEqual([
+      'The body embeds a screenshot from `/tmp/evidence/`. Leave the images out. The workflow adds a table that puts each BEFORE beside its AFTER, so name each view in text instead.',
+    ])
   })
 
   it('allows a warning above the sections and more sections after them', () => {

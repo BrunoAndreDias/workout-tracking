@@ -7,8 +7,9 @@ import { endCompressed } from './compress.ts'
 import { toIsoDate } from '../src/domain/dates.ts'
 import { isStoreKey, STORE_KEYS } from '../src/domain/storeKeys.ts'
 import type { StoreKey } from '../src/domain/storeKeys.ts'
-import { parseHave, parsePut } from '../src/domain/storeProtocol.ts'
-import type { CurrentReply, PutReply, Stored, StoreList, StoreListReply } from '../src/domain/storeProtocol.ts'
+import { isRecord } from '../src/domain/records.ts'
+import { answerList, decidePut, isRev, parsePut } from '../src/domain/storeProtocol.ts'
+import type { CurrentReply, PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts'
 
 /** `current` is null when the store has never been written. */
 export type PutResult = { readonly ok: true; readonly rev: number } | { readonly ok: false; readonly current: Stored | null }
@@ -22,6 +23,13 @@ export interface Stores {
   reset(): void
   close(): void
 }
+
+function toStored(row: unknown): Stored {
+  if (isRecord(row) && typeof row.doc === 'string' && isRev(row.rev)) return { doc: row.doc, rev: row.rev }
+  throw new Error('a stores row is not { doc: text, rev: integer >= 1 }')
+}
+
+const toStoredOrNull = (row: unknown): Stored | null => (row === undefined ? null : toStored(row))
 
 /**
  * The database the app keeps: `WORKOUT_DB`, else a file in the home directory, outside every checkout.
@@ -63,34 +71,29 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
   return {
     all() {
       const out: StoreList = {}
-      for (const row of (existing()?.selectAll.all() ?? []) as { key: string; doc: string; rev: number }[]) {
-        if (isStoreKey(row.key)) out[row.key] = { doc: row.doc, rev: row.rev }
+      for (const row of existing()?.selectAll.all() ?? []) {
+        if (typeof row.key === 'string' && isStoreKey(row.key)) out[row.key] = toStored(row)
       }
       return out
     },
     get(key) {
-      return (existing()?.selectOne.get(key) as Stored | undefined) ?? null
+      return toStoredOrNull(existing()?.selectOne.get(key))
     },
     put(key, doc, baseRev) {
       const { db, selectOne, snapshot, upsert } = (opened ??= open())
       db.exec('BEGIN IMMEDIATE')
       try {
-        const current = (selectOne.get(key) as Stored | undefined) ?? null
-        // A retry of a write whose answer was lost carries a stale rev but the same doc.
-        if (current && current.doc === doc) {
+        const current = toStoredOrNull(selectOne.get(key))
+        const decision = decidePut(current, doc, baseRev)
+        if (decision.outcome !== 'ok') {
           db.exec('COMMIT')
-          return { ok: true, rev: current.rev }
-        }
-        if ((current?.rev ?? null) !== baseRev) {
-          db.exec('COMMIT')
-          return { ok: false, current }
+          return decision.outcome === 'same-doc' ? { ok: true, rev: decision.rev } : { ok: false, current }
         }
         const at = now()
         if (current) snapshot.run(toIsoDate(at), key, current.doc)
-        const rev = (current?.rev ?? 0) + 1
-        upsert.run(key, doc, rev, at.toISOString())
+        upsert.run(key, doc, decision.rev, at.toISOString())
         db.exec('COMMIT')
-        return { ok: true, rev }
+        return { ok: true, rev: decision.rev }
       } catch (e) {
         db.exec('ROLLBACK')
         throw e
@@ -106,15 +109,6 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
 }
 
 const MAX_BODY_BYTES = 64 * 1024 * 1024
-
-/**
- * `have` lists the client's copies as `key:rev,…`. A store still at that rev goes back as `{ rev }` alone, so a reopen
- * with nothing new downloads none of the year of stores it already holds.
- */
-function unchangedWithoutDoc(all: StoreList, have: string | null): StoreListReply {
-  const revs: Partial<Record<string, number>> = parseHave(have)
-  return Object.fromEntries(Object.entries(all).map(([key, stored]) => [key, revs[key] === stored.rev ? ({ rev: stored.rev } satisfies PutReply) : stored]))
-}
 
 function send(res: ServerResponse, status: number, body: unknown) {
   endCompressed(res.req, res, status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, JSON.stringify(body))
@@ -132,7 +126,8 @@ async function readBody(req: IncomingMessage, maxBytes: number): Promise<string 
 
 /**
  * The store API, for any request under `/api/`:
- * `GET /api/stores` → `{ [key]: { doc, rev } }`; `GET /api/stores/:key` → `{ doc, rev }` (null and 0 for a store never
+ * `GET /api/stores` → `{ [key]: { doc, rev } }`, where `?have=key:rev,…` lists the client's copies and a store still at
+ * that rev goes back as `{ rev }` alone, so a reopen with nothing new downloads none of the year of stores it holds; `GET /api/stores/:key` → `{ doc, rev }` (null and 0 for a store never
  * written); `PUT /api/stores/:key` with `{ doc, baseRev }` → `{ rev }`, or 409
  * `{ doc, rev }` (null and 0 for a store never written) when another device wrote first, 413 for a body over
  * `maxBodyBytes` (read to its end, so the client gets the answer) and 400 for a malformed one. `DELETE /api/stores` empties
@@ -143,7 +138,7 @@ export function storeHandler(stores: () => Stores, { allowReset = false, maxBody
     const url = new URL(req.url ?? '/', 'http://localhost')
     const path = url.pathname
     if (path === '/api/stores') {
-      if (req.method === 'GET') return send(res, 200, unchangedWithoutDoc(stores().all(), url.searchParams.get('have')))
+      if (req.method === 'GET') return send(res, 200, answerList(stores().all(), url.searchParams.get('have')))
       if (req.method === 'DELETE' && allowReset) {
         stores().reset()
         return send(res, 200, {})

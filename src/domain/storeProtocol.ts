@@ -76,3 +76,24 @@ export function parseStoreList(raw: unknown, unchanged: (key: StoreKey, rev: num
   }
   return list
 }
+
+export type PutDecision = { readonly outcome: 'ok' | 'same-doc'; readonly rev: number } | { readonly outcome: 'conflict' }
+
+export function decidePut(current: Stored | null, doc: string, baseRev: number | null): PutDecision {
+  if (current && current.doc === doc) return { outcome: 'same-doc', rev: current.rev }
+  if ((current?.rev ?? null) !== baseRev) return { outcome: 'conflict' }
+  return { outcome: 'ok', rev: (current?.rev ?? 0) + 1 }
+}
+
+export function answerList(stored: StoreList, have: string | null): StoreListReply {
+  const revs: Partial<Record<string, number>> = parseHave(have)
+  return Object.fromEntries(Object.entries(stored).map(([key, s]) => [key, revs[key] === s.rev ? ({ rev: s.rev } satisfies PutReply) : s]))
+}
+
+export type FeedbackReply = { readonly issueUrl: string } | { readonly error: string }
+
+export function parseFeedbackReply(body: unknown): FeedbackReply | null {
+  if (!isRecord(body)) return null
+  if (typeof body.issueUrl === 'string') return { issueUrl: body.issueUrl }
+  return typeof body.error === 'string' ? { error: body.error } : null
+}

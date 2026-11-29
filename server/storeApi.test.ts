@@ -150,6 +150,20 @@ describe('store API', () => {
     expect((await fetch(`${api.base}/${encodeURIComponent('workout-tracking:health')}`)).status).toBe(404)
   })
 
+  it('answers 500 to every query of a row that is not { doc: text, rev ≥ 1 }, and changes nothing', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const api = await start()
+    await api.put(PLANS, '{"a":1}', null)
+    const db = new DatabaseSync(api.file)
+    db.prepare("UPDATE stores SET rev = 'x' WHERE key = ?").run(PLANS)
+    expect((await fetch(api.base)).status).toBe(500)
+    expect((await fetch(`${api.base}/${encodeURIComponent(PLANS)}`)).status).toBe(500)
+    expect((await api.put(PLANS, '{"a":2}', 1)).status).toBe(500)
+    expect(db.prepare('SELECT doc, rev FROM stores').all()).toEqual([{ doc: '{"a":1}', rev: 'x' }])
+    db.close()
+    error.mockRestore()
+  })
+
   it('keeps the doc as it was before the first write of each day, once', async () => {
     const api = await start()
     await api.put(PLANS, '"mon-1"', null)

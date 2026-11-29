@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatHave, parseHave, parsePut, parsePutReply, parseStoreList } from './storeProtocol.ts'
+import { answerList, decidePut, formatHave, parseFeedbackReply, parseHave, parsePut, parsePutReply, parseStoreList } from './storeProtocol.ts'
 
 const PLANS = 'workout-tracking:workout-plans'
 const EXERCISES = 'workout-tracking:exercises'
@@ -64,5 +64,48 @@ describe('formatHave and parseHave', () => {
   it('reads nothing from a missing query, and skips unknown keys and revs below 1', () => {
     expect(parseHave(null)).toEqual({})
     expect(parseHave(`workout-tracking:theme:2,${PLANS}:0,${EXERCISES}:x,${PLANS}`)).toEqual({})
+  })
+})
+
+describe('decidePut', () => {
+  it('writes the next rev when baseRev is the current rev, or null on a store never written', () => {
+    expect(decidePut(null, '{"a":1}', null)).toEqual({ outcome: 'ok', rev: 1 })
+    expect(decidePut({ doc: '{"a":1}', rev: 2 }, '{"a":2}', 2)).toEqual({ outcome: 'ok', rev: 3 })
+  })
+
+  it('answers a retry of the current doc with its rev, whatever baseRev it carries', () => {
+    expect(decidePut({ doc: '{"a":1}', rev: 4 }, '{"a":1}', 2)).toEqual({ outcome: 'same-doc', rev: 4 })
+    expect(decidePut({ doc: '{"a":1}', rev: 1 }, '{"a":1}', null)).toEqual({ outcome: 'same-doc', rev: 1 })
+  })
+
+  it('is a conflict when baseRev is not the current rev', () => {
+    expect(decidePut({ doc: '{"a":2}', rev: 2 }, '{"a":3}', 1)).toEqual({ outcome: 'conflict' })
+    expect(decidePut({ doc: '{"a":2}', rev: 2 }, '{"a":3}', null)).toEqual({ outcome: 'conflict' })
+    expect(decidePut(null, '{"a":1}', 4)).toEqual({ outcome: 'conflict' })
+  })
+})
+
+describe('answerList', () => {
+  const stored = { [PLANS]: { doc: '{"p":1}', rev: 2 }, [EXERCISES]: { doc: '{"e":1}', rev: 5 } }
+
+  it('sends each store the client holds at its current rev as its rev alone', () => {
+    expect(answerList(stored, `${PLANS}:2,${EXERCISES}:4`)).toEqual({ [PLANS]: { rev: 2 }, [EXERCISES]: { doc: '{"e":1}', rev: 5 } })
+  })
+
+  it('sends every store whole without have, and ignores what have says about unknown keys', () => {
+    expect(answerList(stored, null)).toEqual(stored)
+    expect(answerList(stored, 'workout-tracking:theme:2')).toEqual(stored)
+    expect(answerList({}, `${PLANS}:2`)).toEqual({})
+  })
+})
+
+describe('parseFeedbackReply', () => {
+  it('reads an issue URL or an error', () => {
+    expect(parseFeedbackReply({ issueUrl: 'https://example.test/issues/1' })).toEqual({ issueUrl: 'https://example.test/issues/1' })
+    expect(parseFeedbackReply({ error: 'Diz o que aconteceu.' })).toEqual({ error: 'Diz o que aconteceu.' })
+  })
+
+  it('refuses anything else', () => {
+    for (const body of [null, 'x', 3, [], {}, { issueUrl: 1 }, { error: null }, { enabled: true }]) expect(parseFeedbackReply(body)).toBeNull()
   })
 })

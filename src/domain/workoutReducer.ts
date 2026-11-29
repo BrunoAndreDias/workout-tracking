@@ -1,14 +1,13 @@
 import type { Rating } from './rating.ts'
 import { resolveExercise } from './names.ts'
 import { editNote } from './notes.ts'
-import { blockDayId, DEFAULT_SETS, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock } from './splits.ts'
+import { blockDayId, DEFAULT_SETS, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { isRunWeeks } from './blocks.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
 import { afterEffectFits, EMPTY_SET, isBlockWeeks, isRepRange, isSetCount, isSetValues } from './workouts.ts'
 import type { BlockOf, Exercise, LoggedSet, PendingSet, PlannedExercise, PlanOf, Role, SessionExercise, Split, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
 
-/** What the user types or taps into a set; whether it is done is set apart. */
 export interface SetValues {
   readonly kg: number | null
   readonly reps: number | null
@@ -45,14 +44,12 @@ export type WorkoutAction =
   | { type: 'setAfterEffect'; sessionId: WorkoutSessionId; date: IsoDate; exerciseId: ExerciseId | null; text: string; now: LocalDateTime }
   | { type: 'deleteSession'; sessionId: WorkoutSessionId }
 
-/** `key` set, or left out when `value` is undefined, so a stored document never holds `key: undefined`. */
 function withOptional<T, K extends keyof T>(item: T, key: K, value: T[K] | undefined): T {
   if (value === item[key]) return item
   const { [key]: _, ...rest } = item
   return (value === undefined ? rest : { ...rest, [key]: value }) as T
 }
 
-/** Blank text removes the After-effect, and the session's list goes when it empties. */
 function editAfterEffect(session: WorkoutSession, date: IsoDate, exerciseId: ExerciseId | null, text: string, now: LocalDateTime): WorkoutSession {
   if (!afterEffectFits(session, date, exerciseId)) return session
   const after = session.after ?? []
@@ -72,20 +69,16 @@ function nextBlockName(blocks: readonly { name: string }[]): string {
   }
 }
 
-/** A function the reducer applies to a plan of either split, giving back a plan of the same split. */
 type PlanFn = <S extends Split>(plan: PlanOf<S>) => PlanOf<S>
 type BlockFn = <S extends Split>(block: BlockOf<S>) => BlockOf<S>
-
-const onPlan = (plan: WorkoutPlan, fn: PlanFn): WorkoutPlan => (plan.split === 'ppf' ? fn(plan) : fn(plan))
 
 const mapBlocks = <S extends Split>(blocks: PlanOf<S>['blocks'], fn: (block: BlockOf<S>) => BlockOf<S>): PlanOf<S>['blocks'] => {
   const [first, ...rest] = blocks
   return [fn(first), ...rest.map(fn)]
 }
 
-/** Every day of every block of the plan through `fn`. */
 export const mapPlanDays = (plan: WorkoutPlan, fn: (day: WorkoutDay) => WorkoutDay): WorkoutPlan =>
-  onPlan(plan, (p) => ({ ...p, blocks: mapBlocks(p.blocks, (b) => ({ ...b, days: mapDays(b, fn) })) }))
+  withPlan(plan, (p) => ({ ...p, blocks: mapBlocks(p.blocks, (b) => ({ ...b, days: mapDays(b, fn) })) }))
 
 const addBlock =
   (blockId: WorkoutBlockId, copyOf: WorkoutBlockId): PlanFn =>
@@ -108,16 +101,15 @@ const removeBlock =
 function newPlan(action: Extract<WorkoutAction, { type: 'createPlan' }>, exercises: readonly Exercise[]): { plan: WorkoutPlan; exercises: readonly Exercise[] } {
   const { planId, blockId, name } = action
   const exerciseId = (catalogId: string) => `${blockId}-${catalogId}` as ExerciseId
-  if (action.split === 'ppf') {
-    const made = templateBlock('ppf', blockId, nextBlockName([]), action.today, exercises, exerciseId)
-    return { plan: { id: planId, name, split: 'ppf', blocks: [made.block], start: null }, exercises: made.exercises }
+  const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } => {
+    const made = templateBlock(split, blockId, nextBlockName([]), action.today, exercises, exerciseId)
+    return { plan: { id: planId, name, split, blocks: [made.block], start: null }, exercises: made.exercises }
   }
-  const made = templateBlock('ul', blockId, nextBlockName([]), action.today, exercises, exerciseId)
-  return { plan: { id: planId, name, split: 'ul', blocks: [made.block], start: null }, exercises: made.exercises }
+  return action.split === 'ppf' ? make('ppf') : make('ul')
 }
 
 function updatePlan(state: WorkoutState, planId: WorkoutPlanId, fn: PlanFn): WorkoutState {
-  return { ...state, plans: state.plans.map((p) => (p.id === planId ? onPlan(p, fn) : p)) }
+  return { ...state, plans: state.plans.map((p) => (p.id === planId ? withPlan(p, fn) : p)) }
 }
 
 function updateBlock(state: WorkoutState, planId: WorkoutPlanId, blockId: WorkoutBlockId, fn: BlockFn): WorkoutState {
@@ -149,7 +141,6 @@ function updateSets(state: WorkoutState, sessionId: WorkoutSessionId, exerciseId
   return updateExercise(state, sessionId, exerciseId, (e) => ({ ...e, sets: fn(e.sets) }))
 }
 
-/** A done set stays done while it has reps. A new RIR also fills the next pending set that has none, as the next set is usually as hard. */
 function setValues(sets: readonly LoggedSet[], index: number, values: SetValues): readonly LoggedSet[] {
   const old = sets[index]
   if (!old) return sets

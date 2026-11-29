@@ -2,7 +2,7 @@ import { catalogById, catalogEntry } from './exerciseCatalog.ts'
 import { resolveExercise } from './names.ts'
 import type { CatalogId } from './catalogEntries.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId } from './types.ts'
-import type { BlockOf, DaysOf, Exercise, RepRange, RirRange, RirTarget, Role, Split, WorkoutDay } from './workouts.ts'
+import type { BlockOf, DaysOf, Exercise, PlanOf, RepRange, RirRange, RirTarget, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
 
 interface SlotSpec {
   readonly role: Role
@@ -14,7 +14,6 @@ interface DaySpec {
   readonly slots: readonly SlotSpec[]
 }
 
-/** One DaySpec per day of the split's tuple, so a template cannot have more or fewer days than its plans. */
 type Each<T, V> = { readonly [K in keyof T]: V }
 type DaySpecsOf<S extends Split> = Each<DaysOf<S>, DaySpec>
 
@@ -48,7 +47,6 @@ const PPF_DAYS: DaySpecsOf<'ppf'> = [
   },
 ]
 
-// just-workout's upper and lower supersets, flattened: main lifts first, then secondary, isolation and abs.
 const UL_DAYS: DaySpecsOf<'ul'> = [
   {
     name: 'Upper A',
@@ -104,7 +102,6 @@ const UL_DAYS: DaySpecsOf<'ul'> = [
   },
 ]
 
-/** The only list of Training Splits. */
 export const SPLITS: { readonly [S in Split]: { readonly label: string; readonly days: DaySpecsOf<S> } } = {
   ppf: { label: '3 dias', days: PPF_DAYS },
   ul: { label: '4 dias', days: UL_DAYS },
@@ -119,7 +116,6 @@ export const ROLE_REPS: { readonly [R in Role]: RepRange } = {
   abs: { min: 10, max: 15 },
 }
 
-/** How many training weeks an Exercise in each role runs before the app asks to review it; null is no limit. Main lifts stay, accessories rotate. */
 export const ROLE_WEEKS: { readonly [R in Role]: number | null } = {
   main: null,
   secondary: 8,
@@ -157,27 +153,33 @@ export const roleRir = (role: Role, light: boolean): RirTarget => withLight({ ..
 
 const DEFAULT_BLOCK_WEEKS = 6
 
-/** The role an Exercise added by hand starts with: core work is abs, a catalog compound secondary, anything else isolation. */
 export function defaultRole(name: string): Role {
   const entry = catalogEntry(name)
   if (!entry) return 'isolation'
   return entry.pattern === 'core' ? 'abs' : entry.kind === 'compound' ? 'secondary' : 'isolation'
 }
 
-/** The split whose plans have `n` days a block, or null when none has. */
 export const splitForDayCount = (n: number): Split | null => SPLIT_IDS.find((s) => SPLITS[s].days.length === n) ?? null
 
-/** Every day of a block through `fn`, keeping the split's day count. */
-export const mapDays = <S extends Split>(block: BlockOf<S>, fn: (day: WorkoutDay, index: number) => WorkoutDay): DaysOf<S> =>
-  (block.days as readonly WorkoutDay[]).map(fn) as unknown as DaysOf<S>
+const mapEach = <S extends Split, T>(items: readonly T[], fn: (item: T, index: number) => WorkoutDay): DaysOf<S> => items.map(fn) as unknown as DaysOf<S>
 
-/** Unique because the block's id is. */
+export const mapDays = <S extends Split>(block: BlockOf<S>, fn: (day: WorkoutDay, index: number) => WorkoutDay): DaysOf<S> => mapEach<S, WorkoutDay>(block.days, fn)
+
+export const daysOf = (block: WorkoutBlock): readonly WorkoutDay[] => block.days
+
+export const blocksOf = (plan: WorkoutPlan): readonly WorkoutBlock[] => plan.blocks
+
+export const withPlan = (plan: WorkoutPlan, fn: <S extends Split>(plan: PlanOf<S>) => PlanOf<S>): WorkoutPlan => (plan.split === 'ppf' ? fn(plan) : fn(plan))
+
+export const hasSplitDays = <S extends Split>(split: S, days: readonly WorkoutDay[]): days is DaysOf<S> => days.length === SPLITS[split].days.length
+
+export const templateDayNames = (split: Split): readonly string[] => {
+  const days: readonly DaySpec[] = SPLITS[split].days
+  return days.map((d) => d.name)
+}
+
 export const blockDayId = (blockId: WorkoutBlockId, index: number) => `${blockId}-d${index + 1}` as WorkoutDayId
 
-/**
- * A block with every day filled from the split's template. A template Exercise the user already has, by name ignoring
- * case, is that one; the others are added under `newExerciseId`.
- */
 export function templateBlock<S extends Split>(
   split: S,
   blockId: WorkoutBlockId,
@@ -192,11 +194,10 @@ export function templateBlock<S extends Split>(
     known = resolved.exercises
     return resolved.id
   }
-  const specs = SPLITS[split].days as readonly DaySpec[]
-  const days = specs.map((spec, i) => ({
+  const days = mapEach<S, DaySpec>(SPLITS[split].days, (spec, i) => ({
     id: blockDayId(blockId, i),
     name: spec.name,
     exercises: spec.slots.map((slot) => ({ exerciseId: idOf(slot.exercise), role: slot.role, sets: DEFAULT_SETS, reps: ROLE_REPS[slot.role], weeks: ROLE_WEEKS[slot.role], since })),
   }))
-  return { block: { id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, light: false, days: days as unknown as DaysOf<S> }, exercises: known }
+  return { block: { id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, light: false, days }, exercises: known }
 }

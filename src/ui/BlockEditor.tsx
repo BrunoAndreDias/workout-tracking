@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { Dispatch } from 'react'
-import { LIGHT_RIR_EXTRA } from '../domain/splits.ts'
+import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { blockExercises } from '../domain/blocks.ts'
-import type { WorkoutBlock, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
+import type { WorkoutBlock, WorkoutPlan, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { BlockMuscles } from './BlockMuscles.tsx'
 import { CountField } from './CountField.tsx'
@@ -24,10 +24,10 @@ export function BlockEditor({ plan, block, isCurrent, today, exercises, sessions
   const [dayIndex, setDayIndex] = useState(0)
   const planId = plan.id
   const blockId = block.id
-  const blocks: readonly WorkoutBlock[] = plan.blocks
+  const blocks = blocksOf(plan)
   const index = blocks.indexOf(block)
   const before = index > 0 ? new Set(blockExercises(blocks[index - 1])) : null
-  const days: readonly WorkoutDay[] = block.days
+  const days = daysOf(block)
   const day = days[dayIndex] ?? days[0]
   const startHere = () => {
     if (plan.start && !window.confirm(`Recomeçar o ciclo no ${block.name} esta semana?`)) return

@@ -37,7 +37,14 @@ export function readSyncedTexts(storage: StorageLike): SyncedTexts {
 
 export const saveSyncedTexts = (storage: StorageLike, texts: SyncedTexts): boolean => saveItem(storage, DEVICE_KEY.syncedText, JSON.stringify({ version: VERSION, stores: texts }))
 
-export const changedSince = (texts: SyncedTexts, key: StoreKey, rev: number | undefined, text: string): boolean => {
+const hashAt = (texts: SyncedTexts, key: StoreKey, rev: number | undefined): string | undefined => {
   const synced = texts[key]
-  return synced !== undefined && synced.rev === rev && synced.hash !== hashText(text)
+  return synced !== undefined && synced.rev === rev ? synced.hash : undefined
 }
+
+export const changedSince = (texts: SyncedTexts, key: StoreKey, rev: number | undefined, text: string): boolean => {
+  const hash = hashAt(texts, key, rev)
+  return hash !== undefined && hash !== hashText(text)
+}
+
+export const isSyncedText = (texts: SyncedTexts, key: StoreKey, rev: number | undefined, text: string): boolean => hashAt(texts, key, rev) === hashText(text)

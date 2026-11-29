@@ -75,3 +75,29 @@ describe('a server copy this browser cannot take', () => {
     expect(Object.entries(storage.data).filter(([k]) => k.startsWith(`${EXERCISES}:unsynced:`)).map(([, v]) => v)).toEqual(['"one, edited"'])
   })
 })
+
+describe('a local copy whose synced text this browser has no record of at its rev', () => {
+  const META = 'workout-tracking:sync'
+  const startedBefore = () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"other device"', rev: 2 } })
+    const storage = fullStorage({ [EXERCISES]: '"changed, bookkeeping lost"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] }) })
+    return { server, storage }
+  }
+
+  it('is kept aside before the server’s copy replaces it, as at the first start of this build', async () => {
+    vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
+    const { server, storage } = startedBefore()
+    const sync = await startSync({ storage, fetch: server.fetch })
+    expect(sync.status()).toBe('connected')
+    expect(storage.data[EXERCISES]).toBe('"other device"')
+    expect(storage.data[`${EXERCISES}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('"changed, bookkeeping lost"')
+  })
+
+  it('stays in place and conflicts when the storage refuses to keep it aside', async () => {
+    const { server, storage } = startedBefore()
+    storage.refuse = (key) => key.startsWith(`${EXERCISES}:unsynced:`)
+    const sync = await startSync({ storage, fetch: server.fetch })
+    expect(sync.status()).toBe('conflict')
+    expect(storage.data[EXERCISES]).toBe('"changed, bookkeeping lost"')
+  })
+})

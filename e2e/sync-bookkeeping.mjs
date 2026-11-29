@@ -49,6 +49,23 @@ assert(await localGyms() === 'Casa|Ginásio|Rua', 'Recarregar with room takes th
 assert(await conflict.count() === 0 && (await storageFullLine(page).count()) === 0, 'both lines are gone')
 assert(await page.evaluate((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), `${STORE_KEY.equipment}:unsynced:`), 'the browser’s own copy is kept aside before the server’s replaces it')
 
+await openWorkoutTab(other.page, 'Material')
+await addGym(other.page, 'Parque')
+await synced(other.page)
+const lostRecord = await page.evaluate(({ store, record }) => {
+  localStorage.removeItem(record)
+  return JSON.stringify(JSON.parse(localStorage.getItem(store)), null, 1)
+}, { store: STORE_KEY.equipment, record: DEVICE_KEY.syncedText })
+await page.addInitScript(({ store, text }) => {
+  if (sessionStorage.getItem('e2e-lost-record')) return
+  sessionStorage.setItem('e2e-lost-record', '1')
+  localStorage.setItem(store, text)
+}, { store: STORE_KEY.equipment, text: lostRecord })
+await reloadApp(page)
+await openWorkoutTab(page, 'Material')
+assert(await localGyms() === 'Casa|Ginásio|Rua|Parque' && (await conflict.count()) === 0, 'a start with no record of the text last synced takes the server’s copy')
+assert(await page.evaluate(({ prefix, text }) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === text), { prefix: `${STORE_KEY.equipment}:unsynced:`, text: lostRecord }), 'and first keeps the local text aside, since nothing shows it was sent')
+
 a.noErrors()
 other.noErrors()
 await browser.close()

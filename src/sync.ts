@@ -6,7 +6,7 @@ import { DEVICE_KEY, isStoreKey, STORE_KEYS } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
 import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
 import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtocol.ts'
-import { changedSince, hashText, readSyncedTexts, saveSyncedTexts } from './syncedText.ts'
+import { changedSince, hashText, isSyncedText, readSyncedTexts, saveSyncedTexts } from './syncedText.ts'
 
 /**
  * `connected`: every change made here has reached the server or is on its way. `offline`: the server did not answer, it
@@ -88,8 +88,8 @@ function readMeta(storage: BrowserStorage): SyncMeta {
 /**
  * Brings localStorage in step with the server before the app reads it: a store changed here and not yet sent is sent
  * (it may conflict), and so is one whose text differs from the text last synced at its rev, even when the bookkeeping
- * lost that it changed. Any other store the server has replaces the local one (a local one this browser never synced is
- * first kept under `<key>:unsynced:<ISO time>`); when the storage can keep neither that copy nor the server's, the store
+ * lost that it changed. Any other store the server has replaces the local one (a local one that is not the text this
+ * browser last synced at its rev is first kept under `<key>:unsynced:<ISO time>`); when the storage can keep neither that copy nor the server's, the store
  * is a conflict. A store only this browser has is uploaded, which is how data from before the server arrives there.
  * With no server it changes nothing and starts `offline`, and while `offline` it tries again every `retryMs` until the
  * server answers. Then every change to a store through `storage` is sent after `debounceMs`, except the first write of
@@ -187,7 +187,7 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
   function take(key: StoreKey, server: Stored): boolean {
     const local = storage.getItem(key)
     if (local !== server.doc) {
-      const unsent = local !== null && meta.revs[key] === undefined && !meta.fresh.includes(key)
+      const unsent = local !== null && !meta.fresh.includes(key) && !isSyncedText(synced, key, meta.revs[key], local)
       if (unsent && !preserveCopy(storage, key, local, 'unsynced')) return false
       if (!saveItem(storage, key, server.doc, takeReport(key))) return false
     }

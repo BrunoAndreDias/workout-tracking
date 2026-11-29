@@ -38,7 +38,9 @@ test, an `e2e/` check or the verify-treino feature map
 (`.claude/skills/verify-treino/features/`) is resolved like code: both
 behaviours stay covered.
 
-Run `npm run check` once the conflicts are resolved and fix what fails. Never
+Run `npm run check` once the conflicts are resolved and fix what fails. The
+dependencies were installed from the branch's lockfile, so run `npm ci` first
+when the merge changed `package-lock.json`. Never
 use port 5180 and never open the user's database.
 
 ## Committing

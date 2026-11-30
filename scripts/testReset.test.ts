@@ -32,8 +32,17 @@ async function start() {
   }
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
   const put = (doc: string, baseRev: number | null) => fetch(`${base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc, baseRev }) })
-  const snapshots = () => new DatabaseSync(file).prepare('SELECT day, key, doc FROM snapshots').all()
-  return { base, clock, file, put, snapshots }
+  const query = (sql: string) => {
+    const db = new DatabaseSync(file)
+    try {
+      return db.prepare(sql).all()
+    } finally {
+      db.close()
+    }
+  }
+  const snapshots = () => query('SELECT day, key, doc FROM snapshots')
+  const rowsPerTable = () => query("SELECT name FROM sqlite_master WHERE type = 'table'").map(({ name }) => [name, query(`SELECT count(*) AS n FROM "${String(name)}"`)[0]?.n])
+  return { base, clock, file, put, snapshots, rowsPerTable }
 }
 
 describe('the test server reset', () => {
@@ -48,6 +57,7 @@ describe('the test server reset', () => {
     expect(res.status).toBe(200)
     expect(await (await fetch(api.base)).json()).toEqual({})
     expect(api.snapshots()).toEqual([])
+    expect(api.rowsPerTable().filter(([, n]) => n !== 0)).toEqual([])
     expect((await api.put('"again"', null)).status).toBe(200)
   })
 

@@ -10,4 +10,4 @@ The feedback switch is read once, where each server starts (`vite.config.ts`, `s
 
 ## Consequences
 
-The reset hard-codes the two table names of `server/storeApi.ts`. A new table needs a line in `scripts/testReset.ts`, or flows start with its rows left over. A server started by hand with `vite` instead of `testServer.mjs` has no reset, so `resetServer` in `e2e/_driver.mjs` stops with a FlowError that says how to start one.
+The reset hard-codes the two table names of `server/storeApi.ts`. A new table needs a line in `scripts/testReset.ts`. `scripts/testReset.test.ts` fails until it has one, because it checks that every table in the database is empty after a reset. A server started by hand with `vite` instead of `testServer.mjs` has no reset, so `resetServer` in `e2e/_driver.mjs` stops with a FlowError that says how to start one.

@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
-import { feedbackEnabled, runCommand, withFeedback } from './server/feedback.ts'
+import { feedbackDeps, withFeedback } from './server/feedback.ts'
 import type { FeedbackDeps } from './server/feedback.ts'
 import { dbPath, openStores, storeHandler } from './server/storeApi.ts'
 import type { Stores } from './server/storeApi.ts'
@@ -24,7 +24,7 @@ function storeApi(feedback: FeedbackDeps): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), storeApi({ enabled: feedbackEnabled(process.env), run: runCommand })],
+  plugins: [react(), storeApi(feedbackDeps(process.env))],
   server: { port: USER_DEV_PORT, strictPort: true },
   // Only the whisper worker imports it, and the dependency scan skips workers. Without this, vite finds it on the first mic tap and reloads the page mid-recording.
   optimizeDeps: { include: ['@huggingface/transformers'] },

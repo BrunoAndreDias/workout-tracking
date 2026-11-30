@@ -6,7 +6,7 @@ The reset now lives only in `scripts/testVite.config.ts`, which `scripts/testSer
 
 A temp database per flow was the other way. It does not fit: one e2e script empties the server several times, and a vite start per reset would slow `npm run check` by seconds each.
 
-The feedback switch is read once, where each server starts (`vite.config.ts`, `server/serve.ts`), with `feedbackEnabled(process.env)`, and `withFeedback` takes it as a required `enabled`. It stays off under `WORKOUT_TEST=1` and on otherwise, because the owner files feedback from `npm run dev` as well as `npm run serve`.
+The feedback switch is read once, where each server starts (`vite.config.ts`, `server/serve.ts`), with `feedbackDeps(process.env)`, and `withFeedback` takes those deps, its `enabled` among them, as a required parameter. It stays off under `WORKOUT_TEST=1` and on otherwise, because the owner files feedback from `npm run dev` as well as `npm run serve`.
 
 ## Consequences
 

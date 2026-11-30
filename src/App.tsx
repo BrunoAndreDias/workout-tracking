@@ -6,6 +6,7 @@ import type { IsoDate } from './domain/types.ts'
 import { workoutReducer } from './domain/workoutReducer.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
 import { FeedbackButton } from './ui/FeedbackButton.tsx'
+import { Notice } from './ui/Notice.tsx'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutView } from './ui/WorkoutView.tsx'
 import type { Sync } from './sync.ts'
@@ -43,8 +44,10 @@ function useToday(): IsoDate {
   return today
 }
 
-/** `sync` is null only when the browser blocks localStorage. */
+const ignore = () => {}
+
 export default function App({ sync }: { sync: Sync | null }) {
+  const readOnly = sync === null
   const [stored] = useState(() => loadAll())
   const [workouts, dispatchWorkouts] = useReducer(workoutReducer, { exercises: stored.exercises, ...stored.workoutPlans, sessions: stored.workoutSessions })
   const [equipment, dispatchEquipment] = useReducer(equipmentReducer, stored.equipment)
@@ -73,11 +76,16 @@ export default function App({ sync }: { sync: Sync | null }) {
     <div>
       <div className="page">
         <SyncLine sync={sync} />
+        {readOnly && (
+          <Notice tone="warning" className="read-only-line">
+            Só leitura: este navegador não deixa o Treino guardar dados. Vês o que está no servidor, mas não podes alterar nada.
+          </Notice>
+        )}
 
         <main className="main">
-          <WorkoutView state={workouts} dispatch={dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={dispatchEquipment} />
+          <WorkoutView state={workouts} dispatch={readOnly ? ignore : dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={readOnly ? ignore : dispatchEquipment} />
         </main>
-        <BackupSection />
+        <BackupSection canImport={!readOnly} />
         <FeedbackButton />
       </div>
     </div>

@@ -39,8 +39,11 @@ describe('saveItem', () => {
     expect(storage.data).toEqual({ 'workout-tracking:theme': 'dark' })
   })
 
-  it('reports nothing without a storage', () => {
+  it('reports a save without a storage as failed until a later write of that key succeeds', () => {
+    expect(storageFull()).toBe(false)
     expect(saveItem(null, 'workout-tracking:theme', 'dark')).toBe(false)
+    expect(storageFull()).toBe(true)
+    expect(saveItem(memoryStorage(), 'workout-tracking:theme', 'dark')).toBe(true)
     expect(storageFull()).toBe(false)
   })
 })

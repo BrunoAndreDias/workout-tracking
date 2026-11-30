@@ -44,7 +44,10 @@ export function preserveCopy(storage: StorageLike, key: string, text: string, re
 }
 
 export function saveItem(storage: StorageLike | null, key: StoreKey | DeviceKey, text: string, reportAs: SaveTarget = key): boolean {
-  if (!storage) return false
+  if (!storage) {
+    reportSave(reportAs, false)
+    return false
+  }
   try {
     storage.setItem(key, text)
     reportSave(reportAs, true)

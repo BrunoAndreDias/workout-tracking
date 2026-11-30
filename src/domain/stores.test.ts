@@ -112,8 +112,11 @@ describe('a storage that refuses a write', () => {
     unsubscribe()
   })
 
-  it('reports nothing when there is no storage at all', () => {
+  it('reports a save with no storage at all as failed until a later save of that store succeeds', () => {
+    expect(storageFull()).toBe(false)
     expect(saveStore(STORES.exercises, [], null)).toBe(false)
+    expect(storageFull()).toBe(true)
+    expect(saveStore(STORES.exercises, [], memoryStorage())).toBe(true)
     expect(storageFull()).toBe(false)
   })
 })

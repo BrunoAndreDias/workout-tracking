@@ -266,3 +266,31 @@ export const allowWrites = (page) =>
 export const storageFullLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível guardar neste navegador: o armazenamento está cheio. Exporta os dados.' })
 
 export const conflictLine = (page) => page.getByRole('alert').filter({ hasText: 'Os dados mudaram noutro dispositivo.' })
+
+export const blockStorage = (page) =>
+  page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new DOMException('The operation is insecure.', 'SecurityError') } }))
+
+export const failReadOnNextLoad = (page, key) =>
+  page.addInitScript(([key, syncKey, once]) => {
+    if (sessionStorage.getItem(once)) return
+    sessionStorage.setItem(once, '1')
+    const { getItem, setItem } = Storage.prototype
+    let armed = false
+    let done = false
+    Storage.prototype.setItem = function (k, v) {
+      if (k === syncKey && !done) armed = true
+      return setItem.call(this, k, v)
+    }
+    Storage.prototype.getItem = function (k) {
+      if (armed && k === key) {
+        armed = false
+        done = true
+        throw new DOMException('The operation is insecure.', 'SecurityError')
+      }
+      return getItem.call(this, k)
+    }
+  }, [key, DEVICE_KEY.sync, `e2e-fail-read-${Math.random()}`])
+
+export const readOnlyLine = (page) => page.getByRole('status').filter({ hasText: 'Só leitura: este navegador não deixa o Treino guardar dados. Vês o que está no servidor, mas não podes alterar nada.' })
+
+export const unreadLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível ler os dados deste navegador:' })

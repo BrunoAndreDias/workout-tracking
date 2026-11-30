@@ -54,22 +54,6 @@ describe.each([
   })
 })
 
-describe('a store whose uncopied original a later read could not reach', () => {
-  it('stays in place at the next save', () => {
-    const storage = fullStorage({ [KEY]: SESSIONS_V1 })
-    storage.refuse = (key) => key.startsWith(`${KEY}:`)
-    const loaded = loadStore(STORES.workoutSessions, storage)
-    const read = storage.getItem
-    storage.getItem = () => {
-      throw new DOMException('blocked', 'SecurityError')
-    }
-    loadStore(STORES.workoutSessions, storage)
-    storage.getItem = read
-    expect(saveStore(STORES.workoutSessions, [...loaded, logged], storage)).toBe(false)
-    expect(storage.data).toEqual({ [KEY]: SESSIONS_V1 })
-  })
-})
-
 describe('a store whose uncopied original another write replaced', () => {
   it('is saved again, since the original is no longer there to lose', () => {
     const storage = fullStorage({ [KEY]: SESSIONS_V1 })

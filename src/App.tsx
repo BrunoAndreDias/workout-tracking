@@ -44,7 +44,7 @@ function useToday(): IsoDate {
   return today
 }
 
-const ignore = () => {}
+const dropChange = () => {}
 
 export default function App({ sync }: { sync: Sync | null }) {
   const readOnly = sync === null
@@ -79,7 +79,7 @@ export default function App({ sync }: { sync: Sync | null }) {
         {readOnly && <ReadOnlyLine />}
 
         <main className="main">
-          <WorkoutView state={workouts} dispatch={readOnly ? ignore : dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={readOnly ? ignore : dispatchEquipment} />
+          <WorkoutView state={workouts} dispatch={readOnly ? dropChange : dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={readOnly ? dropChange : dispatchEquipment} />
         </main>
         <BackupSection canImport={!readOnly} />
         <FeedbackButton />

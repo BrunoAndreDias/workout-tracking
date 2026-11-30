@@ -1,12 +1,12 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
-import { openStores, storeHandler } from '../server/storeApi.ts'
-import { resetHandler } from './testReset.ts'
+import { dbPath, openStores, storeHandler } from '../server/storeApi.ts'
+import { resetDbPath, resetHandler } from './testReset.ts'
 
 const PLANS = 'workout-tracking:workout-plans'
 
@@ -62,5 +62,15 @@ describe('the test server reset', () => {
     await api.put('"mon"', null)
     expect((await fetch(`${api.base}/${encodeURIComponent(PLANS)}`, { method: 'DELETE' })).status).toBe(405)
     expect(await (await fetch(api.base)).json()).toEqual({ [PLANS]: { doc: '"mon"', rev: 1 } })
+  })
+})
+
+describe('the database the reset empties', () => {
+  it('is the WORKOUT_DB of a test server, never the real database', () => {
+    expect(resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: '/tmp/run/workout.sqlite' })).toBe('/tmp/run/workout.sqlite')
+    expect(() => resetDbPath({ WORKOUT_DB: '/tmp/run/workout.sqlite' })).toThrow('WORKOUT_TEST=1')
+    expect(() => resetDbPath({ WORKOUT_TEST: '1' })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
+    expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: dbPath({}) })).toThrow('real database')
+    expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: join(homedir(), '.workout-tracking', '..', '.workout-tracking', 'workout.sqlite') })).toThrow('real database')
   })
 })

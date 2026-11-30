@@ -2,7 +2,7 @@
 
 e2e and verify-treino empty the database between flows, many times in one script. That reset used to live on the real store API: `Stores.reset()` and a `DELETE /api/stores` route that `vite.config.ts` turned on under `WORKOUT_TEST=1`. `dbPath` takes `WORKOUT_DB` before it looks at `WORKOUT_TEST`, so a dev server started with `WORKOUT_TEST=1` on the real file emptied every store and every daily snapshot on one request.
 
-The reset now lives only in `scripts/testVite.config.ts`, which `scripts/testServer.mjs` passes to vite. It is `vite.config.ts` plus one middleware from `scripts/testReset.ts` that answers `DELETE /api/stores` by emptying `stores` and `snapshots` in its `WORKOUT_DB`. The config refuses to load without `WORKOUT_TEST=1` and a `WORKOUT_DB`, and `testServer.mjs` always gives it a temp one. `npm run dev` and `npm run serve` answer the same request 405.
+The reset now lives only in `scripts/testVite.config.ts`, which `scripts/testServer.mjs` passes to vite. It is `vite.config.ts` plus one middleware from `scripts/testReset.ts` that answers `DELETE /api/stores` by emptying `stores` and `snapshots` in its `WORKOUT_DB`. The config resolves that path once, with `resetDbPath` from `scripts/testReset.ts`, and refuses to load without `WORKOUT_TEST=1`, without a `WORKOUT_DB`, or when `WORKOUT_DB` is the default database in the home directory. `testServer.mjs` gives it a temp directory, or the `--dir` it is passed, such as verify-treino's run directory under `e2e/shots/verify/`. `npm run dev` and `npm run serve` answer the same request 405.
 
 A temp database per flow was the other way. It does not fit: one e2e script empties the server several times, and a vite start per reset would slow `npm run check` by seconds each.
 

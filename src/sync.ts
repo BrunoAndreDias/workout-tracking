@@ -69,6 +69,7 @@ async function requestJson<T>(request: typeof fetch, url: string, init: RequestI
 }
 
 const STORES_PATH = '/api/stores'
+const PULL_TIMEOUT_MS = 4000
 
 function unreadableStores(): BrowserStorage {
   const storage = memoryStorage()
@@ -80,7 +81,7 @@ function unreadableStores(): BrowserStorage {
   return storage
 }
 
-export async function readServerCopy(request: typeof fetch, timeoutMs: number): Promise<BrowserStorage> {
+export async function readServerCopy(request: typeof fetch = globalThis.fetch, timeoutMs = PULL_TIMEOUT_MS): Promise<BrowserStorage> {
   const answer = await requestJson(request, STORES_PATH, {}, (body) => parseStoreList(body, () => null), timeoutMs)
   if (answer.kind !== 'ok') return unreadableStores()
   const storage = memoryStorage()
@@ -117,7 +118,7 @@ function readMeta(storage: BrowserStorage): SyncMeta {
  * a store this browser did not have: that is the app saving its default, and uploading it could replace another
  * browser's real data. Such a store is sent once a later write changes it.
  */
-export async function startSync({ storage, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = 4000, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
+export async function startSync({ storage, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
   const meta = readMeta(storage)
   const synced = readSyncedTexts(storage)
   for (const key of STORE_KEYS) {

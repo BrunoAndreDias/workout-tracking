@@ -11,7 +11,7 @@ const root = createRoot(document.getElementById('root')!)
 
 async function openStores(storage: BrowserStorage | null): Promise<Sync | null> {
   if (!storage) {
-    installStorage(await readServerCopy(fetch, 4000))
+    installStorage(await readServerCopy())
     return null
   }
   const sync = await startSync({ storage })

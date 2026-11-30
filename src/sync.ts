@@ -70,10 +70,21 @@ async function requestJson<T>(request: typeof fetch, url: string, init: RequestI
 
 const STORES_PATH = '/api/stores'
 
-export async function readServerCopy(request: typeof fetch, timeoutMs: number): Promise<BrowserStorage> {
+function unreadableStores(): BrowserStorage {
   const storage = memoryStorage()
+  const read = storage.getItem
+  storage.getItem = (key: string) => {
+    if (isStoreKey(key)) throw new DOMException('The server did not answer.', 'NetworkError')
+    return read(key)
+  }
+  return storage
+}
+
+export async function readServerCopy(request: typeof fetch, timeoutMs: number): Promise<BrowserStorage> {
   const answer = await requestJson(request, STORES_PATH, {}, (body) => parseStoreList(body, () => null), timeoutMs)
-  if (answer.kind === 'ok') for (const [key, stored] of Object.entries(answer.body)) storage.setItem(key, stored.doc)
+  if (answer.kind !== 'ok') return unreadableStores()
+  const storage = memoryStorage()
+  for (const [key, stored] of Object.entries(answer.body)) storage.setItem(key, stored.doc)
   return storage
 }
 

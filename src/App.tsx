@@ -6,7 +6,7 @@ import type { IsoDate } from './domain/types.ts'
 import { workoutReducer } from './domain/workoutReducer.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
 import { FeedbackButton } from './ui/FeedbackButton.tsx'
-import { Notice } from './ui/Notice.tsx'
+import { ReadOnlyLine } from './ui/ReadOnlyLine.tsx'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutView } from './ui/WorkoutView.tsx'
 import type { Sync } from './sync.ts'
@@ -76,11 +76,7 @@ export default function App({ sync }: { sync: Sync | null }) {
     <div>
       <div className="page">
         <SyncLine sync={sync} />
-        {readOnly && (
-          <Notice tone="warning" className="read-only-line">
-            Só leitura: este navegador não deixa o Treino guardar dados. Vês o que está no servidor, mas não podes alterar nada.
-          </Notice>
-        )}
+        {readOnly && <ReadOnlyLine />}
 
         <main className="main">
           <WorkoutView state={workouts} dispatch={readOnly ? ignore : dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={readOnly ? ignore : dispatchEquipment} />

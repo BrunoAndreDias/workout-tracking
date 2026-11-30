@@ -31,7 +31,7 @@ button { cursor: pointer; }
 .sync-line { pointer-events: auto; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-segment); }
 .sync-line.notice-error { border-color: var(--over-bg); }
 .read-only-line { padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
-.sync-line .link-btn { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.sync-line .link-btn, .read-only-line .link-btn { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .plan-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 12px; border-bottom: 1px solid var(--border); }
 .tab-add { color: var(--accent); }
 .tab-add:hover { color: var(--accent-dark); }

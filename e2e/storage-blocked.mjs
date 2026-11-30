@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { appUrl, assert, blockStorage, clickAndReload, failReadOnNextLoad, noHorizontalScroll, openPage, readOnlyLine, readServerStore, rendered, seedStored, SHOTS, unreadLine } from './_driver.mjs'
+import { appUrl, assert, blockStorage, clickAndReload, FAILED_LOAD, failReadOnNextLoad, noHorizontalScroll, openPage, readOnlyLine, readServerStore, rendered, seedStored, SHOTS, unreadLine } from './_driver.mjs'
 const URL = appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 const DAY = '#treino/2026-05-01'
@@ -30,6 +30,24 @@ const [download] = await Promise.all([page.waitForEvent('download'), page.getByR
 const file = JSON.parse(readFileSync(await download.path(), 'utf8'))
 assert(Object.keys(file.stores).join() === Object.keys(fixture.stores).join() && file.stores.workoutSessions.sessions.map((s) => s.id).join() === 'ws-1', 'Exportar dados exports the server’s copy of every store')
 blocked.noErrors()
+
+const offline = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [FAILED_LOAD] })
+await seedStored(offline.page, URL, fixture.stores)
+await blockStorage(offline.page)
+await offline.page.route('**/api/stores', (route) => route.abort())
+await offline.page.goto(URL + DAY)
+await rendered(offline.page)
+const unreached = offline.page.getByRole('alert').filter({ hasText: 'Só leitura: este navegador não deixa o Treino guardar dados, e o servidor não respondeu. Não há dados para mostrar.' })
+await unreached.waitFor()
+assert(await readOnlyLine(offline.page).count() === 0 && await unreadLine(offline.page).count() === 0, 'a blocked browser that cannot reach the server does not claim to show the server’s data')
+const [empty] = await Promise.all([offline.page.waitForEvent('download'), offline.page.getByRole('button', { name: 'Exportar dados' }).click()])
+assert(Object.keys(JSON.parse(readFileSync(await empty.path(), 'utf8')).stores).length === 0, 'its export holds no store')
+assert(await offline.page.getByRole('alert').filter({ hasText: 'Não foi possível exportar: exercícios, planos de treino, treinos, material.' }).count() === 1, 'and names every store as left out')
+await offline.page.unroute('**/api/stores')
+await clickAndReload(offline.page, unreached.getByRole('button', { name: 'Recarregar' }))
+await readOnlyLine(offline.page).waitFor()
+assert(await offline.page.getByRole('region', { name: 'Push', exact: true }).count() === 1, 'Recarregar with the server back shows its sessions')
+offline.noErrors()
 
 const unread = await openPage(browser, { mobile: true })
 await seedStored(unread.page, URL, fixture.stores)

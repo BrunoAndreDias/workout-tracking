@@ -1,0 +1,66 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { afterEach, describe, expect, it } from 'vitest'
+import { openStores, storeHandler } from '../server/storeApi.ts'
+import { resetHandler } from './testReset.ts'
+
+const PLANS = 'workout-tracking:workout-plans'
+
+let close = () => {}
+afterEach(() => {
+  close()
+  close = () => {}
+})
+
+async function start() {
+  const dir = mkdtempSync(join(tmpdir(), 'test-reset-'))
+  const file = join(dir, 'workout.sqlite')
+  const clock = { now: new Date(2026, 9, 6, 9, 0) }
+  const stores = openStores(file, () => clock.now)
+  const reset = resetHandler(file)
+  const api = storeHandler(() => stores)
+  const server = createServer((req, res) => reset(req, res, () => void api(req, res)))
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  close = () => {
+    server.close()
+    stores.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
+  const put = (doc: string, baseRev: number | null) => fetch(`${base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc, baseRev }) })
+  const snapshots = () => new DatabaseSync(file).prepare('SELECT day, key, doc FROM snapshots').all()
+  return { base, clock, file, put, snapshots }
+}
+
+describe('the test server reset', () => {
+  it('empties the stores and their snapshots on DELETE /api/stores', async () => {
+    const api = await start()
+    await api.put('"mon"', null)
+    api.clock.now = new Date(2026, 9, 7, 9, 0)
+    await api.put('"tue"', 1)
+    expect(api.snapshots()).toHaveLength(1)
+
+    const res = await fetch(api.base, { method: 'DELETE' })
+    expect(res.status).toBe(200)
+    expect(await (await fetch(api.base)).json()).toEqual({})
+    expect(api.snapshots()).toEqual([])
+    expect((await api.put('"again"', null)).status).toBe(200)
+  })
+
+  it('creates no database when there is nothing to empty', async () => {
+    const api = await start()
+    expect((await fetch(api.base, { method: 'DELETE' })).status).toBe(200)
+    expect(existsSync(api.file)).toBe(false)
+  })
+
+  it('leaves every other request to the store API', async () => {
+    const api = await start()
+    await api.put('"mon"', null)
+    expect((await fetch(`${api.base}/${encodeURIComponent(PLANS)}`, { method: 'DELETE' })).status).toBe(405)
+    expect(await (await fetch(api.base)).json()).toEqual({ [PLANS]: { doc: '"mon"', rev: 1 } })
+  })
+})

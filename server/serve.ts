@@ -4,14 +4,15 @@ import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { hostname, networkInterfaces } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { withFeedback } from './feedback.ts'
+import { feedbackEnabled, runCommand, withFeedback } from './feedback.ts'
 import { phoneUrls } from './lanAddresses.ts'
 import { staticHandler } from './static.ts'
 import { dbPath, openStores, storeHandler } from './storeApi.ts'
 
 const file = dbPath()
 const stores = openStores(file)
-const server = createServer(staticHandler(fileURLToPath(new URL('../dist/', import.meta.url)), withFeedback(storeHandler(() => stores))))
+const feedback = { enabled: feedbackEnabled(process.env), run: runCommand }
+const server = createServer(staticHandler(fileURLToPath(new URL('../dist/', import.meta.url)), withFeedback(storeHandler(() => stores), feedback)))
 
 const port = Number(process.env.PORT ?? 4173)
 const host = process.env.HOST ?? '127.0.0.1'

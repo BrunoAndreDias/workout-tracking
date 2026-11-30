@@ -16,7 +16,7 @@ const execFileAsync = promisify(execFile)
 
 export const runCommand: RunCommand = async (command, args) => (await execFileAsync(command, [...args])).stdout
 
-export const feedbackEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.WORKOUT_TEST !== '1'
+export const feedbackEnabled = (env: NodeJS.ProcessEnv): boolean => env.WORKOUT_TEST !== '1'
 
 export function githubRepoFromRemote(remoteUrl: string): string | null {
   const match = /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/.exec(remoteUrl.trim())
@@ -137,7 +137,7 @@ type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>
 
 const isFeedbackPath = (url: string | undefined): boolean => new URL(url ?? '/', 'http://localhost').pathname === '/api/feedback'
 
-export function withFeedback(api: Handler, deps: FeedbackDeps = { enabled: feedbackEnabled(), run: runCommand }): Handler {
+export function withFeedback(api: Handler, deps: FeedbackDeps): Handler {
   const feedback = feedbackHandler(deps)
   return (req, res) => (isFeedbackPath(req.url) ? feedback(req, res) : api(req, res))
 }

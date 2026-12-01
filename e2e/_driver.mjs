@@ -60,10 +60,10 @@ export async function readServerStore(page, url, name) {
   return entry ? JSON.parse(entry.doc) : null
 }
 
-/** Empties the server's database. Only a test server (WORKOUT_TEST=1: scripts/e2e.mjs, verify-treino launch.sh) allows it. */
+/** Empties the server's database. Only a server scripts/testServer.mjs started (npm run e2e, verify-treino launch.sh) has the reset. */
 export async function resetServer(page, url) {
   const res = await page.request.delete(storesUrl(url))
-  if (!res.ok()) throw new FlowError(`${url} refused to reset its stores (${res.status()})`, 'drive a test server: npm run e2e, or verify-treino launch.sh, both set WORKOUT_TEST=1 and a temp WORKOUT_DB')
+  if (!res.ok()) throw new FlowError(`${url} refused to reset its stores (${res.status()})`, 'drive a test server: npm run e2e, or verify-treino launch.sh, both start vite through scripts/testServer.mjs with a temp WORKOUT_DB')
 }
 
 /** The app renders only after it has fetched the server's stores, which is after the page's `load` event. */
@@ -258,6 +258,13 @@ export const refuseWrites = (page, keys) => page.evaluate(refuse, keys)
 
 export const refuseWritesOnNextLoad = (page, keys) => page.addInitScript(refuse, { ...keys, once: `e2e-refuse-${Math.random()}` })
 
+export const writeOnNextLoad = (page, key, text) =>
+  page.addInitScript(({ key, text, once }) => {
+    if (sessionStorage.getItem(once)) return
+    sessionStorage.setItem(once, '1')
+    localStorage.setItem(key, text)
+  }, { key, text, once: `e2e-write-${Math.random()}` })
+
 export const allowWrites = (page) =>
   page.evaluate(() => {
     if (window.e2eSetItem) Storage.prototype.setItem = window.e2eSetItem
@@ -290,6 +297,26 @@ export const failReadOnNextLoad = (page, key) =>
       return getItem.call(this, k)
     }
   }, [key, DEVICE_KEY.sync, `e2e-fail-read-${Math.random()}`])
+
+export const failReadAfterNextWrite = (page, key) =>
+  page.evaluate((key) => {
+    const { getItem, setItem } = Storage.prototype
+    let armed = false
+    Storage.prototype.setItem = function (k, v) {
+      if (k === key) armed = true
+      return setItem.call(this, k, v)
+    }
+    Storage.prototype.getItem = function (k) {
+      if (!armed || k !== key) return getItem.call(this, k)
+      Storage.prototype.getItem = getItem
+      Storage.prototype.setItem = setItem
+      throw new DOMException('e2e: read failed after write', 'InvalidStateError')
+    }
+  }, key)
+
+export const SYNC_FAILED_ERROR = /e2e: read failed after write/
+
+export const failedLine = (page) => page.getByRole('alert').filter({ hasText: 'Um erro do Treino parou o envio das alterações para o servidor.' })
 
 export const readOnlyLine = (page) => page.getByRole('status').filter({ hasText: 'Só leitura: este navegador não deixa o Treino guardar dados. Vês o que está no servidor, mas não podes alterar nada.' })
 

@@ -78,7 +78,7 @@ const buildAndReview = async (issue: PlannedIssue) => {
   try {
     await sandbox.run({
       name: `Implementer #${issue.number}`,
-      agent: claudeAgent('high'),
+      agent: claudeAgent('medium'),
       idleTimeoutSeconds: IDLE_TIMEOUT_SECONDS,
       promptFile: IMPLEMENT_PROMPT,
       promptArgs: localImplementArgs(issue),
@@ -86,7 +86,7 @@ const buildAndReview = async (issue: PlannedIssue) => {
     if (!unmergedCommits(issue.branch)) return false
     await sandbox.run({
       name: `Reviewer #${issue.number}`,
-      agent: claudeAgent('high'),
+      agent: claudeAgent('medium'),
       idleTimeoutSeconds: IDLE_TIMEOUT_SECONDS,
       promptFile: REVIEW_PROMPT,
       promptArgs: localReviewArgs(issue, runBranch),
@@ -133,7 +133,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
   try {
     await merger.run({
       name: 'Merger',
-      agent: claudeAgent('high'),
+      agent: claudeAgent('medium'),
       maxIterations: 10,
       idleTimeoutSeconds: IDLE_TIMEOUT_SECONDS,
       promptFile: './.sandcastle/merge-prompt.md',

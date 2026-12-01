@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { BrowserStorage } from './persistence.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
-import type { PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
+import type { Exercise, PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
 import { storageFull, subscribeStorageHealth } from './storageHealth.ts'
 import { loadAll, loadStore, mapStores, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import type { StoreDef } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { note } from './workoutFixtures.ts'
 
@@ -124,6 +125,19 @@ describe('a storage that refuses a write', () => {
     expect(storageFull()).toBe(false)
     expect(changes).toBe(2)
     unsubscribe()
+  })
+
+  it('lets a serialiser that throws reach the caller instead of reporting storage full', () => {
+    const broken: StoreDef<readonly Exercise[]> = {
+      ...STORES.exercises,
+      serialize: () => {
+        throw new TypeError('serialiser bug')
+      },
+    }
+    const storage = memoryStorage()
+    expect(() => saveStore(broken, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toThrow('serialiser bug')
+    expect(storageFull()).toBe(false)
+    expect(storage.data).toEqual({})
   })
 
   it('reports a save with no storage at all as failed until a later save of that store succeeds', () => {

@@ -1,11 +1,12 @@
 # Crash page
 
-When the app fails to start, or a render throws, the page shows `Algo correu mal no Treino.` and `Os teus dados continuam neste navegador.` instead of a blank page, with `Exportar dados` and `Recarregar`. `Exportar dados` reads the stores straight from localStorage, without the app's state, and downloads the same `treino-YYYY-MM-DD.json` Backup as the normal export.
+When the app fails to start, a render throws, or saving a store throws in the app's own code, the page shows `Algo correu mal no Treino.` and `Os teus dados continuam neste navegador.` instead of a blank page, with `Exportar dados` and `Recarregar`. `Exportar dados` reads the stores straight from localStorage, without the app's state, and downloads the same `treino-YYYY-MM-DD.json` Backup as the normal export.
 
 ## Sub-features
 
 - `crash-start` shows the crash page when starting fails: the sync start or loading the app's code (`main.tsx`).
 - `crash-render` shows it when any component throws while rendering (`RootErrorBoundary`).
+- `crash-save` shows it when saving a store throws in the app's own code, such as its serialiser, instead of the storage-full line. Only `getItem`, `setItem` and the copy kept before a replace count as the storage refusing. No browser check drives it, since it needs a bug; `src/domain/stores.test.ts` covers it.
 - `crash-export` downloads the Backup from localStorage. A store left out, or an export that throws, shows the same inline `alert` as the export at the bottom of `Treino` (`backup.md`).
 - `crash-reload` reloads the page.
 

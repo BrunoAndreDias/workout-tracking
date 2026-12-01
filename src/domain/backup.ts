@@ -86,22 +86,29 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
     claimed.set(existing.id, e)
     same.set(e.id, existing.id)
   }
+  const planIds = new Set(current.workoutPlans.plans.map((p) => p.id))
+  const newPlans = incoming.workoutPlans.plans.filter((p) => !planIds.has(p.id))
+  const sessionIds = new Set(current.workoutSessions.map((s) => s.id))
+  const newSessions = incoming.workoutSessions.filter((s) => !sessionIds.has(s.id))
+  const rowIds = [
+    ...newPlans.flatMap((p) => p.blocks.flatMap((b) => b.days.flatMap((d) => d.exercises.map((r) => r.exerciseId)))),
+    ...newSessions.flatMap((s) => s.exercises.map((r) => r.exerciseId)),
+  ]
+  for (const id of rowIds) {
+    const first = same.has(id) ? undefined : claimed.get(id)
+    const mine = first && current.exercises.find((x) => x.id === id)
+    if (first && mine) return { ok: false, error: clashError(first, mine, mine) }
+  }
   const mapId = (id: ExerciseId) => same.get(id) ?? id
   const map = <T extends { exerciseId: ExerciseId }>(rows: readonly T[]): T[] => rows.map((r) => ({ ...r, exerciseId: mapId(r.exerciseId) }))
 
-  const planIds = new Set(current.workoutPlans.plans.map((p) => p.id))
-  const addedPlans = incoming.workoutPlans.plans
-    .filter((p) => !planIds.has(p.id))
-    .map((p) => mapPlanDays(p, (d) => ({ ...d, exercises: map(d.exercises) })))
+  const addedPlans = newPlans.map((p) => mapPlanDays(p, (d) => ({ ...d, exercises: map(d.exercises) })))
   const plans = [...current.workoutPlans.plans, ...addedPlans]
-  const sessionIds = new Set(current.workoutSessions.map((s) => s.id))
-  const addedSessions = incoming.workoutSessions
-    .filter((s) => !sessionIds.has(s.id))
-    .map((s) => {
-      const session = { ...s, exercises: map(s.exercises) }
-      if (!s.after) return session
-      return { ...session, after: s.after.map((a) => ({ ...a, exerciseId: a.exerciseId && mapId(a.exerciseId) })) }
-    })
+  const addedSessions = newSessions.map((s) => {
+    const session = { ...s, exercises: map(s.exercises) }
+    if (!s.after) return session
+    return { ...session, after: s.after.map((a) => ({ ...a, exerciseId: a.exerciseId && mapId(a.exerciseId) })) }
+  })
   return {
     ok: true,
     data: {

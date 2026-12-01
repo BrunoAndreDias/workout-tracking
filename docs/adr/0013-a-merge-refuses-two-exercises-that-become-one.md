@@ -1,6 +1,6 @@
 # A merge refuses two Exercises of a Backup that would become one
 
-A merge maps each Exercise of the file to one the user has, by id or else by name, ignoring case. A file can hold two Exercises that land on the same one of the user's: one by id, the other by name. A Workout Day or Workout Session listing both would then list that Exercise twice, which no stored document allows. The merge used to keep the first row and drop the second with its sets, and said nothing.
+A merge maps each Exercise of the file to one the user has, by id or else by name, ignoring case. A file can hold two Exercises that land on the same one of the user's: one by id, the other by name. A row of the file that names one of the user's Exercise ids, which the file's Exercises leave out, counts as that Exercise of the file. A Workout Day or Workout Session listing both would then list that Exercise twice, which no stored document allows. The merge used to keep the first row and drop the second with its sets, and said nothing.
 
 Now the merge refuses the whole file. It names both Exercises and the one of the user's they would become, and ends `Não foi alterado nada.`, as the other refusals of a Backup do. The message shows inside the import panel, so `Substituir tudo` stays one tap away. Since Exercises cannot be renamed and their names are unique, only a file edited by hand or made outside this app reaches this today.
 

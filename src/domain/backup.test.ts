@@ -156,6 +156,16 @@ describe('backup', () => {
     })
   })
 
+  it('refuses a merge whose rows name one of my Exercises that another Exercise of the file becomes by name', () => {
+    const theirSupino = { id: 'ex-their-supino' as ExerciseId, name: 'SUPINO' }
+    const both: WorkoutSession = { ...workout('ws-2', theirSupino.id), exercises: [...workout('ws-2', theirSupino.id).exercises, ...workout('ws-2', SUPINO).exercises] }
+    const day = { ...PEITO_DAY, exercises: [...PEITO_DAY.exercises, { ...PEITO_DAY.exercises[0], exerciseId: theirSupino.id }] }
+    const plan: WorkoutPlan = { ...PEITO, id: 'wp-2' as WorkoutPlanId, blocks: [{ ...PEITO.blocks[0], days: [day, restDay('wd-1b'), restDay('wd-1c')] }] }
+    const error = 'Não foi possível juntar: os exercícios “SUPINO” e “Supino” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.'
+    expect(mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [both] })).toEqual({ ok: false, error })
+    expect(mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutPlans: { plans: [plan], activePlanId: null } })).toEqual({ ok: false, error })
+  })
+
   it('merges material: new Gyms and own material by id, corrections only for Exercises the user has not corrected, and keeps the active Gym', () => {
     const GINASIO = 'gym-ginasio' as GymId
     const current = { ...loadAll(filled()), equipment: casaWith({ type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] }) }

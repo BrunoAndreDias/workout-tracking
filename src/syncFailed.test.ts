@@ -106,4 +106,17 @@ describe('startSync when its own code throws', () => {
     await sync.flush()
     expect(sync.status()).toBe('conflict')
   })
+
+  it('shows a conflict found in the same send that then throws', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
+    const { storage, fault } = failingReads()
+    const sync = await startSync({ storage, fetch: server.fetch, debounceMs: 60_000 })
+    sync.storage.setItem(EXERCISES, '"b"')
+    sync.storage.setItem(PLANS, '"q"')
+    server.stores.set(EXERCISES, { doc: '"other device"', rev: 2 })
+    fault.key = PLANS
+    await sync.flush()
+    expect(sync.status()).toBe('conflict')
+    expect(logged).toEqual([[fault.error]])
+  })
 })

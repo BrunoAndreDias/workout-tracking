@@ -157,7 +157,7 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
   }
   const fail = (error: unknown) => {
     console.error(error)
-    setStatus('failed')
+    setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
   }
   const unpend = (key: StoreKey) => {
     meta.pending = meta.pending.filter((k) => k !== key)

@@ -141,27 +141,39 @@ const skipsDefaultWrite = <T>(def: StoreDef<T>, stored: string | null, text: str
 
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
   if (unreadStores().includes(def.key)) return false
-  if (!storage) {
-    reportSave(def.key, false)
-    return false
+  if (!storage) return failSave(def.key)
+  const stored = keepCopyAndRead(storage, def.key)
+  if (stored === null) return failSave(def.key)
+  const readText = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
+  if (readText === undefined || stored.text !== readText) {
+    const text = serializeStore(def, value)
+    if (!skipsDefaultWrite(def, stored.text, text) && !writeItem(storage, def.key, text)) return failSave(def.key)
   }
+  reportSave(def.key, true)
+  return true
+}
+
+function failSave(key: StoreKey): false {
+  reportSave(key, false)
+  return false
+}
+
+function keepCopyAndRead(storage: StorageLike, key: StoreKey): { text: string | null } | null {
   try {
-    const original = uncopied.get(def.key)
-    if (original && storage.getItem(def.key) === original.text && !preserveCopy(storage, def.key, original.text, original.reason)) {
-      reportSave(def.key, false)
-      return false
-    }
-    uncopied.delete(def.key)
-    const readText = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
-    const stored = storage.getItem(def.key)
-    if (readText === undefined || stored !== readText) {
-      const text = serializeStore(def, value)
-      if (!skipsDefaultWrite(def, stored, text)) storage.setItem(def.key, text)
-    }
-    reportSave(def.key, true)
+    const original = uncopied.get(key)
+    if (original && storage.getItem(key) === original.text && !preserveCopy(storage, key, original.text, original.reason)) return null
+    uncopied.delete(key)
+    return { text: storage.getItem(key) }
+  } catch {
+    return null
+  }
+}
+
+function writeItem(storage: StorageLike, key: StoreKey, text: string): boolean {
+  try {
+    storage.setItem(key, text)
     return true
   } catch {
-    reportSave(def.key, false)
     return false
   }
 }

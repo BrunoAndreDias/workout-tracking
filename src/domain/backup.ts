@@ -149,7 +149,18 @@ export function writeAll(data: AppData, storage: RemovableStorage, mode: ApplyMo
   if (unreadStores().length > 0) return { ok: false, error: UNREAD }
   const snapshot = STORE_NAMES.map((name) => [STORES[name].key, storage.getItem(STORES[name].key)] as const)
   if (mode === 'replace' && !keepReplacedCopies(storage, snapshot)) return { ok: false, error: COPY_FAILED }
-  if (STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(storeDef(name), data[name], storage))) return { ok: true }
+  let saved: boolean
+  try {
+    saved = STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(storeDef(name), data[name], storage))
+  } catch (bug) {
+    restore(storage, snapshot)
+    throw bug
+  }
+  if (saved) return { ok: true }
+  return { ok: false, error: restore(storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED }
+}
+
+function restore(storage: RemovableStorage, snapshot: readonly (readonly [string, string | null])[]): boolean {
   let restored = true
   for (const [key, raw] of snapshot) {
     try {
@@ -159,5 +170,5 @@ export function writeAll(data: AppData, storage: RemovableStorage, mode: ApplyMo
       restored = false
     }
   }
-  return { ok: false, error: restored ? APPLY_FAILED : RESTORE_FAILED }
+  return restored
 }

@@ -87,42 +87,49 @@ function keepCopy(storage: StorageLike, key: StoreKey, text: string, reason: Cop
   else uncopied.set(key, { text, reason })
 }
 
-function parseText<T>(def: StoreDef<T>, text: string): { raw: unknown; value: T } | null {
-  try {
-    const raw: unknown = JSON.parse(text)
-    const value = def.parse(raw)
-    return value === null ? null : { raw, value }
-  } catch {
-    return null
-  }
-}
+export type StoreRead<T> =
+  | { readonly kind: 'failed' }
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'unreadable'; readonly text: string }
+  | { readonly kind: 'read'; readonly doc: unknown; readonly value: T; readonly text: string }
 
-function readItem(storage: StorageLike, key: StoreKey): { text: string | null } | null {
+export function readStoreDocument<T>(storage: StorageLike, def: StoreDef<T>): StoreRead<T> {
+  let text: string | null
   try {
-    return { text: storage.getItem(key) }
+    text = storage.getItem(def.key)
   } catch {
-    return null
+    return { kind: 'failed' }
   }
+  if (!text) return { kind: 'absent' }
+  let doc: unknown
+  try {
+    doc = JSON.parse(text)
+  } catch {
+    return { kind: 'unreadable', text }
+  }
+  const value = def.parse(doc)
+  return value === null ? { kind: 'unreadable', text } : { kind: 'read', doc, value, text }
 }
 
 export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
-  const read = storage && readItem(storage, def.key)
-  if (!storage || !read) {
+  const read: StoreRead<T> = storage ? readStoreDocument(storage, def) : { kind: 'failed' }
+  if (!storage || read.kind === 'failed') {
     reportUnread(def.key)
     return def.fresh()
   }
   uncopied.delete(def.key)
-  const text = read.text
-  if (!text) return def.fresh()
-  const parsed = parseText(def, text)
-  if (parsed) {
-    if (isRecord(parsed.raw) && parsed.raw.version !== def.version) keepCopy(storage, def.key, text, 'migrated')
-    else if (typeof parsed.value === 'object' && parsed.value !== null) readFrom.set(parsed.value, text)
-    return parsed.value
+  switch (read.kind) {
+    case 'absent':
+      return def.fresh()
+    case 'unreadable':
+      keepCopy(storage, def.key, read.text, 'unreadable')
+      refused.set(def.key, read.text)
+      return def.fresh()
+    case 'read':
+      if (isRecord(read.doc) && read.doc.version !== def.version) keepCopy(storage, def.key, read.text, 'migrated')
+      else if (typeof read.value === 'object' && read.value !== null) readFrom.set(read.value, read.text)
+      return read.value
   }
-  keepCopy(storage, def.key, text, 'unreadable')
-  refused.set(def.key, text)
-  return def.fresh()
 }
 
 const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })

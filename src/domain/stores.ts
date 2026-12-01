@@ -81,7 +81,6 @@ export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
   Object.fromEntries(STORE_NAMES.map(<N extends StoreName>(name: N) => [name, fn(name, storeDef(name))])) as AppData
 
 const readFrom = new WeakMap<object, string>()
-const refused = new Map<StoreKey, string>()
 const uncopied = new Map<StoreKey, { text: string; reason: CopyReason }>()
 
 function keepCopy(storage: StorageLike, key: StoreKey, text: string, reason: CopyReason): void {
@@ -113,41 +112,43 @@ export function readStoreDocument<T>(storage: StorageLike, def: StoreDef<T>): St
   return value === null ? { kind: 'unreadable', text } : { kind: 'read', doc, value, text }
 }
 
-export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
+function readStore<T>(def: StoreDef<T>, storage: StorageLike | null): { value: T; migrated: boolean } {
   const read: StoreRead<T> = storage ? readStoreDocument(storage, def) : { kind: 'failed' }
   if (!storage || read.kind === 'failed') {
     reportUnread(def.key)
-    return def.fresh()
+    return { value: def.fresh(), migrated: false }
   }
   uncopied.delete(def.key)
   switch (read.kind) {
     case 'absent':
-      return def.fresh()
+      return { value: def.fresh(), migrated: false }
     case 'unreadable':
       keepCopy(storage, def.key, read.text, 'unreadable')
-      refused.set(def.key, read.text)
-      return def.fresh()
-    case 'read':
-      if (isRecord(read.doc) && read.doc.version !== def.version) keepCopy(storage, def.key, read.text, 'migrated')
+      return { value: def.fresh(), migrated: false }
+    case 'read': {
+      const migrated = isRecord(read.doc) && read.doc.version !== def.version
+      if (migrated) keepCopy(storage, def.key, read.text, 'migrated')
       else if (typeof read.value === 'object' && read.value !== null) readFrom.set(read.value, read.text)
-      return read.value
+      return { value: read.value, migrated }
+    }
   }
 }
 
-const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
+export const loadStore = <T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T => readStore(def, storage).value
 
-const skipsDefaultWrite = <T>(def: StoreDef<T>, stored: string | null, text: string): boolean =>
-  (stored === null || stored === refused.get(def.key)) && text === serializeStore(def, def.fresh())
+const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
 
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
   if (unreadStores().includes(def.key)) return false
   if (!storage) return failSave(def.key)
   const stored = keepCopyAndRead(storage, def.key)
   if (stored === null) return failSave(def.key)
-  const readText = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
+  const remembers = typeof value === 'object' && value !== null
+  const readText = remembers ? readFrom.get(value) : undefined
   if (readText === undefined || stored.text !== readText) {
     const text = serializeStore(def, value)
-    if (!skipsDefaultWrite(def, stored.text, text) && !writeItem(storage, def.key, text)) return failSave(def.key)
+    if (!writeItem(storage, def.key, text)) return failSave(def.key)
+    if (remembers) readFrom.set(value, text)
   }
   reportSave(def.key, true)
   return true
@@ -178,4 +179,23 @@ function writeItem(storage: StorageLike, key: StoreKey, text: string): boolean {
   }
 }
 
-export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData => mapStores((_, def) => loadStore(def, storage))
+export interface OpenedStores {
+  readonly data: AppData
+  readonly migrated: readonly StoreName[]
+}
+
+export function openAll(storage: StorageLike | null): OpenedStores {
+  const migrated: StoreName[] = []
+  const data = mapStores((name, def) => {
+    const read = readStore(def, storage)
+    if (read.migrated) migrated.push(name)
+    return read.value
+  })
+  return { data, migrated }
+}
+
+export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData => openAll(storage).data
+
+export function saveMigrated({ data, migrated }: OpenedStores, storage: StorageLike | null): void {
+  for (const name of migrated) saveStore(storeDef(name), data[name], storage)
+}

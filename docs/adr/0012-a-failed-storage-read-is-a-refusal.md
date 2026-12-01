@@ -7,5 +7,5 @@ A browser that blocks localStorage altogether, such as Safari with storage block
 ## Considered options
 
 - A crash page when there is no storage. It is smaller, but it shows the user nothing, and it does not cover a read that throws once in a browser that has storage.
-- Reporting only, with no write block. A read that throws once would still let the save at start write the empty Store over the user's data and send it to the server.
+- Reporting only, with no write block. A read that throws once would still let the next save write the empty Store over the user's data and send it to the server: the save every Store had as the app started, before [ADR-0014](0014-a-store-default-is-never-written.md), and any change to it today.
 - A banner on an app that works in memory. Every change would look saved until the next reload.

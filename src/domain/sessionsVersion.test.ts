@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadStore, saveStore, STORES } from './stores.ts'
+import { loadStore, openAll, saveMigrated, saveStore, STORES } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { note } from './workoutFixtures.ts'
 import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
@@ -46,9 +46,10 @@ describe('workout sessions at version 4', () => {
   it('is refused, not rewritten, by a build that knows only an older version', () => {
     const newer = JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION + 1, sessions: [{ ...FULL, later: true }] })
     const storage = memoryStorage({ [KEY]: newer })
-    const loaded = loadStore(STORES.workoutSessions, storage)
-    expect(loaded).toEqual([])
-    expect(saveStore(STORES.workoutSessions, loaded, storage)).toBe(true)
+    const opened = openAll(storage)
+    expect(opened.data.workoutSessions).toEqual([])
+    expect(opened.migrated).toEqual([])
+    saveMigrated(opened, storage)
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
     expect(storage.data[KEY]).toBe(newer)
   })
@@ -56,11 +57,12 @@ describe('workout sessions at version 4', () => {
 })
 
 describe('a document this build refuses', () => {
-  it('leaves a newer Workout Plans document in place when the app saves its empty plans as it starts', () => {
+  it('leaves a newer Workout Plans document in place as the app starts with empty plans', () => {
     const newer = JSON.stringify({ version: STORES.workoutPlans.version + 1, plans: [{ id: 'p1' }], activePlanId: 'p1' })
     const storage = memoryStorage({ [STORES.workoutPlans.key]: newer })
-    const { plans, activePlanId } = loadStore(STORES.workoutPlans, storage)
-    expect(saveStore(STORES.workoutPlans, { plans, activePlanId }, storage)).toBe(true)
+    const opened = openAll(storage)
+    expect(opened.data.workoutPlans).toEqual({ plans: [], activePlanId: null })
+    saveMigrated(opened, storage)
     expect(storage.data[STORES.workoutPlans.key]).toBe(newer)
   })
 

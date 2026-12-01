@@ -19,8 +19,6 @@ export interface Stores {
   get(key: StoreKey): Stored | null
   /** Writes when `baseRev` is the current rev (null for a store never written), or when `doc` is already the current doc. */
   put(key: StoreKey, doc: string, baseRev: number | null): PutResult
-  /** Empties the database. Only the test server's API reaches it. */
-  reset(): void
   close(): void
 }
 
@@ -99,9 +97,6 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
         throw e
       }
     },
-    reset() {
-      existing()?.db.exec('DELETE FROM stores; DELETE FROM snapshots;')
-    },
     close() {
       opened?.db.close()
     },
@@ -129,19 +124,14 @@ async function readBody(req: IncomingMessage, maxBytes: number): Promise<string 
  * `GET /api/stores` → `{ [key]: { doc, rev } }`; `GET /api/stores/:key` → `{ doc, rev }` (null and 0 for a store never
  * written); `PUT /api/stores/:key` with `{ doc, baseRev }` → `{ rev }`, or 409
  * `{ doc, rev }` (null and 0 for a store never written) when another device wrote first, 413 for a body over
- * `maxBodyBytes` (read to its end, so the client gets the answer) and 400 for a malformed one. `DELETE /api/stores` empties
- * the database only when `allowReset`, which only the test server sets.
+ * `maxBodyBytes` (read to its end, so the client gets the answer) and 400 for a malformed one.
  */
-export function storeHandler(stores: () => Stores, { allowReset = false, maxBodyBytes = MAX_BODY_BYTES } = {}) {
+export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYTES } = {}) {
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const path = url.pathname
     if (path === '/api/stores') {
       if (req.method === 'GET') return send(res, 200, answerList(stores().all(), url.searchParams.get('have')))
-      if (req.method === 'DELETE' && allowReset) {
-        stores().reset()
-        return send(res, 200, {})
-      }
       return send(res, 405, { error: 'method not allowed' })
     }
     const match = /^\/api\/stores\/([^/]+)$/.exec(path)

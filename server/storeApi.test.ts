@@ -18,7 +18,7 @@ afterEach(() => {
   close = () => {}
 })
 
-async function listen(stores: Stores, options: { allowReset?: boolean; maxBodyBytes?: number } = {}, cleanup = () => {}): Promise<string> {
+async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}, cleanup = () => {}): Promise<string> {
   const server = createServer(storeHandler(() => stores, options))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   close = () => {
@@ -30,7 +30,7 @@ async function listen(stores: Stores, options: { allowReset?: boolean; maxBodyBy
 }
 
 /** A real HTTP server on a temp database; `clock.now` is the time each write sees. */
-async function start(options: { allowReset?: boolean; maxBodyBytes?: number } = {}) {
+async function start(options: { maxBodyBytes?: number } = {}) {
   const file = join(mkdtempSync(join(tmpdir(), 'workout-store-')), 'workout.sqlite')
   const clock = { now: new Date(2026, 9, 6, 9, 0) }
   const base = await listen(openStores(file, () => clock.now), options)
@@ -191,17 +191,11 @@ describe('store API', () => {
     ])
   })
 
-  it('empties the database through DELETE only on a server that allows reset', async () => {
-    const real = await start()
-    await real.put(PLANS, '{}', null)
-    expect((await fetch(real.base, { method: 'DELETE' })).status).toBe(405)
-    expect(await real.get()).toEqual({ [PLANS]: { doc: '{}', rev: 1 } })
-    close()
-    close = () => {}
-    const test = await start({ allowReset: true })
-    await test.put(PLANS, '{}', null)
-    expect((await fetch(test.base, { method: 'DELETE' })).status).toBe(200)
-    expect(await test.get()).toEqual({})
+  it('never empties the database over HTTP', async () => {
+    const api = await start()
+    await api.put(PLANS, '{}', null)
+    expect((await fetch(api.base, { method: 'DELETE' })).status).toBe(405)
+    expect(await api.get()).toEqual({ [PLANS]: { doc: '{}', rev: 1 } })
   })
 })
 
@@ -214,7 +208,6 @@ describe('a store that throws', () => {
       },
       get: () => null,
       put: () => ({ ok: true, rev: 1 }),
-      reset: () => {},
       close: () => {},
     }
     const base = await listen(stores, {}, () => error.mockRestore())

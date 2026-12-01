@@ -1,12 +1,12 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closePicker, createWorkoutPlan, openFresh, openPage, openPicker, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePicker, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const W = 390
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true })
 await openFresh(page, URL + '#treino')
 const dialog = page.getByRole('dialog')
-const fits = async (where) => assert(await page.evaluate((w) => document.documentElement.scrollWidth <= w, W), `no horizontal scroll at ${W} px (${where})`)
+const fits = async (where) => assert(await noHorizontalScroll(page), `no horizontal scroll at ${W} px (${where})`)
 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page)

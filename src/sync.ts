@@ -9,15 +9,6 @@ import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtoco
 import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtocol.ts'
 import { changedSince, hashText, isSyncedText, readSyncedTexts, saveSyncedTexts } from './syncedText.ts'
 
-/**
- * `connected`: every change made here has reached the server or is on its way. `offline`: the server did not answer, it
- * failed (5xx), or its answer was not the expected JSON, and changes wait in this browser. `conflict`: another device
- * wrote a store this browser also changed (409), or this browser's storage could not take the server's copy, so this
- * browser stops sending it until the user reloads the server's copy. `refused`: the server refused a change (any other 4xx), so this browser keeps it pending and stops sending
- * that store until the next start ([ADR-0008](../docs/adr/0008-refused-changes-and-the-crash-page.md)). `failed`: the
- * sync code threw, which it logs, and it stops retrying on its own ([ADR-0013](../docs/adr/0013-a-sync-error-is-not-offline.md)).
- * Only a reload leaves `conflict`, `failed` or `refused`, and each outranks `offline`.
- */
 export type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused' | 'failed'
 
 /**

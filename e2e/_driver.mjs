@@ -263,7 +263,7 @@ export const writeOnNextLoad = (page, key, text) => onNextLoad(page, ([key, text
 
 export const V1_PLANS = JSON.stringify({ version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' })
 
-export const seedV1Plans = (page) => writeOnNextLoad(page, STORE_KEY.workoutPlans, V1_PLANS)
+export const seedV1Plans = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_KEY.workoutPlans, V1_PLANS])
 
 export const failExport = (page) =>
   page.evaluate(() => {

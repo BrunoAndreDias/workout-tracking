@@ -22,7 +22,6 @@ export function defaultStorage(): BrowserStorage | null {
   }
 }
 
-export const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0
 
 export type CopyReason = 'unreadable' | 'unsynced' | 'migrated' | 'replaced'
 

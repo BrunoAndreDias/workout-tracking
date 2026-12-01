@@ -1,10 +1,9 @@
 import { catalogEntry } from './exerciseCatalog.ts'
 import { nameKey } from './names.ts'
 import type { CatalogId } from './catalogEntries.ts'
-import { newId } from './ids.ts'
+import { brandGuard, mint } from './brands.ts'
 import type { CustomEquipmentId, GymId } from './types.ts'
 
-/** The material the app knows, in the order it lists it. */
 export const EQUIPMENT = [
   { id: 'barbell', label: 'Barra' },
   { id: 'dumbbells', label: 'Halteres' },
@@ -39,7 +38,6 @@ export const EQUIPMENT = [
 export type BuiltInEquipmentId = (typeof EQUIPMENT)[number]['id']
 export type EquipmentId = BuiltInEquipmentId | CustomEquipmentId
 
-/** What each catalog Exercise needs, all of it; [] is none. A first guess the user corrects per Exercise. */
 const DEFAULT_NEEDS = {
   'flat-barbell-bench-press': ['barbell', 'bench', 'rack'],
   'flat-dumbbell-bench-press': ['dumbbells', 'bench'],
@@ -157,13 +155,11 @@ const DEFAULT_NEEDS = {
   'hollow-holds': [],
 } as const satisfies Record<CatalogId, readonly BuiltInEquipmentId[]>
 
-/** Material the user added to the list, such as "Elásticos". */
 export interface CustomEquipment {
   readonly id: CustomEquipmentId
   readonly name: string
 }
 
-/** A place the user trains, such as "Ginásio" or "Casa", and the material it has. */
 export interface Gym {
   readonly id: GymId
   readonly name: string
@@ -174,7 +170,6 @@ export interface EquipmentState {
   readonly custom: readonly CustomEquipment[]
   readonly gyms: readonly Gym[]
   readonly activeGymId: GymId | null
-  /** The user's corrections, by nameKey(name). A key present replaces the default, even with []. */
   readonly needs: Readonly<Record<string, readonly EquipmentId[]>>
 }
 
@@ -185,15 +180,14 @@ const BUILT_IN = new Map<string, string>(EQUIPMENT.map((e) => [e.id, e.label]))
 export const isBuiltIn = (id: string): id is BuiltInEquipmentId => BUILT_IN.has(id)
 
 const CUSTOM_PREFIX = 'mat:'
-export const isCustomEquipmentId = (v: unknown): v is CustomEquipmentId => typeof v === 'string' && v.startsWith(CUSTOM_PREFIX) && v.length > CUSTOM_PREFIX.length
-export const newCustomEquipmentId = (): CustomEquipmentId => `${CUSTOM_PREFIX}${newId<string>()}` as CustomEquipmentId
+export const isCustomEquipmentId = brandGuard<CustomEquipmentId>((text) => text.startsWith(CUSTOM_PREFIX) && text.length > CUSTOM_PREFIX.length)
+export const newCustomEquipmentId = (): CustomEquipmentId => mint(`${CUSTOM_PREFIX}${crypto.randomUUID()}`, isCustomEquipmentId)
 
 export const isKnownEquipment = (custom: readonly CustomEquipment[], id: unknown): id is EquipmentId => typeof id === 'string' && (isBuiltIn(id) || custom.some((c) => c.id === id))
 
 export const isEquipmentList = (custom: readonly CustomEquipment[], v: unknown): v is EquipmentId[] =>
   Array.isArray(v) && v.every((id) => isKnownEquipment(custom, id)) && new Set(v).size === v.length
 
-/** Every material the user can mark: the built-in list, then their own. */
 export const allEquipment = (state: EquipmentState): readonly { id: EquipmentId; label: string }[] => [
   ...EQUIPMENT,
   ...state.custom.map((c) => ({ id: c.id, label: c.name })),
@@ -207,21 +201,18 @@ const defaultNeeds = (name: string): readonly EquipmentId[] => {
   return (entry && DEFAULT_NEEDS[entry.id]) ?? []
 }
 
-/** What the Exercise needs: the user's correction, else the catalog's guess, else nothing. */
 export const needsOf = (state: EquipmentState, name: string): readonly EquipmentId[] => state.needs[nameKey(name)] ?? defaultNeeds(name)
 
 export const isChanged = (state: EquipmentState, name: string): boolean => nameKey(name) in state.needs
 
 export const activeGym = (state: EquipmentState): Gym | undefined => state.gyms.find((g) => g.id === state.activeGymId)
 
-/** The material the Exercise needs that the active Gym lacks; none with no active Gym, when nothing is judged. */
 export function missingAt(state: EquipmentState, name: string): readonly EquipmentId[] {
   const gym = activeGym(state)
   if (!gym) return []
   return needsOf(state, name).filter((id) => !gym.has.includes(id))
 }
 
-/** The items whose Exercise the active Gym has everything for first, each group in its own order. */
 export function readyFirst<T>(state: EquipmentState, items: readonly T[], nameOf: (item: T) => string): readonly T[] {
   if (!activeGym(state)) return items
   const ready = items.filter((item) => missingAt(state, nameOf(item)).length === 0)
@@ -246,7 +237,6 @@ const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.l
 
 const withoutKey = <V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> => Object.fromEntries(Object.entries(record).filter(([k]) => k !== key))
 
-/** A blank name changes nothing; so does a name another material already has, ignoring case. */
 export function equipmentReducer(state: EquipmentState, action: EquipmentAction): EquipmentState {
   const editGym = (gymId: GymId, edit: (gym: Gym) => Gym) => ({ ...state, gyms: state.gyms.map((g) => (g.id === gymId ? edit(g) : g)) })
   const name = 'name' in action ? action.name.trim() : ''
@@ -271,7 +261,7 @@ export function equipmentReducer(state: EquipmentState, action: EquipmentAction)
       return editGym(action.gymId, (g) => ({ ...g, has: [] }))
     case 'addCustom': {
       const taken = allEquipment(state).some((e) => e.id === action.id || nameKey(e.label) === nameKey(name))
-      return !name || taken || !isCustomEquipmentId(action.id) ? state : { ...state, custom: [...state.custom, { id: action.id, name }] }
+      return !name || taken ? state : { ...state, custom: [...state.custom, { id: action.id, name }] }
     }
     case 'renameCustom': {
       const taken = allEquipment(state).some((e) => e.id !== action.id && nameKey(e.label) === nameKey(name))
@@ -290,7 +280,6 @@ export function equipmentReducer(state: EquipmentState, action: EquipmentAction)
       if (!action.needs.every((id) => isKnownEquipment(state.custom, id))) return state
       const key = nameKey(action.name)
       const needs = [...new Set(action.needs)]
-      // Back to the default is no correction, so "Alterado" only marks a real difference.
       if (sameSet(needs, defaultNeeds(action.name))) return key in state.needs ? { ...state, needs: withoutKey(state.needs, key) } : state
       return { ...state, needs: { ...state.needs, [key]: needs } }
     }
@@ -299,7 +288,6 @@ export function equipmentReducer(state: EquipmentState, action: EquipmentAction)
   }
 }
 
-/** A Backup's material joins the user's: Gyms and own material by id, corrections for Exercises the user has not corrected. What is already there wins. */
 export function mergeEquipment(current: EquipmentState, incoming: EquipmentState): EquipmentState {
   const customIds = new Set(current.custom.map((c) => c.id))
   const gymIds = new Set(current.gyms.map((g) => g.id))

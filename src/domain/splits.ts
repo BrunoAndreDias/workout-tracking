@@ -1,5 +1,7 @@
 import { catalogById, catalogEntry } from './exerciseCatalog.ts'
 import { resolveExercise } from './names.ts'
+import { mint } from './brands.ts'
+import { isWorkoutDayId } from './ids.ts'
 import type { CatalogId } from './catalogEntries.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId } from './types.ts'
 import type { BlockOf, DaysOf, Exercise, PlanOf, RepRange, RirRange, RirTarget, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
@@ -180,7 +182,7 @@ export const templateDayNames = (split: Split): readonly string[] => {
   return days.map((d) => d.name)
 }
 
-export const blockDayId = (blockId: WorkoutBlockId, index: number) => `${blockId}-d${index + 1}` as WorkoutDayId
+export const blockDayId = (blockId: WorkoutBlockId, index: number): WorkoutDayId => mint(`${blockId}-d${index + 1}`, isWorkoutDayId)
 
 export function templateBlock<S extends Split>(
   split: S,

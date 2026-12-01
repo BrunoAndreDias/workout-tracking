@@ -36,8 +36,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh pr edit "$PR_NUMBER" --remove-label "agent:review" || true
-          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:review"
+          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked"
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
       - name: Checkout the pull request
@@ -221,7 +221,7 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           JOB_STATUS: ${{ job.status }}
         run: |
-          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
           [ "$JOB_STATUS" = "failure" ] || exit 0
           {
             echo "Review run **failed**, see the [logs](${RUN_URL})."
@@ -236,10 +236,10 @@ jobs:
             echo ""
             echo "Re-add \`agent:review\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md
-          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || true
+          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md
 
       - name: Remove in-progress
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress"

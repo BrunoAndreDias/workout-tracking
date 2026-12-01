@@ -42,8 +42,8 @@ jobs:
             echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
             echo "proceed=false" >> "$GITHUB_OUTPUT"
           elif [ -n "$parent" ]; then
-            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
-            gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked" || true
+            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement"
+            gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked"
             spec="${parent##*/}"
             echo "Refused to build #${ISSUE_NUMBER}: it is a sub-issue of #${spec}, and a spec is built one sub-issue at a time on one branch. Add \`agent:implement\` to #${spec} instead. <!-- factory:status -->" > /tmp/refusal.md
             gh issue comment "$ISSUE_NUMBER" --body-file /tmp/refusal.md
@@ -69,8 +69,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
-          gh issue edit "$ISSUE_NUMBER" --remove-label "agent:blocked" || true
+          gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement"
+          gh issue edit "$ISSUE_NUMBER" --remove-label "agent:blocked"
           gh issue edit "$ISSUE_NUMBER" --add-label "agent:in-progress"
 
       - name: Checkout
@@ -196,7 +196,7 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked" || true
+        run: gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked"
 
       - name: Report back on the issue
         if: always()
@@ -235,4 +235,4 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh issue edit "$ISSUE_NUMBER" --remove-label "agent:in-progress" || true
+        run: gh issue edit "$ISSUE_NUMBER" --remove-label "agent:in-progress"

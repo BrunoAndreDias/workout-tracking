@@ -57,8 +57,8 @@ jobs:
           echo "Batch: $numbers"
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
           for n in $(jq -r '.[]' <<< "$numbers"); do
-            gh issue edit "$n" --remove-label "agent:explore" || true
-            gh issue edit "$n" --remove-label "agent:blocked" || true
+            gh issue edit "$n" --remove-label "agent:explore"
+            gh issue edit "$n" --remove-label "agent:blocked"
             gh issue edit "$n" --add-label "agent:in-progress"
           done
 
@@ -259,13 +259,13 @@ jobs:
           for n in $(jq -r --argjson handled "$PROCESSED" '.[] | select(IN($handled[]) | not)' <<< "$BATCH"); do
             gh issue view "$n" --json labels --jq '.labels[].name' \
               | grep -qx "agent:in-progress" || continue
-            gh issue edit "$n" --add-label "agent:blocked" || true
-            gh issue comment "$n" --body-file /tmp/blocked.md || true
+            gh issue edit "$n" --add-label "agent:blocked"
+            gh issue comment "$n" --body-file /tmp/blocked.md
           done
 
       - name: Remove in-progress
         if: always()
         run: |
           for n in $(jq -r --argjson handled "$PROCESSED" '.[] | select(IN($handled[]) | not)' <<< "$BATCH"); do
-            gh issue edit "$n" --remove-label "agent:in-progress" || true
+            gh issue edit "$n" --remove-label "agent:in-progress"
           done

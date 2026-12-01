@@ -48,7 +48,7 @@ How long an Exercise stays in its place before the app asks to review it: a leng
 _Avoid_: Rotation, expiry
 
 **Role** (Função):
-What a Planned Exercise does in its day: Principal (the main lift, 6–8 reps), Secundário (8–10), Isolamento (10–15) or Abs (10–15), each 3 sets by default. Each Role has its RIR Target. An Exercise added by hand starts as Abs for core work, Secundário for a catalog compound and Isolamento otherwise.
+What a Planned Exercise does in its day: Principal (the main lift, 6–8 reps), Secundário (8–10), Isolamento (10–15) or Abs (10–15), each 3 sets by default. Each Role has its RIR Target. An Exercise added by hand starts as Abs for core work, Secundário for a catalog compound and Isolamento otherwise. A Planned Exercise always has one of these four: the app ignores any other value instead of storing it, since the stored plans would no longer read.
 
 **RIR Target** (alvo de RIR):
 How many reps in reserve a set aims to finish with, about 80% of the reps it could do: 2 for Principal and Secundário, 1 to 3 for Isolamento and Abs (`docs/research/rir-and-volume.md`), each 2 more in a light Training Block. A recommendation the session shows on its RIR chips, never a limit: any RIR can be logged.

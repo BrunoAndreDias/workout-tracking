@@ -42,7 +42,9 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
     if (!storage || !incoming) return setError('O armazenamento do navegador não está disponível.')
     const current = loadAll(storage)
     if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(current)}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
-    const result = writeAll(mode === 'replace' ? incoming : mergeBackup(current, incoming), storage)
+    const next = mode === 'replace' ? { ok: true as const, data: incoming } : mergeBackup(current, incoming)
+    if (!next.ok) return setError(next.error)
+    const result = writeAll(next.data, storage)
     if (!result.ok) return setError(result.error)
     reloadApp()
   }
@@ -72,7 +74,7 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
           </>
         )}
       </div>
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && !incoming && <Notice tone="error">{error}</Notice>}
       {incoming && (
         <Panel eyebrow="Importar dados" title="Cópia de segurança" onClose={() => setIncoming(null)}>
           <div className="panel-body">
@@ -80,6 +82,7 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
             <p className="hint-text">
               “Juntar” mantém os teus planos de treino, treinos e material; do ficheiro só entram os que ainda não tens. “Substituir tudo” apaga o que tens agora.
             </p>
+            {error && <Notice tone="error">{error}</Notice>}
           </div>
           <div className="panel-foot form-actions">
             <button type="button" className="primary" onClick={() => apply('merge')}>

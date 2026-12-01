@@ -1,7 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 
 const ADR_DIR = 'docs/adr'
-const GLOSSARIES = ['GLOSSARY.md', 'docs/glossary-storage.md']
+const GLOSSARIES = [
+  'GLOSSARY.md',
+  ...readdirSync('docs')
+    .filter((file) => /^glossary-.+\.md$/.test(file))
+    .map((file) => `docs/${file}`),
+]
 const MAX_GLOSSARY_LINE = 400
 
 const problems = []

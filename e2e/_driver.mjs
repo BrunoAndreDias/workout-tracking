@@ -291,6 +291,26 @@ export const failReadOnNextLoad = (page, key) =>
     }
   }, [key, DEVICE_KEY.sync, `e2e-fail-read-${Math.random()}`])
 
+export const failReadAfterNextWrite = (page, key) =>
+  page.evaluate((key) => {
+    const { getItem, setItem } = Storage.prototype
+    let armed = false
+    Storage.prototype.setItem = function (k, v) {
+      if (k === key) armed = true
+      return setItem.call(this, k, v)
+    }
+    Storage.prototype.getItem = function (k) {
+      if (!armed || k !== key) return getItem.call(this, k)
+      Storage.prototype.getItem = getItem
+      Storage.prototype.setItem = setItem
+      throw new DOMException('e2e: read failed after write', 'InvalidStateError')
+    }
+  }, key)
+
+export const SYNC_FAILED_ERROR = /e2e: read failed after write/
+
+export const failedLine = (page) => page.getByRole('alert').filter({ hasText: 'Um erro do Treino parou o envio das alterações para o servidor.' })
+
 export const readOnlyLine = (page) => page.getByRole('status').filter({ hasText: 'Só leitura: este navegador não deixa o Treino guardar dados. Vês o que está no servidor, mas não podes alterar nada.' })
 
 export const unreadLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível ler os dados deste navegador:' })

@@ -18,6 +18,8 @@ _Avoid_: Movement, lift; primary muscle for Alvo (a primary muscle is the muscle
 What an Exercise is done with, such as a Barra, Halteres or a Banco plano: a fixed list the app ships, in Portuguese, plus material the user adds and names, such as Elásticos.
 Every catalog Exercise comes with the app's guess of the Material it needs; an Exercise of the user's own needs none until the user says so.
 The user corrects any Exercise's Material on Treino → Material, which marks it Alterado until they tap Repor, so over time the list says what each Exercise really asks for.
+A correction to no Material at all still replaces the guess, and correcting it back to the guess is no correction, so Alterado only marks a real difference.
+Material the user adds or renames needs a name that is not blank and that no other Material has, ignoring case.
 Material never blocks an Exercise: it only orders and flags suggestions.
 _Avoid_: Equipment in the UI, gear, kit
 
@@ -142,7 +144,7 @@ Removing an Exercise from the session removes its After-effects.
 _Avoid_: Injury log, pain entry, follow-up
 
 **Timed Note**:
-A free-text note that records when it was written, so a later look at it knows as much as possible: when it first held text and when its text last changed, as local date and time to the second.
+A free-text note that records when it was written, so a later look at it knows as much as possible: when it first held text and when its text last changed, as local date and time to the second, with no time zone: as the user's clock read.
 A note cleared to blank is removed, times and all.
 The app shows the times under the note, as "Escrito a 6 out, 18:50 · editado 19:02", leaving out the edit within the same minute and repeating the date when the edit was on another day.
 Exercise Notes, After-effects and a Workout Session's note are Timed Notes.

@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import type { Dispatch } from 'react'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { doneMuscleSets, MUSCLES } from '../domain/muscles.ts'
-import { newId } from '../domain/ids.ts'
+import { isExerciseId, newId } from '../domain/ids.ts'
 import { ROLE_REPS } from '../domain/splits.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { aimedAt, doneSets, inTarget, loggedCounts, nameLookup } from '../domain/workouts.ts'
@@ -88,7 +88,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
             current={null}
             exercises={exercises}
             taken={session.exercises.map((e) => nameOf(e.exerciseId))}
-            onPick={(name) => dispatch({ type: 'addSessionExercise', sessionId, name, newExerciseId: newId<ExerciseId>() })}
+            onPick={(name) => dispatch({ type: 'addSessionExercise', sessionId, name, newExerciseId: newId(isExerciseId) })}
             onClose={() => setPicking(false)}
           />
         )}

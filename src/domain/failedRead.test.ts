@@ -85,7 +85,7 @@ describe('a store whose read throws', () => {
     const storage = failingReads({ [KEY]: SAVED, 'workout-tracking:workout-sessions': '{"version":4,"sessions":[]}' })
     const page = await startPage()
     storage.fail = (key) => key === KEY
-    const { file, skipped } = page.exportBackup(storage, new Date('2026-11-30T10:00:00.000Z'))
+    const { file, skipped } = page.exportBackup(storage, page.STORES, new Date('2026-11-30T10:00:00.000Z'))
     expect(skipped).toEqual(['exercises'])
     expect(file.stores).not.toHaveProperty('exercises')
     expect(file.stores).toHaveProperty('workoutSessions')

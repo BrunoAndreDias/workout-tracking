@@ -71,6 +71,7 @@ npm run typecheck
 npm run lint
 npm run lint:boundaries  # dependency-cruiser: deep-module and layer rules (src/modules/README.md)
 npm run lint:modules     # every src/modules/<name>/ has tests
+npm run lint:e2e         # no e2e script or verify-treino session.mjs copies a flow e2e/_driver.mjs exports
 npm run lint:docs        # ADR numbers are unique, the glossaries keep one sentence per line, no tracked file is over 5000 tokens
 npm run e2e              # every e2e/*.mjs against its own dev server (a free port per run, or `E2E_PORT`); screenshots in e2e/shots/
 npm run e2e -- workout   # one script

@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, createWorkoutPlan, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, conflictLine, createWorkoutPlan, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Plans, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
@@ -37,7 +37,7 @@ await addGym(b.page, 'Casa')
 await synced(b.page)
 await openWorkoutTab(a.page, 'Material')
 await addGym(a.page, 'Ginásio')
-const conflict = a.page.getByRole('alert').filter({ hasText: 'Os dados mudaram noutro dispositivo.' })
+const conflict = conflictLine(a.page)
 await conflict.waitFor()
 assert(gyms() === 'Casa', 'the stale device does not overwrite the other device’s Local')
 await a.page.screenshot({ path: `${SHOTS}/disk-store-conflict.png` })
@@ -73,9 +73,9 @@ await synced(empty.page)
 await reloadApp(empty.page)
 assert(emptyPuts === 0 && row('workoutPlans') === undefined, `an empty browser on an empty server does not upload its empty stores, before or at its next start (got ${emptyPuts} PUTs)`)
 const old = await device()
-const v1Plans = { version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' }
+await seedV1Plans(old.page)
 const oldExercises = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
-await old.page.addInitScript((docs) => docs.forEach(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc)), [[STORE_KEY.workoutPlans, JSON.stringify(v1Plans)], [STORE_KEY.exercises, oldExercises]])
+await old.page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_KEY.exercises, oldExercises])
 await old.open()
 await openWorkoutTab(old.page, 'Plano de treino')
 assert((await planTabs(old.page)).includes('Plano antigo'), 'a browser holding a version 1 workout plans doc opens it')

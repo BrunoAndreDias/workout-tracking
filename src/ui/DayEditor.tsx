@@ -4,7 +4,7 @@ import { missingAt } from '../domain/equipment.ts'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { dayMuscleSets } from '../domain/muscles.ts'
 import type { DayMuscle } from '../domain/muscles.ts'
-import { newId } from '../domain/ids.ts'
+import { isExerciseId, newId } from '../domain/ids.ts'
 import { defaultRole, isRole, ROLE_LABEL, ROLES } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { isRunDue, isRunWeeks, weeksRun } from '../domain/blocks.ts'
@@ -62,8 +62,8 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
   const muscles = dayMuscleSets(day, nameOf)
   const onPick = (name: string) => {
     const swapping = picking?.swapping ?? null
-    if (swapping === null) dispatch({ type: 'addPlannedExercise', planId, blockId, dayId, name, role: defaultRole(name), newExerciseId: newId<ExerciseId>(), today })
-    else dispatch({ type: 'swapPlannedExercise', planId, blockId, dayId, exerciseId: swapping, name, newExerciseId: newId<ExerciseId>(), today })
+    if (swapping === null) dispatch({ type: 'addPlannedExercise', planId, blockId, dayId, name, role: defaultRole(name), newExerciseId: newId(isExerciseId), today })
+    else dispatch({ type: 'swapPlannedExercise', planId, blockId, dayId, exerciseId: swapping, name, newExerciseId: newId(isExerciseId), today })
   }
 
   return (

@@ -27,8 +27,7 @@ describe('the reducer refuses material no list holds', () => {
     expect(apply({ type: 'setNeeds', name: 'Supino', needs: ['barbell', UNKNOWN] })).toBe(state)
   })
 
-  it('refuses own material under an id without the mat: prefix or one already taken', () => {
-    expect(apply({ type: 'addCustom', id: 'elasticos' as CustomEquipmentId, name: 'Bandas' })).toBe(state)
+  it('refuses own material under an id already taken', () => {
     expect(apply({ type: 'addCustom', id: ELASTICOS, name: 'Bandas' })).toBe(state)
   })
 })

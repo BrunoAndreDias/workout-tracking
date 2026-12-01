@@ -13,6 +13,7 @@ A browser's localStorage is its working copy, refreshed from the server each tim
 The app writes a Store only after the user changes it, or once as it opens to rewrite a document of an older version at the current one, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
 A stored document is read whole or not at all: one item the app cannot read, two items sharing an id, or two Exercises sharing a name, ignoring case and surrounding spaces, refuses it.
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme.
+Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was ([ADR-0020](adr/0020-a-save-bug-is-not-storage-full.md)).
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
 A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, and changes nothing there; when the server does not answer either, every Store counts as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
 Before the app replaces a Store's text in this browser, it keeps that text aside under `<key>:<reason>:<time>`, once per distinct text.
@@ -39,7 +40,9 @@ A merge refuses a file in which two Exercises would become the same one of the u
 A file that is invalid in any store the app keeps is rejected whole and changes nothing.
 Replacing everything first keeps each Store's current text aside under `<key>:replaced:<time>`, and when the storage has no room for those copies it refuses the replace and changes no Store, keeping the copies already made.
 Applying a Backup writes every Store or none: when one write fails, every key goes back to its old value, and a key that did not exist is removed.
+After the writes the page reloads, so the app starts again from the imported data ([ADR-0019](adr/0019-applying-a-backup-reloads-the-page.md)).
 An export leaves out each Store whose saved document the app can no longer read, corrupt JSON included, or that the browser refuses to read, and names it.
+Loading and export read a Store the same way. A parser that throws is a bug, not an unreadable document: loading lets it reach the crash page, and export, the crash page's way out, logs it and leaves that Store out in the same words.
 A Store never saved is not left out.
 A browser that blocks its storage altogether exports the server's copy it shows read-only, and leaves every Store out when the server did not answer.
 A Backup cannot be applied in a page that failed to read a Store.

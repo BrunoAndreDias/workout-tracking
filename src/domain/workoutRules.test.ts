@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExerciseId, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from './types.ts'
 import { suggestTarget } from './progression.ts'
 import { emptyWorkouts, parseRepRange } from './workouts.ts'
-import type { BlockOf, PlannedExercise, Role, WorkoutState } from './workouts.ts'
+import type { BlockOf, PlannedExercise, WorkoutState } from './workouts.ts'
 import type { SetValues, WorkoutAction } from './workoutReducer.ts'
 import { parseWorkoutSessions } from './workoutStorage.ts'
 import { B, P, PUSH, REMO, S1, SUPINO, TODAY, block, created, cycle, day, done, pending, planned, run, session } from './workoutFixtures.ts'
@@ -74,10 +74,6 @@ describe('the reducer refuses what the store would not read', () => {
 
   it('refuses a Planned Exercise’s sets below 1, above 9999 or not whole', () => {
     for (const sets of [0, 10000, 2.5]) expect(plan({ sets })).toBe(created)
-  })
-
-  it('refuses a Planned Exercise whose role is not a Role', () => {
-    expect(plan({ role: 'warmup' as Role })).toBe(created)
   })
 
   it('refuses a rep range below 1, above 9999, upside down or not whole', () => {

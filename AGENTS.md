@@ -25,7 +25,7 @@ Only `ready-for-agent` and `ready-for-human` are labels. The other three roles g
 
 ### Domain docs
 
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. The storage terms (Store, Backup) live in `docs/glossary-storage.md`, which `GLOSSARY.md` links to. See `docs/agents/domain.md`.
 
 ## Rules
 

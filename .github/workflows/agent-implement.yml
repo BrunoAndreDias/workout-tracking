@@ -48,7 +48,15 @@ jobs:
           if [ "$subs" != "0" ]; then
             echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
             echo "proceed=false" >> "$GITHUB_OUTPUT"
-          elif ! reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")"; then
+            exit 0
+          fi
+          built=0
+          reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")" || built=$?
+          if [ "$built" != 0 ] && [ "$built" != 10 ]; then
+            echo "::error::Could not check whether #${ISSUE_NUMBER} is already built (exit ${built})."
+            exit 1
+          fi
+          if [ "$built" = 10 ]; then
             echo "proceed=false" >> "$GITHUB_OUTPUT"
             echo "Refused to build #${ISSUE_NUMBER}: ${reason} <!-- factory:status -->" > /tmp/refusal.md
             rc=0
@@ -181,10 +189,13 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          if ! reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")"; then
-            echo "${reason} Nothing was pushed." > "$RUNNER_TEMP/failure_reason.txt"
-            exit 1
-          fi
+          built=0
+          reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")" || built=$?
+          case "$built" in
+            0) ;;
+            10) echo "${reason} Nothing was pushed." > "$RUNNER_TEMP/failure_reason.txt"; exit 1 ;;
+            *) echo "Could not check whether #${ISSUE_NUMBER} was built meanwhile. Nothing was pushed." > "$RUNNER_TEMP/failure_reason.txt"; exit 1 ;;
+          esac
 
       - name: Push
         if: steps.built.outputs.built == 'true'

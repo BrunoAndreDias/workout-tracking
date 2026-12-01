@@ -169,10 +169,11 @@ jobs:
         run: |
           set -euo pipefail
           fail() { echo "$1" > "$RUNNER_TEMP/failure_reason.txt"; exit 1; }
-          for attempt in 1 2 3 4; do
+          max_merges=3
+          for attempt in $(seq 0 "$max_merges"); do
             now="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
             [ "$now" = "$MAIN_SHA" ] && break
-            [ "$attempt" -lt 4 ] || fail "\`main\` moved three times during the run. The pull request was not merged. Re-add \`agent:merge\` to retry."
+            [ "$attempt" -lt "$max_merges" ] || fail "\`main\` moved $((max_merges + 1)) times during the run. The pull request was not merged. Re-add \`agent:merge\` to retry."
             echo "main moved from ${MAIN_SHA:0:7} to ${now:0:7}; merging it in and checking again."
             before="$(git rev-parse HEAD)"
             git fetch -q origin main

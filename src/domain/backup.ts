@@ -123,10 +123,14 @@ const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi p
 
 export type ApplyMode = 'merge' | 'replace'
 
+function keepReplacedCopies(storage: StorageLike, snapshot: readonly (readonly [string, string | null])[]): boolean {
+  return snapshot.every(([key, raw]) => raw === null || raw === '' || preserveCopy(storage, key, raw, 'replaced'))
+}
+
 export function writeAll(data: AppData, storage: RemovableStorage, mode: ApplyMode): ApplyResult {
   if (unreadStores().length > 0) return { ok: false, error: UNREAD }
   const snapshot = STORE_NAMES.map((name) => [STORES[name].key, storage.getItem(STORES[name].key)] as const)
-  if (mode === 'replace' && !snapshot.every(([key, raw]) => !raw || preserveCopy(storage, key, raw, 'replaced'))) return { ok: false, error: COPY_FAILED }
+  if (mode === 'replace' && !keepReplacedCopies(storage, snapshot)) return { ok: false, error: COPY_FAILED }
   if (STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(storeDef(name), data[name], storage))) return { ok: true }
   let restored = true
   for (const [key, raw] of snapshot) {

@@ -12,5 +12,5 @@ The 👀 reaction Implement PR adds to the comment that starts it is cosmetic. A
 
 ## Considered options
 
-- One shared action that retries transient errors and fails on any other. It would gather the edits the six workflows repeat, but a retry policy is more than the failures seen so far need.
+- One shared action that retries transient errors and fails on any other. It would gather the comment-then-label block the workflows repeat, and ride out a transient error. #92 did not take it, so a transient `gh` error now fails a run.
 - Keep the guards and print a `::warning::`. A warning on a passed step is easy to miss, and the label state would still be wrong.

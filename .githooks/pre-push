@@ -2,6 +2,7 @@
 # Runs the full check before a push, locally instead of in paid CI minutes.
 # npm install turns the hooks on through the prepare script. Skip one push with --no-verify.
 # First refuses a branch whose open PR targets something other than main. No gh, no PR or no network skips that check.
+# Skips the check when the tree is clean and npm run check already passed on it, and links node_modules first in a new worktree.
 if command -v gh >/dev/null 2>&1; then
   while read -r _ _ remote_ref _; do
     branch=${remote_ref#refs/heads/}
@@ -13,5 +14,10 @@ if command -v gh >/dev/null 2>&1; then
       exit 1
     fi
   done
+fi
+scripts/link-node-modules.sh || exit 1
+if [ -z "$(git status --porcelain)" ] && node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
+  echo "npm run check already passed on these commits, so the push skips it."
+  exit 0
 fi
 exec npm run check

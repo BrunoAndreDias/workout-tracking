@@ -29,7 +29,14 @@ jobs:
         with:
           token: ${{ secrets.FACTORY_PAT }}
 
-      - name: Leave a spec to its own workflow, and refuse a sub-issue
+      - name: Checkout the already-built check
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .sandcastle/agent-workflows/implement/already-built.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Leave a spec to its own workflow, and refuse a sub-issue or a ticket already built
         id: shape
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -40,6 +47,11 @@ jobs:
           parent="$(jq -r '.parent_issue_url // empty' /tmp/issue.json)"
           if [ "$subs" != "0" ]; then
             echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          elif ! reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")"; then
+            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
+            echo "Refused to build #${ISSUE_NUMBER}: ${reason} <!-- factory:status -->" > /tmp/refusal.md
+            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/refusal.md
             echo "proceed=false" >> "$GITHUB_OUTPUT"
           elif [ -n "$parent" ]; then
             gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement"
@@ -114,16 +126,11 @@ jobs:
         run: node .sandcastle/agent-workflows/implement/implement.ts
 
       - name: Check the agent committed
+        id: built
         env:
           BASE: ${{ steps.branch.outputs.base }}
         run: |
           set -euo pipefail
-          if [ "$(git rev-list --count "$BASE..HEAD")" -eq 0 ]; then
-            echo "::error::The agent finished without committing anything. Nothing to open a PR for."
-            echo "The agent finished without committing anything, so there was nothing to open a pull request for." > "$RUNNER_TEMP/failure_reason.txt"
-            git status --short
-            exit 1
-          fi
           if [ -n "$(git status --porcelain)" ]; then
             echo "::error::The agent left uncommitted changes. The PR would not contain them."
             echo "The agent left uncommitted changes, which the pull request would not contain." > "$RUNNER_TEMP/failure_reason.txt"
@@ -131,8 +138,29 @@ jobs:
             exit 1
           fi
           git log --oneline "$BASE..HEAD"
+          if git diff --quiet "$BASE" HEAD; then
+            echo "The agent changed no file, so the ticket goes to a human."
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Hand an unbuilt ticket to a human
+        if: steps.built.outputs.built == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          {
+            echo "The implementer changed no file, so no pull request was opened. Its notes:"
+            echo ""
+            if [ -s /tmp/pr-body.md ]; then cat /tmp/pr-body.md; else echo "_The agent left no notes._"; fi
+          } > /tmp/handoff.md
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/handoff.md
+          gh issue edit "$ISSUE_NUMBER" --add-label "needs-a-human"
 
       - name: Run npm run check
+        if: steps.built.outputs.built == 'true'
         run: |
           if node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
             echo "\`npm run check\` already passed on this exact tree in the agent's run, so it is not run again."
@@ -143,7 +171,19 @@ jobs:
             }
           fi
 
+      - name: Check nobody built the ticket meanwhile
+        if: steps.built.outputs.built == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          if ! reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")"; then
+            echo "${reason} Nothing was pushed." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
+
       - name: Push
+        if: steps.built.outputs.built == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -158,6 +198,7 @@ jobs:
 
       - name: Open the draft pull request
         id: pr
+        if: steps.built.outputs.built == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -185,6 +226,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Hand the pull request to the reviewer
+        if: steps.built.outputs.built == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           PR_URL: ${{ steps.pr.outputs.url }}
@@ -204,10 +246,14 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           JOB_STATUS: ${{ job.status }}
           PR_URL: ${{ steps.pr.outputs.url }}
+          BUILT: ${{ steps.built.outputs.built }}
         run: |
           set -euo pipefail
           {
             echo "Implementer run **${JOB_STATUS}**, see the [logs](${RUN_URL})."
+            if [ "$BUILT" = "false" ]; then
+              echo "It changed no file and handed the ticket to a human (\`needs-a-human\`)."
+            fi
             if [ -n "$PR_URL" ]; then
               echo "Pull request: ${PR_URL}, from \`${BRANCH}\`."
             fi

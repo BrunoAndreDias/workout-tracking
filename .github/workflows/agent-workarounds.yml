@@ -155,7 +155,9 @@ jobs:
             jq -r --argjson i "$i" '.issues[$i].title' "$plan" > /tmp/title.txt
             jq -r --argjson i "$i" --arg footer "$FOOTER" \
               '.issues[$i].body + "\n\n---\n\n_" + $footer + "_"' "$plan" > /tmp/body.md
-            url="$(gh issue create --title "$(cat /tmp/title.txt)" --body-file /tmp/body.md --label "agent:improvements")"
+            labels="agent:improvements"
+            if [ "$(jq -r --argjson i "$i" '.issues[$i].humanOnly' "$plan")" = "true" ]; then labels="$labels,needs-a-human"; fi
+            url="$(gh issue create --title "$(cat /tmp/title.txt)" --body-file /tmp/body.md --label "$labels")"
             echo "- $url" >> "$GITHUB_STEP_SUMMARY"
           done
 

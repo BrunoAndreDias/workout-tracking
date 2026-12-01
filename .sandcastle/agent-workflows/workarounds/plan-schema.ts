@@ -12,6 +12,7 @@ export const workaroundsPlanSchema = z
         z.strictObject({
           title: z.string().trim().min(1).max(MAX_TITLE_CHARS).describe('Imperative, naming the cause, not the symptom.'),
           body: z.string().trim().min(1).describe('The Markdown issue body, as it is, in English.'),
+          humanOnly: z.boolean().describe('True when every occurrence is in `.github/` or `.sandcastle/`, which no factory agent may edit.'),
         }),
       )
       .max(MAX_ISSUES)

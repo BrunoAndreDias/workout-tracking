@@ -167,11 +167,28 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          now="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
-          if [ "$now" != "$MAIN_SHA" ]; then
-            echo "\`main\` moved during the run, from \`${MAIN_SHA:0:7}\` to \`${now:0:7}\`, so \`npm run check\` did not test what would land. The branch with the old \`main\` merged in was pushed; the pull request was not merged. Re-add \`agent:merge\` to merge the new \`main\` in." > "$RUNNER_TEMP/failure_reason.txt"
-            exit 1
-          fi
+          fail() { echo "$1" > "$RUNNER_TEMP/failure_reason.txt"; exit 1; }
+          for attempt in 1 2 3 4; do
+            now="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
+            [ "$now" = "$MAIN_SHA" ] && break
+            [ "$attempt" -lt 4 ] || fail "\`main\` moved three times during the run. The pull request was not merged. Re-add \`agent:merge\` to retry."
+            echo "main moved from ${MAIN_SHA:0:7} to ${now:0:7}; merging it in and checking again."
+            before="$(git rev-parse HEAD)"
+            git fetch -q origin main
+            MAIN_SHA="$(git rev-parse origin/main)"
+            if ! git merge origin/main --no-edit; then
+              git merge --abort
+              fail "\`main\` moved during the run and the new \`main\` conflicts with \`$BRANCH\`. The pull request was not merged. Re-add \`agent:merge\` to resolve the new conflicts."
+            fi
+            node .sandcastle/agent-workflows/merge/renumber-adrs-cli.ts
+            if ! git diff --quiet "$before" HEAD -- package-lock.json; then npm ci; fi
+            npm run check || fail "\`npm run check\` failed on \`$BRANCH\` after merging the new \`main\` (\`${MAIN_SHA:0:7}\`) in. Nothing more was pushed or merged."
+            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            git -c core.hooksPath=/dev/null \
+              -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+              push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$BRANCH" \
+              || fail "The push of \`$BRANCH\` with the new \`main\` merged in failed. The pull request was not merged."
+          done
           if [ "$IS_DRAFT" = "true" ]; then
             gh pr ready "$PR_NUMBER"
           fi

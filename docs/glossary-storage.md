@@ -1,0 +1,46 @@
+# Storage terms
+
+The `GLOSSARY.md` terms for how the app keeps, syncs and backs up the data.
+
+## Language
+
+**Store**:
+One document the app keeps under its own key, such as the Workout Sessions or the Material, in the same versioned JSON in localStorage, in a Backup and on the server.
+The server's database is the copy that counts: it keeps each Store as opaque text with a revision number and never reads its contents.
+A browser opening the app names the revision of each copy it holds, and the server sends back only the Stores that changed since.
+A change sent again because its answer was lost carries the same document on an old revision, and the server takes it as already written, not as a conflict.
+A browser's localStorage is its working copy, refreshed from the server each time the app opens.
+The app never writes a Store the user has not changed from its default, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
+A stored document is read whole or not at all: one item the app cannot read, two items sharing an id, or two Exercises sharing a name, ignoring case and surrounding spaces, refuses it.
+When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme.
+When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
+A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, and changes nothing there; when the server does not answer either, every Store counts as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
+Before the app replaces a Store's text in this browser, it keeps that text aside under `<key>:<reason>:<time>`, once per distinct text.
+It does so for an older version it converts, a document it cannot read, a copy the server's copy replaces that is not the text this browser last synced, and every Store a Backup replaces.
+The copy is device-local and never a Store.
+When the storage has no room for that copy, the old text stays in place and the Store is not saved: the app says the storage is full until a save or a later start finds room, or, for a Backup that replaces everything, refuses the replace.
+A change waits to be sent while its text differs from the text last synced, so it still reaches the server when the browser could not record that it was waiting.
+Sync bookkeeping the app cannot read is kept aside the same way, under `:unreadable:`, before the app writes its own, and the app never writes over bookkeeping that a newer version of the app wrote ([ADR-0015](adr/0015-device-bookkeeping-follows-the-version-rule.md)).
+A change made in one browser that reaches the server after another device changed the same Store is a conflict, and so is a server copy the browser's full storage cannot take; the app then offers to reload the server's copy.
+A change the server refuses for any other reason, such as being too large, stays in this browser unsent until the next reload, and the app asks the user to export the data and reload ([ADR-0008](adr/0008-refused-changes-and-the-crash-page.md)).
+An error in the app's own sync code is not taken for the server being unreachable: the app logs it, stops retrying on its own and asks the user to export the data and reload, while later changes are still sent ([ADR-0016](adr/0016-a-sync-error-is-not-offline.md)).
+_Avoid_: Table, collection
+
+**Backup**:
+One JSON file holding every store the app keeps, and still the one portable copy of the data: Exercises, Workout Plans, Workout Sessions and Material (the Locais, the user's own Material and their corrections), each in the form the app saves it.
+Importing either merges it in or replaces everything.
+The Apple Watch values and workouts of a Backup from an older version of this app are ignored.
+A Backup from the meal-planning app is rejected like any other file that is not this app's.
+A Workout Plan in a file from before Training Splits that fits no split is dropped from the import, not a reason to reject the file.
+A merge adds the Exercises, Workout Plans and Workout Sessions the user does not already have, by id (a session brings its end feel and After-effects with it).
+Locais and the user's own Material are added by id, and a Material correction only for an Exercise the user has not corrected; the active Local stays, or becomes the file's when the user has none.
+An incoming Exercise named like one the user has, ignoring case, becomes that one, in its sets and its After-effects alike.
+A merge refuses a file in which two Exercises would become the same one of the user's, names them and changes nothing ([ADR-0013](adr/0013-a-merge-refuses-two-exercises-that-become-one.md)).
+A file that is invalid in any store the app keeps is rejected whole and changes nothing.
+Replacing everything first keeps each Store's current text aside under `<key>:replaced:<time>`, and when the storage has no room for those copies it refuses the replace and changes no Store, keeping the copies already made.
+Applying a Backup writes every Store or none: when one write fails, every key goes back to its old value, and a key that did not exist is removed.
+An export leaves out each Store whose saved document the app can no longer read, corrupt JSON included, or that the browser refuses to read, and names it.
+A Store never saved is not left out.
+A browser that blocks its storage altogether exports the server's copy it shows read-only, and leaves every Store out when the server did not answer.
+A Backup cannot be applied in a page that failed to read a Store.
+_Avoid_: Sync, export (as a noun)

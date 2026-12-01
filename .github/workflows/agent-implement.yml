@@ -45,16 +45,18 @@ jobs:
           gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" > /tmp/issue.json
           subs="$(jq '.sub_issues_summary.total // 0' /tmp/issue.json)"
           parent="$(jq -r '.parent_issue_url // empty' /tmp/issue.json)"
+          if [ "$subs" != "0" ]; then
+            echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           built=0
           reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")" || built=$?
           if [ "$built" != 0 ] && [ "$built" != 10 ]; then
             echo "::error::Could not check whether #${ISSUE_NUMBER} is already built (exit ${built})."
             exit 1
           fi
-          if [ "$subs" != "0" ]; then
-            echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
-            echo "proceed=false" >> "$GITHUB_OUTPUT"
-          elif [ "$built" = 10 ]; then
+          if [ "$built" = 10 ]; then
             echo "proceed=false" >> "$GITHUB_OUTPUT"
             echo "Refused to build #${ISSUE_NUMBER}: ${reason} <!-- factory:status -->" > /tmp/refusal.md
             rc=0

@@ -22,7 +22,6 @@ export function defaultStorage(): BrowserStorage | null {
   }
 }
 
-
 export type CopyReason = 'unreadable' | 'unsynced' | 'migrated' | 'replaced'
 
 export function preserveCopy(storage: StorageLike, key: string, text: string, reason: CopyReason): boolean {

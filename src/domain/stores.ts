@@ -71,7 +71,9 @@ export const STORE_NAMES = Object.keys(STORES) as StoreName[]
 
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 
-const STORE_DEFS: { readonly [N in StoreName]: StoreDef<AppData[N]> } = STORES
+export type StoreDefs = { readonly [N in StoreName]: StoreDef<AppData[N]> }
+
+const STORE_DEFS: StoreDefs = STORES
 
 export const storeDef = <N extends StoreName>(name: N): StoreDef<AppData[N]> => STORE_DEFS[name]
 

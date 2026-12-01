@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from './memoryStorage.ts'
 import type { StorageLike } from './persistence.ts'
 import { exportBackup } from './backup.ts'
 import { loadStore, readStoreDocument, STORES } from './stores.ts'
 import type { StoreDef } from './stores.ts'
+import type { Exercise } from './workouts.ts'
 
 const KEY = STORES.exercises.key
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
@@ -65,21 +66,20 @@ describe('loading a store whose parser throws', () => {
 })
 
 describe('exporting a store whose parser throws', () => {
-  let logged: ReturnType<typeof vi.spyOn>
-  beforeEach(() => {
-    logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    vi.spyOn(STORES.exercises, 'parse').mockImplementation(() => {
-      throw new TypeError('parser bug')
-    })
-  })
   afterEach(() => vi.restoreAllMocks())
 
   it('leaves that store out, names it, logs the error and exports the others', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const exercises: StoreDef<readonly Exercise[]> = {
+      ...STORES.exercises,
+      parse: () => {
+        throw new TypeError('parser bug')
+      },
+    }
     const sessions = '{"version":4,"sessions":[]}'
     const storage = memoryStorage({ [KEY]: SAVED, [STORES.workoutSessions.key]: sessions })
-    const { file, skipped } = exportBackup(storage, new Date('2026-12-01T10:00:00.000Z'))
+    const { file, skipped } = exportBackup(storage, { ...STORES, exercises }, new Date('2026-12-01T10:00:00.000Z'))
     expect(skipped).toEqual(['exercises'])
-    expect(file.stores).not.toHaveProperty('exercises')
     expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
     expect(logged).toHaveBeenCalledWith(expect.objectContaining({ message: 'parser bug' }))
   })
@@ -88,7 +88,7 @@ describe('exporting a store whose parser throws', () => {
 describe('exporting a store at an older version', () => {
   it('writes the document as stored, for import to migrate', () => {
     const v1 = { version: 1, sessions: [{ id: 's1', date: '2026-10-05', workoutDayId: null, exercises: [], notes: 'Bom treino' }] }
-    const { file, skipped } = exportBackup(memoryStorage({ [STORES.workoutSessions.key]: JSON.stringify(v1) }))
+    const { file, skipped } = exportBackup(memoryStorage({ [STORES.workoutSessions.key]: JSON.stringify(v1) }), STORES)
     expect(skipped).toEqual([])
     expect(file.stores).toEqual({ workoutSessions: v1 })
   })

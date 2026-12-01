@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DEVICE_KEY, STORE_KEYS } from './domain/storeKeys.ts'
-import { STORE_NAMES } from './domain/stores.ts'
+import { STORE_NAMES, STORES } from './domain/stores.ts'
 import { readServerCopy } from './sync.ts'
 import { fakeServer, hang } from './syncFixtures.ts'
 
@@ -31,6 +31,6 @@ describe('readServerCopy', () => {
     const storage = await readServerCopy(hang, 10)
     loadAll(storage)
     expect([...unreadStores()].sort()).toEqual([...STORE_KEYS].sort())
-    expect(exportBackup(storage)).toMatchObject({ file: { stores: {} }, skipped: STORE_NAMES })
+    expect(exportBackup(storage, STORES)).toMatchObject({ file: { stores: {} }, skipped: STORE_NAMES })
   })
 })

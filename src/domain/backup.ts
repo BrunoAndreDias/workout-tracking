@@ -3,7 +3,7 @@ import { preserveCopy } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
 import { mapStores, readStoreDocument, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import { unreadStores } from './storageHealth.ts'
-import type { AppData, StoreName } from './stores.ts'
+import type { AppData, StoreDefs, StoreName } from './stores.ts'
 import type { ExerciseId } from './types.ts'
 import { mergeEquipment } from './equipment.ts'
 import { findExercise } from './names.ts'
@@ -29,9 +29,9 @@ export interface Exported {
   readonly skipped: readonly StoreName[]
 }
 
-function exportedDocument(storage: StorageLike, name: StoreName): { doc: unknown } | 'absent' | 'left out' {
+function exportedDocument<N extends StoreName>(storage: StorageLike, defs: StoreDefs, name: N): { doc: unknown } | 'absent' | 'left out' {
   try {
-    const read = readStoreDocument(storage, storeDef(name))
+    const read = readStoreDocument(storage, defs[name])
     switch (read.kind) {
       case 'absent':
         return 'absent'
@@ -47,11 +47,11 @@ function exportedDocument(storage: StorageLike, name: StoreName): { doc: unknown
   }
 }
 
-export function exportBackup(storage: StorageLike, now: Date = new Date()): Exported {
+export function exportBackup(storage: StorageLike, defs: StoreDefs, now: Date = new Date()): Exported {
   const stores: Record<string, unknown> = {}
   const skipped: StoreName[] = []
   for (const name of STORE_NAMES) {
-    const read = exportedDocument(storage, name)
+    const read = exportedDocument(storage, defs, name)
     if (read === 'left out') skipped.push(name)
     else if (read !== 'absent') stores[name] = read.doc
   }

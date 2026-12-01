@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullStorage, memoryStorage } from './memoryStorage.ts'
-import type { ExerciseId, IsoDate, WorkoutSessionId } from './types.ts'
+import type { ExerciseId } from './types.ts'
+import { session } from './workoutFixtures.ts'
 
 const KEY = 'workout-tracking:exercises'
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
@@ -69,9 +70,9 @@ describe('a store whose read throws', () => {
     storage.fail = (key) => key === KEY
     page.loadStore(page.STORES.exercises, storage)
     expect(page.loadStore(page.STORES.workoutSessions, storage)).toEqual([])
-    const session = { id: 's1' as WorkoutSessionId, date: '2026-10-05' as IsoDate, workoutDayId: null, exercises: [] }
-    expect(page.saveStore(page.STORES.workoutSessions, [session], storage)).toBe(true)
-    expect(storage.data[page.STORES.workoutSessions.key]).toBe(JSON.stringify({ version: 4, sessions: [session] }))
+    const logged = session('s1', '2026-10-05', [])
+    expect(page.saveStore(page.STORES.workoutSessions, [logged], storage)).toBe(true)
+    expect(storage.data[page.STORES.workoutSessions.key]).toBe(JSON.stringify({ version: 4, sessions: [logged] }))
   })
 
   it('is reported for every store when there is no storage at all', async () => {

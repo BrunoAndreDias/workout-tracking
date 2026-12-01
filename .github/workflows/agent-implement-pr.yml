@@ -269,7 +269,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
           {
             echo "The run on this pull request's open comments **failed**, see the [logs](${RUN_URL})."
             echo ""
@@ -284,6 +283,7 @@ jobs:
             echo "Comment \"address the comments\" or re-add \`agent:implement\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md
           gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
 
       - name: Remove in-progress
         if: always() && steps.select.outputs.proceed == 'true'

@@ -49,7 +49,7 @@ jobs:
             echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
             echo "proceed=false" >> "$GITHUB_OUTPUT"
           elif ! reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")"; then
-            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
+            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement"
             echo "Refused to build #${ISSUE_NUMBER}: ${reason} <!-- factory:status -->" > /tmp/refusal.md
             gh issue comment "$ISSUE_NUMBER" --body-file /tmp/refusal.md
             echo "proceed=false" >> "$GITHUB_OUTPUT"

@@ -22,6 +22,11 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Create the factory's labels
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-labels@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+
       - name: Refuse a closed or forked pull request, or one that is not on main
         id: gate
         env:
@@ -68,10 +73,6 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          gh label create "agent:in-progress" --force --color FBCA04 \
-            --description "An agent is working on this right now"
-          gh label create "agent:blocked" --force --color B60205 \
-            --description "An agent run failed here. Its comment says how to retry"
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked"
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
@@ -230,7 +231,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
           {
             echo "The merge run **failed**, see the [logs](${RUN_URL})."
             echo ""
@@ -245,6 +245,7 @@ jobs:
             echo "Re-add \`agent:merge\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md
           gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
 
       - name: Remove in-progress
         if: always() && steps.gate.outputs.proceed == 'true'

@@ -19,7 +19,7 @@ Preconditions: a running instance and `APP_URL`; no browser state needed.
 - **Head tags.** `page.evaluate(() => document.querySelector('link[rel="manifest"]').href)` ends in `/manifest.webmanifest`, and `link[rel="apple-touch-icon"]` ends in `/apple-touch-icon.png`.
 - **Manifest.** `page.request.get(manifestUrl)` answers 200, and `.json()` has the literal values listed under `pwa-manifest`.
 - **Icons.** `page.request.get(iconUrl)` answers 200 with `content-type: image/png`, and the UInt32BE at bytes 16 and 20 hold the width and height (PNG IHDR).
-- **Proof.** `APP_URL=$APP_URL node e2e/pwa.mjs` checks the manifest, the icons and that the head links exist (it needs `APP_URL`: on any server not started with `WORKOUT_TEST=1` it stops when the reset is refused). It does not check the link paths, the `theme-color` values or the scroll, so assert those in a session drive with `{ mobile: true }`, since the head tags must not move the layout.
+- **Proof.** `APP_URL=$APP_URL node e2e/pwa.mjs` checks the manifest, the icons and that the head links exist (it needs `APP_URL`: on any server `scripts/testServer.mjs` did not start it stops when the reset is refused). It does not check the link paths, the `theme-color` values or the scroll, so assert those in a session drive with `{ mobile: true }`, since the head tags must not move the layout.
 
 ## Gotchas
 

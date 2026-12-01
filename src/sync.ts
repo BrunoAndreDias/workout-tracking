@@ -1,3 +1,4 @@
+import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import { memoryStorage } from './domain/memoryStorage.ts'
 import { preserveCopy, saveItem } from './domain/persistence.ts'
 import type { BrowserStorage } from './domain/persistence.ts'
@@ -7,7 +8,7 @@ import { DEVICE_KEY, isStoreKey, STORE_KEYS } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
 import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
 import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtocol.ts'
-import { changedSince, hashText, isSyncedText, readSyncedTexts, saveSyncedTexts } from './syncedText.ts'
+import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
 
 /**
  * `connected`: every change made here has reached the server or is on its way. `offline`: the server did not answer, it
@@ -91,20 +92,14 @@ export async function readServerCopy(request: typeof fetch = globalThis.fetch, t
 
 const emptyMeta = (): SyncMeta => ({ revs: {}, pending: [], fresh: [] })
 
-function readMeta(storage: BrowserStorage): SyncMeta {
-  try {
-    const raw: unknown = JSON.parse(storage.getItem(DEVICE_KEY.sync) ?? 'null')
-    if (!isRecord(raw)) return emptyMeta()
-    const { revs, pending, fresh } = raw
-    const keys = (list: unknown) => (Array.isArray(list) ? list.filter(isStoreKey) : [])
-    const meta: SyncMeta = { revs: {}, pending: keys(pending), fresh: keys(fresh) }
-    if (isRecord(revs)) {
-      for (const [key, rev] of Object.entries(revs)) if (isStoreKey(key) && typeof rev === 'number' && Number.isInteger(rev)) meta.revs[key] = rev
-    }
-    return meta
-  } catch {
-    return emptyMeta()
-  }
+function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
+  if (!isRecord(raw)) return null
+  if ('version' in raw) return NEWER
+  const { revs = {}, pending = [], fresh = [] } = raw
+  if (!isRecord(revs) || !Array.isArray(pending) || !Array.isArray(fresh)) return null
+  const meta: SyncMeta = { revs: {}, pending: pending.filter(isStoreKey), fresh: fresh.filter(isStoreKey) }
+  for (const [key, rev] of Object.entries(revs)) if (isStoreKey(key) && typeof rev === 'number' && Number.isInteger(rev)) meta.revs[key] = rev
+  return meta
 }
 
 /**
@@ -119,8 +114,10 @@ function readMeta(storage: BrowserStorage): SyncMeta {
  * browser's real data. Such a store is sent once a later write changes it.
  */
 export async function startSync({ storage, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
-  const meta = readMeta(storage)
-  const synced = readSyncedTexts(storage)
+  const metaRecord = openDeviceRecord(storage, DEVICE_KEY.sync, parseMeta)
+  const meta = metaRecord.value ?? emptyMeta()
+  const syncedRecord = openSyncedTexts(storage)
+  const synced = syncedRecord.texts
   for (const key of STORE_KEYS) {
     const local = storage.getItem(key)
     if (local !== null && !meta.pending.includes(key) && changedSince(synced, key, meta.revs[key], local)) meta.pending = [...meta.pending, key]
@@ -132,8 +129,8 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
   let retry: ReturnType<typeof setTimeout> | undefined
 
   const saveMeta = () => {
-    saveSyncedTexts(storage, synced)
-    saveItem(storage, DEVICE_KEY.sync, JSON.stringify(meta))
+    syncedRecord.save()
+    metaRecord.save(JSON.stringify(meta))
   }
   const inStep = (key: StoreKey, rev: number, doc: string) => {
     meta.revs[key] = rev

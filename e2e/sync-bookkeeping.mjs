@@ -66,6 +66,18 @@ await openWorkoutTab(page, 'Material')
 assert(await localGyms() === 'Casa|Ginásio|Rua|Parque' && (await conflict.count()) === 0, 'a start with no record of the text last synced takes the server’s copy')
 assert(await page.evaluate(({ prefix, text }) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === text), { prefix: `${STORE_KEY.equipment}:unsynced:`, text: lostRecord }), 'and first keeps the local text aside, since nothing shows it was sent')
 
+await page.addInitScript((key) => {
+  if (sessionStorage.getItem('e2e-corrupt-record')) return
+  sessionStorage.setItem('e2e-corrupt-record', '1')
+  localStorage.setItem(key, '{corrupt')
+}, DEVICE_KEY.sync)
+await reloadApp(page)
+await openWorkoutTab(page, 'Material')
+await addGym(page, 'Praia')
+await synced(page)
+assert(await page.evaluate((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === '{corrupt'), `${DEVICE_KEY.sync}:unreadable:`), 'sync bookkeeping the app cannot read is kept aside before the app writes its own')
+assert(await serverGyms() === 'Casa|Ginásio|Rua|Parque|Praia', 'and a later change still reaches the server')
+
 a.noErrors()
 other.noErrors()
 await browser.close()

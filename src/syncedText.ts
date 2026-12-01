@@ -1,4 +1,4 @@
-import { saveItem } from './domain/persistence.ts'
+import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import type { StorageLike } from './domain/persistence.ts'
 import { isRecord } from './domain/records.ts'
 import { DEVICE_KEY, isStoreKey } from './domain/storeKeys.ts'
@@ -21,21 +21,27 @@ export function hashText(text: string): string {
   return `${text.length}:${(4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)}`
 }
 
-export function readSyncedTexts(storage: StorageLike): SyncedTexts {
+function parseTexts(raw: unknown): SyncedTexts | typeof NEWER | null {
+  if (!isRecord(raw) || typeof raw.version !== 'number') return null
+  if (raw.version > VERSION) return NEWER
+  if (raw.version !== VERSION || !isRecord(raw.stores)) return null
   const texts: SyncedTexts = {}
-  try {
-    const raw: unknown = JSON.parse(storage.getItem(DEVICE_KEY.syncedText) ?? 'null')
-    if (!isRecord(raw) || raw.version !== VERSION || !isRecord(raw.stores)) return texts
-    for (const [key, entry] of Object.entries(raw.stores)) {
-      if (isStoreKey(key) && isRecord(entry) && Number.isInteger(entry.rev) && typeof entry.hash === 'string') texts[key] = { rev: entry.rev as number, hash: entry.hash }
-    }
-  } catch {
-    return {}
+  for (const [key, entry] of Object.entries(raw.stores)) {
+    if (isStoreKey(key) && isRecord(entry) && typeof entry.rev === 'number' && Number.isInteger(entry.rev) && typeof entry.hash === 'string') texts[key] = { rev: entry.rev, hash: entry.hash }
   }
   return texts
 }
 
-export const saveSyncedTexts = (storage: StorageLike, texts: SyncedTexts): boolean => saveItem(storage, DEVICE_KEY.syncedText, JSON.stringify({ version: VERSION, stores: texts }))
+export interface SyncedTextRecord {
+  readonly texts: SyncedTexts
+  readonly save: () => boolean
+}
+
+export function openSyncedTexts(storage: StorageLike): SyncedTextRecord {
+  const record = openDeviceRecord(storage, DEVICE_KEY.syncedText, parseTexts)
+  const texts = record.value ?? {}
+  return { texts, save: () => record.save(JSON.stringify({ version: VERSION, stores: texts })) }
+}
 
 const hashAt = (texts: SyncedTexts, key: StoreKey, rev: number | undefined): string | undefined => {
   const synced = texts[key]

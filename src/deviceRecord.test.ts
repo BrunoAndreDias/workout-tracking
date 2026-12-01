@@ -20,14 +20,18 @@ afterEach(() => {
 })
 
 describe('sync bookkeeping this build cannot read', () => {
-  it('is kept aside before the start writes its own', async () => {
-    for (const text of ['{nope', '[1]', JSON.stringify({ revs: {}, pending: 'x', fresh: [] }), JSON.stringify({ version: null, revs: {} }), JSON.stringify({ version: '2', revs: {} })]) {
-      const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-      const storage = memoryStorage({ [META]: text })
-      await startSync({ storage, fetch: server.fetch })
-      expect(storage.data[`${META}:unreadable:${NOW}`]).toBe(text)
-      expect(JSON.parse(storage.data[META]).revs).toEqual({ [EXERCISES]: 1 })
-    }
+  it.each([
+    ['not JSON', '{nope'],
+    ['not an object', '[1]'],
+    ['a field of the wrong shape', JSON.stringify({ revs: {}, pending: 'x', fresh: [] })],
+    ['a version that is not a number', JSON.stringify({ version: null, revs: {} })],
+    ['a version held as text', JSON.stringify({ version: '2', revs: {} })],
+  ])('is kept aside before the start writes its own: %s', async (_, text) => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = memoryStorage({ [META]: text })
+    await startSync({ storage, fetch: server.fetch })
+    expect(storage.data[`${META}:unreadable:${NOW}`]).toBe(text)
+    expect(JSON.parse(storage.data[META]).revs).toEqual({ [EXERCISES]: 1 })
   })
 
   it('is left as it is when a later build gave it a version, while changes still reach the server', async () => {
@@ -53,6 +57,19 @@ describe('sync bookkeeping this build cannot read', () => {
     sync.storage.setItem(EXERCISES, '"b"')
     expect(storage.data[`${META}:unreadable:${NOW}`]).toBe('{nope')
     expect(JSON.parse(storage.data[META]).pending).toEqual([EXERCISES])
+    expect(storageFull()).toBe(false)
+  })
+
+  it('is written with no copy once another tab has replaced it, after the storage had no room for the copy', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = fullStorage({ [META]: '{nope' })
+    storage.refuse = (key) => key.startsWith(`${META}:unreadable:`)
+    const sync = await startSync({ storage, fetch: server.fetch, debounceMs: 60_000 })
+    storage.refuse = () => false
+    storage.data[META] = JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] })
+    sync.storage.setItem(EXERCISES, '"b"')
+    expect(JSON.parse(storage.data[META]).pending).toEqual([EXERCISES])
+    expect(Object.keys(storage.data).filter((key) => key.includes(':unreadable:'))).toEqual([])
     expect(storageFull()).toBe(false)
   })
 
@@ -90,14 +107,16 @@ describe('sync bookkeeping this build cannot read', () => {
 })
 
 describe('a synced-text record this build cannot read', () => {
-  it('is kept aside before the start writes its own', async () => {
-    for (const text of ['{nope', JSON.stringify({ version: 0, stores: {} }), JSON.stringify({ stores: {} })]) {
-      const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-      const storage = memoryStorage({ [SYNCED]: text })
-      await startSync({ storage, fetch: server.fetch })
-      expect(storage.data[`${SYNCED}:unreadable:${NOW}`]).toBe(text)
-      expect(JSON.parse(storage.data[SYNCED]).stores).toHaveProperty([EXERCISES, 'rev'], 1)
-    }
+  it.each([
+    ['not JSON', '{nope'],
+    ['an older version', JSON.stringify({ version: 0, stores: {} })],
+    ['no version', JSON.stringify({ stores: {} })],
+  ])('is kept aside before the start writes its own: %s', async (_, text) => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = memoryStorage({ [SYNCED]: text })
+    await startSync({ storage, fetch: server.fetch })
+    expect(storage.data[`${SYNCED}:unreadable:${NOW}`]).toBe(text)
+    expect(JSON.parse(storage.data[SYNCED]).stores).toHaveProperty([EXERCISES, 'rev'], 1)
   })
 
   it('is left as it is when a later build wrote it at a newer version', async () => {

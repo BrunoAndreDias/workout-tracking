@@ -9,10 +9,6 @@ import { describeBackup } from './format.ts'
 import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
 
-/**
- * Every store is read once at start, so writing storage and reloading is the one way that cannot leave a stale
- * reducer state saving over the imported data a moment later.
- */
 const reloadApp = () => window.location.reload()
 
 export function BackupSection({ canImport }: { canImport: boolean }) {

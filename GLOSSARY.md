@@ -144,7 +144,7 @@ Removing an Exercise from the session removes its After-effects.
 _Avoid_: Injury log, pain entry, follow-up
 
 **Timed Note**:
-A free-text note that records when it was written, so a later look at it knows as much as possible: when it first held text and when its text last changed, as local date and time to the second.
+A free-text note that records when it was written, so a later look at it knows as much as possible: when it first held text and when its text last changed, as local date and time to the second, with no time zone: as the user's clock read.
 A note cleared to blank is removed, times and all.
 The app shows the times under the note, as "Escrito a 6 out, 18:50 · editado 19:02", leaving out the edit within the same minute and repeating the date when the edit was on another day.
 Exercise Notes, After-effects and a Workout Session's note are Timed Notes.

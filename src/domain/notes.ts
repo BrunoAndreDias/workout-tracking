@@ -1,15 +1,13 @@
 import { parseIsoDate, toIsoDate } from './dates.ts'
 import { brandGuard, mint } from './brands.ts'
 import { isRecord } from './records.ts'
-import type { IsoDate, LocalDateTime } from './types.ts'
+import type { IsoDate, LocalDateTime, Time } from './types.ts'
 
 export interface TimedNote {
   readonly text: string
   readonly createdAt: LocalDateTime
   readonly updatedAt: LocalDateTime
 }
-
-export type Time = string & { readonly __brand: 'Time' }
 
 const isTime = brandGuard<Time>((text) => /^([01]\d|2[0-3]):[0-5]\d$/.test(text))
 

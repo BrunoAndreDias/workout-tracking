@@ -127,7 +127,7 @@ export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = def
 
 const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
 
-const keepsStoredText = <T>(def: StoreDef<T>, stored: string | null, text: string): boolean =>
+const skipsDefaultWrite = <T>(def: StoreDef<T>, stored: string | null, text: string): boolean =>
   (stored === null || stored === refused.get(def.key)) && text === serializeStore(def, def.fresh())
 
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
@@ -147,7 +147,7 @@ export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | 
     const stored = storage.getItem(def.key)
     if (readText === undefined || stored !== readText) {
       const text = serializeStore(def, value)
-      if (!keepsStoredText(def, stored, text)) storage.setItem(def.key, text)
+      if (!skipsDefaultWrite(def, stored, text)) storage.setItem(def.key, text)
     }
     reportSave(def.key, true)
     return true

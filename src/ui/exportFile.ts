@@ -17,7 +17,7 @@ function download(name: string, text: string) {
 
 export function downloadBackup(storage: StorageLike): ExportResult {
   try {
-    const { file, skipped } = exportBackup(storage)
+    const { file, skipped } = exportBackup(storage, STORES)
     download(`treino-${toIsoDate(new Date())}.json`, JSON.stringify(file, null, 2))
     return { ok: true, skipped }
   } catch {

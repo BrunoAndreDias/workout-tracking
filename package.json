@@ -12,7 +12,7 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "e2e": "node scripts/e2e.mjs",
-    "check": "npm run typecheck && npm run lint && npm run lint:boundaries && npm run lint:modules && npm run lint:docs && npm test && vite build && npm run perf:smoke && npm run e2e && node .sandcastle/agent-workflows/shared/check-stamp-cli.ts write",
+    "check": "npm run typecheck && npm run lint && npm run lint:boundaries && npm run lint:modules && npm run lint:e2e && npm run lint:docs && npm test && vite build && npm run perf:smoke && npm run e2e && node .sandcastle/agent-workflows/shared/check-stamp-cli.ts write",
     "serve": "npm run build && node server/serve.ts",
     "serve:phone": "HOST=0.0.0.0 npm run serve",
     "perf": "node scripts/perf.mjs",
@@ -22,6 +22,7 @@
     "sandcastle:build": "sandcastle docker build-image --image-name sandcastle:treino",
     "lint:boundaries": "node scripts/lint-boundaries.mjs src",
     "lint:modules": "node scripts/check-module-tests.mjs",
+    "lint:e2e": "node scripts/check-e2e-copies.mjs",
     "lint:docs": "node scripts/check-docs.mjs && node scripts/check-file-tokens.ts --all"
   },
   "dependencies": {

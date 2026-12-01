@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, closePicker, createWorkoutPlan, openFresh, openPage, openPicker, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, closePicker, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser)
@@ -17,7 +17,6 @@ const openDetail = async (name) => {
 }
 /** The detail fades in and its regions light up; a screenshot waits for that to end. */
 const settled = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
-const noHorizontalScroll = () => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('[role=dialog] .panel-body')].every((el) => el.scrollWidth <= el.clientWidth))
 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
@@ -83,7 +82,7 @@ assert((await search.inputValue()) === 'incline barbell', 'Voltar à lista keeps
 await page.setViewportSize({ width: 390, height: 844 })
 await search.fill('lateral')
 await openDetail('Dumbbell Lateral Raises')
-assert(await noHorizontalScroll(), 'the detail has no horizontal scroll at 390 px')
+assert(await noHorizontalScroll(page, ['[role=dialog] .panel-body']), 'the detail has no horizontal scroll at 390 px')
 await settled()
 await page.screenshot({ path: `${SHOTS}/muscle-map-detail-mobile.png` })
 await closePicker(page)

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { allowWrites, appUrl, assert, clickAndReload, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+import { allowWrites, appUrl, assert, clickAndReload, failExport, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
 const URL = appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
@@ -90,11 +90,7 @@ await skipped.waitFor()
 assert(await skipped.textContent() === 'Não foi possível exportar: planos de treino. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.', 'the export names the store it left out')
 assert(!('workoutPlans' in exported.stores) && 'workoutSessions' in exported.stores, 'the file leaves out only the store that does not parse')
 
-await page.evaluate(() => {
-  URL.createObjectURL = () => {
-    throw new Error('export test')
-  }
-})
+await failExport(page)
 await data.getByRole('button', { name: 'Exportar dados' }).click()
 await data.getByText('Não foi possível exportar os dados.').waitFor()
 assert(await data.getByRole('alert').textContent() === 'Não foi possível exportar os dados.', 'a failed export shows a message instead of nothing')

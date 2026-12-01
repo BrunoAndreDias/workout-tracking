@@ -63,7 +63,7 @@ const merged = (current: AppData, incoming: AppData): AppData => {
 describe('backup', () => {
   it('round-trips every store through export and parse', () => {
     const storage = filled()
-    const { file, skipped } = exportBackup(storage, new Date('2026-06-01T10:00:00Z'))
+    const { file, skipped } = exportBackup(storage, STORES, new Date('2026-06-01T10:00:00Z'))
     expect(skipped).toEqual([])
     expect([file.app, file.version, file.exportedAt]).toEqual(['workout-tracking', 1, '2026-06-01T10:00:00.000Z'])
     expect(file.stores.workoutSessions).toEqual(JSON.parse(storage.data[STORES.workoutSessions.key]))
@@ -72,13 +72,13 @@ describe('backup', () => {
   })
 
   it('leaves out stores that are missing and accepts them missing', () => {
-    const { file } = exportBackup(memoryStorage())
+    const { file } = exportBackup(memoryStorage(), STORES)
     expect(file.stores).toEqual({})
     expect(parsed(file)).toEqual(loadAll(memoryStorage()))
   })
 
   it('imports a Backup from before the Apple Watch was removed, ignoring its watch stores', () => {
-    const { file } = exportBackup(filled())
+    const { file } = exportBackup(filled(), STORES)
     const old = { ...file, stores: { ...file.stores, health: { version: 1, samples: [{ date: '2026-05-01', metric: 'steps', value: 8123 }] }, watchWorkouts: { version: 1, workouts: [] } } }
     const data = parsed(old)
     expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment'])
@@ -218,6 +218,18 @@ describe('backup', () => {
       expect(storage.data[STORES.exercises.key]).toBeUndefined()
     })
 
+    it('restores every key and rethrows when saving a store throws in the app\'s own code', () => {
+      const initial = before()
+      const storage = quotaStorage(initial, 99)
+      const toJSON = () => {
+        throw new TypeError('serialiser bug')
+      }
+      const { equipment } = loadAll(filled())
+      const broken: AppData = { ...incoming(), equipment: { ...equipment, gyms: equipment.gyms.map((gym) => Object.assign({ ...gym }, { toJSON })) } }
+      expect(() => writeAll(broken, storage, 'merge')).toThrow('serialiser bug')
+      expect(storage.data).toEqual(initial)
+    })
+
     it('reports success and writes every store when nothing throws', () => {
       const storage = quotaStorage(before(), 99)
       expect(writeAll(incoming(), storage, 'replace')).toEqual({ ok: true })
@@ -289,14 +301,14 @@ describe('backup', () => {
     it('lists a store whose document does not parse, and keeps the others', () => {
       const storage = filled()
       storage.data[STORES.workoutPlans.key] = JSON.stringify({ version: 99, plans: [] })
-      const { file, skipped } = exportBackup(storage)
+      const { file, skipped } = exportBackup(storage, STORES)
       expect(skipped).toEqual(['workoutPlans'])
       expect(Object.keys(file.stores)).toEqual(['exercises', 'workoutSessions', 'equipment'])
     })
 
     it('lists corrupt JSON too, but not a store that was never saved', () => {
-      expect(exportBackup(memoryStorage({ [STORES.exercises.key]: '{nope' })).skipped).toEqual(['exercises'])
-      expect(exportBackup(memoryStorage()).skipped).toEqual([])
+      expect(exportBackup(memoryStorage({ [STORES.exercises.key]: '{nope' }), STORES).skipped).toEqual(['exercises'])
+      expect(exportBackup(memoryStorage(), STORES).skipped).toEqual([])
     })
   })
 })

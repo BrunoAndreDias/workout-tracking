@@ -280,7 +280,7 @@ describe('backup', () => {
 
     it('keeps no copy when merging, since a merge loses nothing', () => {
       const storage = filled()
-      expect(writeAll(mergeBackup(loadAll(storage), { ...EMPTY, exercises: [{ id: 'ex-remo' as ExerciseId, name: 'Remo' }] }), storage, 'merge')).toEqual({ ok: true })
+      expect(writeAll(merged(loadAll(storage), { ...EMPTY, exercises: [{ id: 'ex-remo' as ExerciseId, name: 'Remo' }] }), storage, 'merge')).toEqual({ ok: true })
       expect(copiesOf(storage.data)).toEqual([])
     })
   })

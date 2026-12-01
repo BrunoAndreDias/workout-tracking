@@ -92,6 +92,18 @@ describe('startSync', () => {
     expect(storage.data['workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z']).toBe('{"name":"Plano do Bruno"}')
   })
 
+  it('uploads a default an older build left unsent, so a browser that starts later keeps its own copy aside', async () => {
+    vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
+    const server = fakeServer()
+    const older = memoryStorage({ [PLANS]: '{"plans":[]}', 'workout-tracking:sync': JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
+    await startSync({ storage: older, fetch: server.fetch })
+    expect(Object.fromEntries(server.stores)).toEqual({ [PLANS]: { doc: '{"plans":[]}', rev: 1 } })
+    const later = memoryStorage({ [PLANS]: '{"name":"Plano do Bruno"}' })
+    await startSync({ storage: later, fetch: server.fetch })
+    expect(later.data[PLANS]).toBe('{"plans":[]}')
+    expect(later.data['workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z']).toBe('{"name":"Plano do Bruno"}')
+  })
+
   it('starts offline and keeps the local copy when the server does not answer', async () => {
     const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 } })
     server.up = false

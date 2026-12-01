@@ -110,7 +110,7 @@ describe('opening the stores as the app starts', () => {
     const storage = memoryStorage({ [STORES.workoutPlans.key]: PLANS_V3, [STORES.exercises.key]: EXERCISES_TEXT, [STORES.equipment.key]: '{' })
     const opened = openAll(storage)
     expect(opened.migrated).toEqual(['workoutPlans'])
-    expect(opened.data).toEqual(loadAll(storage))
+    expect(opened.data).toEqual({ ...loadAll(memoryStorage()), exercises: [{ id: 'x1', name: 'Supino' }], equipment: STORES.equipment.fresh() })
   })
 
   it('writes each migrated store at the current version and leaves every other store as it was', () => {

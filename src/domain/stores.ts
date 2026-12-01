@@ -79,7 +79,6 @@ export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
   Object.fromEntries(STORE_NAMES.map(<N extends StoreName>(name: N) => [name, fn(name, storeDef(name))])) as AppData
 
 const readFrom = new WeakMap<object, string>()
-const refused = new Map<StoreKey, string>()
 const uncopied = new Map<StoreKey, { text: string; reason: CopyReason }>()
 
 function keepCopy(storage: StorageLike, key: StoreKey, text: string, reason: CopyReason): void {
@@ -105,30 +104,29 @@ function readItem(storage: StorageLike, key: StoreKey): { text: string | null } 
   }
 }
 
-export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
+function readStore<T>(def: StoreDef<T>, storage: StorageLike | null): { value: T; migrated: boolean } {
   const read = storage && readItem(storage, def.key)
   if (!storage || !read) {
     reportUnread(def.key)
-    return def.fresh()
+    return { value: def.fresh(), migrated: false }
   }
   uncopied.delete(def.key)
   const text = read.text
-  if (!text) return def.fresh()
+  if (!text) return { value: def.fresh(), migrated: false }
   const parsed = parseText(def, text)
   if (parsed) {
-    if (isRecord(parsed.raw) && parsed.raw.version !== def.version) keepCopy(storage, def.key, text, 'migrated')
+    const migrated = isRecord(parsed.raw) && parsed.raw.version !== def.version
+    if (migrated) keepCopy(storage, def.key, text, 'migrated')
     else if (typeof parsed.value === 'object' && parsed.value !== null) readFrom.set(parsed.value, text)
-    return parsed.value
+    return { value: parsed.value, migrated }
   }
   keepCopy(storage, def.key, text, 'unreadable')
-  refused.set(def.key, text)
-  return def.fresh()
+  return { value: def.fresh(), migrated: false }
 }
 
-const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
+export const loadStore = <T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T => readStore(def, storage).value
 
-const skipsDefaultWrite = <T>(def: StoreDef<T>, stored: string | null, text: string): boolean =>
-  (stored === null || stored === refused.get(def.key)) && text === serializeStore(def, def.fresh())
+const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
 
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
   if (unreadStores().includes(def.key)) return false
@@ -146,8 +144,7 @@ export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | 
     const readText = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
     const stored = storage.getItem(def.key)
     if (readText === undefined || stored !== readText) {
-      const text = serializeStore(def, value)
-      if (!skipsDefaultWrite(def, stored, text)) storage.setItem(def.key, text)
+      storage.setItem(def.key, serializeStore(def, value))
     }
     reportSave(def.key, true)
     return true
@@ -157,4 +154,23 @@ export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | 
   }
 }
 
-export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData => mapStores((_, def) => loadStore(def, storage))
+export interface OpenedStores {
+  readonly data: AppData
+  readonly migrated: readonly StoreName[]
+}
+
+export function openAll(storage: StorageLike | null = defaultStorage()): OpenedStores {
+  const migrated: StoreName[] = []
+  const data = mapStores((name, def) => {
+    const read = readStore(def, storage)
+    if (read.migrated) migrated.push(name)
+    return read.value
+  })
+  return { data, migrated }
+}
+
+export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData => openAll(storage).data
+
+export function saveMigrated({ data, migrated }: OpenedStores, storage: StorageLike | null = defaultStorage()): void {
+  for (const name of migrated) saveStore(storeDef(name), data[name], storage)
+}

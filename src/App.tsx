@@ -1,7 +1,8 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
 import { equipmentReducer } from './domain/equipment.ts'
-import { loadAll, saveStore, STORES } from './domain/stores.ts'
+import { openAll, saveMigrated, saveStore, STORES } from './domain/stores.ts'
+import type { StoreDef } from './domain/stores.ts'
 import type { IsoDate } from './domain/types.ts'
 import { workoutReducer } from './domain/workoutReducer.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
@@ -46,9 +47,18 @@ function useToday(): IsoDate {
 
 const dropChange = () => {}
 
+function useSaveAfterChange<T>(def: StoreDef<T>, value: T, unchanged: boolean): void {
+  const changed = useRef(false)
+  useEffect(() => {
+    changed.current ||= !unchanged
+    if (changed.current) void saveStore(def, value)
+  }, [def, value, unchanged])
+}
+
 export default function App({ sync }: { sync: Sync | null }) {
   const readOnly = sync === null
-  const [stored] = useState(() => loadAll())
+  const [opened] = useState(() => openAll())
+  const stored = opened.data
   const [workouts, dispatchWorkouts] = useReducer(workoutReducer, { exercises: stored.exercises, ...stored.workoutPlans, sessions: stored.workoutSessions })
   const [equipment, dispatchEquipment] = useReducer(equipmentReducer, stored.equipment)
   const [routeDate, setRouteDate] = useState(dateFromHash)
@@ -56,11 +66,13 @@ export default function App({ sync }: { sync: Sync | null }) {
   const date = routeDate ?? today
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
 
-  useEffect(() => void saveStore(STORES.exercises, workouts.exercises), [workouts.exercises])
-  const { plans: workoutPlans, activePlanId } = workouts
-  useEffect(() => void saveStore(STORES.workoutPlans, { plans: workoutPlans, activePlanId }), [workoutPlans, activePlanId])
-  useEffect(() => void saveStore(STORES.workoutSessions, workouts.sessions), [workouts.sessions])
-  useEffect(() => void saveStore(STORES.equipment, equipment), [equipment])
+  useEffect(() => saveMigrated(opened), [opened])
+  useSaveAfterChange(STORES.exercises, workouts.exercises, workouts.exercises === stored.exercises)
+  const { plans, activePlanId } = workouts
+  const workoutPlans = useMemo(() => ({ plans, activePlanId }), [plans, activePlanId])
+  useSaveAfterChange(STORES.workoutPlans, workoutPlans, plans === stored.workoutPlans.plans && activePlanId === stored.workoutPlans.activePlanId)
+  useSaveAfterChange(STORES.workoutSessions, workouts.sessions, workouts.sessions === stored.workoutSessions)
+  useSaveAfterChange(STORES.equipment, equipment, equipment === stored.equipment)
   useEffect(() => {
     // popstate fires with the navigation itself and hashchange only after the next frame, so whichever comes first routes.
     const onNavigate = () => setRouteDate(dateFromHash())

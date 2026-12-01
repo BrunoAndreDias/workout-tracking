@@ -74,13 +74,15 @@ await reloadApp(empty.page)
 assert(emptyPuts === 0 && row('workoutPlans') === undefined, `an empty browser on an empty server does not upload its empty stores, before or at its next start (got ${emptyPuts} PUTs)`)
 const old = await device()
 const v1Plans = { version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' }
-await old.page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_KEY.workoutPlans, JSON.stringify(v1Plans)])
+const oldExercises = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
+await old.page.addInitScript((docs) => docs.forEach(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc)), [[STORE_KEY.workoutPlans, JSON.stringify(v1Plans)], [STORE_KEY.exercises, oldExercises]])
 await old.open()
 await openWorkoutTab(old.page, 'Plano de treino')
 assert((await planTabs(old.page)).includes('Plano antigo'), 'a browser holding a version 1 workout plans doc opens it')
 await synced(old.page)
 const uploaded = JSON.parse(row('workoutPlans').doc)
 assert(uploaded.version === 4 && uploaded.plans[0].name === 'Plano antigo', 'the browser’s plans reach an empty server, saved as version 4')
+assert(row('exercises')?.doc === oldExercises, 'a store from before the server that the app never saves reaches an empty server as it was')
 
 const [download] = await Promise.all([old.page.waitForEvent('download'), old.page.getByRole('button', { name: 'Exportar dados' }).click()])
 const file = `${SHOTS}/disk-store-backup.json`

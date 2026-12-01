@@ -101,7 +101,7 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
  * (it may conflict), and so is one whose text differs from the text last synced at its rev, even when the bookkeeping
  * lost that it changed. Any other store the server has replaces the local one (a local one that is not the text this
  * browser last synced at its rev is first kept under `<key>:unsynced:<ISO time>`); when the storage can keep neither that copy nor the server's, the store
- * is a conflict. A store only this browser has is uploaded, which is how data from before the server arrives there.
+ * is a conflict. A store only this browser has is uploaded from its text here, which is how data from before the server arrives there: the app itself writes a store only after the user changes it.
  * With no server it changes nothing and starts `offline`, and while `offline` it tries again every `retryMs` until the
  * server answers. Then every change to a store through `storage` is sent after `debounceMs`.
  */

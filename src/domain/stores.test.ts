@@ -3,7 +3,7 @@ import type { BrowserStorage } from './persistence.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import type { PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
 import { storageFull, subscribeStorageHealth } from './storageHealth.ts'
-import { loadAll, loadStore, mapStores, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import { loadAll, loadStore, mapStores, openAll, saveMigrated, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { note } from './workoutFixtures.ts'
 
@@ -64,7 +64,7 @@ describe('the text each store writes', () => {
   })
 })
 
-describe('saving a store as the app starts', () => {
+describe('saving a store', () => {
   const storageWith = (data: Record<string, string>) => {
     const writes: string[] = []
     return { writes, data, storage: { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (writes.push(k), (data[k] = v)), removeItem: (k: string) => void delete data[k] } }
@@ -81,10 +81,10 @@ describe('saving a store as the app starts', () => {
     expect(data[STORES.exercises.key]).toBe('{"version":1,"exercises":[{"id":"x1","name":"Supino"},{"id":"x2","name":"Remada"}]}')
   })
 
-  it('writes nothing for a store the storage lacks while its value is the default', () => {
+  it('writes the default to a storage that lacks the store, as when the user changes a store back to it', () => {
     const storage = memoryStorage()
-    expect(STORE_NAMES.every((name) => saveStore(storeDef(name), storeDef(name).fresh(), storage))).toBe(true)
-    expect(storage.data).toEqual({})
+    expect(saveStore(STORES.exercises, [], storage)).toBe(true)
+    expect(storage.data).toEqual({ [STORES.exercises.key]: '{"version":1,"exercises":[]}' })
   })
 
   it('writes the default over a stored document, as when the user removes the last item', () => {
@@ -99,6 +99,32 @@ describe('saving a store as the app starts', () => {
     data[STORES.exercises.key] = '{"version":1,"exercises":[]}'
     saveStore(STORES.exercises, exercises, storage)
     expect(data[STORES.exercises.key]).toBe(EXERCISES_TEXT)
+  })
+})
+
+describe('opening the stores as the app starts', () => {
+  const PLANS_V3 = JSON.stringify({ version: 3, plans: [], activePlanId: null })
+  const EXERCISES_TEXT = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
+
+  it('reports the stores read from an older version, and only those', () => {
+    const storage = memoryStorage({ [STORES.workoutPlans.key]: PLANS_V3, [STORES.exercises.key]: EXERCISES_TEXT, [STORES.equipment.key]: '{' })
+    const opened = openAll(storage)
+    expect(opened.migrated).toEqual(['workoutPlans'])
+    expect(opened.data).toEqual(loadAll(storage))
+  })
+
+  it('writes each migrated store at the current version and leaves every other store as it was', () => {
+    const storage = memoryStorage({ [STORES.workoutPlans.key]: PLANS_V3, [STORES.exercises.key]: EXERCISES_TEXT })
+    saveMigrated(openAll(storage), storage)
+    expect(storage.data[STORES.workoutPlans.key]).toBe('{"version":4,"plans":[],"activePlanId":null}')
+    expect(storage.data[STORES.exercises.key]).toBe(EXERCISES_TEXT)
+    expect(Object.keys(storage.data).filter((key) => key.includes(':migrated:'))).toHaveLength(1)
+  })
+
+  it('writes nothing to a storage that holds no store', () => {
+    const storage = memoryStorage()
+    saveMigrated(openAll(storage), storage)
+    expect(storage.data).toEqual({})
   })
 })
 

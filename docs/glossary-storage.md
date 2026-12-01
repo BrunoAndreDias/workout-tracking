@@ -10,7 +10,7 @@ The server's database is the copy that counts: it keeps each Store as opaque tex
 A browser opening the app names the revision of each copy it holds, and the server sends back only the Stores that changed since.
 A change sent again because its answer was lost carries the same document on an old revision, and the server takes it as already written, not as a conflict.
 A browser's localStorage is its working copy, refreshed from the server each time the app opens.
-The app never writes a Store the user has not changed from its default, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
+The app writes a Store only after the user changes it, or once as it opens to rewrite a document of an older version at the current one, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
 A stored document is read whole or not at all: one item the app cannot read, two items sharing an id, or two Exercises sharing a name, ignoring case and surrounding spaces, refuses it.
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme.
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.

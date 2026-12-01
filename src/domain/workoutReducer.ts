@@ -1,7 +1,7 @@
 import type { Rating } from './rating.ts'
 import { resolveExercise } from './names.ts'
 import { editNote } from './notes.ts'
-import { blockDayId, DEFAULT_SETS, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
+import { blockDayId, DEFAULT_SETS, isRole, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { isRunWeeks } from './blocks.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
@@ -127,7 +127,7 @@ function updateDay(state: WorkoutState, planId: WorkoutPlanId, blockId: WorkoutB
 const swapIn = (day: WorkoutDay, exerciseId: ExerciseId, newId: ExerciseId, today: IsoDate): WorkoutDay =>
   day.exercises.some((p) => p.exerciseId === newId) ? day : { ...day, exercises: day.exercises.map((p) => (p.exerciseId === exerciseId ? { ...p, exerciseId: newId, since: today } : p)) }
 
-const plannedFits = (p: PlannedExercise): boolean => isSetCount(p.sets) && isRepRange(p.reps) && isRunWeeks(p.weeks)
+const plannedFits = (p: PlannedExercise): boolean => isRole(p.role) && isSetCount(p.sets) && isRepRange(p.reps) && isRunWeeks(p.weeks)
 
 function updateSession(state: WorkoutState, sessionId: WorkoutSessionId, fn: (session: WorkoutSession) => WorkoutSession): WorkoutState {
   return { ...state, sessions: state.sessions.map((s) => (s.id === sessionId ? fn(s) : s)) }

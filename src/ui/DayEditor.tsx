@@ -5,11 +5,11 @@ import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { dayMuscleSets } from '../domain/muscles.ts'
 import type { DayMuscle } from '../domain/muscles.ts'
 import { newId } from '../domain/ids.ts'
-import { defaultRole, ROLE_LABEL, ROLES } from '../domain/splits.ts'
+import { defaultRole, isRole, ROLE_LABEL, ROLES } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { isRunDue, isRunWeeks, weeksRun } from '../domain/blocks.ts'
 import { nameLookup } from '../domain/workouts.ts'
-import type { Role, WorkoutDay, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
+import type { WorkoutDay, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
@@ -85,7 +85,10 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                     <span className="stepper-caret" aria-hidden="true">
                       ▾
                     </span>
-                    <select aria-label={`Função de ${name}`} value={p.role} onChange={(e) => set({ role: e.target.value as Role })}>
+                    <select aria-label={`Função de ${name}`} value={p.role} onChange={(e) => {
+                        const role = e.target.value
+                        if (isRole(role)) set({ role })
+                      }}>
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
                           {ROLE_LABEL[r]}

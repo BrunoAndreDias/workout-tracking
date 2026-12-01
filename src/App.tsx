@@ -47,12 +47,12 @@ function useToday(): IsoDate {
 
 const dropChange = () => {}
 
-function useSaveAfterChange<T>(def: StoreDef<T>, value: T, unchanged: boolean): void {
+function useSaveAfterChange<T>(def: StoreDef<T>, value: T, asOpened: boolean): void {
   const changed = useRef(false)
   useEffect(() => {
-    changed.current ||= !unchanged
+    changed.current ||= !asOpened
     if (changed.current) void saveStore(def, value)
-  }, [def, value, unchanged])
+  }, [def, value, asOpened])
 }
 
 export default function App({ sync }: { sync: Sync | null }) {

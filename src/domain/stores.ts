@@ -141,10 +141,12 @@ export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | 
       return false
     }
     uncopied.delete(def.key)
-    const readText = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
-    const stored = storage.getItem(def.key)
-    if (readText === undefined || stored !== readText) {
-      storage.setItem(def.key, serializeStore(def, value))
+    const remembers = typeof value === 'object' && value !== null
+    const readText = remembers ? readFrom.get(value) : undefined
+    if (readText === undefined || storage.getItem(def.key) !== readText) {
+      const text = serializeStore(def, value)
+      storage.setItem(def.key, text)
+      if (remembers) readFrom.set(value, text)
     }
     reportSave(def.key, true)
     return true

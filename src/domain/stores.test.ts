@@ -121,6 +121,16 @@ describe('opening the stores as the app starts', () => {
     expect(Object.keys(storage.data).filter((key) => key.includes(':migrated:'))).toHaveLength(1)
   })
 
+  it('writes a migrated store once when the app runs its start twice, as React StrictMode does', () => {
+    const writes: string[] = []
+    const storage = memoryStorage({ [STORES.workoutPlans.key]: PLANS_V3 })
+    const opened = openAll(storage)
+    const counting = { ...storage, setItem: (key: string, text: string) => void (writes.push(key), storage.setItem(key, text)) }
+    saveMigrated(opened, counting)
+    saveMigrated(opened, counting)
+    expect(writes).toEqual([STORES.workoutPlans.key])
+  })
+
   it('writes nothing to a storage that holds no store', () => {
     const storage = memoryStorage()
     saveMigrated(openAll(storage), storage)

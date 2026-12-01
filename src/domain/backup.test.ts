@@ -54,6 +54,12 @@ const parsed = (raw: unknown): AppData => {
   return r.data
 }
 
+const merged = (current: AppData, incoming: AppData): AppData => {
+  const r = mergeBackup(current, incoming)
+  if (!r.ok) throw new Error(r.error)
+  return r.data
+}
+
 describe('backup', () => {
   it('round-trips every store through export and parse', () => {
     const storage = filled()
@@ -132,12 +138,32 @@ describe('backup', () => {
       feel: 2,
       after: [{ date: '2026-05-02' as IsoDate, exerciseId: theirSupino.id, note: note('Ombro dói', at) }, { date: '2026-05-02' as IsoDate, exerciseId: null, note: note('Cansado', at) }],
     }
-    const data = mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [{ ...workout('ws-1', SUPINO), feel: 5 }, theirs] })
+    const data = merged(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [{ ...workout('ws-1', SUPINO), feel: 5 }, theirs] })
     expect(data.exercises).toEqual([SUPINO_EXERCISE])
     expect(data.workoutSessions.map((s) => [s.id, s.feel, s.after?.map((a) => [a.exerciseId, a.note.text])])).toEqual([
       ['ws-1', undefined, undefined],
       ['ws-2', 2, [['ex-supino', 'Ombro dói'], [null, 'Cansado']]],
     ])
+  })
+
+  it('refuses a merge that would make two incoming Exercises one, naming them, instead of dropping the sets of one', () => {
+    const renamed = { id: SUPINO, name: 'Supino inclinado' }
+    const theirSupino = { id: 'ex-their-supino' as ExerciseId, name: 'SUPINO' }
+    const both: WorkoutSession = { ...workout('ws-2', SUPINO), exercises: [...workout('ws-2', SUPINO).exercises, ...workout('ws-2', theirSupino.id).exercises] }
+    expect(mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [renamed, theirSupino], workoutSessions: [both] })).toEqual({
+      ok: false,
+      error: 'Não foi possível juntar: os exercícios “Supino inclinado” e “SUPINO” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.',
+    })
+  })
+
+  it('refuses a merge whose rows name one of my Exercises that another Exercise of the file becomes by name', () => {
+    const theirSupino = { id: 'ex-their-supino' as ExerciseId, name: 'SUPINO' }
+    const both: WorkoutSession = { ...workout('ws-2', theirSupino.id), exercises: [...workout('ws-2', theirSupino.id).exercises, ...workout('ws-2', SUPINO).exercises] }
+    const day = { ...PEITO_DAY, exercises: [...PEITO_DAY.exercises, { ...PEITO_DAY.exercises[0], exerciseId: theirSupino.id }] }
+    const plan: WorkoutPlan = { ...PEITO, id: 'wp-2' as WorkoutPlanId, blocks: [{ ...PEITO.blocks[0], days: [day, restDay('wd-1b'), restDay('wd-1c')] }] }
+    const error = 'Não foi possível juntar: os exercícios “SUPINO” e “Supino” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.'
+    expect(mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [both] })).toEqual({ ok: false, error })
+    expect(mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutPlans: { plans: [plan], activePlanId: null } })).toEqual({ ok: false, error })
   })
 
   it('merges material: new Gyms and own material by id, corrections only for Exercises the user has not corrected, and keeps the active Gym', () => {
@@ -152,15 +178,15 @@ describe('backup', () => {
         { type: 'setNeeds', name: 'Push-Ups', needs: ['bench'] },
       ),
     }
-    const once = mergeBackup(current, incoming).equipment
+    const once = merged(current, incoming).equipment
     expect(once.gyms.map((g) => [g.name, g.has])).toEqual([
       ['Casa', []],
       ['Ginásio', ['barbell']],
     ])
     expect(once.activeGymId).toBe(CASA)
     expect([needsOf(once, 'Planks'), needsOf(once, 'Push-Ups')]).toEqual([[ELASTICOS], ['bench']])
-    expect(mergeBackup({ ...current, equipment: once }, incoming).equipment).toEqual(once)
-    expect(mergeBackup({ ...current, equipment: freshEquipment() }, incoming).equipment.activeGymId).toBe(GINASIO)
+    expect(merged({ ...current, equipment: once }, incoming).equipment).toEqual(once)
+    expect(merged({ ...current, equipment: freshEquipment() }, incoming).equipment.activeGymId).toBe(GINASIO)
   })
 
   describe('applying is all or nothing', () => {
@@ -187,7 +213,7 @@ describe('backup', () => {
     it('merge restores every key when the last write throws', () => {
       const initial = before()
       const storage = quotaStorage(initial, 4)
-      expect(writeAll(mergeBackup(loadAll(storage), incoming()), storage, 'merge')).toEqual(FAILED)
+      expect(writeAll(merged(loadAll(storage), incoming()), storage, 'merge')).toEqual(FAILED)
       expect(storage.data).toEqual(initial)
       expect(storage.data[STORES.exercises.key]).toBeUndefined()
     })

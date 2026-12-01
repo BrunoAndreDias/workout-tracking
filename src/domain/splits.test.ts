@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CatalogId } from './catalogEntries.ts'
-import { blocksOf, daysOf, defaultRole, hasSplitDays, mapDays, splitForDayCount, SPLITS, templateBlock, templateDayNames, withPlan } from './splits.ts'
+import { blocksOf, daysOf, defaultRole, hasSplitDays, isRole, mapDays, ROLES, splitForDayCount, SPLITS, templateBlock, templateDayNames, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 
 const newId = (id: CatalogId) => `x-${id}` as ExerciseId
@@ -76,5 +76,13 @@ describe('Training Splits', () => {
     expect(daysOf(block).map((d) => d.name)).toEqual(templateDayNames('ul'))
     const renamed = withPlan(plan, (p) => ({ ...p, name: 'Hipertrofia' }))
     expect([renamed.split, renamed.name, renamed.blocks]).toEqual(['ul', 'Hipertrofia', [block]])
+  })
+})
+
+describe('Roles', () => {
+  it('a Role is one of Principal, Secundário, Isolamento and Abs, and nothing else', () => {
+    expect(ROLES).toEqual(['main', 'secondary', 'isolation', 'abs'])
+    expect(ROLES.every(isRole)).toBe(true)
+    for (const v of ['warmup', 'Main', 'constructor', '', null, undefined, 0]) expect(isRole(v)).toBe(false)
   })
 })

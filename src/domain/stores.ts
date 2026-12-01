@@ -133,7 +133,7 @@ const skipsDefaultWrite = <T>(def: StoreDef<T>, stored: string | null, text: str
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
   if (unreadStores().includes(def.key)) return false
   if (!storage) return failSave(def.key)
-  const stored = readBeforeWrite(storage, def.key)
+  const stored = keepCopyAndRead(storage, def.key)
   if (stored === null) return failSave(def.key)
   const readText = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
   if (readText === undefined || stored.text !== readText) {
@@ -149,7 +149,7 @@ function failSave(key: StoreKey): false {
   return false
 }
 
-function readBeforeWrite(storage: StorageLike, key: StoreKey): { text: string | null } | null {
+function keepCopyAndRead(storage: StorageLike, key: StoreKey): { text: string | null } | null {
   try {
     const original = uncopied.get(key)
     if (original && storage.getItem(key) === original.text && !preserveCopy(storage, key, original.text, original.reason)) return null

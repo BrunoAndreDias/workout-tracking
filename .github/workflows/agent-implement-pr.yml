@@ -282,8 +282,10 @@ jobs:
             echo ""
             echo "Comment \"address the comments\" or re-add \`agent:implement\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md
-          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md
-          gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
+          rc=0
+          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || rc=1
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || rc=1
+          exit "$rc"
 
       - name: Remove in-progress
         if: always() && steps.select.outputs.proceed == 'true'

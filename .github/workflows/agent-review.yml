@@ -221,6 +221,7 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           JOB_STATUS: ${{ job.status }}
         run: |
+          rc=0
           if [ "$JOB_STATUS" = "failure" ]; then
             {
               echo "Review run **failed**, see the [logs](${RUN_URL})."
@@ -235,9 +236,10 @@ jobs:
               echo ""
               echo "Re-add \`agent:review\` to retry. <!-- factory:status -->"
             } > /tmp/blocked.md
-            gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md
+            gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || rc=1
           fi
-          gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || rc=1
+          exit "$rc"
 
       - name: Remove in-progress
         if: always()

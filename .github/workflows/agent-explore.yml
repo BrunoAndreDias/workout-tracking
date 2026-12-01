@@ -57,9 +57,9 @@ jobs:
           echo "Batch: $numbers"
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
           for n in $(jq -r '.[]' <<< "$numbers"); do
+            gh issue edit "$n" --add-label "agent:in-progress"
             gh issue edit "$n" --remove-label "agent:explore"
             gh issue edit "$n" --remove-label "agent:blocked"
-            gh issue edit "$n" --add-label "agent:in-progress"
           done
 
       - name: Set up the agent
@@ -258,8 +258,11 @@ jobs:
           } > /tmp/blocked.md
           rc=0
           for n in $(jq -r --argjson handled "$PROCESSED" '.[] | select(IN($handled[]) | not)' <<< "$BATCH"); do
-            gh issue view "$n" --json labels --jq '.labels[].name' \
-              | grep -qx "agent:in-progress" || continue
+            if ! labels="$(gh issue view "$n" --json labels --jq '.labels[].name')"; then
+              rc=1
+              continue
+            fi
+            grep -qx "agent:in-progress" <<< "$labels" || continue
             gh issue comment "$n" --body-file /tmp/blocked.md || rc=1
             gh issue edit "$n" --add-label "agent:blocked" || rc=1
           done

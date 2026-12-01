@@ -49,17 +49,21 @@ jobs:
             echo "#${ISSUE_NUMBER} has sub-issues, so agent-implement-spec.yml builds it."
             echo "proceed=false" >> "$GITHUB_OUTPUT"
           elif ! reason="$(.sandcastle/agent-workflows/implement/already-built.sh "$ISSUE_NUMBER")"; then
-            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement"
-            echo "Refused to build #${ISSUE_NUMBER}: ${reason} <!-- factory:status -->" > /tmp/refusal.md
-            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/refusal.md
             echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "Refused to build #${ISSUE_NUMBER}: ${reason} <!-- factory:status -->" > /tmp/refusal.md
+            rc=0
+            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/refusal.md || rc=1
+            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || rc=1
+            exit "$rc"
           elif [ -n "$parent" ]; then
-            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement"
-            gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked"
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
             spec="${parent##*/}"
             echo "Refused to build #${ISSUE_NUMBER}: it is a sub-issue of #${spec}, and a spec is built one sub-issue at a time on one branch. Add \`agent:implement\` to #${spec} instead. <!-- factory:status -->" > /tmp/refusal.md
-            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/refusal.md
-            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            rc=0
+            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/refusal.md || rc=1
+            gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || rc=1
+            gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked" || rc=1
+            exit "$rc"
           else
             echo "proceed=true" >> "$GITHUB_OUTPUT"
           fi

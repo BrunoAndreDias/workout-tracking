@@ -135,7 +135,7 @@ describe('a storage that refuses a write', () => {
       },
     }
     const storage = memoryStorage()
-    expect(() => saveStore(broken, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toThrow('serialiser bug')
+    expect(() => saveStore(broken, [], storage)).toThrow('serialiser bug')
     expect(storageFull()).toBe(false)
     expect(storage.data).toEqual({})
   })

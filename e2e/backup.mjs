@@ -31,6 +31,25 @@ assert(stored.equipment.gyms.map((g) => g.name).join() === 'Casa', 'the material
 
 const raw = () => page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), Object.values(STORE_KEY))
 const before = await raw()
+const clash = `${SHOTS}/backup-clash.json`
+const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'))
+const sets = (...kg) => kg.map((k) => ({ done: true, reps: 8, kg: k, rir: null }))
+writeFileSync(clash, JSON.stringify({
+  ...fixture,
+  stores: {
+    exercises: { version: 1, exercises: [{ id: 'ex-supino', name: 'Supino inclinado' }, { id: 'ex-outro', name: 'SUPINO' }] },
+    workoutSessions: { version: 3, sessions: [{ id: 'ws-clash', date: '2026-05-03', workoutDayId: null, exercises: [{ exerciseId: 'ex-supino', sets: sets(40) }, { exerciseId: 'ex-outro', sets: sets(70, 70) }] }] },
+  },
+}))
+await data.getByLabel('Ficheiro de dados').setInputFiles(clash)
+await panel.locator('.backup-summary').waitFor()
+await panel.getByRole('button', { name: 'Juntar aos meus dados' }).click()
+const refused = panel.getByRole('alert')
+await refused.waitFor()
+assert(await refused.textContent() === 'Não foi possível juntar: os exercícios “Supino inclinado” e “SUPINO” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.', 'a merge that would make two Exercises of the file one is refused in the open panel, naming them')
+assert(JSON.stringify(await raw()) === JSON.stringify(before), 'a refused merge changes no store key')
+await page.screenshot({ path: `${SHOTS}/backup-merge-clash.png` })
+
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 await panel.locator('.backup-summary').waitFor()
 await refuseWrites(page, { keys: [STORE_KEY.workoutSessions], times: 1 })

@@ -22,6 +22,14 @@ export function defaultStorage(): BrowserStorage | null {
   }
 }
 
+export function readItem(storage: StorageLike | null, key: string): { text: string | null } | null {
+  try {
+    return storage && { text: storage.getItem(key) }
+  } catch {
+    return null
+  }
+}
+
 export const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0
 
 export type CopyReason = 'unreadable' | 'unsynced' | 'migrated'
@@ -44,7 +52,10 @@ export function preserveCopy(storage: StorageLike, key: string, text: string, re
 }
 
 export function saveItem(storage: StorageLike | null, key: StoreKey | DeviceKey, text: string, reportAs: SaveTarget = key): boolean {
-  if (!storage) return false
+  if (!storage) {
+    reportSave(reportAs, false)
+    return false
+  }
   try {
     storage.setItem(key, text)
     reportSave(reportAs, true)

@@ -1,14 +1,32 @@
 import { useSyncExternalStore } from 'react'
-import { storageFull, subscribeStorageHealth } from '../domain/storageHealth.ts'
-import type { Sync } from '../sync.ts'
+import { storageFull, storageUnreadable, subscribeStorageHealth } from '../domain/storageHealth.ts'
+import type { Connection, Sync } from '../sync.ts'
 import { Notice } from './Notice.tsx'
 
-const noSync = () => () => {}
-const connected = () => 'connected' as const
+const reloadButton = (
+  <button type="button" className="link-btn" onClick={() => window.location.reload()}>
+    Recarregar
+  </button>
+)
 
-function SyncState({ sync }: { sync: Sync | null }) {
-  const status = useSyncExternalStore(sync?.subscribe ?? noSync, sync?.status ?? connected)
-  if (!sync || status === 'connected') return null
+function ReadOnlyLine({ serverReached }: { serverReached: boolean }) {
+  if (serverReached) {
+    return (
+      <Notice tone="warning" className="sync-line">
+        Este navegador não deixa o Treino guardar dados. Estás a ver os dados do servidor só para leitura.
+      </Notice>
+    )
+  }
+  return (
+    <Notice tone="error" className="sync-line">
+      Este navegador não deixa o Treino guardar dados, e o servidor não respondeu. Não há dados para mostrar.
+    </Notice>
+  )
+}
+
+function SyncState({ sync }: { sync: Sync }) {
+  const status = useSyncExternalStore(sync.subscribe, sync.status)
+  if (status === 'connected') return null
   if (status === 'offline') {
     return (
       <Notice tone="warning" className="sync-line">
@@ -19,10 +37,7 @@ function SyncState({ sync }: { sync: Sync | null }) {
   if (status === 'refused') {
     return (
       <Notice tone="error" className="sync-line">
-        O servidor recusou uma alteração. Fica guardada neste navegador. Exporta os dados e recarrega.{' '}
-        <button type="button" className="link-btn" onClick={() => window.location.reload()}>
-          Recarregar
-        </button>
+        O servidor recusou uma alteração. Fica guardada neste navegador. Exporta os dados e recarrega. {reloadButton}
       </Notice>
     )
   }
@@ -43,17 +58,22 @@ function SyncState({ sync }: { sync: Sync | null }) {
   )
 }
 
-/** Says nothing while every change is saved in this browser and reaches the server. */
-export function SyncLine({ sync }: { sync: Sync | null }) {
+export function SyncLine({ connection }: { connection: Connection }) {
   const full = useSyncExternalStore(subscribeStorageHealth, storageFull)
+  const unreadable = useSyncExternalStore(subscribeStorageHealth, storageUnreadable)
   return (
     <div className="sync-lines">
+      {unreadable && (
+        <Notice tone="error" className="sync-line">
+          Não foi possível ler os dados guardados neste navegador, e as alterações não ficam guardadas. {reloadButton}
+        </Notice>
+      )}
       {full && (
         <Notice tone="error" className="sync-line">
           Não foi possível guardar neste navegador: o armazenamento está cheio. Exporta os dados.
         </Notice>
       )}
-      <SyncState sync={sync} />
+      {connection.kind === 'synced' ? <SyncState sync={connection.sync} /> : <ReadOnlyLine serverReached={connection.serverReached} />}
     </div>
   )
 }

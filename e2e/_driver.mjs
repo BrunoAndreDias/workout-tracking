@@ -266,3 +266,19 @@ export const allowWrites = (page) =>
 export const storageFullLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível guardar neste navegador: o armazenamento está cheio. Exporta os dados.' })
 
 export const conflictLine = (page) => page.getByRole('alert').filter({ hasText: 'Os dados mudaram noutro dispositivo.' })
+
+export const blockStorageOnLoad = (page) =>
+  page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new DOMException('blocked', 'SecurityError') } }))
+
+export const failReadsOnLoad = (page, { key, when = '' }) =>
+  page.addInitScript(([failing, caller]) => {
+    const getItem = Storage.prototype.getItem
+    Storage.prototype.getItem = function (k) {
+      if (k === failing && (new Error().stack ?? '').includes(caller)) throw new DOMException('denied', 'SecurityError')
+      return getItem.call(this, k)
+    }
+  }, [key, when])
+
+export const readOnlyLine = (page) => page.getByRole('status').filter({ hasText: 'Este navegador não deixa o Treino guardar dados. Estás a ver os dados do servidor só para leitura.' })
+
+export const unreadableLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível ler os dados guardados neste navegador, e as alterações não ficam guardadas.' })

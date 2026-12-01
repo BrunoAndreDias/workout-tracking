@@ -1,4 +1,5 @@
 import { isRecord } from './records.ts'
+import { readItem } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
 import { mapStores, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreName } from './stores.ts'
@@ -25,14 +26,6 @@ export interface Exported {
   readonly skipped: readonly StoreName[]
 }
 
-function readKey(storage: StorageLike, key: string): string | null {
-  try {
-    return storage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
 function readDocument(text: string, parse: (doc: unknown) => unknown): { doc: unknown } | null {
   try {
     const doc: unknown = JSON.parse(text)
@@ -47,9 +40,9 @@ export function exportBackup(storage: StorageLike, now: Date = new Date()): Expo
   const skipped: StoreName[] = []
   for (const name of STORE_NAMES) {
     const { key, parse } = STORES[name]
-    const text = readKey(storage, key)
-    if (!text) continue
-    const read = readDocument(text, parse)
+    const stored = readItem(storage, key)
+    if (stored && !stored.text) continue
+    const read = stored?.text ? readDocument(stored.text, parse) : null
     if (read) stores[name] = read.doc
     else skipped.push(name)
   }

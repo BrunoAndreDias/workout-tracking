@@ -21,6 +21,7 @@ Preconditions: a fresh `openApp`, or a server seeded with `e2e/fixtures/treino-b
 - **Render throws.** `page.route('**/src/ui/SyncLine.tsx*', (r) => r.fulfill({ contentType: 'text/javascript', body: "export function SyncLine() { throw new Error('x') }" }))` and reload: the same heading shows.
 - **Export.** `app.download(page.getByRole('button', { name: 'Exportar dados' }))`: `treino-<today>.json`, and its `stores` equal what the server held. `e2e/crash.mjs` drives all of this, but not the skipped store.
 - **Skipped store.** `putStore(page, APP_URL, 'equipment', { version: 999 })`, then the failed start and `Exportar dados`: `getByRole('alert')` reads `Não foi possível exportar: material. Os dados guardados no navegador não são válidos e ficaram de fora do ficheiro.`, and the file has no `equipment`.
+- **Unreadable store.** After a load has synced, `failReadsOnLoad(page, { key: 'workout-tracking:workout-plans' })` from `e2e/_driver.mjs` and reload: the sync start throws, the crash page shows, and `Exportar dados` shows the skipped-store `alert` for `planos de treino` and leaves `workoutPlans` out of the file. Pass `expectErrors: [/denied/]`. `e2e/storage-blocked.mjs` drives this.
 - **Failed export.** `page.evaluate(() => { URL.createObjectURL = () => { throw new Error('x') } })`, then `Exportar dados`: `getByRole('alert')` reads `Não foi possível exportar os dados.` `e2e/crash.mjs` drives this.
 
 ## Gotchas

@@ -259,3 +259,22 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
     },
   }
 }
+
+export type Connection = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly'; readonly serverReached: boolean }
+
+interface ReadServerOptions {
+  readonly storage: Pick<BrowserStorage, 'setItem'>
+  readonly fetch: typeof fetch
+  readonly base?: string
+  readonly timeoutMs?: number
+}
+
+export async function readServer({ storage, fetch: request, base = '/api/stores', timeoutMs = 4000 }: ReadServerOptions): Promise<boolean> {
+  const answer = await requestJson(request, base, {}, (body) => parseStoreList(body, () => null), timeoutMs)
+  if (answer.kind !== 'ok') return false
+  for (const key of STORE_KEYS) {
+    const stored = answer.body[key]
+    if (stored) storage.setItem(key, stored.doc)
+  }
+  return true
+}

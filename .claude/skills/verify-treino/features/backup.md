@@ -2,14 +2,14 @@
 
 At the bottom of `Treino`, `Exportar dados` downloads every store as one `treino-YYYY-MM-DD.json`, and `Importar dados` picks such a file. A valid file opens a side panel that says what is in it, with `Juntar aos meus dados` and `Substituir tudo`. An invalid file shows an inline error and changes nothing. After applying, the page reloads.
 
-Applying is all or nothing: if any of the four stores fails to write (full storage), every key goes back to its previous value and an inline alert says `Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.` Exporting names any store it had to leave out because its stored document no longer parses.
+Applying is all or nothing: if any of the four stores fails to write (full storage), every key goes back to its previous value and an inline alert says `Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.` Exporting names any store it had to leave out because its stored document no longer parses or the browser's storage threw on reading it.
 
 ## Sub-features
 
 - `backup-export` downloads exercises, workout plans, workout sessions (with each one's end feel and After-effects), and Material (store `equipment`), each as the document the app stores, under `app: "workout-tracking"`.
 - `backup-import-merge` adds exercises, workout plans and workout sessions by id (an incoming Exercise named like one the user has becomes that one), and Locais, the user's own Material and Material corrections as `mergeEquipment` says.
 - `backup-import-replace` writes the file's stores over everything, after a confirm that names what is lost.
-- `backup-export-skipped` shows, after the download, `Não foi possível exportar: planos de treino. …` (role `alert`) naming each store left out (`exercícios`, `planos de treino`, `treinos`, `material`). A store never saved is not skipped.
+- `backup-export-skipped` shows, after the download, `Não foi possível exportar: planos de treino. …` (role `alert`) naming each store left out (`exercícios`, `planos de treino`, `treinos`, `material`), whether its document does not parse or reading it threw. A store never saved is not skipped. A browser that blocks localStorage has no `Importar dados`, and its `Exportar dados` downloads the server's copy (`sync.md`).
 - `backup-export-failed` shows `Não foi possível exportar os dados.` (role `alert`) when the export throws. The crash page's `Exportar dados` shows the same messages (`crash.md`).
 - `backup-apply-atomic` shows the inline `alert` above and leaves every store key as it was when a write fails midway.
 - `backup-reject` shows an error for a file that is not JSON, not a Treino backup, including one from the meal app (`Este ficheiro não é uma cópia de segurança do Treino.`), from an unknown backup version (`Esta cópia de segurança é de uma versão que a app não conhece.`), without stores (`A cópia de segurança está danificada: faltam os dados.`), or with any invalid store this app keeps (`A cópia de segurança está danificada: os dados de <store> não são válidos. Não foi alterado nada.`). Any store this app does not keep, such as the old `health` and `watchWorkouts`, is ignored.

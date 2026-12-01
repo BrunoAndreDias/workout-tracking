@@ -1,10 +1,10 @@
 import { freshEquipment } from './equipment.ts'
 import type { EquipmentState } from './equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
-import { defaultStorage, preserveCopy } from './persistence.ts'
+import { defaultStorage, preserveCopy, readItem } from './persistence.ts'
 import type { CopyReason, StorageLike } from './persistence.ts'
 import { isRecord } from './records.ts'
-import { reportSave } from './storageHealth.ts'
+import { reportSave, reportUnread } from './storageHealth.ts'
 import { STORE_KEY } from './storeKeys.ts'
 import type { StoreKey } from './storeKeys.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
@@ -80,6 +80,7 @@ export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
 
 const readFrom = new WeakMap<object, string>()
 const refused = new Map<StoreKey, string>()
+const unread = new Set<StoreKey>()
 const uncopied = new Map<StoreKey, { text: string; reason: CopyReason }>()
 
 function keepCopy(storage: StorageLike, key: StoreKey, text: string, reason: CopyReason): void {
@@ -98,14 +99,15 @@ function parseText<T>(def: StoreDef<T>, text: string): { raw: unknown; value: T 
 }
 
 export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
-  let text: string | null | undefined
-  try {
-    text = storage?.getItem(def.key)
-  } catch {
+  const stored = readItem(storage, def.key)
+  if (!storage || !stored) {
+    unread.add(def.key)
+    reportUnread(def.key)
     return def.fresh()
   }
   uncopied.delete(def.key)
-  if (!storage || !text) return def.fresh()
+  const { text } = stored
+  if (!text) return def.fresh()
   const parsed = parseText(def, text)
   if (parsed) {
     if (isRecord(parsed.raw) && parsed.raw.version !== def.version) keepCopy(storage, def.key, text, 'migrated')
@@ -123,7 +125,11 @@ const leavesRefusedInPlace = <T>(def: StoreDef<T>, value: T, storage: StorageLik
   refused.has(def.key) && storage?.getItem(def.key) === refused.get(def.key) && serializeStore(def, value) === serializeStore(def, def.fresh())
 
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
-  if (!storage) return false
+  if (!storage) {
+    reportSave(def.key, false)
+    return false
+  }
+  if (unread.has(def.key)) return false
   try {
     const original = uncopied.get(def.key)
     if (original && storage.getItem(def.key) === original.text && !preserveCopy(storage, def.key, original.text, original.reason)) {

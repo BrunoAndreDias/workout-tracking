@@ -8,7 +8,7 @@ import { BackupSection } from './ui/BackupSection.tsx'
 import { FeedbackButton } from './ui/FeedbackButton.tsx'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutView } from './ui/WorkoutView.tsx'
-import type { Sync } from './sync.ts'
+import type { Connection } from './sync.ts'
 
 /**
  * `#treino/2026-10-06` opens Treino on that date; any other hash opens on today and follows it past midnight. A
@@ -43,8 +43,10 @@ function useToday(): IsoDate {
   return today
 }
 
-/** `sync` is null only when the browser blocks localStorage. */
-export default function App({ sync }: { sync: Sync | null }) {
+const ignore = () => {}
+
+export default function App({ connection }: { connection: Connection }) {
+  const readOnly = connection.kind === 'readOnly'
   const [stored] = useState(() => loadAll())
   const [workouts, dispatchWorkouts] = useReducer(workoutReducer, { exercises: stored.exercises, ...stored.workoutPlans, sessions: stored.workoutSessions })
   const [equipment, dispatchEquipment] = useReducer(equipmentReducer, stored.equipment)
@@ -72,12 +74,20 @@ export default function App({ sync }: { sync: Sync | null }) {
   return (
     <div>
       <div className="page">
-        <SyncLine sync={sync} />
+        <SyncLine connection={connection} />
 
         <main className="main">
-          <WorkoutView state={workouts} dispatch={dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={dispatchEquipment} />
+          <WorkoutView
+            state={workouts}
+            dispatch={readOnly ? ignore : dispatchWorkouts}
+            date={date}
+            today={today}
+            onDate={onDate}
+            equipment={equipment}
+            dispatchEquipment={readOnly ? ignore : dispatchEquipment}
+          />
         </main>
-        <BackupSection />
+        <BackupSection canImport={!readOnly} />
         <FeedbackButton />
       </div>
     </div>

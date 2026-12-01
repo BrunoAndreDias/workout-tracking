@@ -47,7 +47,7 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
   const url = `http://127.0.0.1:${chosen}/`
   const [command, args, ready] = serve
     ? ['node', ['server/serve.ts'], 'Treino on']
-    : [join(cwd, 'node_modules/.bin/vite'), ['--port', chosen, '--strictPort', '--host', '127.0.0.1'], 'Local:']
+    : [join(cwd, 'node_modules/.bin/vite'), ['--config', 'scripts/testVite.config.ts', '--port', chosen, '--strictPort', '--host', '127.0.0.1'], 'Local:']
   const output = detach ? logFile(join(dbDir, `${mode}.log`)) : piped()
   const server = spawn(command, args, { cwd, stdio: ['ignore', ...output.stdio], detached: true, env: serve ? { ...env, PORT: chosen, HOST: '127.0.0.1', NODE_NO_WARNINGS: '1' } : env })
   output.attach(server)

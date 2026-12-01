@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
-import { appUrl, assert, openPage, rendered, seedStored, SHOTS } from './_driver.mjs'
+import { appUrl, assert, failExport, openPage, rendered, seedStored, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 
@@ -25,11 +25,7 @@ assert(download.suggestedFilename().startsWith('treino-'), 'Exportar dados downl
 assert(file.app === 'workout-tracking' && file.version === 1, 'the file is a Treino Backup')
 assert(JSON.stringify(file.stores) === JSON.stringify(fixture.stores), 'the file holds every store, read straight from the browser')
 
-await page.evaluate(() => {
-  URL.createObjectURL = () => {
-    throw new Error('export test')
-  }
-})
+await failExport(page)
 await page.getByRole('button', { name: 'Exportar dados' }).click()
 await page.getByRole('alert').waitFor()
 assert(await page.getByRole('alert').textContent() === 'Não foi possível exportar os dados.', 'a failed export on the crash page shows a message')

@@ -5,7 +5,7 @@
 // Every check and artifact path is appended to <RUN_DIR>/<feature>/steps.log.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored } from '../../../../e2e/_driver.mjs'
+import { FAKE_MIC_ARGS, fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored } from '../../../../e2e/_driver.mjs'
 
 export async function openApp({ feature, mobile = false, fresh = true, init, mic = false, expectErrors = [], url = process.env.APP_URL, runDir = process.env.RUN_DIR } = {}) {
   if (!url || !runDir) throw new Error('set APP_URL and RUN_DIR from launch.sh output')
@@ -17,7 +17,7 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
     appendFileSync(`${dir}/steps.log`, line + '\n')
   }
 
-  const browser = await chromium.launch(mic ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } : {})
+  const browser = await chromium.launch(mic ? { args: FAKE_MIC_ARGS } : {})
   const { page, errors, expected, noErrors } = await openPage(browser, { mobile, expectErrors, ...(mic ? { permissions: ['microphone'] } : {}) })
   if (init) await page.addInitScript(...(Array.isArray(init) ? init : [init]))
   const whisper = mic ? await fakeWhisper(page.context()) : null

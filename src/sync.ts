@@ -20,14 +20,9 @@ import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedT
  */
 export type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused'
 
-/**
- * Device-local bookkeeping: the server rev each store was last in step with, the stores changed here since, and the
- * stores whose local copy is only the app's default, which no side had before and the user has not changed yet.
- */
 interface SyncMeta {
   revs: Partial<Record<StoreKey, number>>
   pending: StoreKey[]
-  fresh: StoreKey[]
 }
 
 export interface Sync {
@@ -90,7 +85,7 @@ export async function readServerCopy(request: typeof fetch = globalThis.fetch, t
   return storage
 }
 
-const emptyMeta = (): SyncMeta => ({ revs: {}, pending: [], fresh: [] })
+const emptyMeta = (): SyncMeta => ({ revs: {}, pending: [] })
 
 const META_VERSION = 1
 
@@ -99,9 +94,9 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   const version = 'version' in raw ? raw.version : META_VERSION
   if (typeof version === 'number' && version > META_VERSION) return NEWER
   if (version !== META_VERSION) return null
-  const { revs = {}, pending = [], fresh = [] } = raw
-  if (!isRecord(revs) || !Array.isArray(pending) || !Array.isArray(fresh)) return null
-  const meta: SyncMeta = { revs: {}, pending: pending.filter(isStoreKey), fresh: fresh.filter(isStoreKey) }
+  const { revs = {}, pending = [] } = raw
+  if (!isRecord(revs) || !Array.isArray(pending)) return null
+  const meta: SyncMeta = { revs: {}, pending: pending.filter(isStoreKey) }
   for (const [key, rev] of Object.entries(revs)) if (isStoreKey(key) && typeof rev === 'number' && Number.isInteger(rev)) meta.revs[key] = rev
   return meta
 }
@@ -113,9 +108,7 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
  * browser last synced at its rev is first kept under `<key>:unsynced:<ISO time>`); when the storage can keep neither that copy nor the server's, the store
  * is a conflict. A store only this browser has is uploaded, which is how data from before the server arrives there.
  * With no server it changes nothing and starts `offline`, and while `offline` it tries again every `retryMs` until the
- * server answers. Then every change to a store through `storage` is sent after `debounceMs`, except the first write of
- * a store this browser did not have: that is the app saving its default, and uploading it could replace another
- * browser's real data. Such a store is sent once a later write changes it.
+ * server answers. Then every change to a store through `storage` is sent after `debounceMs`.
  */
 export async function startSync({ storage, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
   const metaRecord = openDeviceRecord(storage, DEVICE_KEY.sync, parseMeta, (value) => JSON.stringify(value))
@@ -210,13 +203,12 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
   function take(key: StoreKey, server: Stored): boolean {
     const local = storage.getItem(key)
     if (local !== server.doc) {
-      const unsent = local !== null && !meta.fresh.includes(key) && !isSyncedText(synced, key, meta.revs[key], local)
+      const unsent = local !== null && !isSyncedText(synced, key, meta.revs[key], local)
       if (unsent && !preserveCopy(storage, key, local, 'unsynced')) return false
       if (!saveItem(storage, key, server.doc, takeReport(key))) return false
     }
     inStep(key, server.rev, server.doc)
     unpend(key)
-    meta.fresh = meta.fresh.filter((k) => k !== key)
     return true
   }
 
@@ -231,7 +223,7 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
           conflicts.add(key)
           reportSave(takeReport(key), false)
         }
-      } else if (local !== null && !meta.fresh.includes(key)) {
+      } else if (local !== null) {
         forget(key)
         meta.pending = [...meta.pending, key]
       }
@@ -240,7 +232,6 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
   } else {
     setStatus('offline')
   }
-  for (const key of STORE_KEYS) if (storage.getItem(key) === null && !meta.fresh.includes(key)) meta.fresh = [...meta.fresh, key]
   saveMeta()
   if (remote) await flush()
 
@@ -250,15 +241,10 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
       setItem(key, value) {
         const previous = storage.getItem(key)
         storage.setItem(key, value)
-        if (!isStoreKey(key) || previous === value) return
-        if (meta.fresh.includes(key)) {
-          if (previous === null) return
-          meta.fresh = meta.fresh.filter((k) => k !== key)
-        }
-        markPending(key)
+        if (isStoreKey(key) && previous !== value) markPending(key)
       },
       removeItem(key) {
-        const changed = isStoreKey(key) && !meta.fresh.includes(key) && storage.getItem(key) !== null
+        const changed = isStoreKey(key) && storage.getItem(key) !== null
         storage.removeItem(key)
         if (changed) markPending(key)
       },

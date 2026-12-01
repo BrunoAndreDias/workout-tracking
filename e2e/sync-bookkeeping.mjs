@@ -1,17 +1,21 @@
 import { chromium } from 'playwright'
 import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, appUrl, assert, clickAndReload, conflictLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readServerStore, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readServerStore, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
 const a = await openPage(browser, { mobile: true, expectErrors: [/^Failed to load resource/] })
 const page = a.page
+await refuseWritesOnNextLoad(page, { keys: [STORE_KEY.equipment] })
 await openFresh(page, URL + '#treino')
+assert(Object.values(await readStored(page)).every((doc) => doc === null), 'a fresh browser holds no store until the user changes one')
+await allowWrites(page)
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Casa')
 await synced(page)
 const serverGyms = async () => ((await readServerStore(page, URL, 'equipment'))?.gyms ?? []).map((g) => g.name).join('|')
 const localGyms = async () => ((await readStored(page)).equipment?.gyms ?? []).map((g) => g.name).join('|')
+assert(await serverGyms() === 'Casa', 'the first change reaches the server, even after the storage refused that store as the app opened')
 
 await page.route('**/api/stores/**', (route) => (route.request().method() === 'PUT' ? route.abort() : route.continue()))
 await refuseWrites(page, { keys: [DEVICE_KEY.sync] })

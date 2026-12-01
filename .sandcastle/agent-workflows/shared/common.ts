@@ -51,7 +51,7 @@ export const SUBAGENT_CAP = {
   CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '1',
 }
 
-export const claudeAgent = (effort: ClaudeCodeOptions['effort'] = 'high', env: Record<string, string> = {}) =>
+export const claudeAgent = (effort: ClaudeCodeOptions['effort'] = 'medium', env: Record<string, string> = {}) =>
   sandcastle.claudeCode(MODEL, {
     effort,
     env: { ...SUBAGENT_CAP, ...env, CLAUDE_CODE_OAUTH_TOKEN: required('CLAUDE_CODE_OAUTH_TOKEN') },

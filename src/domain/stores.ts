@@ -161,7 +161,7 @@ export interface OpenedStores {
   readonly migrated: readonly StoreName[]
 }
 
-export function openAll(storage: StorageLike | null = defaultStorage()): OpenedStores {
+export function openAll(storage: StorageLike | null): OpenedStores {
   const migrated: StoreName[] = []
   const data = mapStores((name, def) => {
     const read = readStore(def, storage)
@@ -173,6 +173,6 @@ export function openAll(storage: StorageLike | null = defaultStorage()): OpenedS
 
 export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData => openAll(storage).data
 
-export function saveMigrated({ data, migrated }: OpenedStores, storage: StorageLike | null = defaultStorage()): void {
+export function saveMigrated({ data, migrated }: OpenedStores, storage: StorageLike | null): void {
   for (const name of migrated) saveStore(storeDef(name), data[name], storage)
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
+import { defaultStorage } from './domain/persistence.ts'
 import { equipmentReducer } from './domain/equipment.ts'
 import { openAll, saveMigrated, saveStore, STORES } from './domain/stores.ts'
 import type { StoreDef } from './domain/stores.ts'
@@ -57,7 +58,7 @@ function useSaveAfterChange<T>(def: StoreDef<T>, value: T, asOpened: boolean): v
 
 export default function App({ sync }: { sync: Sync | null }) {
   const readOnly = sync === null
-  const [opened] = useState(() => openAll())
+  const [opened] = useState(() => openAll(defaultStorage()))
   const stored = opened.data
   const [workouts, dispatchWorkouts] = useReducer(workoutReducer, { exercises: stored.exercises, ...stored.workoutPlans, sessions: stored.workoutSessions })
   const [equipment, dispatchEquipment] = useReducer(equipmentReducer, stored.equipment)
@@ -66,7 +67,7 @@ export default function App({ sync }: { sync: Sync | null }) {
   const date = routeDate ?? today
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
 
-  useEffect(() => saveMigrated(opened), [opened])
+  useEffect(() => saveMigrated(opened, defaultStorage()), [opened])
   useSaveAfterChange(STORES.exercises, workouts.exercises, workouts.exercises === stored.exercises)
   const { plans, activePlanId } = workouts
   const workoutPlans = useMemo(() => ({ plans, activePlanId }), [plans, activePlanId])

@@ -30,18 +30,33 @@ assert(stored.workoutSessions.sessions[0].note.text === 'Bom treino', 'the sessi
 assert(stored.equipment.gyms.map((g) => g.name).join() === 'Casa', 'the material came in')
 
 const raw = () => page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), Object.values(STORE_KEY))
+const copies = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':replaced:')).map((k) => [k.slice(0, k.indexOf(':replaced:')), localStorage.getItem(k)]))
+const replaceAll = async () => {
+  page.once('dialog', (d) => d.accept())
+  await panel.getByRole('button', { name: 'Substituir tudo' }).click()
+}
 const before = await raw()
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 await panel.locator('.backup-summary').waitFor()
+await refuseWrites(page, { prefixes: Object.values(STORE_KEY).map((key) => `${key}:replaced:`) })
+await replaceAll()
+const copyRefused = 'Não foi possível guardar uma cópia dos dados atuais antes de os substituir: o armazenamento do navegador não tem espaço. Não foi alterado nada.'
+await data.getByRole('alert').filter({ hasText: copyRefused }).waitFor()
+assert(JSON.stringify(await raw()) === JSON.stringify(before) && (await copies()).length === 0, 'a replace whose copy of the current data the storage refuses changes nothing')
+await allowWrites(page)
+
 await refuseWrites(page, { keys: [STORE_KEY.workoutSessions], times: 1 })
-page.once('dialog', (d) => d.accept())
-await panel.getByRole('button', { name: 'Substituir tudo' }).click()
-const failedApply = data.getByRole('alert')
+await replaceAll()
+const failedApply = data.getByRole('alert').filter({ hasText: 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.' })
 await failedApply.waitFor()
-assert(await failedApply.textContent() === 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.', 'a write the storage refuses fails the whole apply')
-assert(JSON.stringify(await raw()) === JSON.stringify(before), 'every store key is as it was before the apply')
+assert(JSON.stringify(await raw()) === JSON.stringify(before), 'a write the storage refuses fails the whole apply, and every store key is as it was before the apply')
 assert(await panel.count() === 1 && (await storageFullLine(page).count()) === 1, 'the import panel stays open and the storage-full line shows')
 await allowWrites(page)
+
+page.once('dialog', (d) => d.accept())
+await clickAndReload(page, panel.getByRole('button', { name: 'Substituir tudo' }))
+const kept = await copies()
+assert(Object.values(STORE_KEY).every((key, i) => before[i] === null || kept.some(([k, text]) => k === key && text === before[i])), 'a replace keeps the text of every store it replaced under <key>:replaced:<time>')
 
 await page.goto(`${URL}#treino/2026-05-01`)
 await page.getByRole('heading', { name: 'Push' }).first().waitFor()

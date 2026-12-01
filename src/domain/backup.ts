@@ -1,4 +1,5 @@
 import { isRecord } from './records.ts'
+import { preserveCopy } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
 import { mapStores, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import { unreadStores } from './storageHealth.ts'
@@ -117,11 +118,15 @@ export type ApplyResult = { ok: true } | { ok: false; error: string }
 
 const APPLY_FAILED = 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.'
 const UNREAD = 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.'
+const COPY_FAILED = 'Não foi possível guardar uma cópia dos dados atuais antes de os substituir: o armazenamento do navegador não tem espaço. Não foi alterado nada.'
 const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporte uma cópia antes de recarregar.'
 
-export function writeAll(data: AppData, storage: RemovableStorage): ApplyResult {
+export type ApplyMode = 'merge' | 'replace'
+
+export function writeAll(data: AppData, storage: RemovableStorage, mode: ApplyMode): ApplyResult {
   if (unreadStores().length > 0) return { ok: false, error: UNREAD }
   const snapshot = STORE_NAMES.map((name) => [STORES[name].key, storage.getItem(STORES[name].key)] as const)
+  if (mode === 'replace' && !snapshot.every(([key, raw]) => !raw || preserveCopy(storage, key, raw, 'replaced'))) return { ok: false, error: COPY_FAILED }
   if (STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(storeDef(name), data[name], storage))) return { ok: true }
   let restored = true
   for (const [key, raw] of snapshot) {

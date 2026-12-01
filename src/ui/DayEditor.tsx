@@ -85,10 +85,14 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                     <span className="stepper-caret" aria-hidden="true">
                       ▾
                     </span>
-                    <select aria-label={`Função de ${name}`} value={p.role} onChange={(e) => {
+                    <select
+                      aria-label={`Função de ${name}`}
+                      value={p.role}
+                      onChange={(e) => {
                         const role = e.target.value
                         if (isRole(role)) set({ role })
-                      }}>
+                      }}
+                    >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
                           {ROLE_LABEL[r]}

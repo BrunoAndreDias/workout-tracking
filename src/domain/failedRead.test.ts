@@ -99,7 +99,7 @@ describe('a store whose read throws', () => {
     storage.fail = () => false
     const merged = page.mergeBackup(current, { ...current, exercises: row })
     if (!merged.ok) throw new Error(merged.error)
-    const result = page.writeAll(merged.data, storage)
+    const result = page.writeAll(merged.data, storage, 'merge')
     expect(result).toEqual({ ok: false, error: 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.' })
     expect(storage.data).toEqual({ [KEY]: SAVED })
   })

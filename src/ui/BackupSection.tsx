@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { mergeBackup, parseBackup, writeAll } from '../domain/backup.ts'
+import type { ApplyMode } from '../domain/backup.ts'
 import { defaultStorage } from '../domain/persistence.ts'
 import { loadAll } from '../domain/stores.ts'
 import type { AppData } from '../domain/stores.ts'
@@ -37,14 +38,14 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
     setError(exportProblem(downloadBackup(storage)))
   }
 
-  const apply = (mode: 'merge' | 'replace') => {
+  const apply = (mode: ApplyMode) => {
     const storage = defaultStorage()
     if (!storage || !incoming) return setError('O armazenamento do navegador não está disponível.')
     const current = loadAll(storage)
     if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(current)}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
     const next = mode === 'replace' ? { ok: true as const, data: incoming } : mergeBackup(current, incoming)
     if (!next.ok) return setError(next.error)
-    const result = writeAll(next.data, storage)
+    const result = writeAll(next.data, storage, mode)
     if (!result.ok) return setError(result.error)
     reloadApp()
   }

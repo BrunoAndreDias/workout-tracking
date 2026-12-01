@@ -1,6 +1,7 @@
 import { isRecord } from './records.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
 import { mapStores, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import { unreadStores } from './storageHealth.ts'
 import type { AppData, StoreName } from './stores.ts'
 import type { ExerciseId } from './types.ts'
 import { mergeEquipment } from './equipment.ts'
@@ -25,20 +26,14 @@ export interface Exported {
   readonly skipped: readonly StoreName[]
 }
 
-function readKey(storage: StorageLike, key: string): string | null {
+function readDocument(storage: StorageLike, key: string, parse: (doc: unknown) => unknown): { doc: unknown } | 'absent' | 'unreadable' {
   try {
-    return storage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function readDocument(text: string, parse: (doc: unknown) => unknown): { doc: unknown } | null {
-  try {
+    const text = storage.getItem(key)
+    if (!text) return 'absent'
     const doc: unknown = JSON.parse(text)
-    return parse(doc) === null ? null : { doc }
+    return parse(doc) === null ? 'unreadable' : { doc }
   } catch {
-    return null
+    return 'unreadable'
   }
 }
 
@@ -47,11 +42,9 @@ export function exportBackup(storage: StorageLike, now: Date = new Date()): Expo
   const skipped: StoreName[] = []
   for (const name of STORE_NAMES) {
     const { key, parse } = STORES[name]
-    const text = readKey(storage, key)
-    if (!text) continue
-    const read = readDocument(text, parse)
-    if (read) stores[name] = read.doc
-    else skipped.push(name)
+    const read = readDocument(storage, key, parse)
+    if (read === 'unreadable') skipped.push(name)
+    else if (read !== 'absent') stores[name] = read.doc
   }
   return { file: { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), stores }, skipped }
 }
@@ -123,9 +116,11 @@ export function mergeBackup(current: AppData, incoming: AppData): AppData {
 export type ApplyResult = { ok: true } | { ok: false; error: string }
 
 const APPLY_FAILED = 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.'
+const UNREAD = 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.'
 const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporte uma cópia antes de recarregar.'
 
 export function writeAll(data: AppData, storage: RemovableStorage): ApplyResult {
+  if (unreadStores().length > 0) return { ok: false, error: UNREAD }
   const snapshot = STORE_NAMES.map((name) => [STORES[name].key, storage.getItem(STORES[name].key)] as const)
   if (STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(storeDef(name), data[name], storage))) return { ok: true }
   let restored = true

@@ -1,7 +1,7 @@
 import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { feedbackEnabled, fileFeedback, githubRepoFromRemote, withFeedback } from './feedback.ts'
+import { feedbackDeps, fileFeedback, githubRepoFromRemote, withFeedback } from './feedback.ts'
 import type { RunCommand } from './feedback.ts'
 
 const ISSUE_URL = 'https://github.com/alice/treino/issues/7'
@@ -101,10 +101,10 @@ describe('githubRepoFromRemote', () => {
   )
 })
 
-describe('feedbackEnabled', () => {
+describe('feedbackDeps', () => {
   it('is off under WORKOUT_TEST=1 and on otherwise', () => {
-    expect(feedbackEnabled({ WORKOUT_TEST: '1' })).toBe(false)
-    expect(feedbackEnabled({})).toBe(true)
+    expect(feedbackDeps({ WORKOUT_TEST: '1' }).enabled).toBe(false)
+    expect(feedbackDeps({}).enabled).toBe(true)
   })
 })
 

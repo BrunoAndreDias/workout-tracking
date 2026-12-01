@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "server", "scripts/check-file-tokens.ts", ".sandcastle/*.ts", ".sandcastle/agent-workflows"]
+  "include": ["vite.config.ts", "server", "scripts/check-file-tokens.ts", "scripts/testReset.ts", "scripts/testReset.test.ts", "scripts/testVite.config.ts", ".sandcastle/*.ts", ".sandcastle/agent-workflows"]
 }

@@ -61,28 +61,35 @@ describe('startSync', () => {
     expect(Object.fromEntries(server.stores)).toEqual({ [EXERCISES]: { doc: '{"version":1,"entries":[]}', rev: 1 } })
   })
 
-  it('does not send the first write of a store neither side had, and sends the next one that changes it', async () => {
+  it('sends the first write of a store neither side had', async () => {
     const server = fakeServer()
     const sync = await startSync({ storage: memoryStorage(), fetch: server.fetch, debounceMs: 60_000 })
-    sync.storage.setItem(PLANS, '{"name":"Plano 1"}')
-    await sync.flush()
-    expect(Object.fromEntries(server.stores)).toEqual({})
     sync.storage.setItem(PLANS, '{"name":"Plano do Bruno"}')
     await sync.flush()
     expect(Object.fromEntries(server.stores)).toEqual({ [PLANS]: { doc: '{"name":"Plano do Bruno"}', rev: 1 } })
   })
 
-  it('does not upload an untouched default at a later start either', async () => {
+  it('keeps a first write it could not send, rather than taking the copy another device sent meanwhile', async () => {
     const server = fakeServer()
     const storage = memoryStorage()
     const first = await startSync({ storage, fetch: server.fetch, debounceMs: 60_000 })
-    first.storage.setItem(PLANS, '{"name":"Plano 1"}')
+    server.up = false
+    first.storage.setItem(PLANS, '{"name":"Plano do Bruno"}')
     await first.flush()
-    await startSync({ storage, fetch: server.fetch })
-    expect(Object.fromEntries(server.stores)).toEqual({})
-    server.stores.set(PLANS, { doc: '{"name":"Plano do Bruno"}', rev: 4 })
-    await startSync({ storage, fetch: server.fetch })
+    server.up = true
+    server.stores.set(PLANS, { doc: '{"name":"Plano do telemóvel"}', rev: 1 })
+    const second = await startSync({ storage, fetch: server.fetch })
     expect(storage.data[PLANS]).toBe('{"name":"Plano do Bruno"}')
+    expect(second.status()).toBe('conflict')
+  })
+
+  it('keeps aside a store an older build listed as the app’s default before the server’s copy replaces it', async () => {
+    vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
+    const server = fakeServer({ [PLANS]: { doc: '{"name":"Plano do telemóvel"}', rev: 2 } })
+    const storage = memoryStorage({ [PLANS]: '{"name":"Plano do Bruno"}', 'workout-tracking:sync': JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
+    await startSync({ storage, fetch: server.fetch })
+    expect(storage.data[PLANS]).toBe('{"name":"Plano do telemóvel"}')
+    expect(storage.data['workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z']).toBe('{"name":"Plano do Bruno"}')
   })
 
   it('starts offline and keeps the local copy when the server does not answer', async () => {

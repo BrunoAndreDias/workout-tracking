@@ -127,8 +127,8 @@ export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = def
 
 const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
 
-const leavesRefusedInPlace = <T>(def: StoreDef<T>, value: T, storage: StorageLike | null): boolean =>
-  refused.has(def.key) && storage?.getItem(def.key) === refused.get(def.key) && serializeStore(def, value) === serializeStore(def, def.fresh())
+const keepsStoredText = <T>(def: StoreDef<T>, stored: string | null, text: string): boolean =>
+  (stored === null || stored === refused.get(def.key)) && text === serializeStore(def, def.fresh())
 
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
   if (unreadStores().includes(def.key)) return false
@@ -143,9 +143,12 @@ export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | 
       return false
     }
     uncopied.delete(def.key)
-    const text = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
-    const unchanged = text !== undefined && storage.getItem(def.key) === text
-    if (!unchanged && !leavesRefusedInPlace(def, value, storage)) storage.setItem(def.key, serializeStore(def, value))
+    const readText = typeof value === 'object' && value !== null ? readFrom.get(value) : undefined
+    const stored = storage.getItem(def.key)
+    if (readText === undefined || stored !== readText) {
+      const text = serializeStore(def, value)
+      if (!keepsStoredText(def, stored, text)) storage.setItem(def.key, text)
+    }
     reportSave(def.key, true)
     return true
   } catch {

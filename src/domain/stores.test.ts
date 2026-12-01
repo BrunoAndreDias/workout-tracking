@@ -58,7 +58,9 @@ describe('the text each store writes', () => {
     expect(written((st) => saveStore(STORES.workoutSessions, before, st))['workout-tracking:workout-sessions']).toBe(plain(before))
     const after = [before[0], s('s2', 52.5)]
     expect(written((st) => saveStore(STORES.workoutSessions, after, st))['workout-tracking:workout-sessions']).toBe(plain(after))
-    expect(written((st) => saveStore(STORES.workoutSessions, [], st))['workout-tracking:workout-sessions']).toBe(plain([]))
+    const emptied = memoryStorage({ 'workout-tracking:workout-sessions': plain(after) })
+    expect(saveStore(STORES.workoutSessions, [], emptied)).toBe(true)
+    expect(emptied.data['workout-tracking:workout-sessions']).toBe(plain([]))
   })
 })
 
@@ -77,6 +79,18 @@ describe('saving a store as the app starts', () => {
     expect(data[STORES.exercises.key]).toBe(EXERCISES_TEXT)
     saveStore(STORES.exercises, [...exercises, { id: 'x2' as ExerciseId, name: 'Remada' }], storage)
     expect(data[STORES.exercises.key]).toBe('{"version":1,"exercises":[{"id":"x1","name":"Supino"},{"id":"x2","name":"Remada"}]}')
+  })
+
+  it('writes nothing for a store the storage lacks while its value is the default', () => {
+    const storage = memoryStorage()
+    expect(STORE_NAMES.every((name) => saveStore(storeDef(name), storeDef(name).fresh(), storage))).toBe(true)
+    expect(storage.data).toEqual({})
+  })
+
+  it('writes the default over a stored document, as when the user removes the last item', () => {
+    const { data, storage } = storageWith({ [STORES.exercises.key]: EXERCISES_TEXT })
+    expect(saveStore(STORES.exercises, [], storage)).toBe(true)
+    expect(data[STORES.exercises.key]).toBe('{"version":1,"exercises":[]}')
   })
 
   it('writes the read value again once the stored text is another', () => {

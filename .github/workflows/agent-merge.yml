@@ -22,13 +22,18 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Create the factory's labels
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-labels@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+
       - name: Refuse a closed or forked pull request, or one that is not on main
         id: gate
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          gh pr edit "$PR_NUMBER" --remove-label "agent:merge" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:merge"
           gh pr view "$PR_NUMBER" --json state,isCrossRepository,headRefName,headRefOid,baseRefName,isDraft > /tmp/pr.json
           {
             echo "BRANCH=$(jq -r .headRefName /tmp/pr.json)"
@@ -67,11 +72,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh label create "agent:in-progress" --color FBCA04 \
-            --description "An agent is working on this right now" || true
-          gh label create "agent:blocked" --color B60205 \
-            --description "An agent run failed here. Its comment says how to retry" || true
-          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
+          set -euo pipefail
+          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked"
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
       - name: Checkout the pull request
@@ -229,7 +231,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
           {
             echo "The merge run **failed**, see the [logs](${RUN_URL})."
             echo ""
@@ -243,10 +244,13 @@ jobs:
             echo ""
             echo "Re-add \`agent:merge\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md
-          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || true
+          rc=0
+          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || rc=1
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || rc=1
+          exit "$rc"
 
       - name: Remove in-progress
         if: always() && steps.gate.outputs.proceed == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress"

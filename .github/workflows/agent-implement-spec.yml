@@ -73,8 +73,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh issue edit "$SPEC_NUMBER" --remove-label "agent:implement" || true
-          gh issue edit "$SPEC_NUMBER" --remove-label "agent:blocked" || true
+          gh issue edit "$SPEC_NUMBER" --remove-label "agent:implement"
+          gh issue edit "$SPEC_NUMBER" --remove-label "agent:blocked"
           gh issue edit "$SPEC_NUMBER" --add-label "agent:in-progress"
 
       - name: Checkout
@@ -115,9 +115,11 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          gh issue edit "$SPEC_NUMBER" --add-label "agent:blocked" || true
           echo "<!-- factory:status -->" >> "$RUNNER_TEMP/implement-spec-refusal.md"
-          gh issue comment "$SPEC_NUMBER" --body-file "$RUNNER_TEMP/implement-spec-refusal.md"
+          rc=0
+          gh issue comment "$SPEC_NUMBER" --body-file "$RUNNER_TEMP/implement-spec-refusal.md" || rc=1
+          gh issue edit "$SPEC_NUMBER" --add-label "agent:blocked" || rc=1
+          exit "$rc"
 
       - name: Open the branch
         id: branch
@@ -276,7 +278,7 @@ jobs:
         if: failure() && steps.spec.outputs.is_spec == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh issue edit "$SPEC_NUMBER" --add-label "agent:blocked" || true
+        run: gh issue edit "$SPEC_NUMBER" --add-label "agent:blocked"
 
       - name: Report back on the spec
         if: always() && steps.spec.outputs.is_spec == 'true' && steps.select.outputs.proceed != 'false'
@@ -323,4 +325,4 @@ jobs:
         if: always() && steps.spec.outputs.is_spec == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh issue edit "$SPEC_NUMBER" --remove-label "agent:in-progress" || true
+        run: gh issue edit "$SPEC_NUMBER" --remove-label "agent:in-progress"

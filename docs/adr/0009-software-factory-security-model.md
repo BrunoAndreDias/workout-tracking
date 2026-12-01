@@ -99,7 +99,7 @@ Then `npm run check` runs, always and without reading the stamp, since this tree
 
 ## Failure reasons
 
-Every agent script writes `$OUTPUT_DIR/failure_reason.txt` before it exits non-zero, through `withFailureReason` and `fail` in `.sandcastle/agent-workflows/shared/common.ts`. So does every later workflow step that can fail on its own account. The `agent:blocked` comment quotes the file, or says no reason file was written. The comment is posted with `--body-file`, so a shell never runs the reason.
+Every agent script writes `$OUTPUT_DIR/failure_reason.txt` before it exits non-zero, through `withFailureReason` and `fail` in `.sandcastle/agent-workflows/shared/common.ts`. So does every later workflow step that can fail on its own account. The `agent:blocked` comment quotes the file, or says no reason file was written. The comment is posted with `--body-file`, so a shell never runs the reason. A failed label or comment edit fails its step ([ADR-0018](0018-a-factory-label-edit-fails-its-step.md)).
 
 ## The shared setup
 

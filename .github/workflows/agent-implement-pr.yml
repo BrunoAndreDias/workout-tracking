@@ -51,9 +51,10 @@ jobs:
               echo "proceed=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            gh api --method POST "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent || true
+            gh api --method POST "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent \
+              || echo "::warning::Could not react to comment $COMMENT_ID"
           else
-            gh pr edit "$PR_NUMBER" --remove-label "agent:implement" || true
+            gh pr edit "$PR_NUMBER" --remove-label "agent:implement"
           fi
           gh pr view "$PR_NUMBER" --json state,isCrossRepository,headRefName,headRefOid > /tmp/pr.json
           PR_STATE="$(jq -r .state /tmp/pr.json)"
@@ -161,7 +162,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked"
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
       - name: Open the branch
@@ -268,7 +269,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
-          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
           {
             echo "The run on this pull request's open comments **failed**, see the [logs](${RUN_URL})."
             echo ""
@@ -282,10 +282,13 @@ jobs:
             echo ""
             echo "Comment \"address the comments\" or re-add \`agent:implement\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md
-          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || true
+          rc=0
+          gh pr comment "$PR_NUMBER" --body-file /tmp/blocked.md || rc=1
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || rc=1
+          exit "$rc"
 
       - name: Remove in-progress
         if: always() && steps.select.outputs.proceed == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress"

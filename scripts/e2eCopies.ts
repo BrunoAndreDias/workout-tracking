@@ -9,11 +9,15 @@ export function driverExports(driver: string): string[] {
   return [...declared, ...listed]
 }
 
-const escape = (name: string) => name.replace(/\$/g, '\\$')
+const escapeName = (name: string) => name.replace(/\$/g, '\\$')
+
+const destructured = (source: string) =>
+  [...source.matchAll(/\b(?:const|let|var)\s*[{[]([^{}[\]]*)[}\]]\s*=/g)].flatMap((m) =>
+    m[1].split(',').map((part) => part.split('=')[0].split(':').pop()?.replace('...', '').trim() ?? ''),
+  )
 
 const defines = (source: string, name: string) =>
-  new RegExp(`\\b(?:const|let|var|function\\*?|class)\\s+${escape(name)}(?![\\w$])`).test(source) ||
-  new RegExp(`\\b(?:const|let|var)\\s*[{[][^}\\]=]*(?<![\\w$:])${escape(name)}(?![\\w$])[^}\\]=]*[}\\]]\\s*=`).test(source)
+  new RegExp(`\\b(?:const|let|var|function\\*?|class)\\s+${escapeName(name)}(?![\\w$])`).test(source) || destructured(source).includes(name)
 
 export function e2eCopies(driver: string, scripts: Record<string, string>): E2eCopy[] {
   const names = driverExports(driver)

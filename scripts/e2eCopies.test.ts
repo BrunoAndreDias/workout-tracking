@@ -33,4 +33,17 @@ describe('e2eCopies', () => {
       { file: 'e2e/e.mjs', name: 'FlowError' },
     ])
   })
+
+  it('finds a copy renamed into or after a default in a destructuring, and ignores a driver name read as a key', () => {
+    const scripts = {
+      'e2e/f.mjs': 'const { a = 1, openFresh } = x\n',
+      'e2e/g.mjs': 'const { first: conflictLine, ...rest } = x\n',
+      'e2e/h.mjs': 'const { openFresh: mine } = x\nconst [toIsoDate = 0] = y\n',
+    }
+    expect(e2eCopies(DRIVER, scripts)).toEqual([
+      { file: 'e2e/f.mjs', name: 'openFresh' },
+      { file: 'e2e/g.mjs', name: 'conflictLine' },
+      { file: 'e2e/h.mjs', name: 'toIsoDate' },
+    ])
+  })
 })

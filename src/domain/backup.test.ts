@@ -174,10 +174,12 @@ describe('backup', () => {
 
     it('replace restores every key when a write throws, and keeps the copies of the old text', () => {
       const initial = before()
-      const storage = quotaStorage(initial, 3 + 3)
+      const storage = fullStorage(initial)
+      let refused = false
+      storage.refuse = (key) => key === STORES.workoutSessions.key && !refused && (refused = true)
       expect(writeAll(incoming(), storage, 'replace')).toEqual(FAILED)
       const copies = Object.keys(storage.data).filter((k) => k.includes(':replaced:'))
-      expect(copies).toHaveLength(3)
+      expect(copies.map((k) => storage.data[k])).toEqual(Object.values(initial))
       for (const k of copies) delete storage.data[k]
       expect(storage.data).toEqual(initial)
     })
@@ -219,7 +221,7 @@ describe('backup', () => {
       expect(loadAll(storage).equipment).toEqual(freshEquipment())
     })
 
-    it('refuses the replace and changes no store when a copy cannot be kept', () => {
+    it('refuses the replace and changes no store when a copy cannot be kept, and keeps the copies already made', () => {
       const storage = fullStorage(filled().data)
       const old = { ...storage.data }
       storage.refuse = (key) => key.startsWith(`${STORES.equipment.key}:replaced:`)
@@ -228,6 +230,26 @@ describe('backup', () => {
         error: 'Não foi possível guardar uma cópia dos dados atuais antes de os substituir: o armazenamento do navegador não tem espaço. Não foi alterado nada.',
       })
       expect(Object.values(STORES).map(({ key }) => storage.data[key])).toEqual(Object.values(STORES).map(({ key }) => old[key]))
+      expect(copiesOf(storage.data)).toEqual([STORES.exercises, STORES.workoutPlans, STORES.workoutSessions].map(({ key }) => [key, old[key]]))
+    })
+
+    it('keeps no copy of a store never saved', () => {
+      const storage = filled()
+      delete storage.data[STORES.exercises.key]
+      expect(writeAll(EMPTY, storage, 'replace')).toEqual({ ok: true })
+      expect(copiesOf(storage.data).map(([key]) => key)).not.toContain(STORES.exercises.key)
+    })
+
+    it('keeps each distinct text once, however often it is replaced', () => {
+      const storage = filled()
+      const old = { ...storage.data }
+      const incoming = loadAll(storage)
+      expect(writeAll(EMPTY, storage, 'replace')).toEqual({ ok: true })
+      expect(writeAll(incoming, storage, 'replace')).toEqual({ ok: true })
+      expect(writeAll(EMPTY, storage, 'replace')).toEqual({ ok: true })
+      const kept = copiesOf(storage.data)
+      expect(kept).toHaveLength(new Set(kept.map(([key, text]) => `${key}\n${text}`)).size)
+      for (const { key } of Object.values(STORES)) expect(kept).toContainEqual([key, old[key]])
     })
 
     it('keeps no copy when merging, since a merge loses nothing', () => {

@@ -1,10 +1,10 @@
 import { chromium } from 'playwright'
 import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readServerStore, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, FAILED_LOAD, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readServerStore, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
-const a = await openPage(browser, { mobile: true, expectErrors: [/^Failed to load resource/] })
+const a = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD] })
 const page = a.page
 await refuseWritesOnNextLoad(page, { keys: [STORE_KEY.equipment] })
 await openFresh(page, URL + '#treino')

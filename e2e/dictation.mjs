@@ -3,14 +3,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
-import { appUrl, assert, openFresh, openPage, readStored, SHOTS } from './_driver.mjs'
+import { appUrl, assert, FAKE_MIC_ARGS, openFresh, openPage, readStored, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 const CACHE = 'e2e/.cache/whisper'
 const CLIP = resolve('e2e/fixtures/nota.wav')
 mkdirSync(CACHE, { recursive: true })
 
 const browser = await chromium.launch({
-  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${CLIP}%noloop`],
+  args: [...FAKE_MIC_ARGS, `--use-file-for-fake-audio-capture=${CLIP}%noloop`],
 })
 const { page, noErrors } = await openPage(browser, { permissions: ['microphone'] })
 const context = page.context()

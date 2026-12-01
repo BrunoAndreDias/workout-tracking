@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, allowWrites, appUrl, assert, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, seedV1Plans, SHOTS, storageFullLine, synced, V1_PLANS } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -32,8 +32,7 @@ await full.waitFor({ state: 'detached' })
 assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY.theme) === 'light', 'the next theme saved clears the line')
 
 const old = await browser.newPage()
-const v1Plans = JSON.stringify({ version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' })
-await old.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_KEY.workoutPlans, v1Plans])
+await seedV1Plans(old)
 await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_KEY.workoutPlans}:migrated:`] })
 await old.goto(URL + '#treino')
 await rendered(old)
@@ -41,7 +40,7 @@ await storageFullLine(old).waitFor()
 await openWorkoutTab(old, 'Plano de treino')
 assert((await planTabs(old)).includes('Plano antigo'), 'a version 1 plan whose copy the storage refuses still opens')
 const keys = () => old.evaluate(() => Object.keys(localStorage))
-assert(await old.evaluate((key) => localStorage.getItem(key), STORE_KEY.workoutPlans) === v1Plans, 'the version 1 text stays in place while its copy cannot be kept')
+assert(await old.evaluate((key) => localStorage.getItem(key), STORE_KEY.workoutPlans) === V1_PLANS, 'the version 1 text stays in place while its copy cannot be kept')
 assert(!(await keys()).some((k) => k.includes(':migrated:')), 'no copy was kept')
 await reloadApp(old)
 await synced(old)

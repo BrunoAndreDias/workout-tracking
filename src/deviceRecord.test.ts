@@ -56,6 +56,23 @@ describe('sync bookkeeping this build cannot read', () => {
     expect(storageFull()).toBe(false)
   })
 
+  it('is never written once a later read of it throws, while changes still reach the server', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = fullStorage({ [META]: '{nope' })
+    storage.refuse = (key) => key.startsWith(`${META}:unreadable:`)
+    const sync = await startSync({ storage, fetch: server.fetch, debounceMs: 60_000 })
+    const read = storage.getItem
+    storage.getItem = (key) => {
+      if (key === META) throw new DOMException('denied', 'SecurityError')
+      return read(key)
+    }
+    storage.refuse = () => false
+    sync.storage.setItem(EXERCISES, '"b"')
+    await sync.flush()
+    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
+    expect(storage.data[META]).toBe('{nope')
+  })
+
   it('is never written in a page whose read of it threw', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage({ [META]: 'kept' })

@@ -29,16 +29,32 @@ function readRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknow
   }
 }
 
+function stillHolds(storage: StorageLike, key: DeviceKey, text: string): boolean | null {
+  try {
+    return storage.getItem(key) === text
+  } catch {
+    return null
+  }
+}
+
 export function openDeviceRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null): DeviceRecord<T> {
   const read = readRecord(storage, key, parse)
+  let kept = read.kind === 'kept'
   let uncopied = read.kind === 'unreadable' && !preserveCopy(storage, key, read.text, 'unreadable') ? read.text : null
   return {
     value: read.kind === 'read' ? read.value : null,
     save(text) {
-      if (read.kind === 'kept') return false
-      if (uncopied !== null && storage.getItem(key) === uncopied && !preserveCopy(storage, key, uncopied, 'unreadable')) {
-        reportSave(key, false)
-        return false
+      if (kept) return false
+      if (uncopied !== null) {
+        const holds = stillHolds(storage, key, uncopied)
+        if (holds === null) {
+          kept = true
+          return false
+        }
+        if (holds && !preserveCopy(storage, key, uncopied, 'unreadable')) {
+          reportSave(key, false)
+          return false
+        }
       }
       uncopied = null
       return saveItem(storage, key, text)

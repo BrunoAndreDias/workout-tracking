@@ -186,8 +186,11 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
       return
     }
     const outcomes: SyncStatus[] = []
-    for (const key of keys) outcomes.push(await push(key))
-    saveMeta()
+    try {
+      for (const key of keys) outcomes.push(await push(key))
+    } finally {
+      saveMeta()
+    }
     setStatus(worst(outcomes))
   }
 

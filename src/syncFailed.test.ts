@@ -119,4 +119,19 @@ describe('startSync when its own code throws', () => {
     expect(sync.status()).toBe('conflict')
     expect(logged).toEqual([[fault.error]])
   })
+
+  it('keeps the revision of a store sent before the error, so the next start takes a newer copy', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
+    const { storage, fault } = failingReads()
+    const sync = await startSync({ storage, fetch: server.fetch, debounceMs: 60_000 })
+    sync.storage.setItem(EXERCISES, '"b"')
+    sync.storage.setItem(PLANS, '"q"')
+    fault.key = PLANS
+    await sync.flush()
+    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
+    server.stores.set(EXERCISES, { doc: '"other device"', rev: 3 })
+    const again = await startSync({ storage, fetch: server.fetch })
+    expect(again.storage.getItem(EXERCISES)).toBe('"other device"')
+    expect(again.status()).toBe('connected')
+  })
 })

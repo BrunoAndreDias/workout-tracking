@@ -1,0 +1,63 @@
+import { preserveCopy, saveItem } from './domain/persistence.ts'
+import type { StorageLike } from './domain/persistence.ts'
+import { reportSave } from './domain/storageHealth.ts'
+import type { DeviceKey } from './domain/storeKeys.ts'
+
+export const NEWER = Symbol('newer')
+
+export interface DeviceRecord<T> {
+  readonly value: T | null
+  readonly save: (value: T) => boolean
+}
+
+type Read<T> = { kind: 'missing' } | { kind: 'read'; value: T } | { kind: 'unreadable'; text: string } | { kind: 'leftAsIs' }
+
+function readRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
+  let text: string | null
+  try {
+    text = storage.getItem(key)
+  } catch {
+    return { kind: 'leftAsIs' }
+  }
+  if (text === null) return { kind: 'missing' }
+  try {
+    const value = parse(JSON.parse(text))
+    if (value === NEWER) return { kind: 'leftAsIs' }
+    return value === null ? { kind: 'unreadable', text } : { kind: 'read', value }
+  } catch {
+    return { kind: 'unreadable', text }
+  }
+}
+
+function stillHolds(storage: StorageLike, key: DeviceKey, text: string): boolean | null {
+  try {
+    return storage.getItem(key) === text
+  } catch {
+    return null
+  }
+}
+
+export function openDeviceRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
+  const read = readRecord(storage, key, parse)
+  let leftAsIs = read.kind === 'leftAsIs'
+  let uncopied = read.kind === 'unreadable' && !preserveCopy(storage, key, read.text, 'unreadable') ? read.text : null
+  return {
+    value: read.kind === 'read' ? read.value : null,
+    save(value) {
+      if (leftAsIs) return false
+      if (uncopied !== null) {
+        const holds = stillHolds(storage, key, uncopied)
+        if (holds === null) {
+          leftAsIs = true
+          return false
+        }
+        if (holds && !preserveCopy(storage, key, uncopied, 'unreadable')) {
+          reportSave(key, false)
+          return false
+        }
+      }
+      uncopied = null
+      return saveItem(storage, key, serialize(value))
+    },
+  }
+}

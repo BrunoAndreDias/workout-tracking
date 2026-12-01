@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readServerStore, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readServerStore, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -60,15 +60,19 @@ const lostRecord = await page.evaluate(({ store, record }) => {
   localStorage.removeItem(record)
   return JSON.stringify(JSON.parse(localStorage.getItem(store)), null, 1)
 }, { store: STORE_KEY.equipment, record: DEVICE_KEY.syncedText })
-await page.addInitScript(({ store, text }) => {
-  if (sessionStorage.getItem('e2e-lost-record')) return
-  sessionStorage.setItem('e2e-lost-record', '1')
-  localStorage.setItem(store, text)
-}, { store: STORE_KEY.equipment, text: lostRecord })
+await writeOnNextLoad(page, STORE_KEY.equipment, lostRecord)
 await reloadApp(page)
 await openWorkoutTab(page, 'Material')
 assert(await localGyms() === 'Casa|Ginásio|Rua|Parque' && (await conflict.count()) === 0, 'a start with no record of the text last synced takes the server’s copy')
 assert(await page.evaluate(({ prefix, text }) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === text), { prefix: `${STORE_KEY.equipment}:unsynced:`, text: lostRecord }), 'and first keeps the local text aside, since nothing shows it was sent')
+
+await writeOnNextLoad(page, DEVICE_KEY.sync, '{corrupt')
+await reloadApp(page)
+await openWorkoutTab(page, 'Material')
+await addGym(page, 'Praia')
+await synced(page)
+assert(await page.evaluate((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === '{corrupt'), `${DEVICE_KEY.sync}:unreadable:`), 'sync bookkeeping the app cannot read is kept aside before the app writes its own')
+assert(await serverGyms() === 'Casa|Ginásio|Rua|Parque|Praia', 'and a later change still reaches the server')
 
 a.noErrors()
 other.noErrors()

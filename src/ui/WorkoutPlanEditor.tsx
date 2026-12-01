@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Dispatch } from 'react'
-import { newId } from '../domain/ids.ts'
+import { isWorkoutBlockId, newId } from '../domain/ids.ts'
 import { blocksOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId } from '../domain/types.ts'
 import { currentBlock } from '../domain/blocks.ts'
@@ -33,7 +33,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const addBlock = () => {
-    const blockId = newId<WorkoutBlockId>()
+    const blockId = newId(isWorkoutBlockId)
     dispatch({ type: 'addBlock', planId, blockId, copyOf: block.id })
     setSelectedId(blockId)
   }

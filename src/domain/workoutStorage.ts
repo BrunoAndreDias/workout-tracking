@@ -1,10 +1,10 @@
 import { isRating } from './rating.ts'
 import { parseIsoDate } from './dates.ts'
-import { atTime, parseOptionalNote, parseTimedNote } from './notes.ts'
+import { atTime, MIDDAY, parseOptionalNote, parseTimedNote } from './notes.ts'
 import type { TimedNote } from './notes.ts'
-import { isId } from './persistence.ts'
+import { isExerciseId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWorkoutSessionId } from './ids.ts'
 import { isRecord } from './records.ts'
-import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
+import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 import { nameKey } from './names.ts'
 import { hasSplitDays, isRole, ROLE_WEEKS, splitForDayCount, SPLITS } from './splits.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isSetCount } from './workouts.ts'
@@ -30,8 +30,8 @@ function parseList<T>(raw: unknown, parse: (raw: unknown, index: number) => T | 
 }
 
 function parseExercise(raw: unknown): Exercise | null {
-  if (!isRecord(raw) || !isId(raw.id) || typeof raw.name !== 'string' || raw.name.trim() === '') return null
-  return { id: raw.id as ExerciseId, name: raw.name }
+  if (!isRecord(raw) || !isExerciseId(raw.id) || typeof raw.name !== 'string' || raw.name.trim() === '') return null
+  return { id: raw.id, name: raw.name }
 }
 
 const EXERCISE_VERSIONS = [1] as const
@@ -43,24 +43,24 @@ export function parseExercises(raw: unknown): Exercise[] | null {
   return exercises && new Set(exercises.map((e) => nameKey(e.name))).size === exercises.length ? exercises : null
 }
 
-const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isId(v)
+const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isExerciseId(v)
 
 const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
 function parsePlanned(raw: unknown, legacyIndex: number | null): PlannedExercise | null {
-  if (!isRecord(raw) || !isId(raw.exerciseId) || !isSetCount(raw.sets) || !isRepRange(raw.reps)) return null
+  if (!isRecord(raw) || !isExerciseId(raw.exerciseId) || !isSetCount(raw.sets) || !isRepRange(raw.reps)) return null
   const role = legacyIndex === null ? raw.role : legacyIndex === 0 ? 'main' : 'isolation'
   if (!isRole(role)) return null
   const weeks = raw.weeks === undefined ? ROLE_WEEKS[role] : raw.weeks
   const since = typeof raw.since === 'string' ? parseIsoDate(raw.since) : null
   if (!isRunWeeks(weeks) || (raw.since !== undefined && raw.since !== null && since === null)) return null
-  return { exerciseId: raw.exerciseId as ExerciseId, role, sets: raw.sets, reps: { min: raw.reps.min, max: raw.reps.max }, weeks, since }
+  return { exerciseId: raw.exerciseId, role, sets: raw.sets, reps: { min: raw.reps.min, max: raw.reps.max }, weeks, since }
 }
 
 function parseDay(raw: unknown, legacy: boolean): WorkoutDay | null {
-  if (!isRecord(raw) || !isId(raw.id) || typeof raw.name !== 'string') return null
+  if (!isRecord(raw) || !isWorkoutDayId(raw.id) || typeof raw.name !== 'string') return null
   const exercises = parseList(raw.exercises, (r, i) => parsePlanned(r, legacy ? i : null), (p) => p.exerciseId)
-  return exercises && { id: raw.id as WorkoutDayId, name: raw.name, exercises }
+  return exercises && { id: raw.id, name: raw.name, exercises }
 }
 
 interface ReadBlock {
@@ -80,34 +80,37 @@ interface ReadPlan {
 }
 
 function parseBlock(raw: unknown, version: 2 | 3 | 4): ReadBlock | null {
-  if (!isRecord(raw) || !isId(raw.id) || typeof raw.name !== 'string' || !isBlockWeeks(raw.weeks)) return null
+  if (!isRecord(raw) || !isWorkoutBlockId(raw.id) || typeof raw.name !== 'string' || !isBlockWeeks(raw.weeks)) return null
   if (version === 4 && typeof raw.light !== 'boolean') return null
   const days = parseList(raw.days, (r) => parseDay(r, version === 2))
-  return days && { id: raw.id as WorkoutBlockId, name: raw.name, weeks: raw.weeks, light: raw.light === true && version === 4, days }
+  return days && { id: raw.id, name: raw.name, weeks: raw.weeks, light: raw.light === true && version === 4, days }
 }
 
 function parseStart(raw: unknown, blocks: readonly ReadBlock[]): CycleStart | null {
-  if (!isRecord(raw) || typeof raw.since !== 'string' || !blocks.some((b) => b.id === raw.blockId)) return null
+  if (!isRecord(raw) || typeof raw.since !== 'string') return null
+  const blockId = blocks.find((b) => b.id === raw.blockId)?.id
   const since = parseIsoDate(raw.since)
-  return since && { blockId: raw.blockId as WorkoutBlockId, since }
+  return blockId && since ? { blockId, since } : null
 }
 
 function parsePlan(raw: unknown, version: 2 | 3 | 4): ReadPlan | null {
   const legacy = version === 2
-  if (!isRecord(raw) || !isId(raw.id) || typeof raw.name !== 'string') return null
-  if (!legacy && !isSplit(raw.split)) return null
+  if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string') return null
+  const split = legacy ? null : isSplit(raw.split) ? raw.split : undefined
+  if (split === undefined) return null
   const blocks = parseList(raw.blocks, (r) => parseBlock(r, version))
   if (!blocks || blocks.length === 0) return null
   const start = raw.start === null ? null : parseStart(raw.start, blocks)
-  return raw.start !== null && !start ? null : { id: raw.id as WorkoutPlanId, name: raw.name, split: legacy ? null : (raw.split as Split), blocks, start }
+  return raw.start !== null && !start ? null : { id: raw.id, name: raw.name, split, blocks, start }
 }
 
 function parsePlanV1(raw: unknown): ReadPlan | null {
-  if (!isRecord(raw) || !isId(raw.id) || typeof raw.name !== 'string') return null
+  if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string') return null
   const days = parseList(raw.days, (r) => parseDay(r, true))
-  if (!days) return null
-  const block = { id: `${raw.id}-b1` as WorkoutBlockId, name: V1_BLOCK_NAME, weeks: V1_BLOCK_WEEKS, light: false, days }
-  return { id: raw.id as WorkoutPlanId, name: raw.name, split: null, blocks: [block], start: null }
+  const blockId = `${raw.id}-b1`
+  if (!days || !isWorkoutBlockId(blockId)) return null
+  const block = { id: blockId, name: V1_BLOCK_NAME, weeks: V1_BLOCK_WEEKS, light: false, days }
+  return { id: raw.id, name: raw.name, split: null, blocks: [block], start: null }
 }
 
 function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {
@@ -162,17 +165,17 @@ function parseTarget(raw: unknown): SetTarget | null {
 }
 
 function parseSessionExercise(raw: unknown, legacy: boolean): SessionExercise | null {
-  if (!isRecord(raw) || !isId(raw.exerciseId)) return null
+  if (!isRecord(raw) || !isExerciseId(raw.exerciseId)) return null
   const sets = parseList(raw.sets, (r) => parseSet(r, legacy))
   const note = parseOptionalNote(raw.note)
   const target = raw.target === undefined || legacy ? undefined : parseTarget(raw.target)
   if (!sets || note === null || target === null) return null
-  return { exerciseId: raw.exerciseId as ExerciseId, sets, ...(target && { target }), ...(note && { note }) }
+  return { exerciseId: raw.exerciseId, sets, ...(target && { target }), ...(note && { note }) }
 }
 
 function legacyNote(notes: string, date: IsoDate): TimedNote | undefined {
   if (notes.trim() === '') return undefined
-  const at = atTime(date, '12:00')
+  const at = atTime(date, MIDDAY)
   return { text: notes, createdAt: at, updatedAt: at }
 }
 
@@ -187,20 +190,20 @@ function parseAfterEffect(raw: unknown, session: { date: IsoDate; exercises: rea
 const SESSION_VERSIONS = [1, 2, 3, 4] as const
 
 function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]): WorkoutSession | null {
-  if (!isRecord(raw) || !isId(raw.id) || typeof raw.date !== 'string') return null
+  if (!isRecord(raw) || !isWorkoutSessionId(raw.id) || typeof raw.date !== 'string') return null
   const date = parseIsoDate(raw.date)
-  if (!date || (raw.workoutDayId !== null && !isId(raw.workoutDayId))) return null
-  if (version === 1 && typeof raw.notes !== 'string') return null
+  const { workoutDayId } = raw
+  if (!date || (workoutDayId !== null && !isWorkoutDayId(workoutDayId))) return null
   if (raw.feel !== undefined && !isRating(raw.feel)) return null
-  const note = version === 1 ? legacyNote(raw.notes as string, date) : parseOptionalNote(raw.note)
+  const note = version > 1 ? parseOptionalNote(raw.note) : typeof raw.notes === 'string' ? legacyNote(raw.notes, date) : null
   const exercises = parseList(raw.exercises, (r) => parseSessionExercise(r, version < 3), (e) => e.exerciseId)
   if (!exercises || note === null) return null
   const after = raw.after === undefined ? [] : parseList(raw.after, (r) => parseAfterEffect(r, { date, exercises }), afterEffectKey)
   if (!after) return null
   return {
-    id: raw.id as WorkoutSessionId,
+    id: raw.id,
     date,
-    workoutDayId: raw.workoutDayId as WorkoutDayId | null,
+    workoutDayId,
     exercises,
     ...(note && { note }),
     ...(raw.feel !== undefined && { feel: raw.feel }),

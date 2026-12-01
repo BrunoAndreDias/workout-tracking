@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Dispatch } from 'react'
-import { newId } from '../domain/ids.ts'
-import type { ExerciseId, IsoDate, WorkoutPlanId } from '../domain/types.ts'
+import { isExerciseId, newId } from '../domain/ids.ts'
+import type { IsoDate, WorkoutPlanId } from '../domain/types.ts'
 import { nameLookup } from '../domain/workouts.ts'
 import { RUN_EXTENSION, runExtended } from '../domain/blocks.ts'
 import { daysOf } from '../domain/splits.ts'
@@ -29,7 +29,7 @@ export function ExerciseRunsNotice({ planId, block, due, exercises, today, dispa
   const blockId = block.id
   const runDays = (run: ExerciseRun) => daysOf(block).filter((d) => run.dayIds.includes(d.id))
   const extend = (run: ExerciseRun) => dispatch({ type: 'extendExerciseRun', planId, blockId, exerciseId: run.exerciseId, weeks: runExtended(run) })
-  const swap = (run: ExerciseRun, name: string) => dispatch({ type: 'swapExerciseRun', planId, blockId, exerciseId: run.exerciseId, name, newExerciseId: newId<ExerciseId>(), today })
+  const swap = (run: ExerciseRun, name: string) => dispatch({ type: 'swapExerciseRun', planId, blockId, exerciseId: run.exerciseId, name, newExerciseId: newId(isExerciseId), today })
 
   return (
     <section className="block-notice" aria-label="Exercícios a rever">

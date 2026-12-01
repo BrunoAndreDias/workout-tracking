@@ -5,9 +5,8 @@ import { CATALOG } from '../domain/catalogEntries.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
 import { catalogEntry, MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { MUSCLES } from '../domain/muscles.ts'
-import { newId } from '../domain/ids.ts'
+import { isGymId, newId } from '../domain/ids.ts'
 import { nameMatcher } from '../domain/names.ts'
-import type { GymId } from '../domain/types.ts'
 import type { Exercise } from '../domain/workouts.ts'
 import { useEquipment } from './equipmentContext.ts'
 import { materialText } from './format.ts'
@@ -61,7 +60,7 @@ function Gyms() {
           ))}
         </div>
       )}
-      <AddName label="Nome do novo local" button="Adicionar local" onAdd={(name) => dispatch({ type: 'addGym', gymId: newId<GymId>(), name })} />
+      <AddName label="Nome do novo local" button="Adicionar local" onAdd={(name) => dispatch({ type: 'addGym', gymId: newId(isGymId), name })} />
       {gym && (
         <fieldset className="equipment-has">
           <legend className="equipment-has-head">

@@ -1,8 +1,7 @@
 import { isCustomEquipmentId, isEquipmentList } from './equipment.ts'
 import type { CustomEquipment, EquipmentId, EquipmentState, Gym } from './equipment.ts'
-import { isId } from './persistence.ts'
+import { isGymId } from './ids.ts'
 import { isRecord } from './records.ts'
-import type { GymId } from './types.ts'
 
 export const EQUIPMENT_SCHEMA_VERSION = 1
 
@@ -10,7 +9,6 @@ const isName = (v: unknown): v is string => typeof v === 'string' && v.trim() !=
 
 const EQUIPMENT_VERSIONS = [1] as const
 
-/** Version 1; null for anything else, one bad row, an id twice, or material no list holds. */
 export function parseEquipment(raw: unknown): EquipmentState | null {
   const version = isRecord(raw) ? EQUIPMENT_VERSIONS.find((v) => v === raw.version) : undefined
   if (!isRecord(raw) || version === undefined) return null
@@ -27,10 +25,11 @@ export function parseEquipment(raw: unknown): EquipmentState | null {
   const gyms: Gym[] = []
   for (const g of rawGyms) {
     const has = isRecord(g) ? idList(g.has) : null
-    if (!isRecord(g) || !isId(g.id) || !isName(g.name) || !has || gyms.some((x) => x.id === g.id)) return null
-    gyms.push({ id: g.id as GymId, name: g.name, has })
+    if (!isRecord(g) || !isGymId(g.id) || !isName(g.name) || !has || gyms.some((x) => x.id === g.id)) return null
+    gyms.push({ id: g.id, name: g.name, has })
   }
-  if (activeGymId !== null && !gyms.some((g) => g.id === activeGymId)) return null
+  const active = activeGymId === null ? null : gyms.find((g) => g.id === activeGymId)?.id
+  if (active === undefined) return null
 
   const needs: Record<string, readonly EquipmentId[]> = {}
   for (const [key, ids] of Object.entries(rawNeeds)) {
@@ -38,5 +37,5 @@ export function parseEquipment(raw: unknown): EquipmentState | null {
     if (!list) return null
     needs[key] = list
   }
-  return { custom, gyms, activeGymId: activeGymId as GymId | null, needs }
+  return { custom, gyms, activeGymId: active, needs }
 }

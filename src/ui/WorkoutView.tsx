@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Dispatch } from 'react'
 import type { EquipmentAction, EquipmentState } from '../domain/equipment.ts'
-import { newId } from '../domain/ids.ts'
-import type { IsoDate, WorkoutSessionId } from '../domain/types.ts'
+import { isWorkoutSessionId, newId } from '../domain/ids.ts'
+import type { IsoDate } from '../domain/types.ts'
 import { blockChanges, currentBlock, exerciseRuns, findDay, nextDay } from '../domain/blocks.ts'
 import { sessionsBefore, sessionsOn } from '../domain/sessions.ts'
 import { daysOf } from '../domain/splits.ts'
@@ -66,7 +66,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
     onDate(to)
   }
   const start = (day: WorkoutDay | null) => {
-    dispatch({ type: 'startSession', sessionId: newId<WorkoutSessionId>(), date, day, light: block?.light ?? false })
+    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, day, light: block?.light ?? false })
     setAdding(false)
   }
 

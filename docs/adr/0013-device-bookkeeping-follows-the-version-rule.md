@@ -3,7 +3,7 @@
 The sync bookkeeping (`workout-tracking:sync`) and the synced-text record (`workout-tracking:synced-text`) are device-local, but an older build must not save them back without a newer build's keys any more than a Store. So [ADR-0006](0006-a-new-stored-key-bumps-the-version.md) covers them.
 
 - `workout-tracking:synced-text` carries `version`. A record at a higher version than this build knows is never written by this build.
-- `workout-tracking:sync` carries no version yet. The build that adds a key to it gives it `version: 2`, so this build treats any sync record that has a `version` as written by a newer build and never writes it.
+- `workout-tracking:sync` carries no version yet, which counts as version 1. The build that adds a key to it gives it `version: 2`, so this build treats a sync record whose `version` is a number above 1 as written by a newer build and never writes it. Any other `version` makes the record one this build cannot read.
 - A record that is present but this build cannot read (not JSON, not the expected shape, or an older version) is kept under `<key>:unreadable:<ISO time>` before the start writes its own. When the storage has no room for that copy, the record stays in place, nothing writes it, and the storage-full line shows until a later save of it finds room for the copy.
 - A record whose read threw is not written again in that page, as with a Store ([ADR-0012](0012-a-failed-storage-read-is-a-refusal.md)).
 

@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe('sync bookkeeping this build cannot read', () => {
   it('is kept aside before the start writes its own', async () => {
-    for (const text of ['{nope', '[1]', JSON.stringify({ revs: {}, pending: 'x', fresh: [] })]) {
+    for (const text of ['{nope', '[1]', JSON.stringify({ revs: {}, pending: 'x', fresh: [] }), JSON.stringify({ version: null, revs: {} }), JSON.stringify({ version: '2', revs: {} })]) {
       const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
       const storage = memoryStorage({ [META]: text })
       await startSync({ storage, fetch: server.fetch })

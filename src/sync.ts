@@ -92,9 +92,13 @@ export async function readServerCopy(request: typeof fetch = globalThis.fetch, t
 
 const emptyMeta = (): SyncMeta => ({ revs: {}, pending: [], fresh: [] })
 
+const META_VERSION = 1
+
 function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   if (!isRecord(raw)) return null
-  if ('version' in raw) return NEWER
+  const version = 'version' in raw ? raw.version : META_VERSION
+  if (typeof version === 'number' && version > META_VERSION) return NEWER
+  if (version !== META_VERSION) return null
   const { revs = {}, pending = [], fresh = [] } = raw
   if (!isRecord(revs) || !Array.isArray(pending) || !Array.isArray(fresh)) return null
   const meta: SyncMeta = { revs: {}, pending: pending.filter(isStoreKey), fresh: fresh.filter(isStoreKey) }

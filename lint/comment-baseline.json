@@ -33,7 +33,7 @@
   "src/domain/volume.ts": 6,
   "src/domain/workouts.ts": 19,
   "src/main.tsx": 2,
-  "src/sync.ts": 5,
+  "src/sync.ts": 4,
   "src/ui/AfterEffects.tsx": 1,
   "src/ui/BackupSection.tsx": 1,
   "src/ui/BlockMuscles.tsx": 1,

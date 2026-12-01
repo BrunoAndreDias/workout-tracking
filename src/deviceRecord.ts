@@ -7,22 +7,22 @@ export const NEWER = Symbol('newer')
 
 export interface DeviceRecord<T> {
   readonly value: T | null
-  readonly save: (text: string) => boolean
+  readonly save: (value: T) => boolean
 }
 
-type Read<T> = { kind: 'missing' } | { kind: 'read'; value: T } | { kind: 'unreadable'; text: string } | { kind: 'kept' }
+type Read<T> = { kind: 'missing' } | { kind: 'read'; value: T } | { kind: 'unreadable'; text: string } | { kind: 'leftAsIs' }
 
 function readRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
   let text: string | null
   try {
     text = storage.getItem(key)
   } catch {
-    return { kind: 'kept' }
+    return { kind: 'leftAsIs' }
   }
   if (text === null) return { kind: 'missing' }
   try {
     const value = parse(JSON.parse(text))
-    if (value === NEWER) return { kind: 'kept' }
+    if (value === NEWER) return { kind: 'leftAsIs' }
     return value === null ? { kind: 'unreadable', text } : { kind: 'read', value }
   } catch {
     return { kind: 'unreadable', text }
@@ -37,18 +37,18 @@ function stillHolds(storage: StorageLike, key: DeviceKey, text: string): boolean
   }
 }
 
-export function openDeviceRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null): DeviceRecord<T> {
+export function openDeviceRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
   const read = readRecord(storage, key, parse)
-  let kept = read.kind === 'kept'
+  let leftAsIs = read.kind === 'leftAsIs'
   let uncopied = read.kind === 'unreadable' && !preserveCopy(storage, key, read.text, 'unreadable') ? read.text : null
   return {
     value: read.kind === 'read' ? read.value : null,
-    save(text) {
-      if (kept) return false
+    save(value) {
+      if (leftAsIs) return false
       if (uncopied !== null) {
         const holds = stillHolds(storage, key, uncopied)
         if (holds === null) {
-          kept = true
+          leftAsIs = true
           return false
         }
         if (holds && !preserveCopy(storage, key, uncopied, 'unreadable')) {
@@ -57,7 +57,7 @@ export function openDeviceRecord<T>(storage: StorageLike, key: DeviceKey, parse:
         }
       }
       uncopied = null
-      return saveItem(storage, key, text)
+      return saveItem(storage, key, serialize(value))
     },
   }
 }

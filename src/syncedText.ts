@@ -1,4 +1,5 @@
 import { NEWER, openDeviceRecord } from './deviceRecord.ts'
+import type { DeviceRecord } from './deviceRecord.ts'
 import type { StorageLike } from './domain/persistence.ts'
 import { isRecord } from './domain/records.ts'
 import { DEVICE_KEY, isStoreKey } from './domain/storeKeys.ts'
@@ -32,16 +33,8 @@ function parseTexts(raw: unknown): SyncedTexts | typeof NEWER | null {
   return texts
 }
 
-export interface SyncedTextRecord {
-  readonly texts: SyncedTexts
-  readonly save: () => boolean
-}
-
-export function openSyncedTexts(storage: StorageLike): SyncedTextRecord {
-  const record = openDeviceRecord(storage, DEVICE_KEY.syncedText, parseTexts)
-  const texts = record.value ?? {}
-  return { texts, save: () => record.save(JSON.stringify({ version: VERSION, stores: texts })) }
-}
+export const openSyncedTexts = (storage: StorageLike): DeviceRecord<SyncedTexts> =>
+  openDeviceRecord(storage, DEVICE_KEY.syncedText, parseTexts, (stores) => JSON.stringify({ version: VERSION, stores }))
 
 const hashAt = (texts: SyncedTexts, key: StoreKey, rev: number | undefined): string | undefined => {
   const synced = texts[key]

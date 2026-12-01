@@ -118,10 +118,10 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
  * browser's real data. Such a store is sent once a later write changes it.
  */
 export async function startSync({ storage, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
-  const metaRecord = openDeviceRecord(storage, DEVICE_KEY.sync, parseMeta)
+  const metaRecord = openDeviceRecord(storage, DEVICE_KEY.sync, parseMeta, (value) => JSON.stringify(value))
   const meta = metaRecord.value ?? emptyMeta()
   const syncedRecord = openSyncedTexts(storage)
-  const synced = syncedRecord.texts
+  const synced = syncedRecord.value ?? {}
   for (const key of STORE_KEYS) {
     const local = storage.getItem(key)
     if (local !== null && !meta.pending.includes(key) && changedSince(synced, key, meta.revs[key], local)) meta.pending = [...meta.pending, key]
@@ -133,8 +133,8 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
   let retry: ReturnType<typeof setTimeout> | undefined
 
   const saveMeta = () => {
-    syncedRecord.save()
-    metaRecord.save(JSON.stringify(meta))
+    syncedRecord.save(synced)
+    metaRecord.save(meta)
   }
   const inStep = (key: StoreKey, rev: number, doc: string) => {
     meta.revs[key] = rev

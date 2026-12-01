@@ -8,6 +8,7 @@ import { extractionPrompt } from '../shared/extraction-prompt.ts'
 import { runWithExtraction } from '../shared/run-with-extraction.ts'
 import { mergeSchema } from './merge-schema.ts'
 import { COMMENT, MERGE_PROMPT, mergeArgs } from './paths.ts'
+import { renumberClashingAdrs } from './renumber-adrs.ts'
 
 const prNumber = required('PR_NUMBER')
 const branch = required('BRANCH')
@@ -24,16 +25,20 @@ const succeeds = (...args: string[]): boolean => {
 }
 const unresolved = (): string[] => git('diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean)
 const writeComment = (body: string): void => fs.writeFileSync(path.join(outputDir(), COMMENT), `${body.trimEnd()}\n`)
+const renumberAndComment = (body: string): void => {
+  const moved = renumberClashingAdrs()
+  writeComment(moved.length === 0 ? body : `${body}\n\n\`main\` already had these ADR numbers, so they moved: ${moved.join(', ')}.`)
+}
 
 const main = git('rev-parse', '--short', 'origin/main')
 
 if (mergeState === 'up-to-date') {
-  writeComment(`\`${branch}\` already has every commit on \`main\` (\`${main}\`), so there was nothing to merge in.`)
+  renumberAndComment(`\`${branch}\` already has every commit on \`main\` (\`${main}\`), so there was nothing to merge in.`)
   process.exit(0)
 }
 
 if (mergeState === 'clean') {
-  writeComment(`Merged \`main\` (\`${main}\`) into \`${branch}\` with no conflicts.`)
+  renumberAndComment(`Merged \`main\` (\`${main}\`) into \`${branch}\` with no conflicts.`)
   process.exit(0)
 }
 
@@ -61,5 +66,5 @@ if (left.length > 0) fail(`The agent left conflicts in ${left.map((file) => `\`$
 if (fs.existsSync(git('rev-parse', '--git-path', 'MERGE_HEAD'))) fail('The agent resolved the conflicts but never committed the merge. Nothing was pushed.')
 if (!succeeds('merge-base', '--is-ancestor', 'origin/main', 'HEAD')) fail('The branch does not contain `main` after the agent ran: it aborted or undid the merge. Nothing was pushed.')
 
-writeComment(`Merged \`main\` (\`${main}\`) into \`${branch}\`. It conflicted in ${conflicts.length} file(s).\n\n${result.output.comment}`)
+renumberAndComment(`Merged \`main\` (\`${main}\`) into \`${branch}\`. It conflicted in ${conflicts.length} file(s).\n\n${result.output.comment}`)
 if (!result.output.safeToMerge) fail(`The agent judged a conflict to be a decision for a person, so nothing was pushed or merged:\n\n${result.output.comment}`)

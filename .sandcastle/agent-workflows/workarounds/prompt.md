@@ -34,4 +34,6 @@ Your output is the structured plan you will be asked for:
   - the blast radius and the door;
   - the open questions a human has to settle. An empty list is a claim, and usually a wrong one.
 
+  Each issue also has `humanOnly`: true when every occurrence is in `.github/` or `.sandcastle/`. No factory agent may edit those, so the workflow labels the issue `needs-a-human`.
+
 You and your subagents only read. The plan is the whole of your work: the workflow checks it, files the issues and writes the summary.

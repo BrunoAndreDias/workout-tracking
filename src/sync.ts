@@ -10,15 +10,7 @@ import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtoco
 import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtocol.ts'
 import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
 
-/**
- * `connected`: every change made here has reached the server or is on its way. `offline`: the server did not answer, it
- * failed (5xx), or its answer was not the expected JSON, and changes wait in this browser. `conflict`: another device
- * wrote a store this browser also changed (409), or this browser's storage could not take the server's copy, so this
- * browser stops sending it until the user reloads the server's copy. `refused`: the server refused a change (any other 4xx), so this browser keeps it pending and stops sending
- * that store until the next start ([ADR-0008](../docs/adr/0008-refused-changes-and-the-crash-page.md)). Only a reload
- * leaves `conflict` or `refused`, and either outranks `offline`.
- */
-export type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused'
+export type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused' | 'failed'
 
 interface SyncMeta {
   revs: Partial<Record<StoreKey, number>>
@@ -48,20 +40,23 @@ interface SyncOptions {
 
 type Answer<T> = { kind: 'ok'; body: T } | { kind: 'conflict' } | { kind: 'refused' } | { kind: 'offline' }
 
-const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, refused: 2, conflict: 3 }
+const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, refused: 2, failed: 3, conflict: 4 }
 
 const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'connected')
 
 async function requestJson<T>(request: typeof fetch, url: string, init: RequestInit, check: (body: unknown) => T | null, timeoutMs: number): Promise<Answer<T>> {
+  let res: Response
+  let json: unknown = null
   try {
-    const res = await request(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
-    if (res.status === 409) return { kind: 'conflict' }
-    if (res.status >= 400 && res.status < 500) return { kind: 'refused' }
-    const body = res.ok ? check(await res.json()) : null
-    return body === null ? { kind: 'offline' } : { kind: 'ok', body }
+    res = await request(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
+    if (res.ok) json = await res.json()
   } catch {
     return { kind: 'offline' }
   }
+  if (res.status === 409) return { kind: 'conflict' }
+  if (res.status >= 400 && res.status < 500) return { kind: 'refused' }
+  const body = res.ok ? check(json) : null
+  return body === null ? { kind: 'offline' } : { kind: 'ok', body }
 }
 
 const STORES_PATH = '/api/stores'
@@ -145,6 +140,10 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
     status = next
     for (const listener of listeners) listener()
   }
+  const fail = (error: unknown) => {
+    console.error(error)
+    setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
+  }
   const unpend = (key: StoreKey) => {
     meta.pending = meta.pending.filter((k) => k !== key)
   }
@@ -172,13 +171,16 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
       return
     }
     const outcomes: SyncStatus[] = []
-    for (const key of keys) outcomes.push(await push(key))
-    saveMeta()
+    try {
+      for (const key of keys) outcomes.push(await push(key))
+    } finally {
+      saveMeta()
+    }
     setStatus(worst(outcomes))
   }
 
   let queue = Promise.resolve()
-  const flush = () => (queue = queue.then(pushPending).catch(() => setStatus('offline')))
+  const flush = () => (queue = queue.then(pushPending).catch(fail))
   let timer: ReturnType<typeof setTimeout> | undefined
   const markPending = (key: StoreKey) => {
     if (!meta.pending.includes(key)) {
@@ -212,7 +214,10 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
     return true
   }
 
-  const remote = await fetchRemote()
+  const remote = await fetchRemote().catch((error: unknown) => {
+    fail(error)
+    return null
+  })
   if (remote) {
     for (const key of STORE_KEYS) {
       const local = storage.getItem(key)

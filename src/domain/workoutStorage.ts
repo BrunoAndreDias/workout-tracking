@@ -6,10 +6,10 @@ import { isId } from './persistence.ts'
 import { isRecord } from './records.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { nameKey } from './names.ts'
-import { hasSplitDays, ROLE_WEEKS, ROLES, splitForDayCount, SPLITS } from './splits.ts'
+import { hasSplitDays, isRole, ROLE_WEEKS, splitForDayCount, SPLITS } from './splits.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isSetCount } from './workouts.ts'
 import { isRunWeeks } from './blocks.ts'
-import type { AfterEffect, BlockOf, CycleStart, Exercise, LoggedSet, PlannedExercise, PlanOf, Role, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
+import type { AfterEffect, BlockOf, CycleStart, Exercise, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
 export const EXERCISES_SCHEMA_VERSION = 1
 export const WORKOUT_PLANS_SCHEMA_VERSION = 4
@@ -45,7 +45,6 @@ export function parseExercises(raw: unknown): Exercise[] | null {
 
 const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isId(v)
 
-const isRole = (v: unknown): v is Role => ROLES.includes(v as Role)
 const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
 function parsePlanned(raw: unknown, legacyIndex: number | null): PlannedExercise | null {

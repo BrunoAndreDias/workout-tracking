@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { activeGym, allEquipment, equipmentLabel, isChanged, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
+import { activeGym, allEquipment, equipmentLabel, isChanged, isKnownEquipment, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
 import type { EquipmentId } from '../domain/equipment.ts'
 import { CATALOG } from '../domain/catalogEntries.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
@@ -175,7 +175,10 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
             className="need-add"
             aria-label={`Juntar material a ${name}`}
             value=""
-            onChange={(e) => e.target.value && set([...needs, e.target.value as EquipmentId])}
+            onChange={(e) => {
+              const id = e.target.value
+              if (isKnownEquipment(state.custom, id)) set([...needs, id])
+            }}
           >
             <option value="">+ Material</option>
             {addable.map((e) => (

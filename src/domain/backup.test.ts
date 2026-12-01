@@ -6,7 +6,7 @@ import type { AppData } from './stores.ts'
 import type { ExerciseId, GymId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import type { WorkoutPlan, WorkoutSession } from './workouts.ts'
 import { loadAll, saveStore, STORES } from './stores.ts'
-import { memoryStorage } from './memoryStorage.ts'
+import { fullStorage, memoryStorage } from './memoryStorage.ts'
 import { CASA, ELASTICOS, SUPINO, material, note } from './workoutFixtures.ts'
 
 function quotaStorage(initial: Record<string, string>, failOn: number) {
@@ -50,6 +50,12 @@ function filled() {
 
 const parsed = (raw: unknown): AppData => {
   const r = parseBackup(raw)
+  if (!r.ok) throw new Error(r.error)
+  return r.data
+}
+
+const merged = (current: AppData, incoming: AppData): AppData => {
+  const r = mergeBackup(current, incoming)
   if (!r.ok) throw new Error(r.error)
   return r.data
 }
@@ -132,12 +138,32 @@ describe('backup', () => {
       feel: 2,
       after: [{ date: '2026-05-02' as IsoDate, exerciseId: theirSupino.id, note: note('Ombro dói', at) }, { date: '2026-05-02' as IsoDate, exerciseId: null, note: note('Cansado', at) }],
     }
-    const data = mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [{ ...workout('ws-1', SUPINO), feel: 5 }, theirs] })
+    const data = merged(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [{ ...workout('ws-1', SUPINO), feel: 5 }, theirs] })
     expect(data.exercises).toEqual([SUPINO_EXERCISE])
     expect(data.workoutSessions.map((s) => [s.id, s.feel, s.after?.map((a) => [a.exerciseId, a.note.text])])).toEqual([
       ['ws-1', undefined, undefined],
       ['ws-2', 2, [['ex-supino', 'Ombro dói'], [null, 'Cansado']]],
     ])
+  })
+
+  it('refuses a merge that would make two incoming Exercises one, naming them, instead of dropping the sets of one', () => {
+    const renamed = { id: SUPINO, name: 'Supino inclinado' }
+    const theirSupino = { id: 'ex-their-supino' as ExerciseId, name: 'SUPINO' }
+    const both: WorkoutSession = { ...workout('ws-2', SUPINO), exercises: [...workout('ws-2', SUPINO).exercises, ...workout('ws-2', theirSupino.id).exercises] }
+    expect(mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [renamed, theirSupino], workoutSessions: [both] })).toEqual({
+      ok: false,
+      error: 'Não foi possível juntar: os exercícios “Supino inclinado” e “SUPINO” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.',
+    })
+  })
+
+  it('refuses a merge whose rows name one of my Exercises that another Exercise of the file becomes by name', () => {
+    const theirSupino = { id: 'ex-their-supino' as ExerciseId, name: 'SUPINO' }
+    const both: WorkoutSession = { ...workout('ws-2', theirSupino.id), exercises: [...workout('ws-2', theirSupino.id).exercises, ...workout('ws-2', SUPINO).exercises] }
+    const day = { ...PEITO_DAY, exercises: [...PEITO_DAY.exercises, { ...PEITO_DAY.exercises[0], exerciseId: theirSupino.id }] }
+    const plan: WorkoutPlan = { ...PEITO, id: 'wp-2' as WorkoutPlanId, blocks: [{ ...PEITO.blocks[0], days: [day, restDay('wd-1b'), restDay('wd-1c')] }] }
+    const error = 'Não foi possível juntar: os exercícios “SUPINO” e “Supino” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.'
+    expect(mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [both] })).toEqual({ ok: false, error })
+    expect(mergeBackup(loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutPlans: { plans: [plan], activePlanId: null } })).toEqual({ ok: false, error })
   })
 
   it('merges material: new Gyms and own material by id, corrections only for Exercises the user has not corrected, and keeps the active Gym', () => {
@@ -152,15 +178,15 @@ describe('backup', () => {
         { type: 'setNeeds', name: 'Push-Ups', needs: ['bench'] },
       ),
     }
-    const once = mergeBackup(current, incoming).equipment
+    const once = merged(current, incoming).equipment
     expect(once.gyms.map((g) => [g.name, g.has])).toEqual([
       ['Casa', []],
       ['Ginásio', ['barbell']],
     ])
     expect(once.activeGymId).toBe(CASA)
     expect([needsOf(once, 'Planks'), needsOf(once, 'Push-Ups')]).toEqual([[ELASTICOS], ['bench']])
-    expect(mergeBackup({ ...current, equipment: once }, incoming).equipment).toEqual(once)
-    expect(mergeBackup({ ...current, equipment: freshEquipment() }, incoming).equipment.activeGymId).toBe(GINASIO)
+    expect(merged({ ...current, equipment: once }, incoming).equipment).toEqual(once)
+    expect(merged({ ...current, equipment: freshEquipment() }, incoming).equipment.activeGymId).toBe(GINASIO)
   })
 
   describe('applying is all or nothing', () => {
@@ -172,26 +198,90 @@ describe('backup', () => {
     }
     const incoming = (): AppData => ({ ...EMPTY, exercises: [SUPINO_EXERCISE] })
 
-    it('replace restores every key when a write throws', () => {
+    it('replace restores every key when a write throws, and keeps the copies of the old text', () => {
       const initial = before()
-      const storage = quotaStorage(initial, 3)
-      expect(writeAll(incoming(), storage)).toEqual(FAILED)
+      const storage = fullStorage(initial)
+      let refused = false
+      storage.refuse = (key) => key === STORES.workoutSessions.key && !refused && (refused = true)
+      expect(writeAll(incoming(), storage, 'replace')).toEqual(FAILED)
+      const copies = Object.keys(storage.data).filter((k) => k.includes(':replaced:'))
+      expect(copies.map((k) => storage.data[k])).toEqual(Object.values(initial))
+      for (const k of copies) delete storage.data[k]
       expect(storage.data).toEqual(initial)
     })
 
     it('merge restores every key when the last write throws', () => {
       const initial = before()
       const storage = quotaStorage(initial, 4)
-      expect(writeAll(mergeBackup(loadAll(storage), incoming()), storage)).toEqual(FAILED)
+      expect(writeAll(merged(loadAll(storage), incoming()), storage, 'merge')).toEqual(FAILED)
       expect(storage.data).toEqual(initial)
       expect(storage.data[STORES.exercises.key]).toBeUndefined()
     })
 
     it('reports success and writes every store when nothing throws', () => {
       const storage = quotaStorage(before(), 99)
-      expect(writeAll(incoming(), storage)).toEqual({ ok: true })
+      expect(writeAll(incoming(), storage, 'replace')).toEqual({ ok: true })
       expect(JSON.parse(storage.data[STORES.workoutSessions.key])).toEqual({ version: 4, sessions: [] })
       expect(STORES.exercises.key in storage.data).toBe(true)
+    })
+  })
+
+  describe('replacing keeps a copy of what it replaces', () => {
+    const copiesOf = (data: Record<string, string>) =>
+      Object.entries(data)
+        .filter(([k]) => k.includes(':replaced:'))
+        .map(([k, v]) => [k.slice(0, k.indexOf(':replaced:')), v])
+
+    it('keeps the old text of every store, before writing any store', () => {
+      const storage = filled()
+      const old = { ...storage.data }
+      const writes: string[] = []
+      const write = storage.setItem
+      storage.setItem = (k: string, v: string) => {
+        writes.push(k)
+        write(k, v)
+      }
+      expect(writeAll({ ...EMPTY, exercises: [SUPINO_EXERCISE] }, storage, 'replace')).toEqual({ ok: true })
+      expect(copiesOf(storage.data)).toEqual(Object.values(STORES).map(({ key }) => [key, old[key]]))
+      expect(writes.slice(0, 4).every((k) => k.includes(':replaced:'))).toBe(true)
+      expect(loadAll(storage).equipment).toEqual(freshEquipment())
+    })
+
+    it('refuses the replace and changes no store when a copy cannot be kept, and keeps the copies already made', () => {
+      const storage = fullStorage(filled().data)
+      const old = { ...storage.data }
+      storage.refuse = (key) => key.startsWith(`${STORES.equipment.key}:replaced:`)
+      expect(writeAll(EMPTY, storage, 'replace')).toEqual({
+        ok: false,
+        error: 'Não foi possível guardar uma cópia dos dados atuais antes de os substituir: o armazenamento do navegador não tem espaço. Não foi alterado nada.',
+      })
+      expect(Object.values(STORES).map(({ key }) => storage.data[key])).toEqual(Object.values(STORES).map(({ key }) => old[key]))
+      expect(copiesOf(storage.data)).toEqual([STORES.exercises, STORES.workoutPlans, STORES.workoutSessions].map(({ key }) => [key, old[key]]))
+    })
+
+    it('keeps no copy of a store never saved', () => {
+      const storage = filled()
+      delete storage.data[STORES.exercises.key]
+      expect(writeAll(EMPTY, storage, 'replace')).toEqual({ ok: true })
+      expect(copiesOf(storage.data).map(([key]) => key)).not.toContain(STORES.exercises.key)
+    })
+
+    it('keeps each distinct text once, however often it is replaced', () => {
+      const storage = filled()
+      const old = { ...storage.data }
+      const incoming = loadAll(storage)
+      expect(writeAll(EMPTY, storage, 'replace')).toEqual({ ok: true })
+      expect(writeAll(incoming, storage, 'replace')).toEqual({ ok: true })
+      expect(writeAll(EMPTY, storage, 'replace')).toEqual({ ok: true })
+      const kept = copiesOf(storage.data)
+      expect(kept).toHaveLength(new Set(kept.map(([key, text]) => `${key}\n${text}`)).size)
+      for (const { key } of Object.values(STORES)) expect(kept).toContainEqual([key, old[key]])
+    })
+
+    it('keeps no copy when merging, since a merge loses nothing', () => {
+      const storage = filled()
+      expect(writeAll(merged(loadAll(storage), { ...EMPTY, exercises: [{ id: 'ex-remo' as ExerciseId, name: 'Remo' }] }), storage, 'merge')).toEqual({ ok: true })
+      expect(copiesOf(storage.data)).toEqual([])
     })
   })
 

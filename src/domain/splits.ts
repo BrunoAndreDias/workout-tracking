@@ -130,7 +130,9 @@ export const ROLE_LABEL: { readonly [R in Role]: string } = {
   abs: 'Abs',
 }
 
-export const ROLES = Object.keys(ROLE_LABEL) as Role[]
+export const isRole = (v: unknown): v is Role => typeof v === 'string' && Object.hasOwn(ROLE_LABEL, v)
+
+export const ROLES: readonly Role[] = Object.keys(ROLE_LABEL).filter(isRole)
 
 export const DEFAULT_SETS = 3
 

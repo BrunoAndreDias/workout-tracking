@@ -258,6 +258,13 @@ export const refuseWrites = (page, keys) => page.evaluate(refuse, keys)
 
 export const refuseWritesOnNextLoad = (page, keys) => page.addInitScript(refuse, { ...keys, once: `e2e-refuse-${Math.random()}` })
 
+export const writeOnNextLoad = (page, key, text) =>
+  page.addInitScript(({ key, text, once }) => {
+    if (sessionStorage.getItem(once)) return
+    sessionStorage.setItem(once, '1')
+    localStorage.setItem(key, text)
+  }, { key, text, once: `e2e-write-${Math.random()}` })
+
 export const allowWrites = (page) =>
   page.evaluate(() => {
     if (window.e2eSetItem) Storage.prototype.setItem = window.e2eSetItem

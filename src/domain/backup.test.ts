@@ -218,6 +218,18 @@ describe('backup', () => {
       expect(storage.data[STORES.exercises.key]).toBeUndefined()
     })
 
+    it('restores every key and rethrows when saving a store throws in the app\'s own code', () => {
+      const initial = before()
+      const storage = quotaStorage(initial, 99)
+      const toJSON = () => {
+        throw new TypeError('serialiser bug')
+      }
+      const { equipment } = loadAll(filled())
+      const broken: AppData = { ...incoming(), equipment: { ...equipment, gyms: equipment.gyms.map((gym) => Object.assign({ ...gym }, { toJSON })) } }
+      expect(() => writeAll(broken, storage, 'merge')).toThrow('serialiser bug')
+      expect(storage.data).toEqual(initial)
+    })
+
     it('reports success and writes every store when nothing throws', () => {
       const storage = quotaStorage(before(), 99)
       expect(writeAll(incoming(), storage, 'replace')).toEqual({ ok: true })

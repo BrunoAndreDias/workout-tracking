@@ -14,7 +14,7 @@ import { Panel } from './Panel.tsx'
  */
 const reloadApp = () => window.location.reload()
 
-export function BackupSection() {
+export function BackupSection({ canImport }: { canImport: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [incoming, setIncoming] = useState<AppData | null>(null)
@@ -53,20 +53,24 @@ export function BackupSection() {
         <button type="button" className="secondary" onClick={exportData}>
           Exportar dados
         </button>
-        <button type="button" className="secondary" onClick={() => input.current?.click()}>
-          Importar dados
-        </button>
-        <input
-          ref={input}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          aria-label="Ficheiro de dados"
-          onChange={(e) => {
-            void onFile(e.target.files?.[0])
-            e.target.value = ''
-          }}
-        />
+        {canImport && (
+          <>
+            <button type="button" className="secondary" onClick={() => input.current?.click()}>
+              Importar dados
+            </button>
+            <input
+              ref={input}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              aria-label="Ficheiro de dados"
+              onChange={(e) => {
+                void onFile(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </>
+        )}
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {incoming && (

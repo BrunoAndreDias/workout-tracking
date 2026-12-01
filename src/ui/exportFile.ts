@@ -28,5 +28,5 @@ export function downloadBackup(storage: StorageLike): ExportResult {
 export function exportProblem(result: ExportResult): string | null {
   if (!result.ok) return result.error
   if (result.skipped.length === 0) return null
-  return `Não foi possível exportar: ${result.skipped.map((name) => STORES[name].label).join(', ')}. Os dados guardados no navegador não são válidos e ficaram de fora do ficheiro.`
+  return `Não foi possível exportar: ${result.skipped.map((name) => STORES[name].label).join(', ')}. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.`
 }

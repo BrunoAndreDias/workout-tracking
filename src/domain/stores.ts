@@ -4,7 +4,7 @@ import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
 import { defaultStorage, preserveCopy } from './persistence.ts'
 import type { CopyReason, StorageLike } from './persistence.ts'
 import { isRecord } from './records.ts'
-import { reportSave } from './storageHealth.ts'
+import { reportSave, reportUnread, unreadStores } from './storageHealth.ts'
 import { STORE_KEY } from './storeKeys.ts'
 import type { StoreKey } from './storeKeys.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
@@ -97,15 +97,23 @@ function parseText<T>(def: StoreDef<T>, text: string): { raw: unknown; value: T 
   }
 }
 
-export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
-  let text: string | null | undefined
+function readItem(storage: StorageLike, key: StoreKey): { text: string | null } | null {
   try {
-    text = storage?.getItem(def.key)
+    return { text: storage.getItem(key) }
   } catch {
+    return null
+  }
+}
+
+export function loadStore<T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T {
+  const read = storage && readItem(storage, def.key)
+  if (!storage || !read) {
+    reportUnread(def.key)
     return def.fresh()
   }
   uncopied.delete(def.key)
-  if (!storage || !text) return def.fresh()
+  const text = read.text
+  if (!text) return def.fresh()
   const parsed = parseText(def, text)
   if (parsed) {
     if (isRecord(parsed.raw) && parsed.raw.version !== def.version) keepCopy(storage, def.key, text, 'migrated')
@@ -123,7 +131,11 @@ const leavesRefusedInPlace = <T>(def: StoreDef<T>, value: T, storage: StorageLik
   refused.has(def.key) && storage?.getItem(def.key) === refused.get(def.key) && serializeStore(def, value) === serializeStore(def, def.fresh())
 
 export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
-  if (!storage) return false
+  if (unreadStores().includes(def.key)) return false
+  if (!storage) {
+    reportSave(def.key, false)
+    return false
+  }
   try {
     const original = uncopied.get(def.key)
     if (original && storage.getItem(def.key) === original.text && !preserveCopy(storage, def.key, original.text, original.reason)) {

@@ -8,7 +8,7 @@ describe('export result', () => {
 
   it('names each store left out of the file', () => {
     expect(exportProblem({ ok: true, skipped: ['workoutPlans', 'equipment'] })).toBe(
-      'Não foi possível exportar: planos de treino, material. Os dados guardados no navegador não são válidos e ficaram de fora do ficheiro.',
+      'Não foi possível exportar: planos de treino, material. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.',
     )
   })
 

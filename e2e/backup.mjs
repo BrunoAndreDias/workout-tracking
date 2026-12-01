@@ -54,7 +54,7 @@ const [partial] = await Promise.all([page.waitForEvent('download'), data.getByRo
 const exported = JSON.parse(readFileSync(await partial.path(), 'utf8'))
 const skipped = data.getByRole('alert')
 await skipped.waitFor()
-assert(await skipped.textContent() === 'Não foi possível exportar: planos de treino. Os dados guardados no navegador não são válidos e ficaram de fora do ficheiro.', 'the export names the store it left out')
+assert(await skipped.textContent() === 'Não foi possível exportar: planos de treino. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.', 'the export names the store it left out')
 assert(!('workoutPlans' in exported.stores) && 'workoutSessions' in exported.stores, 'the file leaves out only the store that does not parse')
 
 await page.evaluate(() => {

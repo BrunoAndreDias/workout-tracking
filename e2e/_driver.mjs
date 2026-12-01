@@ -125,7 +125,8 @@ export const mondayWeeksAgo = (n) => addDays(mondayOf(todayIso()), -7 * n)
 /** The app's long date, "quarta-feira, 7 de outubro": `longDate.format(date)`. */
 export const longDate = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })
 
-export const noHorizontalScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+export const noHorizontalScroll = (page, inside = []) =>
+  page.evaluate((selectors) => document.documentElement.scrollWidth <= innerWidth && selectors.every((selector) => [...document.querySelectorAll(selector)].every((el) => el.scrollWidth <= el.clientWidth)), inside)
 
 export const exactly = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
 
@@ -227,10 +228,9 @@ const FAKE_WHISPER = `self.onmessage = async ({ data }) => {
   if (data.type === 'transcribe') self.postMessage({ type: 'result', id: data.id, text: await (await fetch('/__fake-whisper')).text() })
 }`
 
-/**
- * Replaces the Whisper worker in `context` with one that transcribes any recording as the text last passed to `say`.
- * The browser needs a fake microphone: launch it with --use-fake-ui-for-media-stream and --use-fake-device-for-media-stream.
- */
+export const FAKE_MIC_ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
+
+/** Replaces the Whisper worker in `context` with one that transcribes any recording as the text last passed to `say`. Launch the browser with FAKE_MIC_ARGS. */
 export async function fakeWhisper(context) {
   let text = ''
   await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_WHISPER }))
@@ -238,11 +238,12 @@ export async function fakeWhisper(context) {
   return { say: (said) => { text = said } }
 }
 
-function refuse({ keys = [], prefixes = [], times = Infinity, once = null }) {
-  if (once !== null) {
-    if (sessionStorage.getItem(once)) return
-    sessionStorage.setItem(once, '1')
-  }
+export const onNextLoad = (page, script, arg) => {
+  const once = `e2e-once-${Math.random()}`
+  return page.addInitScript({ content: `if (!sessionStorage.getItem(${JSON.stringify(once)})) { sessionStorage.setItem(${JSON.stringify(once)}, '1'); (${script})(${JSON.stringify(arg)}) }` })
+}
+
+function refuse({ keys = [], prefixes = [], times = Infinity }) {
   const setItem = (window.e2eSetItem ??= Storage.prototype.setItem)
   let left = times
   Storage.prototype.setItem = function (key, value) {
@@ -256,14 +257,20 @@ function refuse({ keys = [], prefixes = [], times = Infinity, once = null }) {
 
 export const refuseWrites = (page, keys) => page.evaluate(refuse, keys)
 
-export const refuseWritesOnNextLoad = (page, keys) => page.addInitScript(refuse, { ...keys, once: `e2e-refuse-${Math.random()}` })
+export const refuseWritesOnNextLoad = (page, keys) => onNextLoad(page, refuse, keys)
 
-export const writeOnNextLoad = (page, key, text) =>
-  page.addInitScript(({ key, text, once }) => {
-    if (sessionStorage.getItem(once)) return
-    sessionStorage.setItem(once, '1')
-    localStorage.setItem(key, text)
-  }, { key, text, once: `e2e-write-${Math.random()}` })
+export const writeOnNextLoad = (page, key, text) => onNextLoad(page, ([key, text]) => localStorage.setItem(key, text), [key, text])
+
+export const V1_PLANS = JSON.stringify({ version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' })
+
+export const seedV1Plans = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_KEY.workoutPlans, V1_PLANS])
+
+export const failExport = (page) =>
+  page.evaluate(() => {
+    URL.createObjectURL = () => {
+      throw new Error('export test')
+    }
+  })
 
 export const allowWrites = (page) =>
   page.evaluate(() => {
@@ -278,9 +285,7 @@ export const blockStorage = (page) =>
   page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new DOMException('The operation is insecure.', 'SecurityError') } }))
 
 export const failReadOnNextLoad = (page, key) =>
-  page.addInitScript(([key, syncKey, once]) => {
-    if (sessionStorage.getItem(once)) return
-    sessionStorage.setItem(once, '1')
+  onNextLoad(page, ([key, syncKey]) => {
     const { getItem, setItem } = Storage.prototype
     let armed = false
     let done = false
@@ -296,7 +301,7 @@ export const failReadOnNextLoad = (page, key) =>
       }
       return getItem.call(this, k)
     }
-  }, [key, DEVICE_KEY.sync, `e2e-fail-read-${Math.random()}`])
+  }, [key, DEVICE_KEY.sync])
 
 export const failReadAfterNextWrite = (page, key) =>
   page.evaluate((key) => {

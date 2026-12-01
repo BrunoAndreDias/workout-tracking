@@ -40,7 +40,9 @@ A merge refuses a file in which two Exercises would become the same one of the u
 A file that is invalid in any store the app keeps is rejected whole and changes nothing.
 Replacing everything first keeps each Store's current text aside under `<key>:replaced:<time>`, and when the storage has no room for those copies it refuses the replace and changes no Store, keeping the copies already made.
 Applying a Backup writes every Store or none: when one write fails, every key goes back to its old value, and a key that did not exist is removed.
+After the writes the page reloads, so the app starts again from the imported data ([ADR-0019](adr/0019-applying-a-backup-reloads-the-page.md)).
 An export leaves out each Store whose saved document the app can no longer read, corrupt JSON included, or that the browser refuses to read, and names it.
+Loading and export read a Store the same way. A parser that throws is a bug, not an unreadable document: loading lets it reach the crash page, and export, the crash page's way out, logs it and leaves that Store out in the same words.
 A Store never saved is not left out.
 A browser that blocks its storage altogether exports the server's copy it shows read-only, and leaves every Store out when the server did not answer.
 A Backup cannot be applied in a page that failed to read a Store.

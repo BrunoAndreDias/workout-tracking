@@ -1,9 +1,9 @@
 import { isRecord } from './records.ts'
 import { preserveCopy } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
-import { mapStores, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import { mapStores, readStoreDocument, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import { unreadStores } from './storageHealth.ts'
-import type { AppData, StoreName } from './stores.ts'
+import type { AppData, StoreDefs, StoreName } from './stores.ts'
 import type { ExerciseId } from './types.ts'
 import { mergeEquipment } from './equipment.ts'
 import { findExercise } from './names.ts'
@@ -29,24 +29,30 @@ export interface Exported {
   readonly skipped: readonly StoreName[]
 }
 
-function readDocument(storage: StorageLike, key: string, parse: (doc: unknown) => unknown): { doc: unknown } | 'absent' | 'unreadable' {
+function exportedDocument<N extends StoreName>(storage: StorageLike, defs: StoreDefs, name: N): { doc: unknown } | 'absent' | 'left out' {
   try {
-    const text = storage.getItem(key)
-    if (!text) return 'absent'
-    const doc: unknown = JSON.parse(text)
-    return parse(doc) === null ? 'unreadable' : { doc }
-  } catch {
-    return 'unreadable'
+    const read = readStoreDocument(storage, defs[name])
+    switch (read.kind) {
+      case 'absent':
+        return 'absent'
+      case 'failed':
+      case 'unreadable':
+        return 'left out'
+      case 'read':
+        return { doc: read.doc }
+    }
+  } catch (error) {
+    console.error(error)
+    return 'left out'
   }
 }
 
-export function exportBackup(storage: StorageLike, now: Date = new Date()): Exported {
+export function exportBackup(storage: StorageLike, defs: StoreDefs, now: Date = new Date()): Exported {
   const stores: Record<string, unknown> = {}
   const skipped: StoreName[] = []
   for (const name of STORE_NAMES) {
-    const { key, parse } = STORES[name]
-    const read = readDocument(storage, key, parse)
-    if (read === 'unreadable') skipped.push(name)
+    const read = exportedDocument(storage, defs, name)
+    if (read === 'left out') skipped.push(name)
     else if (read !== 'absent') stores[name] = read.doc
   }
   return { file: { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), stores }, skipped }

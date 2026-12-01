@@ -60,10 +60,10 @@ export async function readServerStore(page, url, name) {
   return entry ? JSON.parse(entry.doc) : null
 }
 
-/** Empties the server's database. Only a test server (WORKOUT_TEST=1: scripts/e2e.mjs, verify-treino launch.sh) allows it. */
+/** Empties the server's database. Only a server scripts/testServer.mjs started (npm run e2e, verify-treino launch.sh) has the reset. */
 export async function resetServer(page, url) {
   const res = await page.request.delete(storesUrl(url))
-  if (!res.ok()) throw new FlowError(`${url} refused to reset its stores (${res.status()})`, 'drive a test server: npm run e2e, or verify-treino launch.sh, both set WORKOUT_TEST=1 and a temp WORKOUT_DB')
+  if (!res.ok()) throw new FlowError(`${url} refused to reset its stores (${res.status()})`, 'drive a test server: npm run e2e, or verify-treino launch.sh, both start vite through scripts/testServer.mjs with a temp WORKOUT_DB')
 }
 
 /** The app renders only after it has fetched the server's stores, which is after the page's `load` event. */

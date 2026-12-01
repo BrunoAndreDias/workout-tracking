@@ -35,7 +35,7 @@ PORT=8080 WORKOUT_DB=/path/to/workout.sqlite npm run serve
 
 It listens on this machine only. `HOST=0.0.0.0` would open it to your network, and it has no login: anyone who can reach it reads and changes everything. Put it behind authentication before that.
 
-Tests never open this file. `npm run e2e` and the verify-treino skill give each dev server they start a temp `WORKOUT_DB` and `WORKOUT_TEST=1`, which is also the only way the API allows `DELETE /api/stores`.
+Tests never open this file. `npm run e2e` and the verify-treino skill give each dev server they start a temp `WORKOUT_DB` and `WORKOUT_TEST=1`, through `scripts/testServer.mjs`. It runs vite with `scripts/testVite.config.ts`, which adds `DELETE /api/stores` to empty that temp database between flows. `npm run dev` and `npm run serve` have no such route ([ADR-0012](docs/adr/0012-the-test-server-owns-the-reset.md)).
 
 ## On the iPhone
 

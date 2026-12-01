@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { checkPlan, workaroundsPlanSchema } from './plan-schema.ts'
 
-const issue = { title: 'Resolve the revision conflict in the store', body: 'Three callers retry it instead.' }
+const issue = { title: 'Resolve the revision conflict in the store', body: 'Three callers retry it instead.', humanOnly: false }
 const plan = (issues: unknown[]) => ({ report: '| Rank | Pattern |', issues })
 
 describe('workaroundsPlanSchema', () => {
@@ -28,6 +28,11 @@ describe('workaroundsPlanSchema', () => {
     expect(workaroundsPlanSchema.safeParse({ ...plan([issue]), report: ' ' }).success).toBe(false)
     expect(workaroundsPlanSchema.safeParse(plan([{ ...issue, title: '' }])).success).toBe(false)
     expect(workaroundsPlanSchema.safeParse(plan([{ ...issue, body: '\n' }])).success).toBe(false)
+  })
+
+  it('refuses an issue that does not say whether only a human can fix it', () => {
+    const { humanOnly: _, ...unmarked } = issue
+    expect(workaroundsPlanSchema.safeParse(plan([unmarked])).success).toBe(false)
   })
 
   it('refuses fields it does not know, so a plan cannot smuggle in a label', () => {

@@ -15,7 +15,10 @@ function git(args: string[], input?: string): string {
   })
 }
 
-const stagedText = git(['diff', '--cached', '--numstat', '--no-renames', '--diff-filter=d', '-z'])
+const ALL = process.argv.includes('--all')
+const against = ALL ? [git(['hash-object', '-t', 'tree', '/dev/null']).trim()] : []
+
+const stagedText = git(['diff', '--cached', ...against, '--numstat', '--no-renames', '--diff-filter=d', '-z'])
   .split('\0')
   .filter(Boolean)
   .map((record) => record.split('\t'))
@@ -43,7 +46,7 @@ const oversized = stagedText
 if (oversized.length > 0) {
   const list = oversized.map(({ file, tokens }) => `  ${file}  ~${tokens} tokens`).join('\n')
 
-  console.error(`These staged files are over ${MAX_TOKENS} tokens (bytes / 4):
+  console.error(`These ${ALL ? 'tracked' : 'staged'} files are over ${MAX_TOKENS} tokens (bytes / 4):
 
 ${list}
 

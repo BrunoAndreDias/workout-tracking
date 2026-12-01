@@ -4,9 +4,9 @@ When the app fails to start, or a render throws, the page shows `Algo correu mal
 
 ## Sub-features
 
-- `crash-start` shows the crash page when starting fails: the sync start or loading the app's code (`main.tsx`).
+- `crash-start` shows the crash page when starting fails: the sync start, loading the app's code (`main.tsx`), or a store's parser throwing while the app loads its stores (a bug: no stored document can cause it, so only unit tests drive it).
 - `crash-render` shows it when any component throws while rendering (`RootErrorBoundary`).
-- `crash-export` downloads the Backup from localStorage. A store left out, or an export that throws, shows the same inline `alert` as the export at the bottom of `Treino` (`backup.md`).
+- `crash-export` downloads the Backup from localStorage. A store left out (a parser that throws included, logged to the console), or an export that throws, shows the same inline `alert` as the export at the bottom of `Treino` (`backup.md`).
 - `crash-reload` reloads the page.
 
 ## How to get to it (user POV)

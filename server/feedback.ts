@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
-import { readBody, send } from './json.ts'
+import { readBody, send, sendFailure } from './json.ts'
 
 export type RunCommand = (command: string, args: readonly string[]) => Promise<string>
 
@@ -104,9 +104,7 @@ export function feedbackHandler(deps: FeedbackDeps) {
       const { status, body } = await fileFeedback(deps, parseJson(text))
       send(res, status, body)
     } catch (e) {
-      console.error(e)
-      if (!res.headersSent) send(res, 500, { error: 'O servidor falhou a criar a issue. Vê os logs no Mac.' })
-      else res.end()
+      sendFailure(res, e, { error: 'O servidor falhou a criar a issue. Vê os logs no Mac.' })
     }
   }
 }

@@ -5,6 +5,12 @@ export function send(res: ServerResponse, status: number, body: unknown): void {
   endCompressed(res.req, res, status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, JSON.stringify(body))
 }
 
+export function sendFailure(res: ServerResponse, error: unknown, body: unknown): void {
+  console.error(error)
+  if (!res.headersSent) send(res, 500, body)
+  else res.end()
+}
+
 export async function readBody(req: IncomingMessage, maxBytes: number): Promise<string | null> {
   const chunks: Buffer[] = []
   let size = 0

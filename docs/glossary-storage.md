@@ -15,6 +15,7 @@ A stored document is read whole or not at all: one item the app cannot read, two
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme.
 Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was ([ADR-0020](adr/0020-a-save-bug-is-not-storage-full.md)).
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
+A read the sync makes as it starts counts the same: the sync neither sends that Store nor takes the server's copy of it in that page.
 A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, and changes nothing there; when the server does not answer either, every Store counts as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
 Before the app replaces a Store's text in this browser, it keeps that text aside under `<key>:<reason>:<time>`, once per distinct text.
 It does so for an older version it converts, a document it cannot read, a copy the server's copy replaces that is not the text this browser last synced, and every Store a Backup replaces.
@@ -22,6 +23,7 @@ The copy is device-local and never a Store.
 When the storage has no room for that copy, the old text stays in place and the Store is not saved: the app says the storage is full until a save or a later start finds room, or, for a Backup that replaces everything, refuses the replace.
 A change waits to be sent while its text differs from the text last synced, so it still reaches the server when the browser could not record that it was waiting.
 Sync bookkeeping the app cannot read is kept aside the same way, under `:unreadable:`, before the app writes its own, and the app never writes over bookkeeping that a newer version of the app wrote ([ADR-0015](adr/0015-device-bookkeeping-follows-the-version-rule.md)).
+A bookkeeping parser that throws is a bug, not unreadable bookkeeping: the start stops on the crash page and leaves the bookkeeping as it was.
 A change made in one browser that reaches the server after another device changed the same Store is a conflict, and so is a server copy the browser's full storage cannot take; the app then offers to reload the server's copy.
 A change the server refuses for any other reason, such as being too large, stays in this browser unsent until the next reload, and the app asks the user to export the data and reload ([ADR-0008](adr/0008-refused-changes-and-the-crash-page.md)).
 An error in the app's own sync code is not taken for the server being unreachable: the app logs it, stops retrying on its own and asks the user to export the data and reload, while later changes are still sent ([ADR-0016](adr/0016-a-sync-error-is-not-offline.md)).

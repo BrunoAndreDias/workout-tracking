@@ -72,17 +72,19 @@ export function useDictation(onText: (text: string) => void) {
       stream.getTracks().forEach((t) => t.stop())
       recorder.current = null
       stopped = true
+      setState({ kind: 'loading', ...progress })
+      let text: string
       try {
-        setState({ kind: 'loading', ...progress })
         const [audio] = await Promise.all([decode(new Blob(chunks, { type: chunks[0]?.type })), warm])
         setState({ kind: 'transcribing' })
-        const text = await transcribe(audio)
-        latest.current(text)
-        setState({ kind: 'idle' })
+        text = await transcribe(audio)
       } catch (error) {
         console.error('Dictation failed', error)
         setState({ kind: 'error', message: 'Não foi possível transcrever. Tenta outra vez.' })
+        return
       }
+      setState({ kind: 'idle' })
+      latest.current(text)
     }
     r.start()
     setState({ kind: 'recording' })

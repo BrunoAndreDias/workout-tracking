@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exportBackup, mergeBackup, writeAll } from './backup.ts'
-import { fullStorage, memoryStorage } from './memoryStorage.ts'
+import { failingReads, fullStorage } from './memoryStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import { STORE_NAMES, STORES } from './stores.ts'
 import type { ExerciseId } from './types.ts'
@@ -10,16 +10,6 @@ const KEY = 'workout-tracking:exercises'
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 const bench = [{ id: 'x1' as ExerciseId, name: 'Supino' }]
 const row = [{ id: 'x2' as ExerciseId, name: 'Remada' }]
-
-function failingReads(initial: Record<string, string>) {
-  const storage = Object.assign(memoryStorage(initial), { fail: (_key: string): boolean => false })
-  const read = storage.getItem
-  storage.getItem = (key: string) => {
-    if (storage.fail(key)) throw new DOMException('The operation is insecure.', 'SecurityError')
-    return read(key)
-  }
-  return storage
-}
 
 describe('a store whose read throws', () => {
   it('loads as empty and keeps its text through every save of that page, even after a read that works; the next start loads it', () => {
@@ -96,5 +86,16 @@ describe('a store whose read throws', () => {
     const result = writeAll(page, merged.data, storage, 'merge')
     expect(result).toEqual({ ok: false, error: 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.' })
     expect(storage.data).toEqual({ [KEY]: SAVED })
+  })
+
+  it('stops a Backup when the read just before its writes throws, changing nothing and naming the store', () => {
+    const storage = failingReads({ [KEY]: SAVED })
+    const page = createStorageSession()
+    const current = page.loadAll(storage)
+    storage.fail = (key) => key === KEY
+    const result = writeAll(page, { ...current, exercises: row }, storage, 'replace')
+    expect(result).toEqual({ ok: false, error: 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.' })
+    expect(storage.data).toEqual({ [KEY]: SAVED })
+    expect(page.unreadStores()).toEqual([KEY])
   })
 })

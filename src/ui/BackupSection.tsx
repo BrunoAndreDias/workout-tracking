@@ -20,13 +20,16 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
   const onFile = async (file: File | undefined) => {
     if (!file) return
     setError(null)
+    let raw: unknown
     try {
-      const result = parseBackup(JSON.parse(await file.text()))
-      if (result.ok) setIncoming(result.data)
-      else setError(result.error)
+      raw = JSON.parse(await file.text())
     } catch {
       setError('Não foi possível ler o ficheiro: não é um JSON válido. Não foi alterado nada.')
+      return
     }
+    const result = parseBackup(raw)
+    if (result.ok) setIncoming(result.data)
+    else setError(result.error)
   }
 
   const exportData = () => {

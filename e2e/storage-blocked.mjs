@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { appUrl, assert, blockStorage, clickAndReload, FAILED_LOAD, failReadOnNextLoad, noHorizontalScroll, openPage, readOnlyLine, readServerStore, rendered, seedStored, SHOTS, unreadLine } from './_driver.mjs'
+import { appUrl, assert, blockStorage, clickAndReload, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, noHorizontalScroll, openPage, readOnlyLine, readServerStore, rendered, seedStored, SHOTS, unreadLine } from './_driver.mjs'
 const URL = appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 const DAY = '#treino/2026-05-01'
@@ -65,5 +65,20 @@ await clickAndReload(unread.page, unreadLine(unread.page).getByRole('button', { 
 await unread.page.getByRole('region', { name: 'Push', exact: true }).waitFor()
 assert(await unreadLine(unread.page).count() === 0, 'Recarregar reads the sessions again and the line is gone')
 unread.noErrors()
+
+const atStart = await openPage(browser, { mobile: true })
+await seedStored(atStart.page, URL, fixture.stores)
+await failFirstReadOnNextLoad(atStart.page, STORE_KEY.workoutSessions)
+await atStart.page.goto(URL + DAY)
+await rendered(atStart.page)
+await unreadLine(atStart.page).waitFor()
+assert((await unreadLine(atStart.page).textContent()).includes(': treinos.'), 'a store whose read throws as the sync starts is named in the same line, not the crash page')
+await atStart.page.getByRole('button', { name: 'Treino livre' }).click()
+await atStart.page.waitForTimeout(800)
+assert((await readServerStore(atStart.page, URL, 'workoutSessions')).sessions.map((s) => s.id).join() === 'ws-1', 'a session logged after it does not reach the server')
+await clickAndReload(atStart.page, unreadLine(atStart.page).getByRole('button', { name: 'Recarregar' }))
+await atStart.page.getByRole('region', { name: 'Push', exact: true }).waitFor()
+assert(await unreadLine(atStart.page).count() === 0, 'Recarregar syncs the sessions and the line is gone')
+atStart.noErrors()
 
 await browser.close()

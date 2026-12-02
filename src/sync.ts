@@ -3,7 +3,7 @@ import { memoryStorage } from './domain/memoryStorage.ts'
 import { preserveCopy, saveItem } from './domain/persistence.ts'
 import type { BrowserStorage } from './domain/persistence.ts'
 import { isRecord } from './domain/records.ts'
-import type { SaveReport } from './domain/storageHealth.ts'
+import type { StorageReport } from './domain/storageHealth.ts'
 import { DEVICE_KEY, isStoreKey, STORE_KEYS } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
 import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
@@ -30,7 +30,7 @@ export interface Sync {
 
 interface SyncOptions {
   readonly storage: BrowserStorage
-  readonly health: SaveReport
+  readonly health: StorageReport
   readonly fetch?: typeof fetch
   readonly base?: string
   readonly debounceMs?: number
@@ -111,8 +111,19 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
   const meta = metaRecord.value ?? emptyMeta()
   const syncedRecord = openSyncedTexts(health, storage)
   const synced = syncedRecord.value ?? {}
+  const unread = new Set<StoreKey>()
+  const readAtStart = (key: StoreKey): { local: string | null } | null => {
+    if (unread.has(key)) return null
+    try {
+      return { local: storage.getItem(key) }
+    } catch {
+      unread.add(key)
+      health.reportUnread(key)
+      return null
+    }
+  }
   for (const key of STORE_KEYS) {
-    const local = storage.getItem(key)
+    const local = readAtStart(key)?.local ?? null
     if (local !== null && !meta.pending.includes(key) && changedSince(synced, key, meta.revs[key], local)) meta.pending = [...meta.pending, key]
   }
   const conflicts = new Set<StoreKey>()
@@ -166,7 +177,7 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
   }
 
   async function pushPending() {
-    const keys = meta.pending.filter((k) => !conflicts.has(k) && !refused.has(k))
+    const keys = meta.pending.filter((k) => !conflicts.has(k) && !refused.has(k) && !unread.has(k))
     if (keys.length === 0) {
       if (status === 'offline') setStatus((await fetchRemote()) ? 'connected' : 'offline')
       return
@@ -194,17 +205,24 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
 
   async function fetchRemote(): Promise<StoreList | null> {
     const held: StoreRevs = {}
-    for (const key of STORE_KEYS) if (meta.revs[key] !== undefined && storage.getItem(key) !== null) held[key] = meta.revs[key]
+    for (const key of STORE_KEYS) if (!unread.has(key) && meta.revs[key] !== undefined && storage.getItem(key) !== null) held[key] = meta.revs[key]
     const have = formatHave(held)
     const url = have === '' ? base : `${base}?have=${encodeURIComponent(have)}`
     const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (key, rev) => (meta.revs[key] === rev ? storage.getItem(key) : null)), pullTimeoutMs)
     return answer.kind === 'ok' ? answer.body : null
   }
 
+  const differs = (key: StoreKey, text: string | null): boolean => {
+    try {
+      return storage.getItem(key) !== text
+    } catch {
+      return true
+    }
+  }
+
   const takeReport = (key: StoreKey) => `${key}:take` as const
 
-  function take(key: StoreKey, server: Stored): boolean {
-    const local = storage.getItem(key)
+  function take(key: StoreKey, local: string | null, server: Stored): boolean {
     if (local !== server.doc) {
       const unsent = local !== null && !isSyncedText(synced, key, meta.revs[key], local)
       if (unsent && !preserveCopy(storage, key, local, 'unsynced')) return false
@@ -221,11 +239,13 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
   })
   if (remote) {
     for (const key of STORE_KEYS) {
-      const local = storage.getItem(key)
+      const read = readAtStart(key)
+      if (read === null) continue
+      const { local } = read
       const server = remote[key]
       if (local !== null && meta.pending.includes(key)) continue
       if (server) {
-        if (!take(key, server)) {
+        if (!take(key, local, server)) {
           conflicts.add(key)
           health.reportSave(takeReport(key), false)
         }
@@ -245,12 +265,12 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
     storage: {
       getItem: (key) => storage.getItem(key),
       setItem(key, value) {
-        const previous = storage.getItem(key)
+        const changed = isStoreKey(key) && differs(key, value)
         storage.setItem(key, value)
-        if (isStoreKey(key) && previous !== value) markPending(key)
+        if (changed) markPending(key)
       },
       removeItem(key) {
-        const changed = isStoreKey(key) && storage.getItem(key) !== null
+        const changed = isStoreKey(key) && differs(key, null)
         storage.removeItem(key)
         if (changed) markPending(key)
       },

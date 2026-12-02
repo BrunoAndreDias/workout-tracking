@@ -20,13 +20,15 @@ function readRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknow
     return { kind: 'leftAsIs' }
   }
   if (text === null) return { kind: 'missing' }
+  let raw: unknown
   try {
-    const value = parse(JSON.parse(text))
-    if (value === NEWER) return { kind: 'leftAsIs' }
-    return value === null ? { kind: 'unreadable', text } : { kind: 'read', value }
+    raw = JSON.parse(text)
   } catch {
     return { kind: 'unreadable', text }
   }
+  const value = parse(raw)
+  if (value === NEWER) return { kind: 'leftAsIs' }
+  return value === null ? { kind: 'unreadable', text } : { kind: 'read', value }
 }
 
 function stillHolds(storage: StorageLike, key: DeviceKey, text: string): boolean | null {

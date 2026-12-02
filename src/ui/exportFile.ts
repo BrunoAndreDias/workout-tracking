@@ -16,13 +16,14 @@ function download(name: string, text: string) {
 }
 
 export function downloadBackup(storage: StorageLike): ExportResult {
+  const { file, skipped } = exportBackup(storage, STORES)
+  const text = JSON.stringify(file, null, 2)
   try {
-    const { file, skipped } = exportBackup(storage, STORES)
-    download(`treino-${toIsoDate(new Date())}.json`, JSON.stringify(file, null, 2))
-    return { ok: true, skipped }
+    download(`treino-${toIsoDate(new Date())}.json`, text)
   } catch {
     return { ok: false, error: 'Não foi possível exportar os dados.' }
   }
+  return { ok: true, skipped }
 }
 
 export function exportProblem(result: ExportResult): string | null {

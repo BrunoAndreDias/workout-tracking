@@ -16,10 +16,15 @@ export const rangeText = ({ min, max }: { readonly min: number; readonly max: nu
 const DECIMAL = /^(\d+([.,]\d*)?|[.,]\d+)$/
 const INTEGER = /^\d+$/
 
-export function parseTyped(raw: string, allowDecimals: boolean, min = 0): number | null | undefined {
+export type Typed<T> = { readonly kind: 'empty' } | { readonly kind: 'invalid' } | { readonly kind: 'value'; readonly value: T }
+
+const EMPTY = { kind: 'empty' } as const satisfies Typed<never>
+export const INVALID = { kind: 'invalid' } as const satisfies Typed<never>
+
+export function parseTyped(raw: string, allowDecimals: boolean, min = 0): Typed<number> {
   const text = raw.trim()
-  if (text === '') return null
-  if (!(allowDecimals ? DECIMAL : INTEGER).test(text)) return undefined
-  const n = roundKg(Number(text.replace(',', '.')))
-  return n >= min && n <= MAX_TYPED ? n : undefined
+  if (text === '') return EMPTY
+  if (!(allowDecimals ? DECIMAL : INTEGER).test(text)) return INVALID
+  const value = roundKg(Number(text.replace(',', '.')))
+  return value >= min && value <= MAX_TYPED ? { kind: 'value', value } : INVALID
 }

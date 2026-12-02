@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "entry": [
+    "e2e/*.mjs",
+    "scripts/build-icons.mjs",
+    "scripts/testVite.config.ts",
+    ".claude/skills/verify-treino/scripts/*.mjs"
+  ],
+  "ignoreBinaries": [
+    "scutil"
+  ],
+  "rules": {
+    "duplicate-exports": "off"
+  }
+}

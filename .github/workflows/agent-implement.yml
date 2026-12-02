@@ -129,6 +129,13 @@ jobs:
           OUTPUT_DIR: ${{ runner.temp }}
         run: node .sandcastle/agent-workflows/implement/implement.ts
 
+      - name: Keep the agent's transcript
+        if: always()
+        continue-on-error: true
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-transcript@main
+        with:
+          token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
       - name: Check the agent committed
         id: built
         env:

@@ -99,7 +99,7 @@ assert(JSON.stringify(await ticks(supino)) === '["true","false","false","false"]
 await supino.getByRole('button', { name: 'Série 2 de Supino feita' }).click()
 await supino.getByRole('button', { name: 'Remover série 4 de Supino' }).click()
 await supino.getByRole('button', { name: 'Remover série 3 de Supino' }).click()
-assert(await supino.locator('.lift-check').textContent() === '✓ 2 séries', 'an exercise with every set done collapses to one line')
+assert(await supino.locator('.lift-check').textContent() === '2 séries', 'an exercise with every set done collapses to one line')
 assert(await ohp.getByRole('group', { name: `RIR da série 1 de ${OHP}` }).count() === 1, 'the next exercise with a set to do shows the RIR chips')
 for (const [i, reps] of ['10', '9', '8'].entries()) await ohp.getByLabel(`Repetições da série ${i + 1} de ${OHP}`).fill(reps)
 await ohp.getByRole('button', { name: `RIR 2 na série 1 de ${OHP}` }).click()

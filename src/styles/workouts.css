@@ -18,7 +18,7 @@
 .set-row .set-field + .set-field .count-input { width: 52px; }
 .set-done .count-input { background: var(--accent-tint); border-color: transparent; }
 .set-rir { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.set-tick { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--input-border); background: var(--surface); font-size: 18px; color: var(--faint); }
+.set-tick { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--input-border); background: var(--surface); font-size: 18px; color: var(--faint); }
 .set-tick[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .rir-chips { display: flex; align-items: center; gap: 6px; margin-left: 26px; flex-wrap: wrap; }
 .rir-chip { min-width: 40px; height: 36px; padding: 0 10px; }
@@ -26,7 +26,7 @@
 .lift-count { font-size: 13px; font-weight: 600; color: var(--muted); }
 .lift-note { font-size: 13px; color: var(--ink-2); margin-left: 26px; }
 .lift-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
-.lift-check { font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.lift-check { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
 .lift-done .lift-name { color: var(--ink-2); }
 .sets-done { font-size: 14px; font-weight: 600; }
 .session-muscles { font-size: 14px; margin-top: -4px; }
@@ -92,7 +92,7 @@
 /* The native select sits invisibly over the label, at 16px so iOS does not zoom when it opens. */
 .role-pick { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .role-pick select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
-.planned-swap { font-size: 18px; color: var(--ink-2); }
+.planned-swap { color: var(--ink-2); }
 .planned-name { font-weight: 500; overflow-wrap: anywhere; }
 .planned-fields { display: inline-flex; align-items: center; gap: 6px; }
 .planned-fields .count-input { width: 52px; }

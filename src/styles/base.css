@@ -89,6 +89,7 @@ button { cursor: pointer; }
 
 /* forms */
 .hint { font-size: 13px; }
+.inline-icon { width: 1em; height: 1em; vertical-align: -0.125em; }
 .form-actions { grid-column: 1 / -1; display: flex; gap: 10px; }
 .form-actions .primary, .form-actions .secondary { flex: 1 1 0; min-height: 48px; }
 

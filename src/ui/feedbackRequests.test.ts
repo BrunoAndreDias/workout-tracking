@@ -25,7 +25,7 @@ describe('postFeedback', () => {
     expect(await postFeedback(answering(Response.json({ issueUrl: 'https://example.test/issues/1', error: 'X' }, { status: 500 })), FEEDBACK, 1000)).toBe('X')
   })
 
-  it('names the status of a 2xx without an issue URL', async () => {
+  it('shows the error of a 2xx without an issue URL', async () => {
     expect(await postFeedback(answering(Response.json({ error: 'estranho' }, { status: 200 })), FEEDBACK, 1000)).toBe('estranho')
   })
 

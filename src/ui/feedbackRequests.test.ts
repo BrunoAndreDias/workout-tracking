@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { hang } from '../syncFixtures.ts'
+import { answering, down, hang } from '../requestFixtures.ts'
 import { feedbackEnabled, postFeedback } from './feedbackRequests.ts'
 
 const FEEDBACK = { title: 'Teste', description: 'Só um teste.', page: '#treino' }
-const answering = (response: Response) => () => Promise.resolve(response)
-const down = () => Promise.reject(new TypeError('Failed to fetch'))
 
 describe('postFeedback', () => {
   it('posts the feedback as JSON and gives no error once a 2xx carries an issue URL', async () => {

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { requestJson } from './requestJson.ts'
-import { hang } from './syncFixtures.ts'
+import { answering, down, hang } from './requestFixtures.ts'
 
 const readNumber = (body: unknown) => (typeof body === 'number' ? body : null)
-const answering = (response: Response) => () => Promise.resolve(response)
 
 describe('requestJson', () => {
   it('gives the checked body of a 2xx with its status', async () => {
@@ -27,8 +26,7 @@ describe('requestJson', () => {
   })
 
   it('calls a request that never reached the server unreachable', async () => {
-    const down = () => Promise.reject(new TypeError('Failed to fetch'))
-    expect(await requestJson(down, '/x', {}, readNumber, 1000)).toEqual({ kind: 'offline', status: 'unreachable', body: null })
+        expect(await requestJson(down, '/x', {}, readNumber, 1000)).toEqual({ kind: 'offline', status: 'unreachable', body: null })
   })
 
   it('gives up on a server that never answers after the timeout', async () => {

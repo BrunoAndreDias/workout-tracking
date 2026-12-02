@@ -1,4 +1,5 @@
 import { decimalText, parseTyped } from '../domain/numbers.ts'
+import type { Typed } from '../domain/numbers.ts'
 import { useDraftText } from './useDraftText.ts'
 
 type Props = {
@@ -13,9 +14,15 @@ const countText = (value: number | null) => (value === null ? '' : decimalText(v
 
 export function CountField(props: Props) {
   const { label, decimal = false, min = 0, placeholder, className = 'count-input' } = props
-  const parse = (text: string) => {
-    const n = parseTyped(text, decimal, min)
-    return n === null && props.required ? undefined : n
+  const parse = (text: string): Typed<number | null> => {
+    const typed = parseTyped(text, decimal, min)
+    switch (typed.kind) {
+      case 'empty':
+        return props.required ? typed : { kind: 'value', value: null }
+      case 'invalid':
+      case 'value':
+        return typed
+    }
   }
   const commit = (n: number | null) => {
     if (!props.required) props.onCommit(n)

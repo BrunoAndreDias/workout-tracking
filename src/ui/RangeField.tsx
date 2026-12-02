@@ -1,9 +1,13 @@
-import { rangeText } from '../domain/numbers.ts'
+import { INVALID, rangeText } from '../domain/numbers.ts'
+import type { Typed } from '../domain/numbers.ts'
 import { parseRepRange } from '../domain/workouts.ts'
 import type { RepRange } from '../domain/workouts.ts'
 import { useDraftText } from './useDraftText.ts'
 
-const parse = (text: string) => parseRepRange(text) ?? undefined
+function parse(text: string): Typed<RepRange> {
+  const value = parseRepRange(text)
+  return value === null ? INVALID : { kind: 'value', value }
+}
 
 export function RangeField({ value, label, onCommit }: { value: RepRange; label: string; onCommit: (value: RepRange) => void }) {
   const draft = useDraftText(value, rangeText, parse, onCommit)

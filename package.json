@@ -19,7 +19,7 @@
     "perf:smoke": "node scripts/perf.mjs --no-build --no-write --runs 1 --weeks 2",
     "comments:ratchet": "node scripts/comment-ratchet.mjs",
     "sandcastle": "node .sandcastle/main.ts",
-    "sandcastle:build": "sandcastle docker build-image --image-name sandcastle:treino",
+    "sandcastle:build": "sandcastle docker build-image --image-name sandcastle:treino --dockerfile .sandcastle/Dockerfile",
     "lint:boundaries": "node scripts/lint-boundaries.mjs src",
     "lint:modules": "node scripts/check-module-tests.mjs",
     "lint:e2e": "node scripts/check-e2e-copies.mjs",

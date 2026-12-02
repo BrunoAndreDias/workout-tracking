@@ -96,7 +96,7 @@ jobs:
 
       - name: Run npm run check
         if: steps.commits.outputs.count != '0'
-        uses: ./.github/actions/agent-check
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
         with:
           base: ${{ env.HEAD_SHA }}
           failure-reason: "`npm run check` failed on the review's fixes. Nothing was pushed."
@@ -111,6 +111,7 @@ jobs:
           fail-when-moved: "false"
 
       - name: Push the fixes to a branch of their own
+        id: fallback-push
         if: steps.push.outputs.moved == 'true'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
         with:
@@ -120,7 +121,7 @@ jobs:
 
       - name: Open a pull request for the rejected push
         id: fallback
-        if: steps.push.outputs.moved == 'true'
+        if: steps.fallback-push.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -145,7 +146,7 @@ jobs:
         if: always() && steps.review.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          FALLBACK: ${{ steps.push.outputs.moved }}
+          FALLBACK: ${{ steps.fallback-push.outcome == 'success' }}
           FALLBACK_URL: ${{ steps.fallback.outputs.url }}
           TARGET: ${{ steps.fallback.outputs.number || github.event.pull_request.number }}
         run: |

@@ -24,7 +24,10 @@ runs:
       run: |
         set -euo pipefail
         if [ -n "$BASE" ] && ! git diff --quiet "$BASE" HEAD -- package-lock.json; then
-          npm ci
+          npm ci || {
+            echo "\`npm ci\` failed after the lockfile changed. The run logs show why." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          }
         fi
         if [ "$TRUST_STAMP" = "true" ] && node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
           echo "\`npm run check\` already passed on this exact tree in the agent's run, so it is not run again."

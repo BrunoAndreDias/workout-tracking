@@ -128,7 +128,7 @@ jobs:
 
       - name: Run npm run check
         if: steps.gate.outputs.proceed == 'true'
-        uses: ./.github/actions/agent-check
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
         with:
           base: ${{ env.HEAD_SHA }}
           failure-reason: "`npm run check` failed on `${{ env.BRANCH }}` with `main` merged in. Nothing was pushed or merged."

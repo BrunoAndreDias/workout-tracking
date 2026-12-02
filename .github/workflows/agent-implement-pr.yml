@@ -194,7 +194,7 @@ jobs:
 
       - name: Run npm run check
         if: steps.select.outputs.proceed == 'true' && steps.commits.outputs.count != '0'
-        uses: ./.github/actions/agent-check
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
         with:
           trust-stamp: "true"
           failure-reason: "`npm run check` failed on the agent's commits. Nothing was pushed and no thread was answered."

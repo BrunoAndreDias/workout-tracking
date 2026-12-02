@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerList, currentReply, decidePut, formatHave, parseFeedbackReply, parseHave, parsePut, parsePutReply, parseStoreList } from './storeProtocol.ts'
+import { answerList, currentReply, decidePut, formatHave, parseFeedbackEnabled, parseFeedbackReply, parseHave, parsePut, parsePutReply, parseStoreList } from './storeProtocol.ts'
 
 const PLANS = 'workout-tracking:workout-plans'
 const EXERCISES = 'workout-tracking:exercises'
@@ -115,5 +115,16 @@ describe('parseFeedbackReply', () => {
 
   it('refuses anything else, an empty issue URL included', () => {
     for (const body of [null, 'x', 3, [], {}, { issueUrl: 1 }, { issueUrl: '' }, { error: null }, { enabled: true }]) expect(parseFeedbackReply(body)).toBeNull()
+  })
+})
+
+describe('parseFeedbackEnabled', () => {
+  it('reads whether the server files feedback', () => {
+    expect(parseFeedbackEnabled({ enabled: true })).toBe(true)
+    expect(parseFeedbackEnabled({ enabled: false })).toBe(false)
+  })
+
+  it('refuses a reply without a true or false enabled', () => {
+    for (const body of [null, true, [], {}, { enabled: 'true' }, { enabled: 1 }, { issueUrl: 'https://example.test/issues/1' }]) expect(parseFeedbackEnabled(body)).toBeNull()
   })
 })

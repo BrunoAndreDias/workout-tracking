@@ -8,6 +8,7 @@ import { DEVICE_KEY, isStoreKey, STORE_KEYS } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
 import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
 import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtocol.ts'
+import { requestJson } from './requestJson.ts'
 import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
 
 export type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused' | 'failed'
@@ -39,26 +40,9 @@ interface SyncOptions {
   readonly pushTimeoutMs?: number
 }
 
-type Answer<T> = { kind: 'ok'; body: T } | { kind: 'conflict' } | { kind: 'refused' } | { kind: 'offline' }
-
 const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, refused: 2, failed: 3, conflict: 4 }
 
 const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'connected')
-
-async function requestJson<T>(request: typeof fetch, url: string, init: RequestInit, check: (body: unknown) => T | null, timeoutMs: number): Promise<Answer<T>> {
-  let res: Response
-  let json: unknown = null
-  try {
-    res = await request(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
-    if (res.ok) json = await res.json()
-  } catch {
-    return { kind: 'offline' }
-  }
-  if (res.status === 409) return { kind: 'conflict' }
-  if (res.status >= 400 && res.status < 500) return { kind: 'refused' }
-  const body = res.ok ? check(json) : null
-  return body === null ? { kind: 'offline' } : { kind: 'ok', body }
-}
 
 const STORES_PATH = '/api/stores'
 const PULL_TIMEOUT_MS = 4000

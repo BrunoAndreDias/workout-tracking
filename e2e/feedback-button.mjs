@@ -9,8 +9,10 @@ for (const mobile of [true, false]) {
   const where = mobile ? 'phone' : 'desktop'
   const { page, noErrors } = await openPage(browser, { mobile, expectErrors: [FAILED_LOAD] })
   const posted = []
+  let stalls = false
   await page.route('**/api/feedback', (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } })
+    if (stalls) return
     posted.push(route.request().postDataJSON())
     if (posted.length === 1) return route.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad Gateway</html>' })
     if (posted.length === 2) return route.fulfill({ status: 502, json: { error: 'O gh não criou a issue: offline' } })
@@ -74,6 +76,19 @@ for (const mobile of [true, false]) {
   await dialog.waitFor({ state: 'detached' })
   assert(await page.getByText('Issue criada').count() === 0, `${where}: filing shows no Issue criada notice`)
   await corner('after filing')
+
+  if (!mobile) {
+    stalls = true
+    await button.click()
+    await dialog.getByLabel('Título').fill('Parado')
+    await dialog.getByLabel('O que aconteceu?').fill('O gh não responde.')
+    await dialog.getByRole('button', { name: 'Criar issue' }).click()
+    await dialog.getByRole('button', { name: 'A criar a issue…' }).waitFor()
+    await dialog.getByRole('alert').filter({ hasText: 'Não foi possível criar a issue: O servidor não respondeu a tempo. Vê no GitHub se a issue foi criada antes de tentar de novo.' }).waitFor({ timeout: 30_000 })
+    assert(await dialog.getByRole('button', { name: 'Criar issue' }).isEnabled(), `${where}: after a filing that never answers, Criar issue can be pressed again`)
+    assert(await dialog.getByLabel('Título').inputValue() === 'Parado', `${where}: a filing that never answers keeps what was typed`)
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  }
 
   noErrors()
   await page.close()

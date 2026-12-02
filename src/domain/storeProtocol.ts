@@ -103,3 +103,7 @@ export function parseFeedbackReply(body: unknown): FeedbackReply | null {
   const error = typeof body.error === 'string' ? body.error : null
   return issueUrl === null && error === null ? null : { issueUrl, error }
 }
+
+export function parseFeedbackEnabled(body: unknown): boolean | null {
+  return isRecord(body) && typeof body.enabled === 'boolean' ? body.enabled : null
+}

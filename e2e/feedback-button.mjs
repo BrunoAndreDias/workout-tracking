@@ -79,12 +79,16 @@ for (const mobile of [true, false]) {
 
   if (!mobile) {
     stalls = true
+    await page.clock.install()
     await button.click()
     await dialog.getByLabel('Título').fill('Parado')
     await dialog.getByLabel('O que aconteceu?').fill('O gh não responde.')
     await dialog.getByRole('button', { name: 'Criar issue' }).click()
     await dialog.getByRole('button', { name: 'A criar a issue…' }).waitFor()
-    await dialog.getByRole('alert').filter({ hasText: 'Não foi possível criar a issue: O servidor não respondeu a tempo. Vê no GitHub se a issue foi criada antes de tentar de novo.' }).waitFor({ timeout: 30_000 })
+    await page.clock.runFor(19_000)
+    assert(await dialog.getByRole('button', { name: 'A criar a issue…' }).isVisible(), `${where}: a filing still waits for the server after 19 s`)
+    await page.clock.runFor(2_000)
+    await dialog.getByRole('alert').filter({ hasText: 'Não foi possível criar a issue: O servidor não respondeu a tempo. Vê no GitHub se a issue foi criada antes de tentar de novo.' }).waitFor()
     assert(await dialog.getByRole('button', { name: 'Criar issue' }).isEnabled(), `${where}: after a filing that never answers, Criar issue can be pressed again`)
     assert(await dialog.getByLabel('Título').inputValue() === 'Parado', `${where}: a filing that never answers keeps what was typed`)
     await page.unrouteAll({ behavior: 'ignoreErrors' })

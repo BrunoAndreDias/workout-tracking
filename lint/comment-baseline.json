@@ -6,7 +6,6 @@
   "e2e/muscle-map.mjs": 1,
   "e2e/pwa.mjs": 1,
   "scripts/build-icons.mjs": 4,
-  "scripts/e2e.mjs": 2,
   "scripts/perf.mjs": 8,
   "scripts/perfStatus.mjs": 1,
   "server/compress.ts": 3,

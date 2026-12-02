@@ -47,14 +47,19 @@ const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null 
 
 const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
+function parseSince(raw: unknown): IsoDate | null | undefined {
+  if (raw === undefined || raw === null) return undefined
+  return typeof raw === 'string' ? parseIsoDate(raw) : null
+}
+
 function parsePlanned(raw: unknown, legacyIndex: number | null): PlannedExercise | null {
   if (!isRecord(raw) || !isExerciseId(raw.exerciseId) || !isSetCount(raw.sets) || !isRepRange(raw.reps)) return null
   const role = legacyIndex === null ? raw.role : legacyIndex === 0 ? 'main' : 'isolation'
   if (!isRole(role)) return null
   const weeks = raw.weeks === undefined ? ROLE_WEEKS[role] : raw.weeks
-  const since = typeof raw.since === 'string' ? parseIsoDate(raw.since) : null
-  if (!isRunWeeks(weeks) || (raw.since !== undefined && raw.since !== null && since === null)) return null
-  return { exerciseId: raw.exerciseId, role, sets: raw.sets, reps: { min: raw.reps.min, max: raw.reps.max }, weeks, since }
+  const since = parseSince(raw.since)
+  if (!isRunWeeks(weeks) || since === null) return null
+  return { exerciseId: raw.exerciseId, role, sets: raw.sets, reps: { min: raw.reps.min, max: raw.reps.max }, weeks, since: since ?? null }
 }
 
 function parseDay(raw: unknown, legacy: boolean): WorkoutDay | null {
@@ -86,7 +91,8 @@ function parseBlock(raw: unknown, version: 2 | 3 | 4): ReadBlock | null {
   return days && { id: raw.id, name: raw.name, weeks: raw.weeks, light: raw.light === true && version === 4, days }
 }
 
-function parseStart(raw: unknown, blocks: readonly ReadBlock[]): CycleStart | null {
+function parseStart(raw: unknown, blocks: readonly ReadBlock[]): CycleStart | null | undefined {
+  if (raw === null) return undefined
   if (!isRecord(raw) || typeof raw.since !== 'string') return null
   const blockId = blocks.find((b) => b.id === raw.blockId)?.id
   const since = parseIsoDate(raw.since)
@@ -100,8 +106,8 @@ function parsePlan(raw: unknown, version: 2 | 3 | 4): ReadPlan | null {
   if (split === undefined) return null
   const blocks = parseList(raw.blocks, (r) => parseBlock(r, version))
   if (!blocks || blocks.length === 0) return null
-  const start = raw.start === null ? null : parseStart(raw.start, blocks)
-  return raw.start !== null && !start ? null : { id: raw.id, name: raw.name, split, blocks, start }
+  const start = parseStart(raw.start, blocks)
+  return start === null ? null : { id: raw.id, name: raw.name, split, blocks, start: start ?? null }
 }
 
 function parsePlanV1(raw: unknown): ReadPlan | null {

@@ -194,35 +194,19 @@ jobs:
 
       - name: Run npm run check
         if: steps.select.outputs.proceed == 'true' && steps.commits.outputs.count != '0'
-        run: |
-          if node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
-            echo "\`npm run check\` already passed on this exact tree in the agent's run, so it is not run again."
-          else
-            npm run check || {
-              echo "\`npm run check\` failed on the agent's commits. Nothing was pushed and no thread was answered." > "$RUNNER_TEMP/failure_reason.txt"
-              exit 1
-            }
-          fi
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
+        with:
+          trust-stamp: "true"
+          failure-reason: "`npm run check` failed on the agent's commits. Nothing was pushed and no thread was answered."
 
       - name: Push
         if: steps.select.outputs.proceed == 'true' && steps.commits.outputs.count != '0'
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: |
-          set -euo pipefail
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          if ! git -c core.hooksPath=/dev/null \
-            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-            push --force-with-lease="refs/heads/$BRANCH:$HEAD_SHA" \
-            "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$BRANCH" 2> /tmp/push-error.txt; then
-            cat /tmp/push-error.txt >&2
-            if grep -qiE 'stale info|rejected|non-fast-forward|fetch first' /tmp/push-error.txt; then
-              echo "\`$BRANCH\` moved during the run: it is no longer at \`$HEAD_SHA\`. Nothing was pushed and no thread was answered. Ask again to run on the new head." > "$RUNNER_TEMP/failure_reason.txt"
-            else
-              echo "The push of \`$BRANCH\` failed: $(head -c 500 /tmp/push-error.txt)" > "$RUNNER_TEMP/failure_reason.txt"
-            fi
-            exit 1
-          fi
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+          branch: ${{ env.BRANCH }}
+          lease: ${{ env.HEAD_SHA }}
+          moved-reason: "`${{ env.BRANCH }}` moved during the run: it is no longer at `${{ env.HEAD_SHA }}`. Nothing was pushed and no thread was answered. Ask again to run on the new head."
 
       - name: Answer the threads
         if: steps.select.outputs.proceed == 'true'
@@ -263,21 +247,21 @@ jobs:
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
           gh pr comment "$PR_NUMBER" --body-file "$summary" "${attach[@]}"
 
+      - name: Read the failure reason
+        id: reason
+        if: failure()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+
       - name: Mark blocked on failure
         if: failure() && steps.gate.outputs.proceed == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          REASON: ${{ steps.reason.outputs.markdown }}
         run: |
           {
             echo "The run on this pull request's open comments **failed**, see the [logs](${RUN_URL})."
             echo ""
-            if [ -s "$RUNNER_TEMP/failure_reason.txt" ]; then
-              echo "**Reason:**"
-              echo ""
-              sed 's/^/> /' "$RUNNER_TEMP/failure_reason.txt"
-            else
-              echo "**Reason:** no reason file written, see the run logs."
-            fi
+            printf '%s\n' "$REASON"
             echo ""
             echo "Comment \"address the comments\" or re-add \`agent:implement\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md

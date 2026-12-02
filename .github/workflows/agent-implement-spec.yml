@@ -175,30 +175,18 @@ jobs:
 
       - name: Run npm run check
         if: steps.select.outputs.proceed == 'true'
-        run: |
-          if node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
-            echo "\`npm run check\` already passed on this exact tree in the agent's run, so it is not run again."
-          else
-            npm run check || {
-              echo "\`npm run check\` failed on the agent's commits. The run logs name the failing step." > "$RUNNER_TEMP/failure_reason.txt"
-              exit 1
-            }
-          fi
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
+        with:
+          trust-stamp: "true"
+          failure-reason: "`npm run check` failed on the agent's commits. The run logs name the failing step."
 
       - name: Push
         if: steps.select.outputs.proceed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          BRANCH: ${{ steps.select.outputs.branch }}
-        run: |
-          set -euo pipefail
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          git -c core.hooksPath=/dev/null \
-            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-            push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}" || {
-            echo "The push of \`${BRANCH}\` was rejected. Someone may have pushed to it during the run." > "$RUNNER_TEMP/failure_reason.txt"
-            exit 1
-          }
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+          branch: ${{ steps.select.outputs.branch }}
+          moved-reason: "The push of `${{ steps.select.outputs.branch }}` was rejected. Someone may have pushed to it during the run."
 
       - name: Open or update the draft pull request
         id: pr
@@ -273,6 +261,11 @@ jobs:
             echo "next=review" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Read the failure reason
+        id: reason
+        if: failure()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+
       - name: Mark blocked on failure
         if: failure() && steps.spec.outputs.is_spec == 'true'
         env:
@@ -288,6 +281,7 @@ jobs:
           SUB_ISSUE_NUMBER: ${{ steps.select.outputs.sub_issue }}
           PR_URL: ${{ steps.pr.outputs.url }}
           NEXT: ${{ steps.next.outputs.next }}
+          REASON: ${{ steps.reason.outputs.markdown }}
         run: |
           set -euo pipefail
           {
@@ -306,13 +300,7 @@ jobs:
             fi
             if [ "$JOB_STATUS" = "failure" ]; then
               echo ""
-              if [ -s "$RUNNER_TEMP/failure_reason.txt" ]; then
-                echo "**Reason:**"
-                echo ""
-                sed 's/^/> /' "$RUNNER_TEMP/failure_reason.txt"
-              else
-                echo "**Reason:** no reason file written, see the run logs."
-              fi
+              printf '%s\n' "$REASON"
               echo ""
               echo "Re-add \`agent:implement\` to the spec to retry. It picks the first open sub-issue that nothing open blocks."
             fi

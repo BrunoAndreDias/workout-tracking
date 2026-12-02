@@ -101,11 +101,7 @@ jobs:
       - name: Hand the failure reason to the finish job
         id: reason
         if: failure()
-        run: |
-          file="$RUNNER_TEMP/failure_reason.txt"
-          [ -s "$file" ] || exit 0
-          delimiter="reason_$(openssl rand -hex 16)"
-          { echo "text<<$delimiter"; cat "$file"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
 
   apply:
     needs: explore
@@ -203,11 +199,7 @@ jobs:
       - name: Hand the failure reason to the finish job
         id: reason
         if: failure()
-        run: |
-          file="$RUNNER_TEMP/failure_reason.txt"
-          [ -s "$file" ] || exit 0
-          delimiter="reason_$(openssl rand -hex 16)"
-          { echo "text<<$delimiter"; cat "$file"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
 
   finish:
     needs: [explore, apply]
@@ -225,22 +217,23 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Read the failure reason
+        id: reason
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        with:
+          text: ${{ needs.apply.outputs.reason || needs.explore.outputs.reason }}
+
       - name: Mark blocked on failure or cancellation
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         env:
           OUTCOME: ${{ contains(needs.*.result, 'failure') && 'failed' || 'was cancelled' }}
-          REASON: ${{ needs.apply.outputs.reason || needs.explore.outputs.reason }}
+          REASON: ${{ steps.reason.outputs.markdown }}
         run: |
           {
             echo "Explore run **${OUTCOME}**, see the [logs](${RUN_URL})."
             echo ""
-            if [ -n "$REASON" ]; then
-              echo "**Reason:**"
-              echo ""
-              printf '%s\n' "$REASON" | sed 's/^/> /'
-            else
-              echo "**Reason:** no reason file written, see the run logs."
-            fi
+            printf '%s\n' "$REASON"
             echo ""
             echo "Re-add \`agent:explore\` to retry. <!-- factory:status -->"
           } > /tmp/blocked.md

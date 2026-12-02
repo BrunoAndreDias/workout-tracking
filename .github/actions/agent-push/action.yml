@@ -1,0 +1,61 @@
+name: Agent push
+description: Pushes HEAD to a branch with the factory's token and no repository hooks, and writes the failure reason when the push fails.
+
+inputs:
+  token:
+    description: A token that can push to this repository.
+    required: true
+  branch:
+    description: The branch to push HEAD to.
+    required: true
+  lease:
+    description: The commit the branch must still be at, for --force-with-lease. Empty pushes without a lease, so only a fast-forward goes through.
+    default: ""
+  moved-reason:
+    description: The failure reason to write when GitHub rejects the push because the branch moved. Empty says the branch moved during the run.
+    default: ""
+  fail-when-moved:
+    description: "'false' ends the step with a warning, not a failure, when the branch moved. The moved output then says so."
+    default: "true"
+
+outputs:
+  moved:
+    description: "'true' when GitHub rejected the push because the branch moved."
+    value: ${{ steps.push.outputs.moved }}
+
+runs:
+  using: composite
+  steps:
+    - name: Push
+      id: push
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+        BRANCH: ${{ inputs.branch }}
+        LEASE: ${{ inputs.lease }}
+        MOVED_REASON: ${{ inputs.moved-reason }}
+        FAIL_WHEN_MOVED: ${{ inputs.fail-when-moved }}
+        REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+        lease=()
+        [ -z "$LEASE" ] || lease=(--force-with-lease="refs/heads/$BRANCH:$LEASE")
+        error="$RUNNER_TEMP/push-error.txt"
+        if git -c core.hooksPath=/dev/null \
+          -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+          push "${lease[@]}" "https://github.com/${REPO}.git" "HEAD:refs/heads/$BRANCH" 2> "$error"; then
+          exit 0
+        fi
+        cat "$error" >&2
+        if grep -qiE 'stale info|rejected|non-fast-forward|fetch first' "$error"; then
+          echo "moved=true" >> "$GITHUB_OUTPUT"
+          if [ "$FAIL_WHEN_MOVED" != "true" ]; then
+            echo "::warning::The push to $BRANCH was rejected: the branch moved during the run."
+            exit 0
+          fi
+          printf '%s\n' "${MOVED_REASON:-The push of \`$BRANCH\` was rejected: the branch moved during the run.}" > "$RUNNER_TEMP/failure_reason.txt"
+        else
+          echo "The push of \`$BRANCH\` failed: $(head -c 500 "$error")" > "$RUNNER_TEMP/failure_reason.txt"
+        fi
+        exit 1

@@ -104,7 +104,7 @@ jobs:
       - name: Push the review's fixes
         id: push
         if: steps.commits.outputs.count != '0'
-        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@factory/shared-push-and-reason
         with:
           token: ${{ secrets.FACTORY_PAT }}
           branch: ${{ env.BRANCH }}
@@ -112,7 +112,7 @@ jobs:
 
       - name: Push the fixes to a branch of their own
         if: steps.push.outputs.moved == 'true'
-        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@factory/shared-push-and-reason
         with:
           token: ${{ secrets.FACTORY_PAT }}
           branch: ${{ env.FALLBACK_BRANCH }}
@@ -207,7 +207,7 @@ jobs:
       - name: Read the failure reason
         id: reason
         if: failure()
-        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@factory/shared-push-and-reason
 
       - name: Mark blocked on failure or a rejected push
         if: failure() || steps.push.outputs.moved == 'true'

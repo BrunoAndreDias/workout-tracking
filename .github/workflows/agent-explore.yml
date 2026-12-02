@@ -101,7 +101,7 @@ jobs:
       - name: Hand the failure reason to the finish job
         id: reason
         if: failure()
-        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@factory/shared-push-and-reason
 
   apply:
     needs: explore
@@ -199,7 +199,7 @@ jobs:
       - name: Hand the failure reason to the finish job
         id: reason
         if: failure()
-        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@factory/shared-push-and-reason
 
   finish:
     needs: [explore, apply]
@@ -220,7 +220,7 @@ jobs:
       - name: Read the failure reason
         id: reason
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@factory/shared-push-and-reason
         with:
           text: ${{ needs.apply.outputs.reason || needs.explore.outputs.reason }}
 

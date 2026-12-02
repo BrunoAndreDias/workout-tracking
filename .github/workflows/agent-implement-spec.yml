@@ -182,7 +182,7 @@ jobs:
 
       - name: Push
         if: steps.select.outputs.proceed == 'true'
-        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@factory/shared-push-and-reason
         with:
           token: ${{ secrets.FACTORY_PAT }}
           branch: ${{ steps.select.outputs.branch }}
@@ -264,7 +264,7 @@ jobs:
       - name: Read the failure reason
         id: reason
         if: failure()
-        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@factory/shared-push-and-reason
 
       - name: Mark blocked on failure
         if: failure() && steps.spec.outputs.is_spec == 'true'

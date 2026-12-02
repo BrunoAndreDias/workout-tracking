@@ -126,7 +126,7 @@ The issues only wait. Read each one, settle its open questions, and add `agent:e
 
 ```sh
 cp .sandcastle/.env.example .sandcastle/.env   # CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`, GH_TOKEN with issue access
-npm run sandcastle:build                       # builds the Docker image sandcastle:treino, once and after a Dockerfile change
+npm run sandcastle:build                       # builds the Docker image sandcastle:treino, once and after a change to the Dockerfile, .sandcastle/versions.env or Playwright's version
 npm run sandcastle                             # planner, implementers, reviewer, merger, up to 10 rounds
 ```
 

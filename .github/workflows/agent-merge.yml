@@ -142,35 +142,67 @@ jobs:
           lease: ${{ env.HEAD_SHA }}
           moved-reason: "`${{ env.BRANCH }}` moved during the run: it is no longer at `${{ env.HEAD_SHA }}`. Nothing was pushed or merged. Re-add `agent:merge` to run on the new head."
 
+      - name: Merge a new main in
+        id: catchup
+        if: steps.gate.outputs.proceed == 'true'
+        run: |
+          set -euo pipefail
+          fail() { echo "$1" > "$RUNNER_TEMP/failure_reason.txt"; exit 1; }
+          before="$(git rev-parse HEAD)"
+          echo "BEFORE_CATCHUP=$before" >> "$GITHUB_ENV"
+          now="$(git ls-remote origin refs/heads/main)" || now=""
+          now="$(printf '%s\n' "$now" | awk '$2 == "refs/heads/main" { print $1 }')"
+          [ -n "$now" ] || fail "Reading \`main\` with \`git ls-remote\` failed. The pull request was not merged."
+          if [ "$now" = "$MAIN_SHA" ]; then
+            echo "moved=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "main moved from ${MAIN_SHA:0:7} to ${now:0:7}; merging it in and checking again."
+          git fetch -q origin main || fail "Fetching the new \`main\` failed. The pull request was not merged."
+          {
+            echo "MAIN_SHA=$(git rev-parse origin/main)"
+            echo "MAIN_SHORT=$(git rev-parse --short=7 origin/main)"
+          } >> "$GITHUB_ENV"
+          if ! git merge origin/main --no-edit; then
+            if [ -z "$(git diff --name-only --diff-filter=U)" ]; then
+              fail "\`git merge\` of the new \`main\` failed without leaving a conflict. See the logs. The pull request was not merged."
+            fi
+            git merge --abort
+            fail "\`main\` moved during the run and the new \`main\` conflicts with \`$BRANCH\`. The pull request was not merged. Re-add \`agent:merge\` to resolve the new conflicts."
+          fi
+          if ! git diff --quiet "$before" HEAD -- package-lock.json; then
+            npm ci || fail "\`npm ci\` failed after the new \`main\` changed the lockfile. The run logs show why."
+          fi
+          node .sandcastle/agent-workflows/merge/renumber-adrs-cli.ts \
+            || fail "Renumbering the ADRs that the new \`main\` took failed. See the logs. The pull request was not merged."
+          echo "moved=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run npm run check after merging the new main
+        if: steps.gate.outputs.proceed == 'true' && steps.catchup.outputs.moved == 'true'
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
+        with:
+          failure-reason: "`npm run check` failed on `${{ env.BRANCH }}` after merging the new `main` (`${{ env.MAIN_SHORT }}`) in. Nothing more was pushed or merged."
+
+      - name: Push the branch with the new main merged in
+        if: steps.gate.outputs.proceed == 'true' && steps.catchup.outputs.moved == 'true'
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+          branch: ${{ env.BRANCH }}
+          lease: ${{ env.BEFORE_CATCHUP }}
+          moved-reason: "`${{ env.BRANCH }}` moved during the run: it is no longer at `${{ env.BEFORE_CATCHUP }}`. The pull request was not merged. Re-add `agent:merge` to run on the new head."
+
       - name: Merge the pull request
         if: steps.gate.outputs.proceed == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          fail() { echo "$1" > "$RUNNER_TEMP/failure_reason.txt"; exit 1; }
-          max_merges=3
-          for attempt in $(seq 0 "$max_merges"); do
-            now="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
-            [ "$now" = "$MAIN_SHA" ] && break
-            [ "$attempt" -lt "$max_merges" ] || fail "\`main\` moved $((max_merges + 1)) times during the run. The pull request was not merged. Re-add \`agent:merge\` to retry."
-            echo "main moved from ${MAIN_SHA:0:7} to ${now:0:7}; merging it in and checking again."
-            before="$(git rev-parse HEAD)"
-            git fetch -q origin main
-            MAIN_SHA="$(git rev-parse origin/main)"
-            if ! git merge origin/main --no-edit; then
-              git merge --abort
-              fail "\`main\` moved during the run and the new \`main\` conflicts with \`$BRANCH\`. The pull request was not merged. Re-add \`agent:merge\` to resolve the new conflicts."
-            fi
-            node .sandcastle/agent-workflows/merge/renumber-adrs-cli.ts
-            if ! git diff --quiet "$before" HEAD -- package-lock.json; then npm ci; fi
-            npm run check || fail "\`npm run check\` failed on \`$BRANCH\` after merging the new \`main\` (\`${MAIN_SHA:0:7}\`) in. Nothing more was pushed or merged."
-            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-            git -c core.hooksPath=/dev/null \
-              -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-              push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$BRANCH" \
-              || fail "The push of \`$BRANCH\` with the new \`main\` merged in failed. The pull request was not merged."
-          done
+          now="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
+          if [ "$now" != "$MAIN_SHA" ]; then
+            echo "\`main\` moved after the run last checked it. The pull request was not merged. Re-add \`agent:merge\` to retry." > "$RUNNER_TEMP/failure_reason.txt"
+            exit 1
+          fi
           if [ "$IS_DRAFT" = "true" ]; then
             gh pr ready "$PR_NUMBER"
           fi

@@ -16,6 +16,12 @@ const rejected = data.getByRole('alert')
 await rejected.waitFor()
 assert(await rejected.textContent() === 'Este ficheiro não é uma cópia de segurança do Treino.', 'a Backup from the meal app is rejected like any other foreign file')
 
+const notJson = `${SHOTS}/backup-not-json.json`
+writeFileSync(notJson, '{nope')
+await data.getByLabel('Ficheiro de dados').setInputFiles(notJson)
+await rejected.filter({ hasText: 'não é um JSON válido' }).waitFor()
+assert(await rejected.textContent() === 'Não foi possível ler o ficheiro: não é um JSON válido. Não foi alterado nada.', 'a file that is not JSON is rejected as such')
+
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 const panel = page.getByRole('dialog')
 await panel.locator('.backup-summary').waitFor()

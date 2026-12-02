@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullStorage, memoryStorage } from './domain/memoryStorage.ts'
+import { openDeviceRecord } from './deviceRecord.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
@@ -135,5 +136,17 @@ describe('a synced-text record this build cannot read', () => {
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
     expect(storage.data[SYNCED]).toBe(newer)
     expect(Object.keys(storage.data).filter((key) => key.includes(':unreadable:'))).toEqual([])
+  })
+})
+
+describe('a device record whose parser throws', () => {
+  it('lets the throw out and leaves the stored text where it is, without a copy', () => {
+    const storage = memoryStorage({ [META]: '{"version":1}' })
+    const bug = new TypeError('parser bug')
+    const parse = () => {
+      throw bug
+    }
+    expect(() => openDeviceRecord(page, storage, META, parse, JSON.stringify)).toThrow(bug)
+    expect(storage.data).toEqual({ [META]: '{"version":1}' })
   })
 })

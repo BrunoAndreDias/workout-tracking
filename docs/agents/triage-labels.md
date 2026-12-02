@@ -12,4 +12,4 @@ The skills speak in terms of five canonical triage roles. This repo uses labels 
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table. For a role with no label, do what its row says and never create the label.
 
-`ready-for-agent` does not start the factory. Only `agent:explore` and `agent:implement` start a workflow (README, Software factory).
+`ready-for-agent` does not start the factory. Only `agent:explore` and `agent:implement` start a workflow (`docs/software-factory.md`).

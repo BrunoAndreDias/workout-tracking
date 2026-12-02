@@ -15,6 +15,7 @@
     "check": "npm run typecheck && npm run lint && npm run lint:boundaries && npm run lint:modules && npm run lint:e2e && npm run lint:docs && npm run lint:dead-code && npm test && vite build && npm run perf:smoke && npm run e2e && node .sandcastle/agent-workflows/shared/check-stamp-cli.ts write",
     "serve": "npm run build && node server/serve.ts",
     "serve:phone": "HOST=0.0.0.0 npm run serve",
+    "serve:tailscale": "tailscale serve --bg 4173 && caffeinate -is npm run serve",
     "perf": "node scripts/perf.mjs",
     "perf:smoke": "node scripts/perf.mjs --no-build --no-write --runs 1 --weeks 2",
     "comments:ratchet": "node scripts/comment-ratchet.mjs",

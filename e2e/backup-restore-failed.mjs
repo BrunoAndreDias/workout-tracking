@@ -1,0 +1,33 @@
+import { chromium } from 'playwright'
+import { STORE_KEY } from '../src/domain/storeKeys.ts'
+import { addGym, allowWrites, appUrl, assert, createWorkoutPlan, openFresh, openPage, openWorkoutTab, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+const URL = appUrl()
+const browser = await chromium.launch()
+const { page, noErrors } = await openPage(browser, { mobile: true })
+await openFresh(page, URL)
+
+await openWorkoutTab(page, 'Plano de treino')
+await createWorkoutPlan(page, { name: 'Força', days: 3 })
+await openWorkoutTab(page, 'Material')
+await addGym(page, 'Ginásio')
+
+const data = page.getByRole('region', { name: 'Dados' })
+await data.getByLabel('Ficheiro de dados').setInputFiles('e2e/fixtures/treino-backup.json')
+const panel = page.getByRole('dialog')
+await panel.locator('.backup-summary').waitFor()
+await refuseWrites(page, { keys: [STORE_KEY.equipment], times: 1, thenKeys: [STORE_KEY.workoutPlans] })
+await panel.getByRole('button', { name: 'Juntar aos meus dados' }).click()
+const restoreFailed = 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporte uma cópia antes de recarregar.'
+await data.getByRole('alert').filter({ hasText: restoreFailed }).waitFor()
+assert(await storageFullLine(page).count() === 1, 'an apply whose restore the storage refuses shows the restore message and the storage-full line')
+await allowWrites(page)
+
+await page.keyboard.press('Escape')
+await openWorkoutTab(page, 'Material')
+await addGym(page, 'Casa de férias')
+await page.waitForFunction((key) => localStorage.getItem(key)?.includes('Casa de férias'), STORE_KEY.equipment)
+assert(await storageFullLine(page).count() === 1, 'a later save of the store the apply failed on leaves the storage-full line on, since the plans the restore could not put back are still unsaved')
+await page.screenshot({ path: `${SHOTS}/backup-restore-failed.png` })
+
+noErrors()
+await browser.close()

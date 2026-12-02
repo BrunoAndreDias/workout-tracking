@@ -1,6 +1,8 @@
 import { isRecord } from './records.ts'
-import { preserveCopy } from './persistence.ts'
+import { preserveCopy, saveItem } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
+import type { SaveReport } from './storageHealth.ts'
+import type { StoreKey } from './storeKeys.ts'
 import type { StorageSession } from './storageSession.ts'
 import { mapStores, readStoreDocument, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreDefs, StoreName } from './stores.ts'
@@ -141,10 +143,10 @@ const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi p
 
 export type ApplyMode = 'merge' | 'replace'
 
-type Snapshot = readonly (readonly [string, string | null])[]
+type Snapshot = readonly (readonly [StoreKey, string | null])[]
 
 function readSnapshot(session: StorageSession, storage: StorageLike): Snapshot | null {
-  const snapshot: (readonly [string, string | null])[] = []
+  const snapshot: (readonly [StoreKey, string | null])[] = []
   for (const name of STORE_NAMES) {
     const { key } = STORES[name]
     try {
@@ -170,22 +172,28 @@ export function writeAll(session: StorageSession, data: AppData, storage: Remova
   try {
     saved = STORE_NAMES.every(<N extends StoreName>(name: N) => session.saveStore(storeDef(name), data[name], storage))
   } catch (bug) {
-    restore(storage, snapshot)
+    restore(session, storage, snapshot)
     throw bug
   }
   if (saved) return { ok: true }
-  return { ok: false, error: restore(storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED }
+  return { ok: false, error: restore(session, storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED }
 }
 
-function restore(storage: RemovableStorage, snapshot: Snapshot): boolean {
-  let restored = true
-  for (const [key, raw] of snapshot) {
-    try {
-      if (raw === null) storage.removeItem(key)
-      else storage.setItem(key, raw)
-    } catch {
-      restored = false
-    }
+function removeItem(failures: SaveReport, storage: RemovableStorage, key: StoreKey): boolean {
+  try {
+    storage.removeItem(key)
+    return true
+  } catch {
+    failures.reportSave(key, false)
+    return false
   }
-  return restored
+}
+
+function restore(session: StorageSession, storage: RemovableStorage, snapshot: Snapshot): boolean {
+  const failures: SaveReport = {
+    reportSave(key, saved) {
+      if (!saved) session.reportSave(key, false)
+    },
+  }
+  return snapshot.map(([key, raw]) => (raw === null ? removeItem(failures, storage, key) : saveItem(failures, storage, key, raw))).every(Boolean)
 }

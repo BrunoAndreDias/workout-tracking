@@ -1,4 +1,4 @@
-import { preserveCopy } from './persistence.ts'
+import { preserveCopy, saveItem } from './persistence.ts'
 import type { CopyReason, StorageLike } from './persistence.ts'
 import { isRecord } from './records.ts'
 import { createStorageHealth } from './storageHealth.ts'
@@ -13,15 +13,6 @@ export interface StorageSession extends StorageHealth, StorageReport {
   readonly openAll: (storage: StorageLike | null) => OpenedStores
   readonly loadAll: (storage: StorageLike | null) => AppData
   readonly saveMigrated: (opened: OpenedStores, storage: StorageLike | null) => void
-}
-
-function writeItem(storage: StorageLike, key: StoreKey, text: string): boolean {
-  try {
-    storage.setItem(key, text)
-    return true
-  } catch {
-    return false
-  }
 }
 
 export function createStorageSession(): StorageSession {
@@ -56,11 +47,6 @@ export function createStorageSession(): StorageSession {
     }
   }
 
-  function failSave(key: StoreKey): false {
-    health.reportSave(key, false)
-    return false
-  }
-
   function keepCopyAndRead(storage: StorageLike, key: StoreKey): { text: string | null } | null {
     try {
       const original = uncopied.get(key)
@@ -74,17 +60,20 @@ export function createStorageSession(): StorageSession {
 
   function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null): boolean {
     if (health.unreadStores().includes(def.key)) return false
-    if (!storage) return failSave(def.key)
-    const stored = keepCopyAndRead(storage, def.key)
-    if (stored === null) return failSave(def.key)
+    const stored = storage ? keepCopyAndRead(storage, def.key) : null
+    if (stored === null) {
+      health.reportSave(def.key, false)
+      return false
+    }
     const remembers = typeof value === 'object' && value !== null
     const readText = remembers ? readFrom.get(value) : undefined
-    if (readText === undefined || stored.text !== readText) {
-      const text = serializeStore(def, value)
-      if (!writeItem(storage, def.key, text)) return failSave(def.key)
-      if (remembers) readFrom.set(value, text)
+    if (readText !== undefined && stored.text === readText) {
+      health.reportSave(def.key, true)
+      return true
     }
-    health.reportSave(def.key, true)
+    const text = serializeStore(def, value)
+    if (!saveItem(health, storage, def.key, text)) return false
+    if (remembers) readFrom.set(value, text)
     return true
   }
 

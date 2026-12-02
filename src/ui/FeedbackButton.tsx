@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { isRecord } from '../domain/records.ts'
 import { parseFeedbackReply } from '../domain/storeProtocol.ts'
 import { FeedbackIcon } from './icons.tsx'
 import { Notice } from './Notice.tsx'
@@ -19,14 +20,23 @@ async function postFeedback(title: string, description: string): Promise<string 
   return reply.error ?? `O servidor respondeu ${res.status}.`
 }
 
+async function feedbackEnabled(): Promise<boolean> {
+  let body: unknown
+  try {
+    const res = await fetch('/api/feedback')
+    if (!res.ok) return false
+    body = await res.json()
+  } catch {
+    return false
+  }
+  return isRecord(body) && body.enabled === true
+}
+
 function useFeedbackAvailable(): boolean {
   const [available, setAvailable] = useState(false)
   useEffect(() => {
     let live = true
-    fetch('/api/feedback')
-      .then((res) => (res.ok ? (res.json() as Promise<{ enabled?: unknown }>) : { enabled: false }))
-      .then(({ enabled }) => live && setAvailable(enabled === true))
-      .catch(() => {})
+    void feedbackEnabled().then((enabled) => live && setAvailable(enabled))
     return () => {
       live = false
     }

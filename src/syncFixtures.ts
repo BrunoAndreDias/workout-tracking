@@ -25,6 +25,3 @@ export function fakeServer(initial: Record<string, Stored> = {}) {
   }
   return server
 }
-
-export const hang = (_url: string | URL | Request, init?: RequestInit) =>
-  new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)))

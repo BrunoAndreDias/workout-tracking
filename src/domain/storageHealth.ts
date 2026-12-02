@@ -12,11 +12,11 @@ export interface StorageHealth extends SaveReport {
   readonly subscribe: (listener: () => void) => () => void
 }
 
-export interface HealthReports extends StorageHealth {
+export interface StorageHealthReporter extends StorageHealth {
   readonly reportUnread: (key: StoreKey) => void
 }
 
-export function createStorageHealth(): HealthReports {
+export function createStorageHealth(): StorageHealthReporter {
   const failing = new Set<SaveTarget>()
   const unread = new Set<StoreKey>()
   let unreadKeys: readonly StoreKey[] = []

@@ -15,7 +15,8 @@ export async function requestJson<T>(request: typeof fetch, url: string, init: R
   let json: unknown = null
   try {
     json = await res.json()
-  } catch {
+  } catch (error) {
+    if (res.ok && isTimeout(error)) return { kind: 'offline', status: 'timeout', body: null }
     json = null
   }
   const body = json === null ? null : check(json)

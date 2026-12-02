@@ -35,6 +35,15 @@ describe('requestJson', () => {
     expect(await requestJson(hang, '/x', {}, readNumber, 20)).toEqual({ kind: 'offline', status: 'timeout', body: null })
   })
 
+  it('gives up on a 2xx whose body stops arriving after the timeout, and still sorts a failed one by status', async () => {
+    const stalls = (status: number) => (_url: string | URL | Request, init?: RequestInit) => {
+      const body = new ReadableStream({ start: (stream) => init?.signal?.addEventListener('abort', () => stream.error(init.signal?.reason)) })
+      return Promise.resolve(new Response(body, { status }))
+    }
+    expect(await requestJson(stalls(201), '/x', {}, readNumber, 20)).toEqual({ kind: 'offline', status: 'timeout', body: null })
+    expect(await requestJson(stalls(409), '/x', {}, readNumber, 20)).toEqual({ kind: 'conflict', status: 409, body: null })
+  })
+
   it('lets a check that throws reach the caller', async () => {
     const broken = () => {
       throw new Error('bug')

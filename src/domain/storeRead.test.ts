@@ -88,7 +88,7 @@ describe('exporting a store whose parser throws', () => {
     const { file, skipped } = exportBackup(storage, { ...STORES, exercises }, new Date('2026-12-01T10:00:00.000Z'))
     expect(skipped).toEqual(['exercises'])
     expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
-    expect(logged).toHaveBeenCalledWith(expect.objectContaining({ message: 'parser bug' }))
+    expect(logged).toHaveBeenCalledWith('Export could not read exercises', expect.objectContaining({ message: 'parser bug' }))
   })
 })
 

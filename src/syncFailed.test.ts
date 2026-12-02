@@ -42,7 +42,7 @@ describe('startSync when its own code throws', () => {
     fault.key = EXERCISES
     await vi.advanceTimersByTimeAsync(10)
     expect(sync.status()).toBe('failed')
-    expect(logged).toEqual([[fault.error]])
+    expect(logged).toEqual([['Sync failed', fault.error]])
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -73,7 +73,7 @@ describe('startSync when its own code throws', () => {
     }
     const sync = await startSync({ storage, health: createStorageSession(), fetch: request, retryMs: 1000 })
     expect(sync.status()).toBe('failed')
-    expect(logged).toEqual([[fault.error]])
+    expect(logged).toEqual([['Sync failed', fault.error]])
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -88,7 +88,7 @@ describe('startSync when its own code throws', () => {
     fault.key = PLANS
     await vi.advanceTimersByTimeAsync(1000)
     expect(sync.status()).toBe('failed')
-    expect(logged).toEqual([[fault.error]])
+    expect(logged).toEqual([['Sync failed', fault.error]])
   })
 
   it('shows a conflict over failed, and failed over offline', async () => {
@@ -118,7 +118,7 @@ describe('startSync when its own code throws', () => {
     fault.key = PLANS
     await sync.flush()
     expect(sync.status()).toBe('conflict')
-    expect(logged).toEqual([[fault.error]])
+    expect(logged).toEqual([['Sync failed', fault.error]])
   })
 
   it('keeps the revision of a store sent before the error, so the next start takes a newer copy', async () => {

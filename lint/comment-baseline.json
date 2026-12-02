@@ -16,7 +16,7 @@
   "src/dictation/appendDictation.ts": 1,
   "src/dictation/DictateButton.tsx": 1,
   "src/dictation/transcriber.ts": 2,
-  "src/dictation/useDictation.ts": 4,
+  "src/dictation/useDictation.ts": 3,
   "src/dictation/whisper.worker.ts": 2,
   "src/domain/blocks.ts": 8,
   "src/domain/dates.ts": 5,

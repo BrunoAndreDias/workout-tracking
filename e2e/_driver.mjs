@@ -238,6 +238,11 @@ export async function fakeWhisper(context) {
   return { say: (said) => { text = said } }
 }
 
+export async function failWhisperDownload(context) {
+  const body = `self.onmessage = ({ data }) => { if (data.type === 'warmUp') self.postMessage({ type: 'error', message: 'e2e: model download failed' }) }`
+  await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body }))
+}
+
 export const onNextLoad = (page, script, arg) => {
   const once = `e2e-once-${Math.random()}`
   return page.addInitScript({ content: `if (!sessionStorage.getItem(${JSON.stringify(once)})) { sessionStorage.setItem(${JSON.stringify(once)}, '1'); (${script})(${JSON.stringify(arg)}) }` })

@@ -158,7 +158,7 @@ function readSnapshot(session: StorageSession, storage: StorageLike): Snapshot |
 }
 
 function keepReplacedCopies(storage: StorageLike, snapshot: Snapshot): boolean {
-  return snapshot.every(([key, raw]) => raw === null || raw === '' || preserveCopy(storage, key, raw, 'replaced'))
+  return snapshot.every(([key, raw]) => !raw || preserveCopy(storage, key, raw, 'replaced'))
 }
 
 export function writeAll(session: StorageSession, data: AppData, storage: RemovableStorage, mode: ApplyMode): ApplyResult {

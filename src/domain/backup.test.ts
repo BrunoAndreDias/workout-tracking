@@ -285,16 +285,17 @@ describe('backup', () => {
       expect(copiesOf(storage.data).map(([key]) => key)).not.toContain(STORES.exercises.key)
     })
 
-    it('keeps each distinct text once, however often it is replaced', () => {
+    it('keeps each distinct text once, however often it is replaced, and only the two newest per Store', () => {
       const storage = filled()
       const old = { ...storage.data }
       const incoming = page.loadAll(storage)
       expect(writeAll(page, EMPTY, storage, 'replace')).toEqual({ ok: true })
       expect(writeAll(page, incoming, storage, 'replace')).toEqual({ ok: true })
+      for (const { key } of Object.values(STORES)) expect(copiesOf(storage.data)).toContainEqual([key, old[key]])
       expect(writeAll(page, EMPTY, storage, 'replace')).toEqual({ ok: true })
       const kept = copiesOf(storage.data)
       expect(kept).toHaveLength(new Set(kept.map(([key, text]) => `${key}\n${text}`)).size)
-      for (const { key } of Object.values(STORES)) expect(kept).toContainEqual([key, old[key]])
+      for (const { key } of Object.values(STORES)) expect(kept.filter(([k]) => k === key).length).toBeLessThanOrEqual(2)
     })
 
     it('keeps no copy when merging, since a merge loses nothing', () => {

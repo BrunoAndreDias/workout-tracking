@@ -16,6 +16,21 @@
     "treino/no-comments": "error"
   },
   "jsPlugins": [
-    "./lint/no-comments.mjs"
+    "./lint/no-comments.mjs",
+    "./lint/server-replies.mjs"
+  ],
+  "overrides": [
+    {
+      "files": ["server/**/*.ts", "scripts/**/*.ts"],
+      "rules": {
+        "treino-server/replies-through-json": "error"
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "server/json.ts", "server/compress.ts", "server/static.ts"],
+      "rules": {
+        "treino-server/replies-through-json": "off"
+      }
+    }
   ]
 }

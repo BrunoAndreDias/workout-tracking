@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { endCompressed } from './compress.ts'
+import { readBody, send, sendFailure } from './json.ts'
 import { toIsoDate } from '../src/domain/dates.ts'
 import { isStoreKey, STORE_KEYS } from '../src/domain/storeKeys.ts'
 import type { StoreKey } from '../src/domain/storeKeys.ts'
@@ -105,20 +105,6 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
 
 const MAX_BODY_BYTES = 64 * 1024 * 1024
 
-function send(res: ServerResponse, status: number, body: unknown) {
-  endCompressed(res.req, res, status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, JSON.stringify(body))
-}
-
-async function readBody(req: IncomingMessage, maxBytes: number): Promise<string | null> {
-  const chunks: Buffer[] = []
-  let size = 0
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length
-    if (size <= maxBytes) chunks.push(chunk)
-  }
-  return size > maxBytes ? null : Buffer.concat(chunks).toString('utf8')
-}
-
 /**
  * The store API, for any request under `/api/`:
  * `GET /api/stores` → `{ [key]: { doc, rev } }`; `GET /api/stores/:key` → `{ doc, rev }` (null and 0 for a store never
@@ -153,9 +139,7 @@ export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYT
     try {
       await handle(req, res)
     } catch (e) {
-      console.error(e)
-      if (!res.headersSent) send(res, 500, { error: 'internal' })
-      else res.end()
+      sendFailure(res, e, { error: 'internal' })
     }
   }
 }

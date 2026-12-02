@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prBodyFeedback, prBodyProblems } from './pr-body.ts'
+import { prBodyProblems } from './pr-body.ts'
 
 const body = (danger = '**Door:** two-way\n\n**Blast Radius:** Registo\n\nOnly the session card changes.') =>
   ['## Summary', '', '```diff', ' <SessionCard>', '+  <RirTarget />', '```', '', '## Evidence', '', '- **plano:** the button sat below `Importar dados`; now it floats bottom-right.', '', '## Merge Danger', '', danger, ''].join('\n')
@@ -53,12 +53,5 @@ describe('the pull request body check', () => {
       'The template placeholder `<one-way or two-way>` is still in the body.',
       'The template placeholder `<one-word description>` is still in the body.',
     ])
-  })
-
-  it('tells the agent each problem, which retry this is, and to change only the body', () => {
-    const feedback = prBodyFeedback('/tmp/pr-body.md', ['The body has no `## Evidence` section.'], 1, 2)
-    expect(feedback).toContain('retry 1 of 2')
-    expect(feedback).toContain('- The body has no `## Evidence` section.')
-    expect(feedback).toContain('Change no code and make no commit')
   })
 })

@@ -7,7 +7,7 @@ Treino has a software factory, ported from part one of the course. Its workflows
 - `agent:review` on a pull request runs the reviewer.
 - The owner's "address the comments" comment, or `agent:implement`, on a pull request runs Implement PR, which fixes the open comment threads.
 - `agent:merge` on a pull request runs the merger, which merges `main` into the branch, resolves any conflicts and merges the pull request.
-- A daily schedule runs the workaround hunter, which files the workarounds it finds as issues.
+- A daily schedule runs the workaround and pattern hunters, which file what they find as issues.
 
 The agent is Claude Code through `@ai-hero/sandcastle`, from `.sandcastle/agent-workflows/`. The workflow files carry no comments, so this record holds why they are shaped as they are.
 
@@ -57,11 +57,11 @@ Explore is the cheap run in front of the implementer. It is read-only by constru
 
 A second job, apply, runs no agent and checks nothing out, so nothing from the repository runs beside the PAT. It refuses a malformed plan whole, and every issue in the batch then gets `agent:blocked`. Otherwise it posts the comments, closes duplicates onto the oldest issue, and gives `easy-call` issues `agent:implement` with the PAT so the implementer wakes. Anything else gets `needs-a-human` and waits for a person. Explore's comments carry no status marker, because they are the evidence the implementer reads.
 
-## What the workaround hunter does
+## What the daily hunters do
 
-No label starts the workaround hunter. Its only inputs are the checkout and the open `agent:improvements` issues, which only the factory and collaborators file. It is split the way explore is. In the hunt job, `FACTORY_PAT` reaches one step before the agent, which lists the known issues so the agent can tell a known pattern from a new one. The job fails if the agent changed a tracked file.
+No label starts the workaround or pattern hunter, which share `agent-hunt.yml`. A hunter's only inputs are the checkout and the open `agent:improvement:*` issues, which only the factory and collaborators file. It is split the way explore is. In the hunt job, `FACTORY_PAT` reaches one step before the agent, which lists the known issues so the agent can tell a known pattern from a new one. The job fails if the agent changed a tracked file.
 
-The apply job runs no agent. It installs with `npm ci --ignore-scripts`, so no package script runs, and checks the plan against `.sandcastle/agent-workflows/workarounds/plan-schema.ts` in a step with no token. A plan that fails is refused whole. Only then does the one step with the PAT file each issue with `agent:improvements` and no label that starts a run, so an issue waits until a person adds `agent:explore` or `agent:implement`. A run files at most ten issues, and no run files past 15 open ones, so the queue stays short enough to read. Patterns left out stay in the report and come back the next day if they still exist. With no issue to comment on, a failed run writes its reason to the run summary.
+The apply job runs no agent. It installs with `npm ci --ignore-scripts`, so no package script runs, and checks the plan against `.sandcastle/agent-workflows/hunt/plan-schema.ts` in a step with no token. A plan that fails is refused whole. Only then does the one step with the PAT file each issue with the hunter's label and no label that starts a run, so an issue waits until a person adds `agent:explore` or `agent:implement`. A run files at most ten issues, and no run files past its hunter's cap of open ones, so the queue stays short enough to read. Patterns left out stay in the report and come back the next day if they still exist. With no issue to comment on, a failed run writes its reason to the run summary.
 
 The subscription behind `CLAUDE_CODE_OAUTH_TOKEN` has a usage cap, so the hunt asks for four subagents, one per area. `claudeAgent()` backs that for every factory agent with two Claude Code variables ([ADR-0010](0010-factory-agents-verify-and-show-evidence.md)). `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=4` refuses a fifth subagent while four run, and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` stops a subagent from spawning its own. Claude Code has no cap on the total, so only the prompt holds back a fifth subagent started after one returns.
 
@@ -75,9 +75,9 @@ It shares nothing with the implementer: no session, no transcript, no scratch fi
 
 An implementer that argued itself into a shortcut would argue a reviewer that shares its context into the same one.
 
-It commits a fix for every finding that is not a decision for a person. It leaves the rest as inline comments on one `COMMENT` review whose body is the verdict. Findings on lines outside the diff go into the verdict, since GitHub rejects a whole review for one such comment. Its push is never forced. When the review made commits, the job runs `npm run check` on the tree it pushes, after `npm ci` when its merge of `main` changed the lockfile, and ignores the stamp. The push turns hooks off, so the pre-push hook never checks the fixes, and a human can merge them with the button with no merger run in between. A failing check pushes nothing, still posts the verdict, and labels the pull request `agent:blocked`. When someone pushed during the run, the fixes go to `<branch>-<run id>` as a draft pull request of their own, and the original gets `agent:blocked`. It merges `main` rather than rebasing, so the push stays a fast-forward.
+It commits a fix for every finding that is not a decision for a person. It leaves the rest as inline comments on one `COMMENT` review whose body is the verdict. Findings on lines outside the diff go into the verdict, since GitHub rejects a whole review for one such comment. Its push is never forced. When the review made commits, the job runs `npm run check` on the tree it pushes, after `npm ci` when its merge of `main` changed the lockfile, and ignores the stamp. The push turns hooks off, so the pre-push hook never checks the fixes, and a human can merge them with the button with no merger run in between. A failing check pushes nothing, still posts the verdict, and labels the pull request `agent:blocked`. So do uncommitted changes. A bad verdict (ADR-0010) posts nothing and blocks. When someone pushed during the run, the fixes go to `<branch>-<run id>` as a draft pull request of their own, and the original gets `agent:blocked`. It merges `main` rather than rebasing, so the push stays a fast-forward.
 
-Once the verdict is posted, the pull request goes ready for review, on a fail as on a pass, unless `npm run check` failed on the fixes. Ready is not approved. A human decides every merge: with the merge button, or by adding `agent:merge`.
+Once the verdict is posted, the pull request goes ready for review, on a fail as on a pass, unless an earlier step failed. Ready is not approved. A human decides every merge: with the merge button, or by adding `agent:merge`.
 
 ## What Implement PR does
 
@@ -115,7 +115,7 @@ The labels the workflows add are defined once, with their colours and descriptio
 
 `Enviar feedback` files an issue with `gh` on the Mac that runs the server, as whoever ran `gh auth login`. The issue gets `agent:explore`, and because the label comes from a person's `gh`, it starts explore. Explore passes on only the easy calls. Under `WORKOUT_TEST=1` the button is absent and `POST /api/feedback` answers 404, so no test or agent files a real issue.
 
-The label lets an issue skip a collaborator, so `POST /api/feedback` takes only a JSON `content-type` with an `Origin` that names the host the request was sent to. The iPhone loads the app from the same server, so its button passes. A page on another site cannot send JSON cross-origin without a CORS preflight the server never answers, and it cannot forge `Origin`. A LAN device under `npm run serve:phone` can still write the request by hand. Such a device can already change every stored document through the store API, which has no login either (README, Same Wi-Fi), so `serve:phone` belongs on a trusted network. A body over 64 KiB gets 413 and a closed connection.
+The label lets an issue skip a collaborator, so `POST /api/feedback` takes only a JSON `content-type` with an `Origin` that names the host the request was sent to. The iPhone loads the app from the same server, so its button passes. A page on another site cannot send JSON cross-origin without a CORS preflight the server never answers, and it cannot forge `Origin`. A LAN device under `npm run serve:phone` can still write the request by hand. Such a device can already change every stored document through the store API, which has no login either (README, Same Wi-Fi), so `serve:phone` belongs on a trusted network. A body over 64 KiB gets 413 (ADR-0023).
 
 ## Consequences
 

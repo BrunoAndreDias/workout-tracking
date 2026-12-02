@@ -141,13 +141,30 @@ const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi p
 
 export type ApplyMode = 'merge' | 'replace'
 
-function keepReplacedCopies(storage: StorageLike, snapshot: readonly (readonly [string, string | null])[]): boolean {
+type Snapshot = readonly (readonly [string, string | null])[]
+
+function readSnapshot(session: StorageSession, storage: StorageLike): Snapshot | null {
+  const snapshot: (readonly [string, string | null])[] = []
+  for (const name of STORE_NAMES) {
+    const { key } = STORES[name]
+    try {
+      snapshot.push([key, storage.getItem(key)])
+    } catch {
+      session.reportUnread(key)
+      return null
+    }
+  }
+  return snapshot
+}
+
+function keepReplacedCopies(storage: StorageLike, snapshot: Snapshot): boolean {
   return snapshot.every(([key, raw]) => raw === null || raw === '' || preserveCopy(storage, key, raw, 'replaced'))
 }
 
 export function writeAll(session: StorageSession, data: AppData, storage: RemovableStorage, mode: ApplyMode): ApplyResult {
   if (session.unreadStores().length > 0) return { ok: false, error: UNREAD }
-  const snapshot = STORE_NAMES.map((name) => [STORES[name].key, storage.getItem(STORES[name].key)] as const)
+  const snapshot = readSnapshot(session, storage)
+  if (snapshot === null) return { ok: false, error: UNREAD }
   if (mode === 'replace' && !keepReplacedCopies(storage, snapshot)) return { ok: false, error: COPY_FAILED }
   let saved: boolean
   try {
@@ -160,7 +177,7 @@ export function writeAll(session: StorageSession, data: AppData, storage: Remova
   return { ok: false, error: restore(storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED }
 }
 
-function restore(storage: RemovableStorage, snapshot: readonly (readonly [string, string | null])[]): boolean {
+function restore(storage: RemovableStorage, snapshot: Snapshot): boolean {
   let restored = true
   for (const [key, raw] of snapshot) {
     try {

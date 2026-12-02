@@ -15,6 +15,7 @@ A stored document is read whole or not at all: one item the app cannot read, two
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme.
 Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was ([ADR-0020](adr/0020-a-save-bug-is-not-storage-full.md)).
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
+A read the sync makes as it starts counts the same: the sync neither sends that Store nor takes the server's copy of it in that page.
 A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, and changes nothing there; when the server does not answer either, every Store counts as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
 Before the app replaces a Store's text in this browser, it keeps that text aside under `<key>:<reason>:<time>`, once per distinct text.
 It does so for an older version it converts, a document it cannot read, a copy the server's copy replaces that is not the text this browser last synced, and every Store a Backup replaces.

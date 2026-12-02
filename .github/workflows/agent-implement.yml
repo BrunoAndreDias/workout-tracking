@@ -119,16 +119,8 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          gh issue view "$ISSUE_NUMBER" --json number,title,body,labels,comments \
-            | node .sandcastle/agent-workflows/shared/trusted-comments-cli.ts \
-            > /tmp/ticket.json
-          jq -r '
-            "# " + .title + "\n\n" + .body
-            + (if (.comments | length) > 0
-               then "\n\n## Comments\n"
-                 + ([.comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
-               else "" end)
-          ' /tmp/ticket.json > /tmp/ticket.md
+          gh issue view "$ISSUE_NUMBER" --json number,title,body,comments \
+            | node .sandcastle/agent-workflows/shared/ticket-cli.ts > /tmp/ticket.md
           cat /tmp/ticket.md
 
       - name: Build the ticket

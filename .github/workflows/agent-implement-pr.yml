@@ -112,8 +112,7 @@ jobs:
           gh pr view "$PR_NUMBER" --json comments --jq '.comments' > "$dir/comments.json"
           gh pr view "$PR_NUMBER" --json title,body \
             --jq '"# Pull request: " + .title + "\n\n" + .body' > /tmp/implement-pr/ticket.md
-          issue=$(gh pr view "$PR_NUMBER" --json body --jq .body \
-            | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)
+          issue="$(gh pr view "$PR_NUMBER" --json closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty')"
           if [ -n "$issue" ]; then
             gh issue view "$issue" --json number,title,body \
               --jq '"\n\n# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \

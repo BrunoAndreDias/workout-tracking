@@ -56,18 +56,10 @@ jobs:
         run: |
           set -euo pipefail
           gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
-          issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
-            | head -n1 | grep -oE '[0-9]+' || true)
+          issue="$(gh pr view "$PR_NUMBER" --json closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty')"
           if [ -n "$issue" ]; then
             gh issue view "$issue" --json number,title,body,comments \
-              | node .sandcastle/agent-workflows/shared/trusted-comments-cli.ts \
-              | jq -r '
-                "# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body
-                + (if (.comments | length) > 0
-                   then "\n\n## Comments\n"
-                     + ([.comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
-                   else "" end)
-              ' > /tmp/review-spec.md
+              | node .sandcastle/agent-workflows/shared/ticket-cli.ts > /tmp/review-spec.md
           else
             echo "No spec available: this PR does not say which ticket it closes." \
               > /tmp/review-spec.md

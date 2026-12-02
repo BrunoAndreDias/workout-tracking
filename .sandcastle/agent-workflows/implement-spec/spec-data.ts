@@ -1,15 +1,7 @@
 import { z } from 'zod'
+import { issueCommentSchema } from '../shared/ticket-markdown.ts'
 
-const comments = z.object({
-  nodes: z.array(
-    z.object({
-      body: z.string(),
-      createdAt: z.string(),
-      authorAssociation: z.string(),
-      author: z.object({ login: z.string() }).nullable(),
-    }),
-  ),
-})
+const comments = z.object({ nodes: z.array(issueCommentSchema) })
 
 const subIssue = z.object({
   number: z.number(),
@@ -32,4 +24,3 @@ export const specSchema = z.object({
 
 export type Spec = z.infer<typeof specSchema>
 export type SubIssue = Spec['subIssues']['nodes'][number]
-export type IssueComment = Spec['comments']['nodes'][number]

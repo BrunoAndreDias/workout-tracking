@@ -1,13 +1,5 @@
-import { isTrustedComment } from '../shared/trusted-comments.ts'
-import type { IssueComment, Spec, SubIssue } from './spec-data.ts'
-
-const kept = (comments: IssueComment[]): IssueComment[] => comments.filter(isTrustedComment)
-
-const commentsSection = (comments: IssueComment[]): string[] => {
-  const shown = kept(comments)
-  if (shown.length === 0) return []
-  return ['## Comments', ...shown.map((comment) => `### ${comment.author?.login ?? 'ghost'} (${comment.createdAt})\n\n${comment.body.trim()}`)]
-}
+import { commentsSection } from '../shared/ticket-markdown.ts'
+import type { Spec, SubIssue } from './spec-data.ts'
 
 const status = (issue: SubIssue, current: number): string => {
   if (issue.number === current) return '**this run**'

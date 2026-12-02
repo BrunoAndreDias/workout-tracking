@@ -34,8 +34,8 @@ afterEach(() => {
 async function changeWithLostBookkeeping() {
   const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
   const storage = fullStorage()
-  await startSync({ storage, session: page, fetch: server.fetch })
-  const sync = await startSync({ storage, session: page, fetch: server.fetch, debounceMs: 60_000 })
+  await startSync({ storage, health: page, fetch: server.fetch })
+  const sync = await startSync({ storage, health: page, fetch: server.fetch, debounceMs: 60_000 })
   server.up = false
   storage.refuse = (key) => key === META
   sync.storage.setItem(EXERCISES, '"edited offline"')
@@ -50,7 +50,7 @@ describe('a change whose sync bookkeeping the storage refused', () => {
   it('says the storage is full until a later write of the bookkeeping succeeds', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = fullStorage()
-    const sync = await startSync({ storage, session: page, fetch: server.fetch, debounceMs: 60_000 })
+    const sync = await startSync({ storage, health: page, fetch: server.fetch, debounceMs: 60_000 })
     storage.refuse = (key) => key === META
     sync.storage.setItem(EXERCISES, '"b"')
     expect(page.storageFull()).toBe(true)
@@ -62,7 +62,7 @@ describe('a change whose sync bookkeeping the storage refused', () => {
 
   it('is sent at the next start, since the text differs from the one last synced', async () => {
     const { server, storage } = await changeWithLostBookkeeping()
-    const sync = await startSync({ storage, session: page, fetch: server.fetch })
+    const sync = await startSync({ storage, health: page, fetch: server.fetch })
     expect(sync.status()).toBe('connected')
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"edited offline"', rev: 2 })
     expect(storage.data[EXERCISES]).toBe('"edited offline"')
@@ -71,7 +71,7 @@ describe('a change whose sync bookkeeping the storage refused', () => {
   it('conflicts instead of being overwritten when another device changed the store before the next start', async () => {
     const { server, storage } = await changeWithLostBookkeeping()
     server.stores.set(EXERCISES, { doc: '"other device"', rev: 2 })
-    const sync = await startSync({ storage, session: page, fetch: server.fetch })
+    const sync = await startSync({ storage, health: page, fetch: server.fetch })
     expect(sync.status()).toBe('conflict')
     expect(storage.data[EXERCISES]).toBe('"edited offline"')
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"other device"', rev: 2 })
@@ -79,9 +79,9 @@ describe('a change whose sync bookkeeping the storage refused', () => {
 
   it('reaches a second device that starts after this browser’s next start', async () => {
     const { server, storage } = await changeWithLostBookkeeping()
-    await startSync({ storage, session: page, fetch: server.fetch })
+    await startSync({ storage, health: page, fetch: server.fetch })
     const other = memoryStorage()
-    await startSync({ storage: other, session: page, fetch: server.fetch })
+    await startSync({ storage: other, health: page, fetch: server.fetch })
     expect(other.data[EXERCISES]).toBe('"edited offline"')
   })
 })
@@ -90,19 +90,19 @@ describe('the synced text', () => {
   it('sends nothing at a start when the store is as last synced', async () => {
     const server = counting(fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } }))
     const storage = memoryStorage()
-    await startSync({ storage, session: page, fetch: server.fetch })
-    await startSync({ storage, session: page, fetch: server.fetch })
+    await startSync({ storage, health: page, fetch: server.fetch })
+    await startSync({ storage, health: page, fetch: server.fetch })
     expect(server.puts).toEqual([])
   })
 
   it('is ignored when it was recorded at another rev than the bookkeeping’s, as after an older build took a newer copy', async () => {
     const server = counting(fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } }))
     const storage = memoryStorage()
-    await startSync({ storage, session: page, fetch: server.fetch })
+    await startSync({ storage, health: page, fetch: server.fetch })
     server.stores.set(EXERCISES, { doc: '"b"', rev: 2 })
     storage.data[EXERCISES] = '"b"'
     storage.data[META] = JSON.stringify({ ...JSON.parse(storage.data[META]), revs: { [EXERCISES]: 2 } })
-    const sync = await startSync({ storage, session: page, fetch: server.fetch })
+    const sync = await startSync({ storage, health: page, fetch: server.fetch })
     expect(server.puts).toEqual([])
     expect(sync.status()).toBe('connected')
   })
@@ -112,7 +112,7 @@ describe('the synced text', () => {
       const server = counting(fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } }))
       const storage = memoryStorage({ [EXERCISES]: '"a"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] }) })
       if (synced !== undefined) storage.data['workout-tracking:synced-text'] = synced
-      await startSync({ storage, session: page, fetch: server.fetch })
+      await startSync({ storage, health: page, fetch: server.fetch })
       expect(server.puts).toEqual([])
     }
   })

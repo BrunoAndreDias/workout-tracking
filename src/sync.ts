@@ -30,7 +30,7 @@ export interface Sync {
 
 interface SyncOptions {
   readonly storage: BrowserStorage
-  readonly session: SaveReport
+  readonly health: SaveReport
   readonly fetch?: typeof fetch
   readonly base?: string
   readonly debounceMs?: number
@@ -106,10 +106,10 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
  * With no server it changes nothing and starts `offline`, and while `offline` it tries again every `retryMs` until the
  * server answers. Then every change to a store through `storage` is sent after `debounceMs`.
  */
-export async function startSync({ storage, session, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
-  const metaRecord = openDeviceRecord(session, storage, DEVICE_KEY.sync, parseMeta, (value) => JSON.stringify(value))
+export async function startSync({ storage, health, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
+  const metaRecord = openDeviceRecord(health, storage, DEVICE_KEY.sync, parseMeta, (value) => JSON.stringify(value))
   const meta = metaRecord.value ?? emptyMeta()
-  const syncedRecord = openSyncedTexts(session, storage)
+  const syncedRecord = openSyncedTexts(health, storage)
   const synced = syncedRecord.value ?? {}
   for (const key of STORE_KEYS) {
     const local = storage.getItem(key)
@@ -208,7 +208,7 @@ export async function startSync({ storage, session, fetch: request = globalThis.
     if (local !== server.doc) {
       const unsent = local !== null && !isSyncedText(synced, key, meta.revs[key], local)
       if (unsent && !preserveCopy(storage, key, local, 'unsynced')) return false
-      if (!saveItem(session, storage, key, server.doc, takeReport(key))) return false
+      if (!saveItem(health, storage, key, server.doc, takeReport(key))) return false
     }
     inStep(key, server.rev, server.doc)
     unpend(key)
@@ -227,7 +227,7 @@ export async function startSync({ storage, session, fetch: request = globalThis.
       if (server) {
         if (!take(key, server)) {
           conflicts.add(key)
-          session.reportSave(takeReport(key), false)
+          health.reportSave(takeReport(key), false)
         }
       } else if (local !== null) {
         forget(key)

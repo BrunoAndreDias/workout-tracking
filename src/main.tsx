@@ -16,7 +16,7 @@ async function openStores(storage: BrowserStorage | null, session: StorageSessio
     installStorage(await readServerCopy())
     return null
   }
-  const sync = await startSync({ storage, session })
+  const sync = await startSync({ storage, health: session })
   installStorage(sync.storage)
   window.addEventListener('online', () => void sync.flush())
   document.addEventListener('visibilitychange', () => void sync.flush())

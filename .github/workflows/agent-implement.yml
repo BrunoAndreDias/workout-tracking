@@ -166,7 +166,7 @@ jobs:
           {
             echo "The implementer changed no file, so no pull request was opened. Its notes:"
             echo ""
-            if [ -s /tmp/pr-body.md ]; then cat /tmp/pr-body.md; else echo "_The agent left no notes._"; fi
+            cat /tmp/pr-body.md
           } > /tmp/handoff.md
           gh issue comment "$ISSUE_NUMBER" --body-file /tmp/handoff.md
           gh issue edit "$ISSUE_NUMBER" --add-label "needs-a-human"
@@ -220,7 +220,6 @@ jobs:
           set -euo pipefail
           title="$(gh issue view "$ISSUE_NUMBER" --json title --jq .title)"
           body_file=/tmp/pr-body.md
-          [ -s "$body_file" ] || echo "Built by the implementer workflow." > "$body_file"
           {
             echo ""
             echo "---"

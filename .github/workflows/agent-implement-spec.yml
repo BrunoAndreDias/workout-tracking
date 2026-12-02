@@ -210,7 +210,6 @@ jobs:
         run: |
           set -euo pipefail
           body_file=/tmp/pr-body.md
-          [ -s "$body_file" ] || echo "Built by the spec workflow." > "$body_file"
           shopt -s nullglob
           attach=()
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done

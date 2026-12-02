@@ -69,14 +69,14 @@ Handles. Use accessible names, not CSS position:
 
 Each feature file lists the exact names its flow uses.
 
-Full regressions already exist. Run them against your instance with `e2e.sh`, never by hand: without `APP_URL` every `e2e/*.mjs` script falls back to `http://localhost:5180/`, the user's own server. Each script starts by emptying your instance's database.
+Full regressions already exist. Run them against your instance with `e2e.sh`, never by hand. It hands each script your instance's `APP_URL` and database. Each script starts by emptying your instance's database.
 
 ```sh
 .claude/skills/verify-treino/scripts/e2e.sh "$RUN_DIR"                    # every e2e/*.mjs
 .claude/skills/verify-treino/scripts/e2e.sh "$RUN_DIR" backup crash       # only these
 ```
 
-It runs `doctor.sh` first, then each script with `APP_URL`, `SHOTS=$RUN_DIR/e2e/<name>` and `WORKOUT_DB=$RUN_DIR/workout.sqlite`, which `disk-store` reads. It creates each `SHOTS` folder and prints `ok` or `FAIL` per script, with the output in `$RUN_DIR/e2e/<name>.log`. It exits 1 if any script failed. `dictation` downloads the real Whisper model once, about 250 MB. `npm run check` runs the same scripts on a server of its own.
+It runs `doctor.sh` first, then `scripts/e2e.mjs`, the runner `npm run check` uses. It passes `APP_URL`, `WORKOUT_DB=$RUN_DIR/workout.sqlite` and `SHOTS=$RUN_DIR/e2e`, and `disk-store` reads `WORKOUT_DB`. Given `APP_URL`, `e2e.mjs` starts no server and runs the scripts one at a time on yours. It prints each script's output under an `== e2e/<name>` line and ends with the failed scripts, and `e2e.sh` saves the whole output in `$RUN_DIR/e2e.log`. It exits 1 if any script failed. `dictation` downloads the real Whisper model once, about 250 MB.
 
 Isolation: each run uses its own port and its own database, so its own origin, localStorage and stores, plus a fresh browser context. Two runs on different ports never share state, and none of them touches the user's browser, the user's dev server or the user's database in `~/.workout-tracking`. Two `openApp` calls in one drive share the server: the second one empties it unless you pass `{ fresh: false }`, which opens a second device on the same data.
 

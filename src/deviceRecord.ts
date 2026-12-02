@@ -1,6 +1,6 @@
 import { preserveCopy, saveItem } from './domain/persistence.ts'
 import type { StorageLike } from './domain/persistence.ts'
-import { reportSave } from './domain/storageHealth.ts'
+import type { SaveReport } from './domain/storageHealth.ts'
 import type { DeviceKey } from './domain/storeKeys.ts'
 
 export const NEWER = Symbol('newer')
@@ -37,7 +37,7 @@ function stillHolds(storage: StorageLike, key: DeviceKey, text: string): boolean
   }
 }
 
-export function openDeviceRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
+export function openDeviceRecord<T>(health: SaveReport, storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
   const read = readRecord(storage, key, parse)
   let leftAsIs = read.kind === 'leftAsIs'
   let uncopied = read.kind === 'unreadable' && !preserveCopy(storage, key, read.text, 'unreadable') ? read.text : null
@@ -52,12 +52,12 @@ export function openDeviceRecord<T>(storage: StorageLike, key: DeviceKey, parse:
           return false
         }
         if (holds && !preserveCopy(storage, key, uncopied, 'unreadable')) {
-          reportSave(key, false)
+          health.reportSave(key, false)
           return false
         }
       }
       uncopied = null
-      return saveItem(storage, key, serialize(value))
+      return saveItem(health, storage, key, serialize(value))
     },
   }
 }

@@ -47,3 +47,8 @@ A Store never saved is not left out.
 A browser that blocks its storage altogether exports the server's copy it shows read-only, and leaves every Store out when the server did not answer.
 A Backup cannot be applied in a page that failed to read a Store.
 _Avoid_: Sync, export (as a noun)
+
+**Storage Session**:
+What one page load knows about its Stores beyond their text: which saves failed, which Stores the browser refused to read, the text each Store was read from, and the copies the storage had no room for yet.
+`main.tsx` creates one as the page starts and hands it to the sync and the app; a reload starts a new one with none of the old page's state ([ADR-0022](adr/0022-one-storage-session-per-page-load.md)).
+_Avoid_: Storage health (for the whole), global storage state

@@ -1,11 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { equipmentLabel, equipmentReducer, freshEquipment, isChanged, missingAt, needsOf, readyFirst } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import { CATALOG } from './catalogEntries.ts'
-import { loadStore, saveStore, STORES } from './stores.ts'
+import { STORES } from './stores.ts'
 import type { GymId } from './types.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { CASA, ELASTICOS, material } from './workoutFixtures.ts'
+import { createStorageSession } from './storageSession.ts'
+import type { StorageSession } from './storageSession.ts'
+
+let page: StorageSession
+beforeEach(() => {
+  page = createStorageSession()
+})
 
 const GINASIO = 'gym-ginasio' as GymId
 const casa = (...actions: EquipmentAction[]) =>
@@ -112,7 +119,7 @@ describe('material store', () => {
   it('saves and reads back Gyms, own material and corrections', () => {
     const storage = memoryStorage()
     const state = casa({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, { type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] })
-    saveStore(STORES.equipment, state, storage)
+    page.saveStore(STORES.equipment, state, storage)
     expect(JSON.parse(storage.data['workout-tracking:equipment'])).toEqual({
       version: 1,
       custom: [{ id: ELASTICOS, name: 'Elásticos' }],
@@ -120,7 +127,7 @@ describe('material store', () => {
       activeGymId: CASA,
       needs: { planks: [ELASTICOS] },
     })
-    expect(loadStore(STORES.equipment, storage)).toEqual(state)
+    expect(page.loadStore(STORES.equipment, storage)).toEqual(state)
   })
 
   it.each([

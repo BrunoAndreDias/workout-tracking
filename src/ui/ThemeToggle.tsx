@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { defaultStorage, saveItem } from '../domain/persistence.ts'
 import { DEVICE_KEY } from '../domain/storeKeys.ts'
+import { useStorageSession } from './storageSessionContext.ts'
 
 type Theme = 'light' | 'dark'
 
 export function ThemeToggle() {
+  const session = useStorageSession()
   const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'))
   const next: Theme = theme === 'dark' ? 'light' : 'dark'
 
   function toggle() {
     document.documentElement.dataset.theme = next
-    saveItem(defaultStorage(), DEVICE_KEY.theme, next)
+    saveItem(session, defaultStorage(), DEVICE_KEY.theme, next)
     setTheme(next)
   }
 

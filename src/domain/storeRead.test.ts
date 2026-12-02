@@ -1,10 +1,17 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from './memoryStorage.ts'
 import type { StorageLike } from './persistence.ts'
 import { exportBackup } from './backup.ts'
-import { loadStore, readStoreDocument, STORES } from './stores.ts'
+import { readStoreDocument, STORES } from './stores.ts'
 import type { StoreDef } from './stores.ts'
 import type { Exercise } from './workouts.ts'
+import { createStorageSession } from './storageSession.ts'
+import type { StorageSession } from './storageSession.ts'
+
+let page: StorageSession
+beforeEach(() => {
+  page = createStorageSession()
+})
 
 const KEY = STORES.exercises.key
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
@@ -60,7 +67,7 @@ describe('readStoreDocument', () => {
 describe('loading a store whose parser throws', () => {
   it('throws to the crash page and keeps no unreadable copy', () => {
     const storage = memoryStorage({ [KEY]: SAVED })
-    expect(() => loadStore(throwingParse, storage)).toThrow('parser bug')
+    expect(() => page.loadStore(throwingParse, storage)).toThrow('parser bug')
     expect(storage.data).toEqual({ [KEY]: SAVED })
   })
 })

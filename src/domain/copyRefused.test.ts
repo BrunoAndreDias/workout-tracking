@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { fullStorage } from './memoryStorage.ts'
-import { storageFull } from './storageHealth.ts'
-import { loadStore, saveStore, STORES } from './stores.ts'
+import { STORES } from './stores.ts'
 import type { ExerciseId, IsoDate, WorkoutSessionId } from './types.ts'
 import type { WorkoutSession } from './workouts.ts'
+import { createStorageSession } from './storageSession.ts'
+import type { StorageSession } from './storageSession.ts'
+
+let page: StorageSession
+beforeEach(() => {
+  page = createStorageSession()
+})
 
 const KEY = STORES.workoutSessions.key
 const SESSIONS_V1 = JSON.stringify({ version: 1, sessions: [{ id: 's1', date: '2026-10-05', workoutDayId: null, exercises: [], notes: 'Bom treino' }] })
@@ -24,32 +30,32 @@ describe.each([
 
   it('stays in place, and every save of the store fails and says the storage is full', () => {
     const storage = refusingCopies()
-    const loaded = loadStore(STORES.workoutSessions, storage)
-    expect(storageFull()).toBe(false)
-    expect(saveStore(STORES.workoutSessions, loaded, storage)).toBe(false)
-    expect(storageFull()).toBe(true)
-    expect(saveStore(STORES.workoutSessions, [...loaded, logged], storage)).toBe(false)
+    const loaded = page.loadStore(STORES.workoutSessions, storage)
+    expect(page.storageFull()).toBe(false)
+    expect(page.saveStore(STORES.workoutSessions, loaded, storage)).toBe(false)
+    expect(page.storageFull()).toBe(true)
+    expect(page.saveStore(STORES.workoutSessions, [...loaded, logged], storage)).toBe(false)
     expect(storage.data).toEqual({ [KEY]: original })
   })
 
   it('is kept aside and then replaced by the first save after the storage has room', () => {
     const storage = refusingCopies()
-    const loaded = loadStore(STORES.workoutSessions, storage)
-    saveStore(STORES.workoutSessions, loaded, storage)
+    const loaded = page.loadStore(STORES.workoutSessions, storage)
+    page.saveStore(STORES.workoutSessions, loaded, storage)
     storage.refuse = () => false
-    expect(saveStore(STORES.workoutSessions, [...loaded, logged], storage)).toBe(true)
-    expect(storageFull()).toBe(false)
+    expect(page.saveStore(STORES.workoutSessions, [...loaded, logged], storage)).toBe(true)
+    expect(page.storageFull()).toBe(false)
     expect(copies(storage.data, reason).map((k) => storage.data[k])).toEqual([original])
     expect(JSON.parse(storage.data[KEY]).sessions.map((s: { id: string }) => s.id)).toContain('s2')
   })
 
   it('is kept aside when the browser starts full and then starts again with room', () => {
     const storage = refusingCopies()
-    saveStore(STORES.workoutSessions, loadStore(STORES.workoutSessions, storage), storage)
+    page.saveStore(STORES.workoutSessions, page.loadStore(STORES.workoutSessions, storage), storage)
     expect(storage.data[KEY]).toBe(original)
     storage.refuse = () => false
-    const again = loadStore(STORES.workoutSessions, storage)
-    expect(saveStore(STORES.workoutSessions, [...again, logged], storage)).toBe(true)
+    const again = page.loadStore(STORES.workoutSessions, storage)
+    expect(page.saveStore(STORES.workoutSessions, [...again, logged], storage)).toBe(true)
     expect(copies(storage.data, reason).map((k) => storage.data[k])).toEqual([original])
   })
 })
@@ -58,8 +64,8 @@ describe('a store whose uncopied original another write replaced', () => {
   it('is saved again, since the original is no longer there to lose', () => {
     const storage = fullStorage({ [KEY]: SESSIONS_V1 })
     storage.refuse = (key) => key.startsWith(`${KEY}:`)
-    const loaded = loadStore(STORES.workoutSessions, storage)
+    const loaded = page.loadStore(STORES.workoutSessions, storage)
     storage.data[KEY] = JSON.stringify({ version: 4, sessions: [] })
-    expect(saveStore(STORES.workoutSessions, [...loaded, logged], storage)).toBe(true)
+    expect(page.saveStore(STORES.workoutSessions, [...loaded, logged], storage)).toBe(true)
   })
 })

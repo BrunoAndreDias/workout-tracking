@@ -1,8 +1,8 @@
 import { isRecord } from './records.ts'
 import { preserveCopy } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
-import { mapStores, readStoreDocument, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
-import { unreadStores } from './storageHealth.ts'
+import type { StorageSession } from './storageSession.ts'
+import { mapStores, readStoreDocument, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreDefs, StoreName } from './stores.ts'
 import type { ExerciseId } from './types.ts'
 import { mergeEquipment } from './equipment.ts'
@@ -145,13 +145,13 @@ function keepReplacedCopies(storage: StorageLike, snapshot: readonly (readonly [
   return snapshot.every(([key, raw]) => raw === null || raw === '' || preserveCopy(storage, key, raw, 'replaced'))
 }
 
-export function writeAll(data: AppData, storage: RemovableStorage, mode: ApplyMode): ApplyResult {
-  if (unreadStores().length > 0) return { ok: false, error: UNREAD }
+export function writeAll(session: StorageSession, data: AppData, storage: RemovableStorage, mode: ApplyMode): ApplyResult {
+  if (session.unreadStores().length > 0) return { ok: false, error: UNREAD }
   const snapshot = STORE_NAMES.map((name) => [STORES[name].key, storage.getItem(STORES[name].key)] as const)
   if (mode === 'replace' && !keepReplacedCopies(storage, snapshot)) return { ok: false, error: COPY_FAILED }
   let saved: boolean
   try {
-    saved = STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(storeDef(name), data[name], storage))
+    saved = STORE_NAMES.every(<N extends StoreName>(name: N) => session.saveStore(storeDef(name), data[name], storage))
   } catch (bug) {
     restore(storage, snapshot)
     throw bug

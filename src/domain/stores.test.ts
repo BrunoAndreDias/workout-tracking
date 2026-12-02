@@ -1,12 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { BrowserStorage } from './persistence.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import type { Exercise, PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
-import { storageFull, subscribeStorageHealth } from './storageHealth.ts'
-import { loadAll, loadStore, mapStores, openAll, saveMigrated, saveStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import { mapStores, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { StoreDef } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { note } from './workoutFixtures.ts'
+import { createStorageSession } from './storageSession.ts'
+import type { StorageSession } from './storageSession.ts'
+
+let page: StorageSession
+beforeEach(() => {
+  page = createStorageSession()
+})
 
 function written(save: (storage: BrowserStorage) => boolean): Record<string, string> {
   const storage = memoryStorage()
@@ -16,7 +22,7 @@ function written(save: (storage: BrowserStorage) => boolean): Record<string, str
 
 describe('the text each store writes', () => {
   it('exercises', () => {
-    expect(written((s) => saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], s))).toMatchInlineSnapshot(`
+    expect(written((s) => page.saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], s))).toMatchInlineSnapshot(`
       {
         "workout-tracking:exercises": "{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}",
       }
@@ -28,7 +34,7 @@ describe('the text each store writes', () => {
     const days = [day('Push', [{ exerciseId: 'x1' as ExerciseId, role: 'main', sets: 3, reps: { min: 6, max: 8 }, weeks: null, since: null }]), day('Pull'), day('Full body')] as const
     const blocks = [{ id: 'wb1' as WorkoutBlockId, name: 'Bloco A', weeks: 2, light: true, days }] as const
     const plans: WorkoutPlan[] = [{ id: 'wp1' as WorkoutPlanId, name: 'Força', split: 'ppf', blocks, start: { blockId: 'wb1' as WorkoutBlockId, since: '2026-10-05' as IsoDate } }]
-    expect(written((s) => saveStore(STORES.workoutPlans, { plans, activePlanId: 'wp1' as WorkoutPlanId }, s))).toMatchInlineSnapshot(`
+    expect(written((s) => page.saveStore(STORES.workoutPlans, { plans, activePlanId: 'wp1' as WorkoutPlanId }, s))).toMatchInlineSnapshot(`
       {
         "workout-tracking:workout-plans": "{"version":4,"plans":[{"id":"wp1","name":"Força","split":"ppf","blocks":[{"id":"wb1","name":"Bloco A","weeks":2,"light":true,"days":[{"id":"Push","name":"Push","exercises":[{"exerciseId":"x1","role":"main","sets":3,"reps":{"min":6,"max":8},"weeks":null,"since":null}]},{"id":"Pull","name":"Pull","exercises":[]},{"id":"Full body","name":"Full body","exercises":[]}]}],"start":{"blockId":"wb1","since":"2026-10-05"}}],"activePlanId":"wp1"}",
       }
@@ -45,7 +51,7 @@ describe('the text each store writes', () => {
         note: note('Bom treino', '2026-10-05T18:30:00'),
       },
     ]
-    expect(written((s) => saveStore(STORES.workoutSessions, sessions, s))).toMatchInlineSnapshot(`
+    expect(written((s) => page.saveStore(STORES.workoutSessions, sessions, s))).toMatchInlineSnapshot(`
       {
         "workout-tracking:workout-sessions": "{"version":4,"sessions":[{"id":"s1","date":"2026-10-05","workoutDayId":"wd1","exercises":[{"exerciseId":"x1","sets":[{"done":true,"reps":10,"kg":42.5,"rir":2},{"done":false,"reps":null,"kg":null,"rir":null}],"target":{"kg":42.5,"reps":10,"rir":2},"note":{"text":"Ombro bem","createdAt":"2026-10-05T18:00:00","updatedAt":"2026-10-05T18:00:00"}}],"note":{"text":"Bom treino","createdAt":"2026-10-05T18:30:00","updatedAt":"2026-10-05T18:30:00"}}]}",
       }
@@ -56,11 +62,11 @@ describe('the text each store writes', () => {
     const s = (id: string, kg: number): WorkoutSession => ({ id: id as WorkoutSessionId, date: '2026-10-05' as IsoDate, workoutDayId: null, exercises: [{ exerciseId: 'x1' as ExerciseId, sets: [{ done: true, reps: 8, kg, rir: null }] }] })
     const plain = (sessions: WorkoutSession[]) => JSON.stringify({ version: 4, sessions })
     const before = [s('s1', 40), s('s2', 50)]
-    expect(written((st) => saveStore(STORES.workoutSessions, before, st))['workout-tracking:workout-sessions']).toBe(plain(before))
+    expect(written((st) => page.saveStore(STORES.workoutSessions, before, st))['workout-tracking:workout-sessions']).toBe(plain(before))
     const after = [before[0], s('s2', 52.5)]
-    expect(written((st) => saveStore(STORES.workoutSessions, after, st))['workout-tracking:workout-sessions']).toBe(plain(after))
+    expect(written((st) => page.saveStore(STORES.workoutSessions, after, st))['workout-tracking:workout-sessions']).toBe(plain(after))
     const emptied = memoryStorage({ 'workout-tracking:workout-sessions': plain(after) })
-    expect(saveStore(STORES.workoutSessions, [], emptied)).toBe(true)
+    expect(page.saveStore(STORES.workoutSessions, [], emptied)).toBe(true)
     expect(emptied.data['workout-tracking:workout-sessions']).toBe(plain([]))
   })
 })
@@ -74,31 +80,31 @@ describe('saving a store', () => {
 
   it('leaves a store read at the current version as it was read, until it changes', () => {
     const { writes, data, storage } = storageWith({ [STORES.exercises.key]: EXERCISES_TEXT })
-    const exercises = loadStore(STORES.exercises, storage)
-    expect(saveStore(STORES.exercises, exercises, storage)).toBe(true)
+    const exercises = page.loadStore(STORES.exercises, storage)
+    expect(page.saveStore(STORES.exercises, exercises, storage)).toBe(true)
     expect(writes).toEqual([])
     expect(data[STORES.exercises.key]).toBe(EXERCISES_TEXT)
-    saveStore(STORES.exercises, [...exercises, { id: 'x2' as ExerciseId, name: 'Remada' }], storage)
+    page.saveStore(STORES.exercises, [...exercises, { id: 'x2' as ExerciseId, name: 'Remada' }], storage)
     expect(data[STORES.exercises.key]).toBe('{"version":1,"exercises":[{"id":"x1","name":"Supino"},{"id":"x2","name":"Remada"}]}')
   })
 
   it('writes the default to a storage that lacks the store, as when the user changes a store back to it', () => {
     const storage = memoryStorage()
-    expect(saveStore(STORES.exercises, [], storage)).toBe(true)
+    expect(page.saveStore(STORES.exercises, [], storage)).toBe(true)
     expect(storage.data).toEqual({ [STORES.exercises.key]: '{"version":1,"exercises":[]}' })
   })
 
   it('writes the default over a stored document, as when the user removes the last item', () => {
     const { data, storage } = storageWith({ [STORES.exercises.key]: EXERCISES_TEXT })
-    expect(saveStore(STORES.exercises, [], storage)).toBe(true)
+    expect(page.saveStore(STORES.exercises, [], storage)).toBe(true)
     expect(data[STORES.exercises.key]).toBe('{"version":1,"exercises":[]}')
   })
 
   it('writes the read value again once the stored text is another', () => {
     const { data, storage } = storageWith({ [STORES.exercises.key]: EXERCISES_TEXT })
-    const exercises = loadStore(STORES.exercises, storage)
+    const exercises = page.loadStore(STORES.exercises, storage)
     data[STORES.exercises.key] = '{"version":1,"exercises":[]}'
-    saveStore(STORES.exercises, exercises, storage)
+    page.saveStore(STORES.exercises, exercises, storage)
     expect(data[STORES.exercises.key]).toBe(EXERCISES_TEXT)
   })
 })
@@ -109,14 +115,14 @@ describe('opening the stores as the app starts', () => {
 
   it('reports the stores read from an older version, and only those', () => {
     const storage = memoryStorage({ [STORES.workoutPlans.key]: PLANS_V3, [STORES.exercises.key]: EXERCISES_TEXT, [STORES.equipment.key]: '{' })
-    const opened = openAll(storage)
+    const opened = page.openAll(storage)
     expect(opened.migrated).toEqual(['workoutPlans'])
-    expect(opened.data).toEqual({ ...loadAll(memoryStorage()), exercises: [{ id: 'x1', name: 'Supino' }], equipment: STORES.equipment.fresh() })
+    expect(opened.data).toEqual({ ...page.loadAll(memoryStorage()), exercises: [{ id: 'x1', name: 'Supino' }], equipment: STORES.equipment.fresh() })
   })
 
   it('writes each migrated store at the current version and leaves every other store as it was', () => {
     const storage = memoryStorage({ [STORES.workoutPlans.key]: PLANS_V3, [STORES.exercises.key]: EXERCISES_TEXT })
-    saveMigrated(openAll(storage), storage)
+    page.saveMigrated(page.openAll(storage), storage)
     expect(storage.data[STORES.workoutPlans.key]).toBe('{"version":4,"plans":[],"activePlanId":null}')
     expect(storage.data[STORES.exercises.key]).toBe(EXERCISES_TEXT)
     expect(Object.keys(storage.data).filter((key) => key.includes(':migrated:'))).toHaveLength(1)
@@ -125,16 +131,16 @@ describe('opening the stores as the app starts', () => {
   it('writes a migrated store once when the app runs its start twice, as React StrictMode does', () => {
     const writes: string[] = []
     const storage = memoryStorage({ [STORES.workoutPlans.key]: PLANS_V3 })
-    const opened = openAll(storage)
+    const opened = page.openAll(storage)
     const counting = { ...storage, setItem: (key: string, text: string) => void (writes.push(key), storage.setItem(key, text)) }
-    saveMigrated(opened, counting)
-    saveMigrated(opened, counting)
+    page.saveMigrated(opened, counting)
+    page.saveMigrated(opened, counting)
     expect(writes).toEqual([STORES.workoutPlans.key])
   })
 
   it('writes nothing to a storage that holds no store', () => {
     const storage = memoryStorage()
-    saveMigrated(openAll(storage), storage)
+    page.saveMigrated(page.openAll(storage), storage)
     expect(storage.data).toEqual({})
   })
 })
@@ -151,14 +157,14 @@ describe('a storage that refuses a write', () => {
       },
     }
     let changes = 0
-    const unsubscribe = subscribeStorageHealth(() => changes++)
-    expect(saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toBe(false)
-    expect(storageFull()).toBe(true)
-    expect(saveStore(STORES.workoutSessions, [], { getItem: () => null, setItem: () => {} })).toBe(true)
-    expect(storageFull()).toBe(true)
+    const unsubscribe = page.subscribe(() => changes++)
+    expect(page.saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toBe(false)
+    expect(page.storageFull()).toBe(true)
+    expect(page.saveStore(STORES.workoutSessions, [], { getItem: () => null, setItem: () => {} })).toBe(true)
+    expect(page.storageFull()).toBe(true)
     refuse = false
-    expect(saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toBe(true)
-    expect(storageFull()).toBe(false)
+    expect(page.saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toBe(true)
+    expect(page.storageFull()).toBe(false)
     expect(changes).toBe(2)
     unsubscribe()
   })
@@ -171,17 +177,17 @@ describe('a storage that refuses a write', () => {
       },
     }
     const storage = memoryStorage()
-    expect(() => saveStore(broken, [], storage)).toThrow('serialiser bug')
-    expect(storageFull()).toBe(false)
+    expect(() => page.saveStore(broken, [], storage)).toThrow('serialiser bug')
+    expect(page.storageFull()).toBe(false)
     expect(storage.data).toEqual({})
   })
 
   it('reports a save with no storage at all as failed until a later save of that store succeeds', () => {
-    expect(storageFull()).toBe(false)
-    expect(saveStore(STORES.exercises, [], null)).toBe(false)
-    expect(storageFull()).toBe(true)
-    expect(saveStore(STORES.exercises, [], memoryStorage())).toBe(true)
-    expect(storageFull()).toBe(false)
+    expect(page.storageFull()).toBe(false)
+    expect(page.saveStore(STORES.exercises, [], null)).toBe(false)
+    expect(page.storageFull()).toBe(true)
+    expect(page.saveStore(STORES.exercises, [], memoryStorage())).toBe(true)
+    expect(page.storageFull()).toBe(false)
   })
 })
 
@@ -195,7 +201,7 @@ describe('mapStores', () => {
     })
     expect(seen).toEqual(STORE_NAMES)
     expect(Object.keys(data)).toEqual(STORE_NAMES)
-    expect(data).toEqual(loadAll(memoryStorage()))
+    expect(data).toEqual(page.loadAll(memoryStorage()))
   })
 
   it('storeDef gives each name its own store', () => {
@@ -207,7 +213,7 @@ describe('loadAll', () => {
   it('reads every store in the order of STORE_NAMES, so their unreadable copies are kept in that order', () => {
     const storage = memoryStorage()
     for (const name of STORE_NAMES) storage.setItem(STORES[name].key, '{')
-    loadAll(storage)
+    page.loadAll(storage)
     const preserved = Object.keys(storage.data).filter((key) => key.includes(':unreadable:'))
     expect(preserved.map((key) => key.slice(0, key.indexOf(':unreadable:')))).toEqual(STORE_NAMES.map((name) => STORES[name].key))
   })

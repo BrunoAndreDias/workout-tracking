@@ -26,5 +26,7 @@ runs:
           --description "Ask the review workflow to read this pull request"
         gh label create "needs-a-human" --force --color D93F0B \
           --description "Explore stopped here: a person has to decide something"
-        gh label create "agent:improvements" --force --color C5DEF5 \
+        gh label create "agent:improvement:workaround" --force --color C5DEF5 \
           --description "Filed by the daily workaround hunter; add agent:explore or agent:implement to build it"
+        gh label create "agent:improvement:pattern" --force --color BFD4F2 \
+          --description "Filed by the daily pattern hunter; add agent:explore or agent:implement to build it"

@@ -1,0 +1,36 @@
+name: Agent check
+description: Runs npm run check on the tree an agent job is about to push, and writes the failure reason when it fails.
+
+inputs:
+  failure-reason:
+    description: The failure reason to write when npm run check fails.
+    required: true
+  trust-stamp:
+    description: "'true' skips the run when the agent's own run of npm run check passed on this exact tree (docs/factory-workflows.md)."
+    default: "false"
+  base:
+    description: A commit. When package-lock.json differs from it, npm ci runs first.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Run npm run check
+      shell: bash
+      env:
+        FAILURE_REASON: ${{ inputs.failure-reason }}
+        TRUST_STAMP: ${{ inputs.trust-stamp }}
+        BASE: ${{ inputs.base }}
+      run: |
+        set -euo pipefail
+        if [ -n "$BASE" ] && ! git diff --quiet "$BASE" HEAD -- package-lock.json; then
+          npm ci
+        fi
+        if [ "$TRUST_STAMP" = "true" ] && node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
+          echo "\`npm run check\` already passed on this exact tree in the agent's run, so it is not run again."
+          exit 0
+        fi
+        npm run check || {
+          printf '%s\n' "$FAILURE_REASON" > "$RUNNER_TEMP/failure_reason.txt"
+          exit 1
+        }

@@ -31,7 +31,7 @@ Implement PR runs on `pull_request_target`, because GitHub does not run `pull_re
 - `GITHUB_TOKEN` only checks the code out, capped by `permissions: contents: read`.
 - `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, is the agent's subscription login. Only the agent's step has it.
 
-`GH_TOKEN` is set on each step that calls GitHub, never on the job. The agent's step, and every step that runs code the agent wrote, such as `npm run check`, has no GitHub token. The checkout keeps none either (`persist-credentials: false`). The one step that pushes hands git the token for that command and sets `core.hooksPath=/dev/null`, so nothing from the repository runs while the token is in reach.
+`GH_TOKEN` is set on each step that calls GitHub, never on the job. The agent's step, and every step that runs code the agent wrote, such as `npm run check`, has no GitHub token. The checkout keeps none either (`persist-credentials: false`). The step that pushes, the composite action `.github/actions/agent-push`, hands git the token for that command and sets `core.hooksPath=/dev/null`, so nothing from the repository runs while the token is in reach.
 
 This keeps the token out of the agent's way, but it is not a wall. The agent runs unsandboxed on the same machine as the steps that hold the PAT, and a determined agent could leave something behind for them to run. The real defence is who can reach the agent at all, which is collaborators only.
 
@@ -48,6 +48,8 @@ Every agent script writes `$OUTPUT_DIR/failure_reason.txt` before it exits non-z
 The steps every agent job needs live once in the composite action `.github/actions/agent-setup`. [ADR-0010](0010-factory-agents-verify-and-show-evidence.md) explains its skills and smoke check. A local action loads from the checkout, so on Implement PR it is the pull request's copy. It gets no token, the same trust as `npm ci` running the branch's `prepare` script.
 
 The labels the workflows add are defined once, with their colours and descriptions, in the composite action `.github/actions/agent-labels`. In each workflow, the first job that changes a label runs it as its first step, with `FACTORY_PAT`. It runs `gh label create --force`, which creates or updates a label and fails only on a real error, such as a bad token. The workflows load it from `main` by its full name, not from the checkout, because it holds the PAT and on Implement PR the checkout is the pull request's branch. That keeps `agent-setup` free of tokens.
+
+Three more composite actions hold steps every agent job repeated. `agent-check` runs `npm run check` before a push and writes the failure reason when it fails. A job trusts the check stamp only when it passes `trust-stamp` ([the factory workflows](../factory-workflows.md)). It gets no token and runs the checkout's own `npm run check`, so it loads from the checkout like `agent-setup`. `agent-push` pushes with the PAT and writes the failure reason when the push fails, and `agent-failure-reason` renders the reason the `agent:blocked` comment quotes. Both load from `main` by full name. `agent-push` holds the PAT. The steps after `agent-failure-reason` hold it too, and explore's finish job has no checkout to load from.
 
 ## The local loop
 

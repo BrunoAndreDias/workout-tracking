@@ -1,0 +1,47 @@
+name: Agent failure reason
+description: Reads why an agent job failed and renders the Reason block that its agent:blocked comment quotes.
+
+inputs:
+  text:
+    description: The reason, when another job handed it over. Empty reads $RUNNER_TEMP/failure_reason.txt.
+    default: ""
+
+outputs:
+  text:
+    description: The reason as written, empty when there is none. A later job can take it as a job output.
+    value: ${{ steps.read.outputs.text }}
+  markdown:
+    description: The Reason block for the comment, which says so when no reason was written.
+    value: ${{ steps.read.outputs.markdown }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read the failure reason
+      id: read
+      shell: bash
+      env:
+        TEXT: ${{ inputs.text }}
+      run: |
+        set -euo pipefail
+        reason="$TEXT"
+        file="$RUNNER_TEMP/failure_reason.txt"
+        if [ -z "$reason" ] && [ -s "$file" ]; then
+          reason="$(cat "$file")"
+        fi
+        if [ -n "$reason" ]; then
+          markdown="$(printf '**Reason:**\n\n'; printf '%s\n' "$reason" | sed 's/^/> /')"
+        else
+          markdown="**Reason:** no reason file written, see the run logs."
+        fi
+        delimiter="reason_$(openssl rand -hex 16)"
+        {
+          if [ -n "$reason" ]; then
+            echo "text<<$delimiter"
+            printf '%s\n' "$reason"
+            echo "$delimiter"
+          fi
+          echo "markdown<<$delimiter"
+          printf '%s\n' "$markdown"
+          echo "$delimiter"
+        } >> "$GITHUB_OUTPUT"

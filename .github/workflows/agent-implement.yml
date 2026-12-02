@@ -165,15 +165,10 @@ jobs:
 
       - name: Run npm run check
         if: steps.built.outputs.built == 'true'
-        run: |
-          if node .sandcastle/agent-workflows/shared/check-stamp-cli.ts fresh; then
-            echo "\`npm run check\` already passed on this exact tree in the agent's run, so it is not run again."
-          else
-            npm run check || {
-              echo "\`npm run check\` failed on the agent's commits. The run logs name the failing step." > "$RUNNER_TEMP/failure_reason.txt"
-              exit 1
-            }
-          fi
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
+        with:
+          trust-stamp: "true"
+          failure-reason: "`npm run check` failed on the agent's commits. The run logs name the failing step."
 
       - name: Check nobody built the ticket meanwhile
         if: steps.built.outputs.built == 'true'
@@ -191,17 +186,11 @@ jobs:
 
       - name: Push
         if: steps.built.outputs.built == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: |
-          set -euo pipefail
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          git -c core.hooksPath=/dev/null \
-            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-            push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}" || {
-            echo "The push of \`${BRANCH}\` was rejected." > "$RUNNER_TEMP/failure_reason.txt"
-            exit 1
-          }
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
+        with:
+          token: ${{ secrets.FACTORY_PAT }}
+          branch: ${{ env.BRANCH }}
+          moved-reason: "The push of `${{ env.BRANCH }}` was rejected."
 
       - name: Open the draft pull request
         id: pr
@@ -240,6 +229,11 @@ jobs:
           set -euo pipefail
           gh pr edit "$PR_URL" --add-label "agent:review"
 
+      - name: Read the failure reason
+        id: reason
+        if: failure()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+
       - name: Mark blocked on failure
         if: failure()
         env:
@@ -253,6 +247,7 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           PR_URL: ${{ steps.pr.outputs.url }}
           BUILT: ${{ steps.built.outputs.built }}
+          REASON: ${{ steps.reason.outputs.markdown }}
         run: |
           set -euo pipefail
           {
@@ -265,13 +260,7 @@ jobs:
             fi
             if [ "$JOB_STATUS" = "failure" ]; then
               echo ""
-              if [ -s "$RUNNER_TEMP/failure_reason.txt" ]; then
-                echo "**Reason:**"
-                echo ""
-                sed 's/^/> /' "$RUNNER_TEMP/failure_reason.txt"
-              else
-                echo "**Reason:** no reason file written, see the run logs."
-              fi
+              printf '%s\n' "$REASON"
               echo ""
               if [ -n "$PR_URL" ]; then
                 echo "The pull request was not handed to the reviewer. Add \`agent:review\` to it to have it reviewed."

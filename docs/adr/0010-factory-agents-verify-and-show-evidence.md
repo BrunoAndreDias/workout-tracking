@@ -11,7 +11,7 @@ The factory's agents ([ADR-0009](0009-software-factory-security-model.md)) used 
 
 Sandcastle starts Claude Code as `claude --print --verbose --dangerously-skip-permissions --output-format stream-json --model … --effort …`, with no `--setting-sources`, so Claude Code loads user skills from `~/.claude/skills` and project skills from the checkout's `.claude/skills` alike. Started that way from a home that held only this install, Claude Code 2.1.332 listed `code-review`, `diagnosing-bugs`, `pr`, `tdd`, `delete-comment` and `verify-treino`, with the `Task` and `Skill` tools.
 
-Everything is pinned, unlike course-video-manager's `@latest`: the `skills` CLI at 1.9.1, the skills at the `mattpocock/skills` tag `v1.3.2`, and Claude Code at 2.1.332, on the runner and in the image. A run then behaves as it did the day it was checked, and an upgrade is a commit that can be reverted. A step after the install fails the job, with a reason, when any of the four `SKILL.md` files is missing. The CLI's telemetry is off (`DISABLE_TELEMETRY=1`).
+Everything is pinned, unlike course-video-manager's `@latest`: the `skills` CLI at 1.9.1, the skills at the `mattpocock/skills` tag `v1.3.2`, and Claude Code at 2.1.332, on the runner and in the image. The pins live once, in `.sandcastle/versions.env`, which agent-setup and the Dockerfile both read. Playwright takes its version from `package-lock.json` in both places. A run then behaves as it did the day it was checked, and an upgrade is a commit that can be reverted. A step after the install fails the job, with a reason, when any of the four `SKILL.md` files is missing. The CLI's telemetry is off (`DISABLE_TELEMETRY=1`).
 
 ## `/pstack:maintain-verification-skill` stays with the owner
 

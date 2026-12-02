@@ -14,9 +14,13 @@ runs:
       shell: bash
       run: npm ci
 
+    - name: Read the pinned versions
+      shell: bash
+      run: cat .sandcastle/versions.env >> "$GITHUB_ENV"
+
     - name: Install Claude Code
       shell: bash
-      run: npm install -g @anthropic-ai/claude-code@2.1.332
+      run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
 
     - name: Install Matt Pocock's skills
       shell: bash
@@ -24,15 +28,15 @@ runs:
       env:
         DISABLE_TELEMETRY: "1"
       run: |
-        npx --yes skills@1.9.1 add mattpocock/skills@v1.3.2 \
-          -g -a claude-code -s pr tdd code-review diagnosing-bugs -y --copy
+        npx --yes "skills@$SKILLS_CLI_VERSION" add "mattpocock/skills@$MATT_SKILLS_REF" \
+          -g -a claude-code -s ${MATT_SKILLS//,/ } -y --copy
 
     - name: Check the skills are installed
       shell: bash
       run: |
         set -euo pipefail
         missing=()
-        for skill in pr tdd code-review diagnosing-bugs; do
+        for skill in ${MATT_SKILLS//,/ }; do
           [ -s "$HOME/.claude/skills/$skill/SKILL.md" ] || missing+=("$skill")
         done
         if [ "${#missing[@]}" -gt 0 ]; then

@@ -7,3 +7,5 @@ Every server endpoint reads a request body with `readBody(req, maxBytes)` and an
 ## Consequences
 
 The feedback endpoint used its own reader, `readJson`, which closed the connection past 64 KiB. It now drains like the store API, so the panel gets `O feedback é demasiado longo.` instead of a network error.
+
+The `treino-server/replies-through-json` oxlint rule (`lint/server-replies.mjs`) fails a file in `server/` or `scripts/` that writes a reply by hand (`writeHead`, `headersSent`, `statusCode`, `setHeader` or `endCompressed`). Only `server/json.ts`, `server/compress.ts` under it, and `server/static.ts`, which serves files rather than JSON, may.

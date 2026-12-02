@@ -3,6 +3,8 @@ import { join } from 'node:path'
 
 const MODULES = 'src/modules'
 const KNOWN_UNTESTED = []
+const SERVER = 'server'
+const KNOWN_UNTESTED_SERVER = ['compress.ts', 'serve.ts', 'userDevPort.ts']
 const isTest = (file) => /\.(test|spec)\.tsx?$/.test(file)
 
 const modules = readdirSync(MODULES, { withFileTypes: true })
@@ -27,4 +29,20 @@ functions. See ${MODULES}/README.md.`)
 if (stale.length > 0) {
   console.error(`Remove from KNOWN_UNTESTED in scripts/check-module-tests.mjs (now tested or gone): ${stale.join(', ')}`)
 }
-if (untested.length > 0 || stale.length > 0) process.exit(1)
+
+const serverFiles = readdirSync(SERVER).filter((file) => file.endsWith('.ts') && !isTest(file))
+const serverHasTest = (file) => existsSync(join(SERVER, file.replace(/\.ts$/, '.test.ts')))
+const untestedServer = serverFiles.filter((file) => !serverHasTest(file) && !KNOWN_UNTESTED_SERVER.includes(file))
+const staleServer = KNOWN_UNTESTED_SERVER.filter((file) => !serverFiles.includes(file) || serverHasTest(file))
+
+if (untestedServer.length > 0) {
+  console.error('These server files have no test beside them:\n')
+  for (const file of untestedServer) console.error(`  ${SERVER}/${file}`)
+  console.error(`
+Add ${SERVER}/<name>.test.ts that drives the file's exports over real HTTP, as
+${SERVER}/json.test.ts does.`)
+}
+if (staleServer.length > 0) {
+  console.error(`Remove from KNOWN_UNTESTED_SERVER in scripts/check-module-tests.mjs (now tested or gone): ${staleServer.join(', ')}`)
+}
+if (untested.length > 0 || stale.length > 0 || untestedServer.length > 0 || staleServer.length > 0) process.exit(1)

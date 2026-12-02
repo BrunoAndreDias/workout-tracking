@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { send } from '../server/json.ts'
 import { dbPath } from '../server/storeApi.ts'
 
 function emptyDatabase(path: string) {
@@ -25,6 +26,6 @@ export function resetHandler(path: string) {
   return (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
     if (req.method !== 'DELETE' || new URL(req.url ?? '/', 'http://localhost').pathname !== '/api/stores') return next()
     emptyDatabase(path)
-    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end('{}')
+    send(res, 200, {})
   }
 }

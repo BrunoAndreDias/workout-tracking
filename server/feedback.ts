@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
+import { readBody, send, sendFailure } from './json.ts'
 
 export type RunCommand = (command: string, args: readonly string[]) => Promise<string>
 
@@ -70,33 +71,12 @@ export async function fileFeedback(deps: FeedbackDeps, input: unknown): Promise<
   }
 }
 
-function send(res: ServerResponse, { status, body }: FeedbackReply | { status: number; body: object }) {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify(body))
-}
-
-const TOO_LARGE = Symbol('too large')
-
 function parseJson(text: string): unknown {
   try {
     return JSON.parse(text)
   } catch {
     return null
   }
-}
-
-function readJson(req: IncomingMessage): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = []
-    let size = 0
-    const onData = (chunk: Buffer) => {
-      size += chunk.length
-      if (size <= MAX_BODY_BYTES) return void chunks.push(chunk)
-      req.off('data', onData).off('end', onEnd).pause()
-      resolve(TOO_LARGE)
-    }
-    const onEnd = () => resolve(parseJson(Buffer.concat(chunks).toString('utf8')))
-    req.on('data', onData).once('end', onEnd).once('error', reject)
-  })
 }
 
 const mediaType = (header: string | undefined): string => (header ?? '').split(';')[0].trim().toLowerCase()
@@ -113,22 +93,18 @@ function sameOrigin(req: IncomingMessage): boolean {
 
 export function feedbackHandler(deps: FeedbackDeps) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    if (req.method === 'GET') return send(res, { status: 200, body: { enabled: deps.enabled } })
-    if (!deps.enabled) return send(res, { status: 404, body: { error: 'not found' } })
-    if (req.method !== 'POST') return send(res, { status: 405, body: { error: 'method not allowed' } })
-    if (mediaType(req.headers['content-type']) !== 'application/json') return send(res, { status: 415, body: { error: 'O pedido tem de ser JSON.' } })
-    if (!sameOrigin(req)) return send(res, { status: 403, body: { error: 'Só a própria app pode enviar feedback.' } })
+    if (req.method === 'GET') return send(res, 200, { enabled: deps.enabled })
+    if (!deps.enabled) return send(res, 404, { error: 'not found' })
+    if (req.method !== 'POST') return send(res, 405, { error: 'method not allowed' })
+    if (mediaType(req.headers['content-type']) !== 'application/json') return send(res, 415, { error: 'O pedido tem de ser JSON.' })
+    if (!sameOrigin(req)) return send(res, 403, { error: 'Só a própria app pode enviar feedback.' })
     try {
-      const input = await readJson(req)
-      if (input === TOO_LARGE) {
-        res.setHeader('connection', 'close')
-        res.once('finish', () => req.destroy())
-        return send(res, { status: 413, body: { error: 'O feedback é demasiado longo.' } })
-      }
-      send(res, await fileFeedback(deps, input))
+      const text = await readBody(req, MAX_BODY_BYTES)
+      if (text === null) return send(res, 413, { error: 'O feedback é demasiado longo.' })
+      const { status, body } = await fileFeedback(deps, parseJson(text))
+      send(res, status, body)
     } catch (e) {
-      console.error(e)
-      send(res, { status: 500, body: { error: 'O servidor falhou a criar a issue. Vê os logs no Mac.' } })
+      sendFailure(res, e, { error: 'O servidor falhou a criar a issue. Vê os logs no Mac.' })
     }
   }
 }

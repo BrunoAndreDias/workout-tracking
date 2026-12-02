@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { HUNTERS, huntPromptFiles } from './hunt/hunters.ts'
 import { actionsImplementArgs, IMPLEMENT_PROMPT, localImplementArgs } from './implement/prompt-args.ts'
 import { IMPLEMENT_PR_PROMPT, implementPrArgs } from './implement-pr/paths.ts'
 import { MERGE_PROMPT, mergeArgs } from './merge/paths.ts'
@@ -38,8 +39,8 @@ describe('one prompt for local and Actions runs', () => {
     expect(placeholders(fileURLToPath(new URL('./explore/prompt.md', import.meta.url)))).toEqual([])
   })
 
-  it('gives the workaround prompt nothing to fill: the open issues are a file', () => {
-    expect(placeholders(fileURLToPath(new URL('./workarounds/prompt.md', import.meta.url)))).toEqual([])
+  it('gives each hunter prompt nothing to fill: the open issues are a file', () => {
+    for (const hunter of HUNTERS) for (const file of huntPromptFiles(hunter)) expect(placeholders(file)).toEqual([])
   })
 
   it('gives the Implement PR prompt exactly its placeholders', () => {

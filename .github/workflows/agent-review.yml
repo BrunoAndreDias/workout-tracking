@@ -179,7 +179,7 @@ jobs:
           if [ "${#attach[@]}" -gt 0 ]; then
             {
               printf 'Screenshots from the review run, see the [logs](%s). <!-- factory:review -->\n\n' "$RUN_URL"
-              cat "$RUNNER_TEMP/review-shots.md" 2>/dev/null || true
+              cat "$RUNNER_TEMP/review-shots.md"
               echo ""
             } > /tmp/review-shots.md
             gh pr comment "$TARGET" --body-file /tmp/review-shots.md "${attach[@]}"

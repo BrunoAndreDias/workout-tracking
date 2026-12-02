@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { verdictFeedback, verdictProblems } from './verdict.ts'
+import { verdictProblems } from './verdict.ts'
 
 const verdict = (standards = 'PASS', spec = 'CHANGES REQUESTED') =>
   [`## Standards: ${standards}`, 'Follows the rules table.', '', `## Spec: ${spec}`, 'The ticket asks for a second view.', '', '## Browser', '', 'Drove `plano`: the button floats bottom-right.', ''].join('\n')
@@ -25,9 +25,5 @@ describe('the review verdict check', () => {
     expect(verdictProblems(verdict().replace('Drove', '![after](/tmp/evidence/after-plano.png) Drove'))).toEqual([
       'The verdict embeds a screenshot from `/tmp/evidence/`. Leave the images out and name each view in text: the workflow posts the screenshots in their own comment.',
     ])
-  })
-
-  it('sends the problems back with the retry count', () => {
-    expect(verdictFeedback('/tmp/review-verdict.md', ['There is no verdict: the file is missing or empty.'], 1, 1)).toContain('## The verdict failed its check (retry 1 of 1)\n\n`/tmp/review-verdict.md` must follow')
   })
 })

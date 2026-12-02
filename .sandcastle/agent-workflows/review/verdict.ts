@@ -16,14 +16,3 @@ export const verdictProblems = (verdict: string | undefined): string[] => {
   if (verdict.includes(`](${EVIDENCE_DIR}/`)) problems.push(`The verdict embeds a screenshot from \`${EVIDENCE_DIR}/\`. Leave the images out and name each view in text: the workflow posts the screenshots in their own comment.`)
   return problems
 }
-
-export const verdictFeedback = (path: string, problems: string[], retry: number, maxRetries: number): string =>
-  [
-    `## The verdict failed its check (retry ${retry} of ${maxRetries})`,
-    '',
-    `\`${path}\` must follow the verdict format in your instructions. The check found:`,
-    '',
-    ...problems.map((problem) => `- ${problem}`),
-    '',
-    `Write \`${path}\` so every problem is gone, keeping what is right. Change no code and make no commit: only the verdict.`,
-  ].join('\n')

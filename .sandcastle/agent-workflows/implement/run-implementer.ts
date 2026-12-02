@@ -3,9 +3,9 @@ import * as fs from 'node:fs'
 import * as sandcastle from '@ai-hero/sandcastle'
 import type { PromptArgs } from '@ai-hero/sandcastle'
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox'
-import { claudeAgent, fail, withFailureReason } from '../shared/common.ts'
-import { prBodyFeedback, prBodyProblems } from '../shared/pr-body.ts'
-import { resumeUntilValid } from '../shared/resume-until-valid.ts'
+import { resumeUntilFileValid } from '../shared/checked-file.ts'
+import { claudeAgent, withFailureReason } from '../shared/common.ts'
+import { prBodyProblems } from '../shared/pr-body.ts'
 import { evidenceFiles, missingScreenshots, screenshotTable, withScreenshotTable, withScreenshotWarning } from '../shared/screenshots.ts'
 import { PR_BODY } from './prompt-args.ts'
 
@@ -25,16 +25,14 @@ export async function runImplementer({ name, promptFile, promptArgs, diffBase }:
 
   const bodyProblems = () => prBodyProblems(fs.existsSync(PR_BODY) ? fs.readFileSync(PR_BODY, 'utf8') : '')
 
-  const problems = await withFailureReason('The implementer agent stopped while fixing the pull request body', () =>
-    resumeUntilValid({
-      ...options,
-      produced,
-      check: bodyProblems,
-      feedback: ({ problems, retry, maxRetries }) => prBodyFeedback(PR_BODY, problems, retry, maxRetries),
-      maxRetries: MAX_RETRIES,
-    }),
-  )
-  if (problems.length > 0) fail([`${PR_BODY} still fails its check after ${MAX_RETRIES} retries:`, '', ...problems.map((problem) => `- ${problem}`)].join('\n'))
+  await resumeUntilFileValid({
+    ...options,
+    produced,
+    check: bodyProblems,
+    file: { path: PR_BODY, noun: 'pull request body', format: "the `pr` skill's template" },
+    stopped: 'The implementer agent stopped while fixing the pull request body',
+    maxRetries: MAX_RETRIES,
+  })
 
   const changed = execFileSync('git', ['diff', '--name-only', `${diffBase}...HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean)
   if (missingScreenshots(changed, evidenceFiles())) {

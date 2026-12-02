@@ -41,14 +41,3 @@ export const prBodyProblems = (body: string): string[] => {
 
   return problems
 }
-
-export const prBodyFeedback = (path: string, problems: string[], retry: number, maxRetries: number): string =>
-  [
-    `## The pull request body failed its check (retry ${retry} of ${maxRetries})`,
-    '',
-    `\`${path}\` must follow the \`pr\` skill's template. The check found:`,
-    '',
-    ...problems.map((problem) => `- ${problem}`),
-    '',
-    `Rewrite \`${path}\` so every problem is gone, keeping what is right. Change no code and make no commit: only the body.`,
-  ].join('\n')

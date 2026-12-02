@@ -3,16 +3,16 @@ import * as fs from 'node:fs'
 import * as sandcastle from '@ai-hero/sandcastle'
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox'
 import * as path from 'node:path'
-import { claudeAgent, fail, FINDING_MARKER, outputDir, required, withFailureReason, writeJson } from '../shared/common.ts'
+import { claudeAgent, FINDING_MARKER, outputDir, required, withFailureReason, writeJson } from '../shared/common.ts'
+import { resumeUntilFileValid } from '../shared/checked-file.ts'
 import { extractionPrompt } from '../shared/extraction-prompt.ts'
-import { resumeUntilValid } from '../shared/resume-until-valid.ts'
 import { runWithExtraction } from '../shared/run-with-extraction.ts'
 import { evidenceFiles, screenshotTable } from '../shared/screenshots.ts'
 import { diffLines } from './diff-lines.ts'
 import { addLeftFindings } from './left-findings.ts'
 import { actionsReviewArgs, REVIEW_PROMPT } from './prompt-args.ts'
 import { reviewSchema } from './review-schema.ts'
-import { verdictFeedback, verdictProblems } from './verdict.ts'
+import { verdictProblems } from './verdict.ts'
 
 const BASE_REF = required('BASE_REF')
 const VERDICT = '/tmp/review-verdict.md'
@@ -44,19 +44,17 @@ for (const { path, line } of dropped) console.error(`${path}:${line} is not in t
 
 const readVerdict = () => (fs.existsSync(VERDICT) ? fs.readFileSync(VERDICT, 'utf8') : undefined)
 
-const problems = await withFailureReason('The review agent stopped while fixing its verdict', () =>
-  resumeUntilValid({
-    name: 'review',
-    agent: claudeAgent(),
-    sandbox: noSandbox(),
-    logging: { type: 'stdout' },
-    produced: result,
-    check: () => verdictProblems(readVerdict()),
-    feedback: ({ problems, retry, maxRetries }) => verdictFeedback(VERDICT, problems, retry, maxRetries),
-    maxRetries: VERDICT_RETRIES,
-  }),
-)
-if (problems.length > 0) fail([`${VERDICT} still fails its check after ${VERDICT_RETRIES} retry:`, '', ...problems.map((problem) => `- ${problem}`)].join('\n'))
+await resumeUntilFileValid({
+  name: 'review',
+  agent: claudeAgent(),
+  sandbox: noSandbox(),
+  logging: { type: 'stdout' },
+  produced: result,
+  check: () => verdictProblems(readVerdict()),
+  file: { path: VERDICT, noun: 'verdict', format: 'the verdict format in your instructions' },
+  stopped: 'The review agent stopped while fixing its verdict',
+  maxRetries: VERDICT_RETRIES,
+})
 
 fs.writeFileSync(VERDICT, addLeftFindings(fs.readFileSync(VERDICT, 'utf8'), posted, dropped))
 

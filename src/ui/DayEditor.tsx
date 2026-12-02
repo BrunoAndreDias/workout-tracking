@@ -7,7 +7,7 @@ import type { DayMuscle } from '../domain/muscles.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { defaultRole, isRole, ROLE_LABEL, ROLES } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
-import { isRunDue, isRunWeeks, weeksRun } from '../domain/blocks.ts'
+import { isRunDue, weeksRun } from '../domain/blocks.ts'
 import { nameLookup } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
@@ -112,7 +112,7 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                   <span className="unit">×</span>
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
-                  <CountField value={p.weeks} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => isRunWeeks(weeks) && set({ weeks })} />
+                  <CountField value={p.weeks} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
                   <span className="unit">semanas</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} onClick={() => setPicking({ swapping: p.exerciseId })}>

@@ -137,7 +137,7 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
     for (const listener of listeners) listener()
   }
   const fail = (error: unknown) => {
-    console.error(error)
+    console.error('Sync failed', error)
     setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
   }
   const unpend = (key: StoreKey) => {

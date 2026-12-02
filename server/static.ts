@@ -50,7 +50,7 @@ export function staticHandler(distDir: string, api: Handler) {
         res.writeHead(404).end()
         return
       }
-      console.error(e)
+      console.error(`Could not serve ${pathname}`, e)
       if (!res.headersSent) res.writeHead(500)
       res.end()
     }

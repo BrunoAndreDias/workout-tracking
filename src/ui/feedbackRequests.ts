@@ -1,3 +1,5 @@
+import { DONE, fail } from '../domain/outcome.ts'
+import type { Outcome } from '../domain/outcome.ts'
 import type { FeedbackReply } from '../domain/storeProtocol.ts'
 import { parseFeedbackEnabled, parseFeedbackReply } from '../domain/storeProtocol.ts'
 import { requestJson } from '../requestJson.ts'
@@ -11,17 +13,17 @@ interface Feedback {
   readonly page: string
 }
 
-function filingError(answer: Answer<FeedbackReply>): string | null {
-  if (answer.status === 'unreachable') return 'Sem ligação ao servidor.'
-  if (answer.status === 'timeout') return 'O servidor não respondeu a tempo. Vê no GitHub se a issue foi criada antes de tentar de novo.'
-  if (answer.body === null) return `O servidor respondeu ${answer.status} com uma resposta inválida.`
-  if (answer.kind === 'ok' && answer.body.issueUrl !== null) return null
-  return answer.body.error ?? `O servidor respondeu ${answer.status}.`
+function filed(answer: Answer<FeedbackReply>): Outcome<void> {
+  if (answer.status === 'unreachable') return fail('Sem ligação ao servidor.')
+  if (answer.status === 'timeout') return fail('O servidor não respondeu a tempo. Vê no GitHub se a issue foi criada antes de tentar de novo.')
+  if (answer.body === null) return fail(`O servidor respondeu ${answer.status} com uma resposta inválida.`)
+  if (answer.kind === 'ok' && answer.body.issueUrl !== null) return DONE
+  return fail(answer.body.error ?? `O servidor respondeu ${answer.status}.`)
 }
 
-export async function postFeedback(request: typeof fetch, feedback: Feedback, timeoutMs: number): Promise<string | null> {
+export async function postFeedback(request: typeof fetch, feedback: Feedback, timeoutMs: number): Promise<Outcome<void>> {
   const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(feedback) }
-  return filingError(await requestJson(request, FEEDBACK_PATH, init, parseFeedbackReply, timeoutMs))
+  return filed(await requestJson(request, FEEDBACK_PATH, init, parseFeedbackReply, timeoutMs))
 }
 
 export async function feedbackEnabled(request: typeof fetch, timeoutMs: number): Promise<boolean> {

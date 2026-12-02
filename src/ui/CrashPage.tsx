@@ -1,7 +1,7 @@
 import { Component, useState } from 'react'
 import type { ReactNode } from 'react'
 import { defaultStorage } from '../domain/persistence.ts'
-import { downloadBackup, exportProblem } from './exportFile.ts'
+import { downloadBackup, STORAGE_UNAVAILABLE } from './exportFile.ts'
 import { Notice } from './Notice.tsx'
 
 export function CrashPage() {
@@ -9,8 +9,9 @@ export function CrashPage() {
 
   const exportData = () => {
     const storage = defaultStorage()
-    if (!storage) return setProblem('O armazenamento do navegador não está disponível.')
-    setProblem(exportProblem(downloadBackup(storage)))
+    if (!storage) return setProblem(STORAGE_UNAVAILABLE)
+    const exported = downloadBackup(storage)
+    setProblem(exported.ok ? null : exported.error)
   }
 
   return (

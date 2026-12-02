@@ -1,22 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from '../domain/memoryStorage.ts'
-import { downloadBackup, exportProblem } from './exportFile.ts'
-
-describe('export result', () => {
-  it('says nothing when every store went into the file', () => {
-    expect(exportProblem({ ok: true, skipped: [] })).toBeNull()
-  })
-
-  it('names each store left out of the file', () => {
-    expect(exportProblem({ ok: true, skipped: ['workoutPlans', 'equipment'] })).toBe(
-      'Não foi possível exportar: planos de treino, material. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.',
-    )
-  })
-
-  it('shows the failure of an export that threw', () => {
-    expect(exportProblem({ ok: false, error: 'Não foi possível exportar os dados.' })).toBe('Não foi possível exportar os dados.')
-  })
-})
+import { STORES } from '../domain/stores.ts'
+import { downloadBackup } from './exportFile.ts'
 
 describe('downloading a Backup', () => {
   afterEach(() => {
@@ -36,7 +21,18 @@ describe('downloading a Backup', () => {
     vi.stubGlobal('document', { createElement: () => ({ click }) })
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
-    expect(downloadBackup(memoryStorage())).toEqual({ ok: true, skipped: [] })
+    expect(downloadBackup(memoryStorage())).toEqual({ ok: true, value: undefined })
     expect(click).toHaveBeenCalledOnce()
+  })
+
+  it('downloads the rest and names each store it left out because the browser cannot read it', () => {
+    vi.stubGlobal('document', { createElement: () => ({ click: vi.fn() }) })
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
+    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
+    const storage = memoryStorage({ [STORES.workoutPlans.key]: '{nope', [STORES.equipment.key]: '{nope' })
+    expect(downloadBackup(storage)).toEqual({
+      ok: false,
+      error: 'Não foi possível exportar: planos de treino, material. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.',
+    })
   })
 })

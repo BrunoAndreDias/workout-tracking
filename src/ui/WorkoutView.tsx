@@ -16,6 +16,7 @@ import { EquipmentView } from './EquipmentView.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
+import { CheckIcon } from './icons.tsx'
 import { sessionTitle } from './format.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
 import { WorkoutSessionCard } from './WorkoutSessionCard.tsx'
@@ -125,7 +126,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
                 <>
                   <p className="muted">
                     {activePlan && next
-                      ? 'As séries vêm com o alvo sugerido a partir da última vez. Um toque em ✓ marca cada série feita.'
+                      ? <>As séries vêm com o alvo sugerido a partir da última vez. Um toque em <CheckIcon inline /> marca cada série feita.</>
                       : 'Ainda não tens plano de treino. Cria um em Plano de treino, ou regista um treino livre.'}
                   </p>
                   <div className="day-start">

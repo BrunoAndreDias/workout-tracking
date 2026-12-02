@@ -166,7 +166,7 @@ export async function addExercise(scope, name) {
   await pickExercise(scope.page(), name)
 }
 
-/** Swaps a Planned Exercise for another through its ⇄ picker, keeping its role, sets and reps. */
+/** Swaps a Planned Exercise for another through its swap picker, keeping its role, sets and reps. */
 export async function swapExercise(scope, from, to) {
   await scope.getByRole('button', { name: `Trocar ${from}`, exact: true }).click()
   await pickExercise(scope.page(), to)

@@ -9,7 +9,7 @@ A button at the end of the `Treino` tab row (`Registo`, `Plano de treino`, `Mate
 
 ## How to get to it (user POV)
 
-- The icon button (☾ in light, ☀ in dark) at the end of the `Treino` tab row (there is no header). It sits beside the `nav`, not in it: find it with `page.getByRole('button', …)`.
+- The icon button (an SVG moon in light, an SVG sun in dark) at the end of the `Treino` tab row (there is no header). It sits beside the `nav`, not in it: find it with `page.getByRole('button', …)`.
 
 ## Driving it with session.mjs
 

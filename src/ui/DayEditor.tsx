@@ -15,7 +15,7 @@ import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { materialText, plural } from './format.ts'
-import { CloseIcon, PlusIcon } from './icons.tsx'
+import { CaretIcon, CloseIcon, PlusIcon, SwapIcon } from './icons.tsx'
 import { RangeField } from './RangeField.tsx'
 
 function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle[] }) {
@@ -83,7 +83,7 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                   <span className="role-pick">
                     <span className="role-label">{ROLE_LABEL[p.role]}</span>
                     <span className="stepper-caret" aria-hidden="true">
-                      ▾
+                      <CaretIcon />
                     </span>
                     <select
                       aria-label={`Função de ${name}`}
@@ -116,7 +116,7 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                   <span className="unit">semanas</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} onClick={() => setPicking({ swapping: p.exerciseId })}>
-                  ⇄
+                  <SwapIcon />
                 </button>
                 <button type="button" className="icon-btn" aria-label={`Remover ${name} de ${day.name}`} onClick={() => dispatch({ type: 'removePlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId })}>
                   <CloseIcon />

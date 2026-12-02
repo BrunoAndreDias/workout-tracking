@@ -13,7 +13,7 @@ import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { formatPlanned, plural } from './format.ts'
-import { CloseIcon, PlusIcon } from './icons.tsx'
+import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 
@@ -92,7 +92,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
             onClose={() => setPicking(false)}
           />
         )}
-        <p className="hint muted">Sem kg é peso corporal. ✓ marca a série feita como está.</p>
+        <p className="hint muted">Sem kg é peso corporal. <CheckIcon inline /> marca a série feita como está.</p>
         <div className="rating-row" role="group" aria-label="No fim do treino">
           <span className="rating-label">No fim do treino</span>
           <RatingScale label="No fim do treino" value={session.feel} onPick={(feel) => dispatch({ type: 'setSessionFeel', sessionId, feel })} />
@@ -144,7 +144,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
       <div className="lift lift-done" role="group" aria-label={name}>
         <button type="button" className="lift-summary" aria-expanded="false" onClick={() => setReopened(true)}>
           <span className="lift-name">{name}</span>
-          <span className="lift-check">✓ {plural(sets.length, 'série', 'séries')}</span>
+          <span className="lift-check"><CheckIcon inline />{plural(sets.length, 'série', 'séries')}</span>
         </button>
       </div>
     )
@@ -192,7 +192,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
               disabled={!set.done && set.reps === null}
               onClick={() => dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })}
             >
-              ✓
+              <CheckIcon />
             </button>
             <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} onClick={() => dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
               <CloseIcon size={14} />

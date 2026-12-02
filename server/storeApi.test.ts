@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -8,30 +8,38 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dbPath, openStores, storeHandler } from './storeApi.ts'
 import type { Stores } from './storeApi.ts'
+import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
 
-const PLANS = 'workout-tracking:workout-plans'
-const EXERCISES = 'workout-tracking:exercises'
+const PLANS = STORE_KEY.workoutPlans
+const EXERCISES = STORE_KEY.exercises
 
 let close = () => {}
+const dirs: string[] = []
 afterEach(() => {
   close()
   close = () => {}
+  dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }))
 })
 
-async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}, cleanup = () => {}): Promise<string> {
+function tempDir() {
+  const dir = mkdtempSync(join(tmpdir(), 'workout-store-'))
+  dirs.push(dir)
+  return dir
+}
+
+async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}): Promise<string> {
   const server = createServer(storeHandler(() => stores, options))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   close = () => {
     server.close()
     stores.close()
-    cleanup()
   }
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
 }
 
 /** A real HTTP server on a temp database; `clock.now` is the time each write sees. */
 async function start(options: { maxBodyBytes?: number } = {}) {
-  const file = join(mkdtempSync(join(tmpdir(), 'workout-store-')), 'workout.sqlite')
+  const file = join(tempDir(), 'workout.sqlite')
   const clock = { now: new Date(2026, 9, 6, 9, 0) }
   const base = await listen(openStores(file, () => clock.now), options)
   const put = async (key: string, doc: string, baseRev: number | null) => {
@@ -119,7 +127,7 @@ describe('store API', () => {
 
   it('rejects an unknown key with 404 and a body that is not { doc: JSON text, baseRev } with 400', async () => {
     const api = await start()
-    expect((await api.put('workout-tracking:theme', '"dark"', null)).status).toBe(404)
+    expect((await api.put(DEVICE_KEY.theme, '"dark"', null)).status).toBe(404)
     expect((await api.put(PLANS, '{not json', null)).status).toBe(400)
     const raw = await fetch(`${api.base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: '{"doc":{"version":3},"baseRev":null}' })
     expect(raw.status).toBe(400)
@@ -151,7 +159,7 @@ describe('store API', () => {
   })
 
   it('answers 500 to every query of a row that is not { doc: text, rev ≥ 1 }, and changes nothing', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     const api = await start()
     await api.put(PLANS, '{"a":1}', null)
     const db = new DatabaseSync(api.file)
@@ -161,11 +169,10 @@ describe('store API', () => {
     expect((await api.put(PLANS, '{"a":2}', 1)).status).toBe(500)
     expect(db.prepare('SELECT doc, rev FROM stores').all()).toEqual([{ doc: '{"a":1}', rev: 'x' }])
     db.close()
-    error.mockRestore()
   })
 
   it('answers 500 to a row at rev 0, a negative rev or a fractional one', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     const api = await start()
     await api.put(PLANS, '{"a":1}', null)
     const db = new DatabaseSync(api.file)
@@ -174,7 +181,6 @@ describe('store API', () => {
       expect((await fetch(api.base)).status).toBe(500)
     }
     db.close()
-    error.mockRestore()
   })
 
   it('keeps the doc as it was before the first write of each day, once', async () => {
@@ -210,7 +216,7 @@ describe('a store that throws', () => {
       put: () => ({ ok: true, rev: 1 }),
       close: () => {},
     }
-    const base = await listen(stores, {}, () => error.mockRestore())
+    const base = await listen(stores)
     const failed = await fetch(base)
     expect(failed.status).toBe(500)
     expect(await failed.json()).toEqual({ error: 'internal' })
@@ -223,7 +229,7 @@ describe('a store that throws', () => {
 
 describe('a database that does not exist yet', () => {
   it('is not created by a read, only by the first write', async () => {
-    const dir = join(mkdtempSync(join(tmpdir(), 'workout-store-')), 'fresh')
+    const dir = join(tempDir(), 'fresh')
     const file = join(dir, 'workout.sqlite')
     const base = await listen(openStores(file))
     expect(await (await fetch(base)).json()).toEqual({})

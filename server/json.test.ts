@@ -8,7 +8,6 @@ let close = () => {}
 afterEach(() => {
   close()
   close = () => {}
-  vi.restoreAllMocks()
 })
 
 async function listen(handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void) {

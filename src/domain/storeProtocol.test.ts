@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { answerList, currentReply, decidePut, formatHave, parseFeedbackEnabled, parseFeedbackReply, parseHave, parsePut, parsePutReply, parseStoreList } from './storeProtocol.ts'
+import { DEVICE_KEY, STORE_KEY } from './storeKeys.ts'
 
-const PLANS = 'workout-tracking:workout-plans'
-const EXERCISES = 'workout-tracking:exercises'
+const PLANS = STORE_KEY.workoutPlans
+const EXERCISES = STORE_KEY.exercises
 
 describe('parsePut', () => {
   it('reads a JSON doc with a positive integer baseRev or null', () => {
@@ -32,7 +33,7 @@ describe('parseStoreList', () => {
   const none = () => null
 
   it('keeps known stores with a doc and an integer rev', () => {
-    expect(parseStoreList({ [PLANS]: { doc: '{}', rev: 2 }, 'workout-tracking:theme': { doc: 'dark', rev: 1 } }, none)).toEqual({ [PLANS]: { doc: '{}', rev: 2 } })
+    expect(parseStoreList({ [PLANS]: { doc: '{}', rev: 2 }, [DEVICE_KEY.theme]: { doc: 'dark', rev: 1 } }, none)).toEqual({ [PLANS]: { doc: '{}', rev: 2 } })
   })
 
   it('fills a store sent without its doc from the unchanged copy, and drops it when there is none', () => {
@@ -63,7 +64,7 @@ describe('formatHave and parseHave', () => {
 
   it('reads nothing from a missing query, and skips unknown keys and revs below 1', () => {
     expect(parseHave(null)).toEqual({})
-    expect(parseHave(`workout-tracking:theme:2,${PLANS}:0,${EXERCISES}:x,${PLANS}`)).toEqual({})
+    expect(parseHave(`${DEVICE_KEY.theme}:2,${PLANS}:0,${EXERCISES}:x,${PLANS}`)).toEqual({})
   })
 })
 
@@ -101,7 +102,7 @@ describe('answerList', () => {
 
   it('sends every store whole without have, and ignores what have says about unknown keys', () => {
     expect(answerList(stored, null)).toEqual(stored)
-    expect(answerList(stored, 'workout-tracking:theme:2')).toEqual(stored)
+    expect(answerList(stored, `${DEVICE_KEY.theme}:2`)).toEqual(stored)
     expect(answerList({}, `${PLANS}:2`)).toEqual({})
   })
 })

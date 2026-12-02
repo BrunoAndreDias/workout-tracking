@@ -25,13 +25,29 @@ export function fullStorage(initial: Record<string, string> = {}) {
   return full
 }
 
-export function failingReads(initial: Record<string, string> = {}) {
-  const storage = memoryStorage(initial)
+type ReadFault = 'always' | 'next' | { nth: number }
+
+export function failingStorage(initial: Record<string, string> = {}) {
+  const storage = fullStorage(initial)
   const read = storage.getItem
-  const failing = Object.assign(storage, { fail: (_key: string): boolean => false })
-  failing.getItem = (key: string) => {
-    if (failing.fail(key)) throw new DOMException('The operation is insecure.', 'SecurityError')
-    return read(key)
+  const faults = new Map<string, { error: DOMException; reads: number; nth: number | null }>()
+  storage.getItem = (key: string) => {
+    const fault = faults.get(key)
+    if (!fault) return read(key)
+    if (fault.nth === null) throw fault.error
+    if (++fault.reads < fault.nth) return read(key)
+    faults.delete(key)
+    throw fault.error
   }
-  return failing
+  return Object.assign(storage, {
+    failRead(key: string, when: ReadFault): DOMException {
+      const error = new DOMException('The operation is insecure.', 'SecurityError')
+      const nth = when === 'always' ? null : when === 'next' ? 1 : when.nth
+      faults.set(key, { error, reads: 0, nth })
+      return error
+    },
+    readWorks(key: string) {
+      faults.delete(key)
+    },
+  })
 }

@@ -4,13 +4,14 @@ import { startSync } from './sync.ts'
 import { hang } from './requestFixtures.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
+import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
 
-const PLANS = 'workout-tracking:workout-plans'
-const EXERCISES = 'workout-tracking:exercises'
-const THEME = 'workout-tracking:theme'
-const EQUIPMENT = 'workout-tracking:equipment'
+const PLANS = STORE_KEY.workoutPlans
+const EXERCISES = STORE_KEY.exercises
+const THEME = DEVICE_KEY.theme
+const EQUIPMENT = STORE_KEY.equipment
 
-const revs = (storage: { data: Record<string, string> }) => JSON.parse(storage.data['workout-tracking:sync']).revs
+const revs = (storage: { data: Record<string, string> }) => JSON.parse(storage.data[DEVICE_KEY.sync]).revs
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -47,11 +48,11 @@ describe('startSync', () => {
     const storage = memoryStorage({ [PLANS]: '{"v":"local"}', [EXERCISES]: '"same"' })
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
-    const { 'workout-tracking:sync': _meta, 'workout-tracking:synced-text': _synced, ...docs } = storage.data
+    const { [DEVICE_KEY.sync]: _meta, [DEVICE_KEY.syncedText]: _synced, ...docs } = storage.data
     expect(docs).toEqual({
       [PLANS]: '{"v":"server"}',
       [EXERCISES]: '"same"',
-      'workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z': '{"v":"local"}',
+      [`${PLANS}:unsynced:2026-10-06T08:00:00.000Z`]: '{"v":"local"}',
     })
     expect(Object.fromEntries(server.stores)).toEqual({ [PLANS]: { doc: '{"v":"server"}', rev: 3 }, [EXERCISES]: { doc: '"same"', rev: 1 } })
   })
@@ -62,14 +63,14 @@ describe('startSync', () => {
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
     server.stores.set(PLANS, { doc: '{"v":"two"}', rev: 2 })
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
-    const { 'workout-tracking:sync': _meta, 'workout-tracking:synced-text': _synced, ...docs } = storage.data
+    const { [DEVICE_KEY.sync]: _meta, [DEVICE_KEY.syncedText]: _synced, ...docs } = storage.data
     expect(docs).toEqual({ [PLANS]: '{"v":"two"}' })
   })
 
   it('reads a rev the server never sends, such as 0, as no rev: a change made on it conflicts instead of being refused', async () => {
     for (const rev of [0, -1]) {
       const server = fakeServer({ [EXERCISES]: { doc: '"server"', rev: 1 } })
-      const storage = memoryStorage({ [EXERCISES]: '"edited"', 'workout-tracking:sync': JSON.stringify({ revs: { [EXERCISES]: rev }, pending: [EXERCISES], fresh: [] }) })
+      const storage = memoryStorage({ [EXERCISES]: '"edited"', [DEVICE_KEY.sync]: JSON.stringify({ revs: { [EXERCISES]: rev }, pending: [EXERCISES], fresh: [] }) })
       const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
       expect(sync.status()).toBe('conflict')
       expect(revs(storage)).toEqual({})
@@ -108,22 +109,22 @@ describe('startSync', () => {
   it('keeps aside a store an older build listed as the app’s default before the server’s copy replaces it', async () => {
     vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
     const server = fakeServer({ [PLANS]: { doc: '{"name":"Plano do telemóvel"}', rev: 2 } })
-    const storage = memoryStorage({ [PLANS]: '{"name":"Plano do Bruno"}', 'workout-tracking:sync': JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
+    const storage = memoryStorage({ [PLANS]: '{"name":"Plano do Bruno"}', [DEVICE_KEY.sync]: JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
     expect(storage.data[PLANS]).toBe('{"name":"Plano do telemóvel"}')
-    expect(storage.data['workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z']).toBe('{"name":"Plano do Bruno"}')
+    expect(storage.data[`${PLANS}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('{"name":"Plano do Bruno"}')
   })
 
   it('uploads a default an older build left unsent, so a browser that starts later keeps its own copy aside', async () => {
     vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
     const server = fakeServer()
-    const older = memoryStorage({ [PLANS]: '{"plans":[]}', 'workout-tracking:sync': JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
+    const older = memoryStorage({ [PLANS]: '{"plans":[]}', [DEVICE_KEY.sync]: JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
     await startSync({ storage: older, health: createStorageSession(), fetch: server.fetch })
     expect(Object.fromEntries(server.stores)).toEqual({ [PLANS]: { doc: '{"plans":[]}', rev: 1 } })
     const later = memoryStorage({ [PLANS]: '{"name":"Plano do Bruno"}' })
     await startSync({ storage: later, health: createStorageSession(), fetch: server.fetch })
     expect(later.data[PLANS]).toBe('{"plans":[]}')
-    expect(later.data['workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z']).toBe('{"name":"Plano do Bruno"}')
+    expect(later.data[`${PLANS}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('{"name":"Plano do Bruno"}')
   })
 
   it('starts offline and keeps the local copy when the server does not answer', async () => {
@@ -187,14 +188,13 @@ describe('startSync', () => {
 
   it('goes offline on a 200 answer that is not JSON, and still starts and sends later', async () => {
     const server = fakeServer()
-    let broken = true
-    const request = (url: string | URL | Request, init?: RequestInit) => (broken && init?.method === 'PUT' ? Promise.resolve(new Response('<html>', { status: 200 })) : server.fetch(url, init))
+    server.answerPut = () => new Response('<html>', { status: 200 })
     const storage = memoryStorage({ [EXERCISES]: '"local"' })
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: request, debounceMs: 60_000 })
+    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
     expect(sync.status()).toBe('offline')
     await sync.flush()
     expect(sync.status()).toBe('offline')
-    broken = false
+    server.answerPut = () => null
     await sync.flush()
     expect(sync.status()).toBe('connected')
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"local"', rev: 1 })
@@ -202,18 +202,16 @@ describe('startSync', () => {
 
   it('goes offline on a 200 answer without a valid rev, and keeps the last good rev', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    let answer: unknown = { rev: -1 }
-    const request = (url: string | URL | Request, init?: RequestInit) => (answer !== undefined && init?.method === 'PUT' ? Promise.resolve(Response.json(answer)) : server.fetch(url, init))
     const storage = memoryStorage()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: request, debounceMs: 60_000 })
+    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     for (const bad of [{ rev: -1 }, { rev: 1.5 }, { rev: '2' }, {}, null]) {
-      answer = bad
+      server.answerPut = () => Response.json(bad)
       await sync.flush()
       expect(sync.status()).toBe('offline')
       expect(revs(storage)).toEqual({ [EXERCISES]: 1 })
     }
-    answer = undefined
+    server.answerPut = () => null
     await sync.flush()
     expect(sync.status()).toBe('connected')
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
@@ -265,23 +263,18 @@ describe('startSync', () => {
 
   it.each([400, 404])('says refused on a %i to a change and never sends that store again until the next start', async (code) => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const puts: string[] = []
-    const request = (url: string | URL | Request, init?: RequestInit) => {
-      if (init?.method !== 'PUT') return server.fetch(url, init)
-      puts.push(String(url))
-      return String(url).endsWith(encodeURIComponent(EXERCISES)) ? Promise.resolve(Response.json({ error: 'no' }, { status: code })) : server.fetch(url, init)
-    }
+    server.answerPut = (key) => (key === EXERCISES ? Response.json({ error: 'no' }, { status: code }) : null)
     const storage = memoryStorage()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: request, debounceMs: 10, retryMs: 1000 })
+    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 10, retryMs: 1000 })
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)
     expect(sync.status()).toBe('refused')
-    expect(puts).toHaveLength(1)
+    expect(server.puts).toEqual([EXERCISES])
     sync.storage.setItem(EXERCISES, '"c"')
     await vi.advanceTimersByTimeAsync(5000)
     await sync.flush()
-    expect(puts).toHaveLength(1)
-    expect(JSON.parse(storage.data['workout-tracking:sync']).pending).toEqual([EXERCISES])
+    expect(server.puts).toEqual([EXERCISES])
+    expect(JSON.parse(storage.data[DEVICE_KEY.sync]).pending).toEqual([EXERCISES])
     sync.storage.setItem(PLANS, '"q"')
     await vi.advanceTimersByTimeAsync(10)
     expect(server.stores.get(PLANS)).toEqual({ doc: '"q"', rev: 2 })
@@ -292,20 +285,19 @@ describe('startSync', () => {
     expect(sync.status()).toBe('refused')
     expect(vi.getTimerCount()).toBe(0)
     server.up = true
-    const again = await startSync({ storage, health: createStorageSession(), fetch: request })
-    expect(puts.filter((url) => url.endsWith(encodeURIComponent(EXERCISES)))).toHaveLength(2)
+    const again = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    expect(server.puts.filter((key) => key === EXERCISES)).toHaveLength(2)
     expect(again.status()).toBe('refused')
   })
 
   it('goes offline on a 503 and retries until the server takes the change', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    let failing = true
-    const request = (url: string | URL | Request, init?: RequestInit) => (failing && init?.method === 'PUT' ? Promise.resolve(new Response('busy', { status: 503 })) : server.fetch(url, init))
-    const sync = await startSync({ storage: memoryStorage(), health: createStorageSession(), fetch: request, debounceMs: 10, retryMs: 1000 })
+    server.answerPut = () => new Response('busy', { status: 503 })
+    const sync = await startSync({ storage: memoryStorage(), health: createStorageSession(), fetch: server.fetch, debounceMs: 10, retryMs: 1000 })
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)
     expect(sync.status()).toBe('offline')
-    failing = false
+    server.answerPut = () => null
     await vi.advanceTimersByTimeAsync(1000)
     expect(sync.status()).toBe('connected')
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
@@ -317,13 +309,13 @@ describe('startSync', () => {
     [[503, 200], 'offline'],
     [[200], 'connected'],
   ] as const)('ranks the answers %j to one send as %s', async (codes, status) => {
-    const keys = [EXERCISES, PLANS, EQUIPMENT]
+    const keys: string[] = [EXERCISES, PLANS, EQUIPMENT]
     const server = fakeServer(Object.fromEntries(keys.map((key) => [key, { doc: '"a"', rev: 1 }])))
-    const request = (url: string | URL | Request, init?: RequestInit) => {
-      const code = init?.method === 'PUT' ? codes[keys.findIndex((key) => String(url).endsWith(encodeURIComponent(key)))] : undefined
-      return code === undefined || code === 200 ? server.fetch(url, init) : Promise.resolve(new Response(null, { status: code }))
+    server.answerPut = (key) => {
+      const code = codes[keys.indexOf(key)]
+      return code === 200 ? null : new Response(null, { status: code })
     }
-    const sync = await startSync({ storage: memoryStorage(), health: createStorageSession(), fetch: request, debounceMs: 60_000 })
+    const sync = await startSync({ storage: memoryStorage(), health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
     codes.forEach((_code, i) => sync.storage.setItem(keys[i], '"b"'))
     await sync.flush()
     expect(sync.status()).toBe(status)
@@ -331,9 +323,8 @@ describe('startSync', () => {
 
   it('shows a conflict over a refused change, and either over offline', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const request = (url: string | URL | Request, init?: RequestInit) =>
-      init?.method === 'PUT' && String(url).endsWith(encodeURIComponent(PLANS)) ? Promise.resolve(new Response(null, { status: 413 })) : server.fetch(url, init)
-    const sync = await startSync({ storage: memoryStorage(), health: createStorageSession(), fetch: request, debounceMs: 60_000 })
+    server.answerPut = (key) => (key === PLANS ? new Response(null, { status: 413 }) : null)
+    const sync = await startSync({ storage: memoryStorage(), health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
     sync.storage.setItem(PLANS, '"q"')
     await sync.flush()
     expect(sync.status()).toBe('refused')

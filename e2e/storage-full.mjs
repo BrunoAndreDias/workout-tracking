@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, allowWrites, appUrl, assert, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, seedV1Plans, SHOTS, storageFullLine, synced, V1_PLANS } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Plans, SHOTS, storageFullLine, synced, V1_PLANS } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -31,11 +31,11 @@ await page.getByRole('button', { name: 'Mudar para modo claro' }).click()
 await full.waitFor({ state: 'detached' })
 assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY.theme) === 'light', 'the next theme saved clears the line')
 
-const old = await browser.newPage()
+const migrated = await openPage(browser)
+const old = migrated.page
 await seedV1Plans(old)
 await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_KEY.workoutPlans}:migrated:`] })
-await old.goto(URL + '#treino')
-await rendered(old)
+await loadApp(old, URL + '#treino')
 await storageFullLine(old).waitFor()
 await openWorkoutTab(old, 'Plano de treino')
 assert((await planTabs(old)).includes('Plano antigo'), 'a version 1 plan whose copy the storage refuses still opens')
@@ -49,4 +49,5 @@ assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_K
 assert(await storageFullLine(old).count() === 0, 'and the line is gone')
 
 noErrors()
+migrated.noErrors()
 await browser.close()

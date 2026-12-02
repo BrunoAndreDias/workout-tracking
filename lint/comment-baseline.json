@@ -1,7 +1,7 @@
 {
   ".claude/skills/verify-treino/scripts/session.mjs": 8,
   "e2e/_driver.mjs": 22,
-  "e2e/dictation.mjs": 4,
+  "e2e/dictation.mjs": 3,
   "e2e/disk-store.mjs": 1,
   "e2e/muscle-map.mjs": 1,
   "e2e/pwa.mjs": 1,

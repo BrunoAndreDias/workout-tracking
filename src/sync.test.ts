@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from './domain/memoryStorage.ts'
 import { startSync } from './sync.ts'
-import { fakeServer, hang } from './syncFixtures.ts'
+import { hang } from './requestFixtures.ts'
+import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
 
 const PLANS = 'workout-tracking:workout-plans'

@@ -21,6 +21,5 @@ For each branch:
 When every branch is in, run `npm run check` once, fix what fails and commit
 the fixes.
 
-Never push, never close an issue, and never use port 5180 or the user's
-database. Once everything you can merge is merged, reply
+Never push, never close an issue, and never use port 5180 or the user's database. Once everything you can merge is merged, reply
 <promise>COMPLETE</promise>.

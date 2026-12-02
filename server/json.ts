@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { endCompressed } from './compress.ts'
 
+export type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+
 export function send(res: ServerResponse, status: number, body: unknown): void {
   endCompressed(res.req, res, status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, JSON.stringify(body))
 }

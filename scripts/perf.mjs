@@ -216,31 +216,31 @@ try {
     sides[0].work = await seed(browser, sides[0].url)
     await browser.close()
     await profileRun(sides[0].url)
-    process.exit(0)
-  }
-  const results = await measureAll(sides)
-  print(here, results[0])
-  if (against) {
-    print(against, results[1])
-    console.log('\nthis tree vs --against (median):')
-    for (const { key, label } of METRICS) {
-      const [a, b] = [results[0].metrics[key].median, results[1].metrics[key].median]
-      console.log(`  ${label.padEnd(30)} ${b} → ${a}  (${b ? (((a - b) / b) * 100).toFixed(1) : '0'}%)`)
+  } else {
+    const results = await measureAll(sides)
+    print(here, results[0])
+    if (against) {
+      print(against, results[1])
+      console.log('\nthis tree vs --against (median):')
+      for (const { key, label } of METRICS) {
+        const [a, b] = [results[0].metrics[key].median, results[1].metrics[key].median]
+        console.log(`  ${label.padEnd(30)} ${b} → ${a}  (${b ? (((a - b) / b) * 100).toFixed(1) : '0'}%)`)
+      }
+    } else if (HISTORY_WEEKS !== RECORDED_WEEKS) {
+      console.log(`\nnot writing perf/: --weeks ${HISTORY_WEEKS} is not the recorded ${RECORDED_WEEKS}`)
+    } else if (!flag('no-write')) {
+      const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
+      const dirty = execFileSync('git', ['status', '--porcelain', '--', 'src', 'index.html', 'server', 'vite.config.ts'], { encoding: 'utf8' }).trim() !== ''
+      const entry = { at: new Date().toISOString(), commit: dirty ? `${commit}+dirty` : commit, label: arg('label', ''), cpuSlowdown: CPU_SLOWDOWN, ...results[0] }
+      if (!existsSync('perf')) mkdirSync('perf')
+      writeFileSync('perf/latest.json', JSON.stringify(entry, null, 2) + '\n')
+      const history = existsSync('perf/history.jsonl') ? readFileSync('perf/history.jsonl', 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+      history.push(entry)
+      const kept = history.length > 20 ? [history[0], ...history.slice(-19)] : history
+      writeFileSync('perf/history.jsonl', kept.map((e) => JSON.stringify({ ...e, work: undefined })).join('\n') + '\n')
+      writeStatus(kept, entry)
+      console.log('\nwrote perf/latest.json, perf/history.jsonl and perf/STATUS.md')
     }
-  } else if (HISTORY_WEEKS !== RECORDED_WEEKS) {
-    console.log(`\nnot writing perf/: --weeks ${HISTORY_WEEKS} is not the recorded ${RECORDED_WEEKS}`)
-  } else if (!flag('no-write')) {
-    const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
-    const dirty = execFileSync('git', ['status', '--porcelain', '--', 'src', 'index.html', 'server', 'vite.config.ts'], { encoding: 'utf8' }).trim() !== ''
-    const entry = { at: new Date().toISOString(), commit: dirty ? `${commit}+dirty` : commit, label: arg('label', ''), cpuSlowdown: CPU_SLOWDOWN, ...results[0] }
-    if (!existsSync('perf')) mkdirSync('perf')
-    writeFileSync('perf/latest.json', JSON.stringify(entry, null, 2) + '\n')
-    const history = existsSync('perf/history.jsonl') ? readFileSync('perf/history.jsonl', 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
-    history.push(entry)
-    const kept = history.length > 20 ? [history[0], ...history.slice(-19)] : history
-    writeFileSync('perf/history.jsonl', kept.map((e) => JSON.stringify({ ...e, work: undefined })).join('\n') + '\n')
-    writeStatus(kept, entry)
-    console.log('\nwrote perf/latest.json, perf/history.jsonl and perf/STATUS.md')
+    if (results.some((r) => r.errors.length)) process.exitCode = 1
   }
-  if (results.some((r) => r.errors.length)) process.exitCode = 1
 } finally { for (const s of sides) s.stop() }

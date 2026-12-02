@@ -246,6 +246,19 @@ describe('backup', () => {
       expect(page.storageFull()).toBe(true)
     })
 
+    it('puts back every other key and keeps the storage-full signal on when removing a store again is refused', () => {
+      const initial = before()
+      const storage = fullStorage(initial)
+      let refused = false
+      storage.refuse = (key) => key === STORES.workoutSessions.key && !refused && (refused = true)
+      storage.removeItem = () => {
+        throw new DOMException('denied', 'SecurityError')
+      }
+      expect(writeAll(page, incoming(), storage, 'merge').ok).toBe(false)
+      expect({ ...storage.data, [STORES.exercises.key]: undefined }).toEqual({ ...initial, [STORES.exercises.key]: undefined })
+      expect(page.storageFull()).toBe(true)
+    })
+
     it('reports success and writes every store when nothing throws', () => {
       const storage = quotaStorage(before(), 99)
       expect(writeAll(page, incoming(), storage, 'replace')).toEqual({ ok: true })

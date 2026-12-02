@@ -198,7 +198,7 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
 
   const differs = (key: StoreKey, text: string | null): boolean => {
     try {
-      return storedText(storage, key) !== text
+      return storedText(storage, key) !== (text || null)
     } catch {
       return true
     }

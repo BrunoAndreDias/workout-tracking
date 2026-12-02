@@ -1,4 +1,5 @@
 import type { SaveReport, SaveTarget } from './storageHealth.ts'
+import { DEVICE_KEY, STORE_KEYS } from './storeKeys.ts'
 import type { DeviceKey, StoreKey } from './storeKeys.ts'
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'key' | 'length' | 'removeItem'>>
@@ -21,7 +22,8 @@ export function defaultStorage(): BrowserStorage | null {
   }
 }
 
-export type CopyReason = 'unreadable' | 'unsynced' | 'migrated' | 'replaced'
+const COPY_REASONS = ['unreadable', 'unsynced', 'migrated', 'replaced'] as const
+export type CopyReason = (typeof COPY_REASONS)[number]
 
 export function storedText(storage: Pick<Storage, 'getItem'>, key: string): string | null {
   return storage.getItem(key) || null
@@ -45,9 +47,27 @@ export function readJson(storage: Pick<Storage, 'getItem'>, key: string): JsonRe
 }
 
 const KEPT_COPIES = 2
-const COPY_KEY = /^(.+:(?:unreadable|unsynced|migrated|replaced):)(.+?)(?:#(\d+))?$/
+const OWN_KEYS: readonly string[] = [...STORE_KEYS, ...Object.values(DEVICE_KEY)]
 
-const newestFirst = (a: RegExpExecArray, b: RegExpExecArray): number => (a[2] === b[2] ? Number(b[3] ?? 1) - Number(a[3] ?? 1) : a[2] < b[2] ? 1 : -1)
+interface Copy {
+  readonly key: string
+  readonly group: string
+  readonly time: string
+  readonly n: number
+}
+
+function parseCopy(key: string, own: readonly string[]): Copy | null {
+  for (const owner of own)
+    for (const reason of COPY_REASONS) {
+      const group = `${owner}:${reason}:`
+      if (!key.startsWith(group)) continue
+      const [time, n] = key.slice(group.length).split('#')
+      return { key, group, time, n: Number(n ?? 1) }
+    }
+  return null
+}
+
+const newestFirst = (a: Copy, b: Copy): number => (a.time === b.time ? b.n - a.n : a.time < b.time ? 1 : -1)
 
 function storedKeys(storage: StorageLike): string[] {
   const keys: string[] = []
@@ -58,25 +78,27 @@ function storedKeys(storage: StorageLike): string[] {
   return keys
 }
 
-function pruneCopies(storage: StorageLike, making: string | null): void {
+function pruneCopies(storage: StorageLike, key: string, roomFor: string | null): void {
   if (!storage.removeItem) return
-  const groups = new Map<string, RegExpExecArray[]>()
-  for (const key of storedKeys(storage)) {
-    const match = COPY_KEY.exec(key)
-    if (match) groups.set(match[1], [...(groups.get(match[1]) ?? []), match])
-  }
-  for (const [prefix, copies] of groups) for (const [key] of copies.sort(newestFirst).slice(prefix === making ? KEPT_COPIES - 1 : KEPT_COPIES)) storage.removeItem(key)
+  const own = OWN_KEYS.includes(key) ? OWN_KEYS : [...OWN_KEYS, key]
+  const groups = new Map<string, Copy[]>()
+  for (const copy of storedKeys(storage).map((stored) => parseCopy(stored, own))) if (copy) groups.set(copy.group, [...(groups.get(copy.group) ?? []), copy])
+  for (const [group, copies] of groups) for (const copy of copies.sort(newestFirst).slice(group === roomFor ? KEPT_COPIES - 1 : KEPT_COPIES)) storage.removeItem(copy.key)
 }
 
-function writeCopy(storage: StorageLike, prefix: string, copyKey: string, text: string): void {
+function writeCopy(storage: StorageLike, key: string, group: string, copyKey: string, text: string): void {
   try {
     storage.setItem(copyKey, text)
   } catch (full) {
     if (!storage.removeItem) throw full
-    pruneCopies(storage, prefix)
+    pruneCopies(storage, key, group)
     storage.setItem(copyKey, text)
   }
-  pruneCopies(storage, null)
+  try {
+    pruneCopies(storage, key, null)
+  } catch {
+    return
+  }
 }
 
 function newCopyKey(storage: StorageLike, base: string): string {
@@ -89,9 +111,9 @@ function newCopyKey(storage: StorageLike, base: string): string {
 
 export function preserveCopy(storage: StorageLike, key: string, text: string, reason: CopyReason): boolean {
   try {
-    const prefix = `${key}:${reason}:`
-    if (storedKeys(storage).some((other) => other.startsWith(prefix) && storage.getItem(other) === text)) return true
-    writeCopy(storage, prefix, newCopyKey(storage, `${prefix}${new Date().toISOString()}`), text)
+    const group = `${key}:${reason}:`
+    if (storedKeys(storage).some((other) => other.startsWith(group) && storage.getItem(other) === text)) return true
+    writeCopy(storage, key, group, newCopyKey(storage, `${group}${new Date().toISOString()}`), text)
     return true
   } catch {
     return false

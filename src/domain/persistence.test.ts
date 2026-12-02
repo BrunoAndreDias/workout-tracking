@@ -70,6 +70,22 @@ describe('copies kept aside', () => {
     expect(copies(storage, 'store:replaced:')).toEqual(['newest', 'now'])
   })
 
+  it('never drops a key outside the app that happens to name a reason', () => {
+    const foreign = { 'other-app:replaced:2020-01-01': 'a', 'other-app:replaced:2020-01-02': 'b', 'other-app:replaced:2020-01-03': 'c' }
+    const storage = memoryStorage(foreign)
+    expect(preserveCopy(storage, 'workout-tracking:exercises', 'now', 'replaced')).toBe(true)
+    expect(Object.keys(storage.data)).toEqual(expect.arrayContaining(Object.keys(foreign)))
+  })
+
+  it('keeps the copy it wrote when dropping older ones fails', () => {
+    const storage = memoryStorage({ 'store:replaced:2020-01-01T00:00:00.000Z': 'a', 'store:replaced:2020-01-02T00:00:00.000Z': 'b' })
+    storage.removeItem = () => {
+      throw new DOMException('denied', 'SecurityError')
+    }
+    expect(preserveCopy(storage, 'store', 'now', 'replaced')).toBe(true)
+    expect(copies(storage, 'store:replaced:')).toEqual(['a', 'b', 'now'])
+  })
+
   it('says false when the storage has no room even after dropping older copies', () => {
     const initial = { 'store:replaced:2026-01-01T00:00:00.000Z': 'old', 'store:replaced:2026-01-02T00:00:00.000Z': 'newer' }
     const storage = fullStorage(initial)

@@ -6,7 +6,6 @@ import { downloadBackup } from './exportFile.ts'
 describe('downloading a Backup', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
-    vi.restoreAllMocks()
   })
 
   it('reports a download the browser refuses as a failed export', () => {

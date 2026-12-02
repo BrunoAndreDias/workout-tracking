@@ -2,7 +2,7 @@
 
 A single-user workout log in European Portuguese: Workout Plans, the sets of each session, and Material. `GLOSSARY.md` holds the domain vocabulary. Use its terms in code. `README.md` covers running the app and reaching it from the iPhone.
 
-Run `npm run check` before every commit. It runs typecheck, lint, the module boundary checks, the docs check, unit tests, `vite build`, a two-week `perf.mjs` smoke run that writes nothing, and every `e2e/*.mjs` against its own dev server. The `.githooks/pre-push` hook runs the same command before every push, unless it already passed on the same clean tree; `npm install` turns the hooks on through the `prepare` script. There is no CI. The only GitHub Actions are the agent factory, which runs `npm run check` inside the implementer job.
+Run `npm run check` before every commit. It runs typecheck, lint, the module boundary checks, the docs check, unit tests, `vite build`, a two-week `perf.mjs` smoke run that writes nothing, and every `e2e/*.mjs` against its own dev server. The `.githooks/pre-push` hook runs the same command before every push, unless it already passed on the same clean tree; `npm install` turns the hooks on through the `prepare` script. There is no CI. The only GitHub Actions are the agent factory, which runs `npm run check` inside the implementer job, and `warm-whisper-cache.yml`, which caches the dictation check's model on `main`.
 
 `npm run perf` measures load and interaction times on a year of history and rewrites `perf/STATUS.md`. Run it after a change that could affect speed, and commit `perf/` with the change (README, Performance).
 

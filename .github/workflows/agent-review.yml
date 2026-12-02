@@ -56,6 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
+          cp /tmp/pr-body.md "$RUNNER_TEMP/pr-body-before.md"
           issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
             | head -n1 | grep -oE '[0-9]+' || true)
           if [ -n "$issue" ]; then
@@ -199,6 +200,9 @@ jobs:
           fi
           if [ "$TARGET" != "$PR_NUMBER" ]; then
             gh pr comment "$PR_NUMBER" --body-file /tmp/review-verdict.md
+          fi
+          if [ -s /tmp/pr-body.md ] && ! cmp -s /tmp/pr-body.md "$RUNNER_TEMP/pr-body-before.md"; then
+            gh pr edit "$PR_NUMBER" --body-file /tmp/pr-body.md
           fi
 
       - name: Mark the pull request ready

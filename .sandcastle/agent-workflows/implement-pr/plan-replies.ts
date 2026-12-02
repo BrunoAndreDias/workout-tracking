@@ -1,5 +1,5 @@
 import type { ReplyOutput } from './reply-schema.ts'
-import type { SelectedThread } from './select-feedback.ts'
+import type { SelectedThread } from './open-comments.ts'
 
 export const UNANSWERED = 'This run gave no answer for this thread. Its summary comment on the pull request may say more.'
 

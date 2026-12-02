@@ -1,32 +1,9 @@
 import { FINDING_MARKER } from '../shared/common.ts'
 import { isCollaborator, isTrustedComment } from '../shared/trusted-comments.ts'
 import type { PrComment, Review, Thread } from './github-data.ts'
+import type { ContextEntry, OpenComments, OwnerRequest } from './open-comments.ts'
 
 export const REPLY_MARKER = '<!-- factory:reply -->'
-
-export type ThreadComment = { readonly author: string; readonly body: string; readonly createdAt: string; readonly toActOn: boolean }
-
-export type SelectedThread = {
-  readonly id: string
-  readonly path: string
-  readonly line: number | null
-  readonly outdated: boolean
-  readonly replyTo: number
-  readonly comments: readonly ThreadComment[]
-}
-
-export type ContextThread = Omit<SelectedThread, 'replyTo'> & { readonly status: 'resolved' | 'answered' }
-
-export type ContextEntry = { readonly author: string; readonly body: string; readonly at: string; readonly kind: string }
-
-export type OwnerRequest = { readonly author: string; readonly body: string; readonly at: string; readonly url: string | null }
-
-export type OpenComments = {
-  readonly act: true
-  readonly request: OwnerRequest | null
-  readonly threads: readonly SelectedThread[]
-  readonly context: { readonly entries: readonly ContextEntry[]; readonly threads: readonly ContextThread[] }
-}
 
 export type Selection = OpenComments | { readonly act: false; readonly refusal: string }
 

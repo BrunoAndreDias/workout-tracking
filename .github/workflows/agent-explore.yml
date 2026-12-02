@@ -120,11 +120,24 @@ jobs:
       processed: ${{ steps.processed.outputs.numbers }}
 
     env:
-      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
       - name: Take the screenshots from the explore job
         uses: actions/download-artifact@v4
         with:
@@ -136,40 +149,15 @@ jobs:
         env:
           BATCH: ${{ needs.explore.outputs.batch }}
           PLAN: ${{ needs.explore.outputs.plan }}
+          OUTPUT_DIR: ${{ runner.temp }}
         run: |
           set -euo pipefail
           printf '%s' "$PLAN" > /tmp/plan.json
-          if [ ! -s /tmp/plan.json ]; then
-            echo "The explore run returned no plan." > "$RUNNER_TEMP/failure_reason.txt"
-            exit 1
-          fi
-          jq -r --argjson batch "$BATCH" '
-            .issues as $plan
-            | [
-                (if ([$plan[].number] | sort) != $batch
-                 then "The plan needs exactly one entry for each of \($batch)."
-                 else empty end),
-                ($plan[] | select(.tag | IN("easy-call", "needs-a-human", "blocked") | not)
-                 | "#\(.number) has a tag this workflow does not know: \(.tag)."),
-                ($plan[] | select((.comment // "") | test("\\S") | not)
-                 | "#\(.number) has an empty comment."),
-                ($plan[] | select(.duplicate_of) | . as $dup
-                 | select([$plan[] | select(.number == $dup.duplicate_of and (.duplicate_of | not))] == [])
-                 | "#\(.number) is a duplicate of #\(.duplicate_of), which is not a surviving issue in this batch.")
-              ]
-            | .[]
-          ' /tmp/plan.json > /tmp/problems.txt
-          if [ -s /tmp/problems.txt ]; then
-            {
-              echo "The explore plan was refused whole, so nothing was written:"
-              echo ""
-              sed 's/^/- /' /tmp/problems.txt
-            } > "$RUNNER_TEMP/failure_reason.txt"
-            cat "$RUNNER_TEMP/failure_reason.txt" >&2
-            exit 1
-          fi
+          node .sandcastle/agent-workflows/explore/check-plan.ts /tmp/plan.json
 
       - name: Apply the plan
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
           shopt -s nullglob

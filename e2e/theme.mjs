@@ -18,7 +18,8 @@ assert(await page.evaluate(() => window.__themeBeforeApp) === 'dark', 'index.htm
 assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'the dark theme survives a reload')
 
 await page.getByRole('button', { name: 'Mudar para modo claro' }).click()
+await page.emulateMedia({ colorScheme: 'dark' })
 await reloadApp(page)
-assert(await page.evaluate(() => window.__themeBeforeApp) === 'light', 'index.html paints the stored light theme on the next load')
+assert(await page.evaluate(() => window.__themeBeforeApp) === 'light', 'index.html paints the stored light theme over a dark system preference')
 noErrors()
 await browser.close()

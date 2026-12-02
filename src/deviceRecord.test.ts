@@ -41,6 +41,14 @@ describe('sync bookkeeping this build cannot read', () => {
     expect(JSON.parse(storage.data[META]).revs).toEqual({ [EXERCISES]: 1 })
   })
 
+  it('counts as never written when it is empty, so the start writes its own with no copy', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = memoryStorage({ [META]: '' })
+    await startSync({ storage, health: page, fetch: server.fetch })
+    expect(JSON.parse(storage.data[META]).revs).toEqual({ [EXERCISES]: 1 })
+    expect(Object.keys(storage.data).filter((key) => key.includes(':unreadable:'))).toEqual([])
+  })
+
   it('is left as it is when a later build gave it a version, while changes still reach the server', async () => {
     const newer = JSON.stringify({ version: 2, revs: { [EXERCISES]: 1 }, pending: [], fresh: [], later: true })
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })

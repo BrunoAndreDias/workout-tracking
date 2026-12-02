@@ -1,6 +1,7 @@
 import { freshEquipment } from './equipment.ts'
 import type { EquipmentState } from './equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
+import { readJson } from './persistence.ts'
 import type { StorageLike } from './persistence.ts'
 import { STORE_KEY } from './storeKeys.ts'
 import type { StoreKey } from './storeKeys.ts'
@@ -86,21 +87,10 @@ export type StoreRead<T> =
   | { readonly kind: 'read'; readonly doc: unknown; readonly value: T; readonly text: string }
 
 export function readStoreDocument<T>(storage: StorageLike, def: StoreDef<T>): StoreRead<T> {
-  let text: string | null
-  try {
-    text = storage.getItem(def.key)
-  } catch {
-    return { kind: 'failed' }
-  }
-  if (!text) return { kind: 'absent' }
-  let doc: unknown
-  try {
-    doc = JSON.parse(text)
-  } catch {
-    return { kind: 'unreadable', text }
-  }
-  const value = def.parse(doc)
-  return value === null ? { kind: 'unreadable', text } : { kind: 'read', doc, value, text }
+  const read = readJson(storage, def.key)
+  if (read.kind !== 'parsed') return read
+  const value = def.parse(read.doc)
+  return value === null ? { kind: 'unreadable', text: read.text } : { kind: 'read', doc: read.doc, value, text: read.text }
 }
 
 export interface OpenedStores {

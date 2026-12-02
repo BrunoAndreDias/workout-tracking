@@ -1,4 +1,4 @@
-import { preserveCopy, saveItem } from './domain/persistence.ts'
+import { preserveCopy, readJson, saveItem } from './domain/persistence.ts'
 import type { StorageLike } from './domain/persistence.ts'
 import type { SaveReport } from './domain/storageHealth.ts'
 import type { DeviceKey } from './domain/storeKeys.ts'
@@ -13,22 +13,13 @@ export interface DeviceRecord<T> {
 type Read<T> = { kind: 'missing' } | { kind: 'read'; value: T } | { kind: 'unreadable'; text: string } | { kind: 'leftAsIs' }
 
 function readRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
-  let text: string | null
-  try {
-    text = storage.getItem(key)
-  } catch {
-    return { kind: 'leftAsIs' }
-  }
-  if (text === null) return { kind: 'missing' }
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch {
-    return { kind: 'unreadable', text }
-  }
-  const value = parse(raw)
+  const read = readJson(storage, key)
+  if (read.kind === 'failed') return { kind: 'leftAsIs' }
+  if (read.kind === 'absent') return { kind: 'missing' }
+  if (read.kind === 'unreadable') return read
+  const value = parse(read.doc)
   if (value === NEWER) return { kind: 'leftAsIs' }
-  return value === null ? { kind: 'unreadable', text } : { kind: 'read', value }
+  return value === null ? { kind: 'unreadable', text: read.text } : { kind: 'read', value }
 }
 
 function stillHolds(storage: StorageLike, key: DeviceKey, text: string): boolean | null {

@@ -22,6 +22,16 @@ afterEach(() => {
 })
 
 describe('startSync', () => {
+  it('treats an empty local store as absent: it neither sends it nor keeps it aside, and takes the server’s copy', async () => {
+    const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 } })
+    const storage = memoryStorage({ [PLANS]: '', [EXERCISES]: '' })
+    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    expect(storage.data[PLANS]).toBe('{"v":"server"}')
+    expect(server.stores.has(EXERCISES)).toBe(false)
+    expect(Object.keys(storage.data).filter((key) => key.includes(':unsynced:'))).toEqual([])
+    expect(sync.status()).toBe('connected')
+  })
+
   it('replaces a local store with the server copy, which wins', async () => {
     const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 } })
     const storage = memoryStorage({ [PLANS]: '{"v":"local"}' })

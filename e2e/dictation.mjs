@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
-import { appUrl, assert, FAKE_MIC_ARGS, openFresh, openPage, readStored, SHOTS } from './_driver.mjs'
+import { appUrl, assert, FAKE_MIC_ARGS, openFresh, openPage, readStored, recordPastTheClipsSpeech, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 const CACHE = 'e2e/.cache/whisper'
 const CLIP = resolve('e2e/fixtures/nota.wav')
@@ -73,7 +73,7 @@ await page.screenshot({ path: `${SHOTS}/dictation-desktop-light.png`, fullPage: 
 await field.getByRole('button', { name: 'Ditar nota' }).click()
 await page.getByRole('button', { name: 'Parar ditado' }).waitFor()
 assert(await page.getByRole('status').filter({ hasText: 'A ouvir…' }).count() === 1, 'the status line says A ouvir… while recording')
-await page.waitForTimeout(11000) // the clip is 8 s of speech, then 5 s of silence
+await recordPastTheClipsSpeech(page)
 const stoppedAt = Date.now()
 const micState = await page.evaluate(
   () => [...document.querySelectorAll('.dictate-btn')].map((b) => `${b.getAttribute('aria-label')}${b.disabled ? ' (disabled)' : ''}`).join(', ') +

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { allowWrites, appUrl, assert, clickAndReload, failExport, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+import { allowWrites, appUrl, assert, clickAndReload, exportBackupFile, failExport, loadApp, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
 const URL = appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
@@ -92,15 +92,13 @@ await clickAndReload(page, replaceAllButton())
 const exerciseCopies = (await copies()).filter(([k]) => k === STORE_KEY.exercises).map(([, text]) => text)
 assert(exerciseCopies.length === 2 && !exerciseCopies.some((text) => text.startsWith('old ')), `a replace keeps only the two newest copies of each store (got ${JSON.stringify(exerciseCopies)})`)
 
-await page.goto(`${URL}#treino/2026-05-01`)
-await page.getByRole('heading', { name: 'Push' }).first().waitFor()
+await loadApp(page, `${URL}#treino/2026-05-01`)
+assert(await page.getByRole('heading', { name: 'Push' }).count() > 0, 'a dated hash opens the imported session')
 await page.screenshot({ path: `${SHOTS}/backup-import-session.png`, fullPage: true })
 
-await page.goto(URL)
-await data.waitFor()
+await loadApp(page, URL)
 await page.evaluate(() => localStorage.setItem('workout-tracking:workout-plans', JSON.stringify({ version: 99, plans: [] })))
-const [partial] = await Promise.all([page.waitForEvent('download'), data.getByRole('button', { name: 'Exportar dados' }).click()])
-const exported = JSON.parse(readFileSync(await partial.path(), 'utf8'))
+const { file: exported } = await exportBackupFile(page, data)
 const skipped = data.getByRole('alert')
 await skipped.waitFor()
 assert(await skipped.textContent() === 'Não foi possível exportar: planos de treino. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.', 'the export names the store it left out')

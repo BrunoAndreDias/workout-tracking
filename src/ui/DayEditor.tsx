@@ -51,7 +51,7 @@ interface DayProps {
 
 function RunLine({ weeks, done }: { weeks: number | null; done: number }) {
   if (isRunDue(weeks, done)) return <span className="missing-line">Rever: {plural(done, 'semana feita', 'semanas feitas')}</span>
-  return <span className="run-line">{weeks === null ? `semana ${done + 1} · sem limite` : `semana ${done + 1} de ${weeks}`}</span>
+  return <span className="run-line">{weeks === null ? `exercício na semana ${done + 1} · sem limite` : `exercício na semana ${done + 1} de ${weeks}`}</span>
 }
 
 export function DayEditor({ planId, blockId, day, before, exercises, runs, today, dispatch }: DayProps) {

@@ -35,6 +35,20 @@ await renamePlan('   ')
 await page.getByRole('heading', { name: 'Blocos' }).click()
 assert(await planTitle() === 'Potência', 'leaving an empty name keeps the old one')
 
+const deletePlan = page.getByRole('button', { name: 'Eliminar', exact: true })
+await page.getByRole('button', { name: 'Mudar o nome do plano' }).click()
+assert(await deletePlan.count() === 0, 'Eliminar hides while the plan name is being edited')
+await page.keyboard.press('Escape')
+await renamePlan('Força/Hipertrofia-2026-Inverno')
+await page.keyboard.press('Enter')
+for (const width of [390, 320]) {
+  await page.setViewportSize({ width, height: 800 })
+  const title = await page.locator('.workout-plan-title').boundingBox()
+  const remove = await deletePlan.boundingBox()
+  assert(title.x + title.width <= remove.x && remove.x + remove.width <= width, `a long one-word plan name breaks before Eliminar at ${width} px`)
+}
+await page.setViewportSize({ width: 1280, height: 800 })
+
 const blockName = (name) => page.getByRole('button', { name: `Nome do bloco: ${name}. Clique para renomear` })
 const blockField = page.getByRole('textbox', { name: 'Nome do bloco' })
 await blockName('Bloco A').click()

@@ -61,9 +61,10 @@
 .add-exercise { align-self: flex-start; }
 .plan-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .plan-title-row .icon-btn { flex: none; color: var(--ink-2); }
+.plan-delete { margin-left: auto; flex: none; }
 .plan-title-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .plan-title-input { flex: 1 1 260px; font: 500 28px/1.1 var(--font-serif); }
-.workout-plan-title { font: 500 36px/1.1 var(--font-serif); letter-spacing: -0.01em; min-width: 0; }
+.workout-plan-title { font: 500 36px/1.1 var(--font-serif); letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
 .workout-plan-note { margin-top: -18px; font-size: 14px; }
 .workout-empty { font-size: 14px; }
 .blocks-title { font: 500 20px/1.3 var(--font-serif); }
@@ -179,8 +180,8 @@
 .volume-notes p { margin: 0; font-size: 13px; }
 
 /* the 1–5 rating scale */
-.rating-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 520px; }
-.rating-pick { min-height: 44px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--input-border); background: var(--surface); font-size: 14px; font-weight: 500; line-height: 1.2; }
+.rating-scale { display: grid; grid-template-columns: repeat(5, minmax(min-content, 1fr)); gap: 6px; max-width: 520px; }
+.rating-pick { min-height: 44px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--input-border); background: var(--surface); font-size: 14px; font-weight: 500; line-height: 1.2; white-space: nowrap; }
 .rating-pick:hover { border-color: var(--muted); }
 .rating-pick[aria-pressed='true'] { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }
 

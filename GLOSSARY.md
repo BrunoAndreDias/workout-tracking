@@ -80,7 +80,7 @@ An Exercise in a Workout Day with its role, number of sets, a rep range, such as
 **Exercise Run** (semanas do exercício):
 How long an Exercise stays in its place before the app asks to review it: a length in training weeks, 1 to 52, or no limit, counted from the date it was added or swapped in, or the plan was created.
 Main lifts (Principal) have no limit by default and every other role 8 weeks, since an accessory keeps giving gains for 8 to 10 weeks and then rotates; changing the role does not change it.
-The weeks count as a Training Block's do, calendar weeks holding a Workout Session with a done set, so a week without training pauses the run, and the week of a date is "semana N de M".
+The weeks count as a Training Block's do, calendar weeks holding a Workout Session with a done set, so a week without training pauses the run, and the week of a date is "exercício na semana N de M".
 A Planned Exercise from before runs counts from the week it was first done.
 A copied block carries its runs on.
 An Exercise on several days of a block is one run, as long as its longest there and due at its shortest limit.

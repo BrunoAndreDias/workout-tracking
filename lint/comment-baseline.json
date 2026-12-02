@@ -42,7 +42,6 @@
   "src/ui/format.ts": 7,
   "src/ui/MuscleDetail.tsx": 3,
   "src/ui/Panel.tsx": 4,
-  "src/ui/PlanTitle.tsx": 1,
   "src/ui/RatingScale.tsx": 3,
   "src/ui/RecentSessions.tsx": 1,
   "src/ui/SyncLine.tsx": 1,

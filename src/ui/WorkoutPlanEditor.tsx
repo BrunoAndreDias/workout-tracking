@@ -60,26 +60,19 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
             + Novo plano
           </button>
         </nav>
-        {!creating && (
-          <div className="plan-actions">
-            <button
-              type="button"
-              className="quiet-btn danger"
-              onClick={() => {
-                if (window.confirm(`Eliminar o plano de treino "${plan.name}"? Os treinos registados ficam.`)) dispatch({ type: 'deletePlan', planId })
-              }}
-            >
-              Eliminar
-            </button>
-          </div>
-        )}
       </div>
 
       {creating ? (
         <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={() => setCreating(false)} />
       ) : (
         <>
-          <PlanTitle name={plan.name} onRename={(name) => dispatch({ type: 'renamePlan', planId, name })} />
+          <PlanTitle
+            name={plan.name}
+            onRename={(name) => dispatch({ type: 'renamePlan', planId, name })}
+            onDelete={() => {
+              if (window.confirm(`Eliminar o plano de treino “${plan.name}”? Os treinos registados ficam.`)) dispatch({ type: 'deletePlan', planId })
+            }}
+          />
           <p className="muted workout-plan-note">
             {SPLITS[plan.split].label}: {splitDayNames(plan.split)}. O plano ativo é o que aparece ao começar um treino.
           </p>
@@ -117,7 +110,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
               })}
             </ul>
             <p className="muted blocks-note">Só contam as semanas com treino. Uma semana sem treino não avança o bloco.</p>
-            {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa "Começar aqui" no primeiro bloco.</p>}
+            {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa “Começar aqui” no primeiro bloco.</p>}
           </section>
 
           <BlockEditor key={block.id} plan={plan} block={block} isCurrent={block.id === current.id} today={today} exercises={state.exercises} sessions={state.sessions} dispatch={dispatch} />

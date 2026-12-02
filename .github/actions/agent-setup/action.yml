@@ -54,10 +54,7 @@ runs:
         key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
     - name: Cache the Whisper model
-      uses: actions/cache@v4
-      with:
-        path: e2e/.cache/whisper
-        key: whisper-${{ runner.os }}-${{ hashFiles('e2e/dictation.mjs', 'package-lock.json') }}
+      uses: ./.github/actions/whisper-cache
 
     - name: Install Playwright Chromium and lsof
       shell: bash

@@ -52,6 +52,9 @@ Work through the skill's report and settle each finding on `{{BRANCH}}`:
 Preserve behaviour: a fix changes how the code does what it does, never what
 it does, unless the finding is that what it does is wrong.
 
+When a fix corrects a claim that the pull request body (`/tmp/pr-body.md`)
+also makes, correct the body too: the workflow posts the edited body.
+
 Leave the owner **decisions** only: product behaviour the ticket leaves open,
 a spec gap, or a trade-off between two documented rules. The ticket is its
 body and its comments, so a question the owner answered in a comment is

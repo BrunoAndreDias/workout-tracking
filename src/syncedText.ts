@@ -3,6 +3,7 @@ import type { DeviceRecord } from './deviceRecord.ts'
 import type { StorageLike } from './domain/persistence.ts'
 import type { SaveReport } from './domain/storageHealth.ts'
 import { isRecord } from './domain/records.ts'
+import { isRev } from './domain/storeProtocol.ts'
 import { DEVICE_KEY, isStoreKey } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
 
@@ -29,7 +30,7 @@ function parseTexts(raw: unknown): SyncedTexts | typeof NEWER | null {
   if (raw.version !== VERSION || !isRecord(raw.stores)) return null
   const texts: SyncedTexts = {}
   for (const [key, entry] of Object.entries(raw.stores)) {
-    if (isStoreKey(key) && isRecord(entry) && typeof entry.rev === 'number' && Number.isInteger(entry.rev) && typeof entry.hash === 'string') texts[key] = { rev: entry.rev, hash: entry.hash }
+    if (isStoreKey(key) && isRecord(entry) && isRev(entry.rev) && typeof entry.hash === 'string') texts[key] = { rev: entry.rev, hash: entry.hash }
   }
   return texts
 }

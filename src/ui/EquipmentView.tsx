@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { activeGym, allEquipment, equipmentLabel, isChanged, isKnownEquipment, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
-import type { EquipmentId } from '../domain/equipment.ts'
+import { activeGym, allEquipment, equipmentLabel, equipmentReducer, isChanged, isKnownEquipment, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
+import type { EquipmentAction, EquipmentId } from '../domain/equipment.ts'
 import { CATALOG } from '../domain/catalogEntries.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
 import { catalogEntry, MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
@@ -13,13 +13,15 @@ import { materialText } from './format.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 
-/** A name field and its button; Enter adds too. The field empties once a name is added. */
-function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => void }) {
+/** A name field and its button; Enter adds too. The field empties once a name is added, and keeps a name the store refuses. */
+function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => boolean }) {
   const [name, setName] = useState('')
+  const [refused, setRefused] = useState(false)
   const add = () => {
     if (!name.trim()) return
-    onAdd(name)
-    setName('')
+    const added = onAdd(name)
+    setRefused(!added)
+    if (added) setName('')
   }
   return (
     <div className="equipment-add">
@@ -28,7 +30,10 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
         aria-label={label}
         placeholder={label}
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => {
+          setName(e.target.value)
+          setRefused(false)
+        }}
         onKeyDown={(e) => {
           if (e.key !== 'Enter') return
           e.preventDefault()
@@ -38,12 +43,27 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
       <button type="button" className="secondary" disabled={!name.trim()} onClick={add}>
         {button}
       </button>
+      {refused && (
+        <p className="hint-text" role="status">
+          Esse nome já existe.
+        </p>
+      )}
     </div>
   )
 }
 
+function useApply(): (action: EquipmentAction) => boolean {
+  const { state, dispatch } = useEquipment()
+  return (action) => {
+    if (equipmentReducer(state, action) === state) return false
+    dispatch(action)
+    return true
+  }
+}
+
 function Gyms() {
   const { state, dispatch } = useEquipment()
+  const apply = useApply()
   const gym = activeGym(state)
   return (
     <section className="card equipment-card" aria-labelledby="locais-treino">
@@ -60,7 +80,7 @@ function Gyms() {
           ))}
         </div>
       )}
-      <AddName label="Nome do novo local" button="Adicionar local" onAdd={(name) => dispatch({ type: 'addGym', gymId: newId(isGymId), name })} />
+      <AddName label="Nome do novo local" button="Adicionar local" onAdd={(name) => apply({ type: 'addGym', gymId: newId(isGymId), name })} />
       {gym && (
         <fieldset className="equipment-has">
           <legend className="equipment-has-head">
@@ -102,6 +122,7 @@ function Gyms() {
 
 function OwnEquipment() {
   const { state, dispatch } = useEquipment()
+  const apply = useApply()
   return (
     <section className="card equipment-card" aria-labelledby="o-teu-material">
       <h2 id="o-teu-material" className="blocks-title">
@@ -127,7 +148,7 @@ function OwnEquipment() {
           ))}
         </ul>
       )}
-      <AddName label="Novo material" button="Adicionar material" onAdd={(name) => dispatch({ type: 'addCustom', id: newCustomEquipmentId(), name })} />
+      <AddName label="Novo material" button="Adicionar material" onAdd={(name) => apply({ type: 'addCustom', id: newCustomEquipmentId(), name })} />
     </section>
   )
 }

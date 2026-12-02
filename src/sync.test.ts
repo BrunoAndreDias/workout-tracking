@@ -66,6 +66,16 @@ describe('startSync', () => {
     expect(docs).toEqual({ [PLANS]: '{"v":"two"}' })
   })
 
+  it('reads a rev the server never sends, such as 0, as no rev: a change made on it conflicts instead of being refused', async () => {
+    for (const rev of [0, -1]) {
+      const server = fakeServer({ [EXERCISES]: { doc: '"server"', rev: 1 } })
+      const storage = memoryStorage({ [EXERCISES]: '"edited"', 'workout-tracking:sync': JSON.stringify({ revs: { [EXERCISES]: rev }, pending: [EXERCISES], fresh: [] }) })
+      const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+      expect(sync.status()).toBe('conflict')
+      expect(revs(storage)).toEqual({})
+    }
+  })
+
   it('uploads a store only this browser has', async () => {
     const server = fakeServer()
     const storage = memoryStorage({ [EXERCISES]: '{"version":1,"entries":[]}', [THEME]: 'dark' })

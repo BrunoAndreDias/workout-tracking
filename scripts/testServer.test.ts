@@ -66,3 +66,17 @@ describe('testServer.mjs CLI', () => {
     expect(run.stderr).toContain('needs a dir')
   })
 })
+
+describe('a serve-mode test server', () => {
+  it('empties its stores on DELETE /api/stores, as the vite mode does', async () => {
+    const server = await startTestServer({ mode: 'serve', dir: tempDir() })
+    try {
+      const plans = `${server.url}api/stores/${encodeURIComponent('workout-tracking:workout-plans')}`
+      expect((await fetch(plans, { method: 'PUT', body: JSON.stringify({ doc: '"mon"', baseRev: null }) })).status).toBe(200)
+      expect((await fetch(`${server.url}api/stores`, { method: 'DELETE' })).status).toBe(200)
+      expect(await (await fetch(`${server.url}api/stores`)).json()).toEqual({})
+    } finally {
+      server.stop()
+    }
+  })
+})

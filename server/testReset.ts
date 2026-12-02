@@ -2,14 +2,14 @@ import { existsSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { send } from '../server/json.ts'
-import { dbPath } from '../server/storeApi.ts'
+import { send } from './json.ts'
+import { BUSY_TIMEOUT, dbPath } from './storeApi.ts'
 
 function emptyDatabase(path: string) {
   if (!existsSync(path)) return
   const db = new DatabaseSync(path)
   try {
-    db.exec('PRAGMA busy_timeout = 5000; DELETE FROM stores; DELETE FROM snapshots;')
+    db.exec(`${BUSY_TIMEOUT} DELETE FROM stores; DELETE FROM snapshots;`)
   } finally {
     db.close()
   }
@@ -20,6 +20,14 @@ export function resetDbPath(env: NodeJS.ProcessEnv): string {
   const path = dbPath(env)
   if (resolve(path) === resolve(dbPath({}))) throw new Error(`the test server reset refuses ${path}: it is the real database`)
   return path
+}
+
+type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+
+export function withTestReset(api: Handler, env: NodeJS.ProcessEnv): Handler {
+  if (env.WORKOUT_TEST !== '1') return api
+  const reset = resetHandler(resetDbPath(env))
+  return (req, res) => reset(req, res, () => void api(req, res))
 }
 
 export function resetHandler(path: string) {

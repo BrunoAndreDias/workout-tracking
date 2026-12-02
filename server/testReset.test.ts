@@ -5,8 +5,8 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
-import { dbPath, openStores, storeHandler } from '../server/storeApi.ts'
-import { resetDbPath, resetHandler } from './testReset.ts'
+import { dbPath, openStores, storeHandler } from './storeApi.ts'
+import { resetDbPath, resetHandler, withTestReset } from './testReset.ts'
 
 const PLANS = 'workout-tracking:workout-plans'
 
@@ -82,5 +82,17 @@ describe('the database the reset empties', () => {
     expect(() => resetDbPath({ WORKOUT_TEST: '1' })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
     expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: dbPath({}) })).toThrow('real database')
     expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: join(homedir(), '.workout-tracking', '..', '.workout-tracking', 'workout.sqlite') })).toThrow('real database')
+  })
+})
+
+describe('withTestReset', () => {
+  const api = () => {}
+
+  it('leaves the store API as it is outside a test server, so npm run serve answers the reset 405', () => {
+    expect(withTestReset(api, { WORKOUT_DB: '/tmp/run/workout.sqlite' })).toBe(api)
+  })
+
+  it('refuses to start a test server on the real database', () => {
+    expect(() => withTestReset(api, { WORKOUT_TEST: '1', WORKOUT_DB: dbPath({}) })).toThrow('real database')
   })
 })

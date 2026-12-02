@@ -31,7 +31,7 @@ Implement PR runs on `pull_request_target`, because GitHub does not run `pull_re
 - `GITHUB_TOKEN` only checks the code out, capped by `permissions: contents: read`.
 - `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, is the agent's subscription login. Only the agent's step has it.
 
-`GH_TOKEN` is set on each step that calls GitHub, never on the job. The agent's step, and every step that runs code the agent wrote, such as `npm run check`, has no GitHub token. The checkout keeps none either (`persist-credentials: false`). The step that pushes, the composite action `.github/actions/agent-push`, hands git the token for that command and sets `core.hooksPath=/dev/null`, so nothing from the repository runs while the token is in reach.
+`GH_TOKEN` is set on each step that calls GitHub, never on the job. The agent's step, and every step that runs code the agent wrote, such as `npm run check`, has no GitHub token. The checkout keeps none either (`persist-credentials: false`). A step that pushes, the composite action `.github/actions/agent-push` or the merger's step that merges a new `main` in, hands git the token for that command and sets `core.hooksPath=/dev/null`, so nothing from the repository runs while the token is in reach.
 
 This keeps the token out of the agent's way, but it is not a wall. The agent runs unsandboxed on the same machine as the steps that hold the PAT, and a determined agent could leave something behind for them to run. The real defence is who can reach the agent at all, which is collaborators only.
 

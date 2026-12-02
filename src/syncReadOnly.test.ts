@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { exportBackup } from './domain/backup.ts'
+import { createStorageSession } from './domain/storageSession.ts'
 import { DEVICE_KEY, STORE_KEYS } from './domain/storeKeys.ts'
 import { STORE_NAMES, STORES } from './domain/stores.ts'
 import { readServerCopy } from './sync.ts'
@@ -26,11 +28,10 @@ describe('readServerCopy', () => {
       storage.setItem(DEVICE_KEY.theme, 'dark')
       expect(storage.getItem(DEVICE_KEY.theme)).toBe('dark')
     }
-    vi.resetModules()
-    const [{ loadAll }, { unreadStores }, { exportBackup }] = await Promise.all([import('./domain/stores.ts'), import('./domain/storageHealth.ts'), import('./domain/backup.ts')])
+    const page = createStorageSession()
     const storage = await readServerCopy(hang, 10)
-    loadAll(storage)
-    expect([...unreadStores()].sort()).toEqual([...STORE_KEYS].sort())
+    page.loadAll(storage)
+    expect([...page.unreadStores()].sort()).toEqual([...STORE_KEYS].sort())
     expect(exportBackup(storage, STORES)).toMatchObject({ file: { stores: {} }, skipped: STORE_NAMES })
   })
 })

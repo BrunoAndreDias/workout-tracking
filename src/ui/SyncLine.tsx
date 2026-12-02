@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { storageFull, subscribeStorageHealth, unreadStores } from '../domain/storageHealth.ts'
 import { STORE_NAMES, STORES } from '../domain/stores.ts'
 import type { Sync } from '../sync.ts'
 import { Notice } from './Notice.tsx'
+import { useStorageSession } from './storageSessionContext.ts'
 
 const reload = () => window.location.reload()
 
@@ -54,8 +54,9 @@ function SyncState({ sync }: { sync: Sync }) {
 
 /** Says nothing while every change is saved in this browser and reaches the server. */
 export function SyncLine({ sync }: { sync: Sync | null }) {
-  const full = useSyncExternalStore(subscribeStorageHealth, storageFull)
-  const unread = useSyncExternalStore(subscribeStorageHealth, unreadStores)
+  const { subscribe, storageFull, unreadStores } = useStorageSession()
+  const full = useSyncExternalStore(subscribe, storageFull)
+  const unread = useSyncExternalStore(subscribe, unreadStores)
   const unreadLabels = STORE_NAMES.filter((name) => unread.includes(STORES[name].key)).map((name) => STORES[name].label)
   return (
     <div className="sync-lines">

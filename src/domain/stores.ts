@@ -1,10 +1,7 @@
 import { freshEquipment } from './equipment.ts'
 import type { EquipmentState } from './equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
-import { defaultStorage, preserveCopy } from './persistence.ts'
-import type { CopyReason, StorageLike } from './persistence.ts'
-import { isRecord } from './records.ts'
-import { reportSave, reportUnread, unreadStores } from './storageHealth.ts'
+import type { StorageLike } from './persistence.ts'
 import { STORE_KEY } from './storeKeys.ts'
 import type { StoreKey } from './storeKeys.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
@@ -77,16 +74,10 @@ const STORE_DEFS: StoreDefs = STORES
 
 export const storeDef = <N extends StoreName>(name: N): StoreDef<AppData[N]> => STORE_DEFS[name]
 
+export const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
+
 export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData =>
   Object.fromEntries(STORE_NAMES.map(<N extends StoreName>(name: N) => [name, fn(name, storeDef(name))])) as AppData
-
-const readFrom = new WeakMap<object, string>()
-const uncopied = new Map<StoreKey, { text: string; reason: CopyReason }>()
-
-function keepCopy(storage: StorageLike, key: StoreKey, text: string, reason: CopyReason): void {
-  if (preserveCopy(storage, key, text, reason)) uncopied.delete(key)
-  else uncopied.set(key, { text, reason })
-}
 
 export type StoreRead<T> =
   | { readonly kind: 'failed' }
@@ -112,90 +103,7 @@ export function readStoreDocument<T>(storage: StorageLike, def: StoreDef<T>): St
   return value === null ? { kind: 'unreadable', text } : { kind: 'read', doc, value, text }
 }
 
-function readStore<T>(def: StoreDef<T>, storage: StorageLike | null): { value: T; migrated: boolean } {
-  const read: StoreRead<T> = storage ? readStoreDocument(storage, def) : { kind: 'failed' }
-  if (!storage || read.kind === 'failed') {
-    reportUnread(def.key)
-    return { value: def.fresh(), migrated: false }
-  }
-  uncopied.delete(def.key)
-  switch (read.kind) {
-    case 'absent':
-      return { value: def.fresh(), migrated: false }
-    case 'unreadable':
-      keepCopy(storage, def.key, read.text, 'unreadable')
-      return { value: def.fresh(), migrated: false }
-    case 'read': {
-      const migrated = isRecord(read.doc) && read.doc.version !== def.version
-      if (migrated) keepCopy(storage, def.key, read.text, 'migrated')
-      else if (typeof read.value === 'object' && read.value !== null) readFrom.set(read.value, read.text)
-      return { value: read.value, migrated }
-    }
-  }
-}
-
-export const loadStore = <T>(def: StoreDef<T>, storage: StorageLike | null = defaultStorage()): T => readStore(def, storage).value
-
-const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
-
-export function saveStore<T>(def: StoreDef<T>, value: T, storage: StorageLike | null = defaultStorage()): boolean {
-  if (unreadStores().includes(def.key)) return false
-  if (!storage) return failSave(def.key)
-  const stored = keepCopyAndRead(storage, def.key)
-  if (stored === null) return failSave(def.key)
-  const remembers = typeof value === 'object' && value !== null
-  const readText = remembers ? readFrom.get(value) : undefined
-  if (readText === undefined || stored.text !== readText) {
-    const text = serializeStore(def, value)
-    if (!writeItem(storage, def.key, text)) return failSave(def.key)
-    if (remembers) readFrom.set(value, text)
-  }
-  reportSave(def.key, true)
-  return true
-}
-
-function failSave(key: StoreKey): false {
-  reportSave(key, false)
-  return false
-}
-
-function keepCopyAndRead(storage: StorageLike, key: StoreKey): { text: string | null } | null {
-  try {
-    const original = uncopied.get(key)
-    if (original && storage.getItem(key) === original.text && !preserveCopy(storage, key, original.text, original.reason)) return null
-    uncopied.delete(key)
-    return { text: storage.getItem(key) }
-  } catch {
-    return null
-  }
-}
-
-function writeItem(storage: StorageLike, key: StoreKey, text: string): boolean {
-  try {
-    storage.setItem(key, text)
-    return true
-  } catch {
-    return false
-  }
-}
-
 export interface OpenedStores {
   readonly data: AppData
   readonly migrated: readonly StoreName[]
-}
-
-export function openAll(storage: StorageLike | null): OpenedStores {
-  const migrated: StoreName[] = []
-  const data = mapStores((name, def) => {
-    const read = readStore(def, storage)
-    if (read.migrated) migrated.push(name)
-    return read.value
-  })
-  return { data, migrated }
-}
-
-export const loadAll = (storage: StorageLike | null = defaultStorage()): AppData => openAll(storage).data
-
-export function saveMigrated({ data, migrated }: OpenedStores, storage: StorageLike | null): void {
-  for (const name of migrated) saveStore(storeDef(name), data[name], storage)
 }

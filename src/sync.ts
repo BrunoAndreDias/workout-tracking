@@ -3,7 +3,7 @@ import { memoryStorage } from './domain/memoryStorage.ts'
 import { preserveCopy, saveItem } from './domain/persistence.ts'
 import type { BrowserStorage } from './domain/persistence.ts'
 import { isRecord } from './domain/records.ts'
-import { reportSave } from './domain/storageHealth.ts'
+import type { SaveReport } from './domain/storageHealth.ts'
 import { DEVICE_KEY, isStoreKey, STORE_KEYS } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
 import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
@@ -30,6 +30,7 @@ export interface Sync {
 
 interface SyncOptions {
   readonly storage: BrowserStorage
+  readonly health: SaveReport
   readonly fetch?: typeof fetch
   readonly base?: string
   readonly debounceMs?: number
@@ -105,10 +106,10 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
  * With no server it changes nothing and starts `offline`, and while `offline` it tries again every `retryMs` until the
  * server answers. Then every change to a store through `storage` is sent after `debounceMs`.
  */
-export async function startSync({ storage, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
-  const metaRecord = openDeviceRecord(storage, DEVICE_KEY.sync, parseMeta, (value) => JSON.stringify(value))
+export async function startSync({ storage, health, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
+  const metaRecord = openDeviceRecord(health, storage, DEVICE_KEY.sync, parseMeta, (value) => JSON.stringify(value))
   const meta = metaRecord.value ?? emptyMeta()
-  const syncedRecord = openSyncedTexts(storage)
+  const syncedRecord = openSyncedTexts(health, storage)
   const synced = syncedRecord.value ?? {}
   for (const key of STORE_KEYS) {
     const local = storage.getItem(key)
@@ -207,7 +208,7 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
     if (local !== server.doc) {
       const unsent = local !== null && !isSyncedText(synced, key, meta.revs[key], local)
       if (unsent && !preserveCopy(storage, key, local, 'unsynced')) return false
-      if (!saveItem(storage, key, server.doc, takeReport(key))) return false
+      if (!saveItem(health, storage, key, server.doc, takeReport(key))) return false
     }
     inStep(key, server.rev, server.doc)
     unpend(key)
@@ -226,7 +227,7 @@ export async function startSync({ storage, fetch: request = globalThis.fetch, ba
       if (server) {
         if (!take(key, server)) {
           conflicts.add(key)
-          reportSave(takeReport(key), false)
+          health.reportSave(takeReport(key), false)
         }
       } else if (local !== null) {
         forget(key)

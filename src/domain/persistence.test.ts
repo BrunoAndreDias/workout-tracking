@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fullStorage, memoryStorage } from './memoryStorage.ts'
 import { preserveCopy, saveItem } from './persistence.ts'
-import { storageFull } from './storageHealth.ts'
+import { createStorageSession } from './storageSession.ts'
 
 describe('preserveCopy', () => {
   it('copies the same text again on a storage without key and length, which cannot find the copy it made', () => {
@@ -29,21 +29,23 @@ describe('preserveCopy', () => {
 
 describe('saveItem', () => {
   it('reports a refused write as storage full until a later write of that key succeeds', () => {
+    const page = createStorageSession()
     const storage = fullStorage()
     storage.refuse = () => true
-    expect(saveItem(storage, 'workout-tracking:theme', 'dark')).toBe(false)
-    expect(storageFull()).toBe(true)
+    expect(saveItem(page, storage, 'workout-tracking:theme', 'dark')).toBe(false)
+    expect(page.storageFull()).toBe(true)
     storage.refuse = () => false
-    expect(saveItem(storage, 'workout-tracking:theme', 'dark')).toBe(true)
-    expect(storageFull()).toBe(false)
+    expect(saveItem(page, storage, 'workout-tracking:theme', 'dark')).toBe(true)
+    expect(page.storageFull()).toBe(false)
     expect(storage.data).toEqual({ 'workout-tracking:theme': 'dark' })
   })
 
   it('reports a save without a storage as failed until a later write of that key succeeds', () => {
-    expect(storageFull()).toBe(false)
-    expect(saveItem(null, 'workout-tracking:theme', 'dark')).toBe(false)
-    expect(storageFull()).toBe(true)
-    expect(saveItem(memoryStorage(), 'workout-tracking:theme', 'dark')).toBe(true)
-    expect(storageFull()).toBe(false)
+    const page = createStorageSession()
+    expect(page.storageFull()).toBe(false)
+    expect(saveItem(page, null, 'workout-tracking:theme', 'dark')).toBe(false)
+    expect(page.storageFull()).toBe(true)
+    expect(saveItem(page, memoryStorage(), 'workout-tracking:theme', 'dark')).toBe(true)
+    expect(page.storageFull()).toBe(false)
   })
 })

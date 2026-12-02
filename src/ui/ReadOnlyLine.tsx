@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { subscribeStorageHealth, unreadStores } from '../domain/storageHealth.ts'
 import { Notice } from './Notice.tsx'
+import { useStorageSession } from './storageSessionContext.ts'
 
 const reload = () => window.location.reload()
 
 export function ReadOnlyLine() {
-  const unread = useSyncExternalStore(subscribeStorageHealth, unreadStores)
+  const { subscribe, unreadStores } = useStorageSession()
+  const unread = useSyncExternalStore(subscribe, unreadStores)
   if (unread.length === 0) {
     return (
       <Notice tone="warning" className="read-only-line">

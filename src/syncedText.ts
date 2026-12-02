@@ -1,6 +1,7 @@
 import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import type { DeviceRecord } from './deviceRecord.ts'
 import type { StorageLike } from './domain/persistence.ts'
+import type { SaveReport } from './domain/storageHealth.ts'
 import { isRecord } from './domain/records.ts'
 import { DEVICE_KEY, isStoreKey } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
@@ -33,8 +34,8 @@ function parseTexts(raw: unknown): SyncedTexts | typeof NEWER | null {
   return texts
 }
 
-export const openSyncedTexts = (storage: StorageLike): DeviceRecord<SyncedTexts> =>
-  openDeviceRecord(storage, DEVICE_KEY.syncedText, parseTexts, (stores) => JSON.stringify({ version: VERSION, stores }))
+export const openSyncedTexts = (health: SaveReport, storage: StorageLike): DeviceRecord<SyncedTexts> =>
+  openDeviceRecord(health, storage, DEVICE_KEY.syncedText, parseTexts, (stores) => JSON.stringify({ version: VERSION, stores }))
 
 const hashAt = (texts: SyncedTexts, key: StoreKey, rev: number | undefined): string | undefined => {
   const synced = texts[key]

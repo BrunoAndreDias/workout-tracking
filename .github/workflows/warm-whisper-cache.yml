@@ -1,0 +1,41 @@
+name: "Warm the Whisper cache on main"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - e2e/dictation.mjs
+      - package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-whisper-cache
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cache the Whisper model
+        uses: ./.github/actions/whisper-cache
+
+      - name: Download the model through the dictation check
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          node scripts/e2e.mjs dictation

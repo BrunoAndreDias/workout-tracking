@@ -21,7 +21,7 @@ It is a skill in the owner's own pstack plugin, not a public install. It sets `d
 
 Every agent job runs `.sandcastle/agent-workflows/shared/verify-smoke.sh` in the shared setup: verify-treino's `launch.sh` on port 5190, its `doctor.sh`, a Chromium drive through `session.mjs` that saves a screenshot, and `cleanup.sh`. It takes a few seconds. A runner that cannot show the app then fails before the agent spends its budget, with the reason in `failure_reason.txt`. The Docker loop runs the same script when a sandbox is ready. `doctor.sh` and `launch.sh` need `lsof`, which the image lacked, so the Dockerfile installs it, and the setup installs it on the runner when it is missing.
 
-The setup caches Playwright's browsers, keyed on the Playwright version, and the Whisper model the dictation check downloads (about 250 MB), keyed on `e2e/dictation.mjs` and the lockfile.
+The setup caches Playwright's browsers, keyed on the Playwright version, and the Whisper model the dictation check downloads (about 250 MB), keyed on `e2e/dictation.mjs` and the lockfile. A cache saved by a pull request's run is visible only to that pull request, and an `issues` run such as the implementer's cannot save one, so `warm-whisper-cache.yml` saves the model on `main`, where every job can read it, whenever its key changes.
 
 ## The pull request body is checked, and sent back when it fails
 

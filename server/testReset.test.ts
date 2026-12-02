@@ -89,8 +89,21 @@ describe('the database the reset empties', () => {
 describe('withTestReset', () => {
   const api = () => {}
 
-  it('leaves the store API as it is outside a test server, so npm run serve answers the reset 405', () => {
-    expect(withTestReset(api, { WORKOUT_DB: '/tmp/run/workout.sqlite' })).toBe(api)
+  it('adds no reset outside a test server, so npm run serve answers it 405', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'test-reset-'))
+    const file = join(dir, 'workout.sqlite')
+    const stores = openStores(file)
+    const server = createServer(withTestReset(storeHandler(() => stores), { WORKOUT_DB: file }))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    close = () => {
+      server.close()
+      stores.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
+    await fetch(`${base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc: '"mon"', baseRev: null }) })
+    expect((await fetch(base, { method: 'DELETE' })).status).toBe(405)
+    expect(await (await fetch(base)).json()).toEqual({ [PLANS]: { doc: '"mon"', rev: 1 } })
   })
 
   it('hands the store API its request and its outcome under WORKOUT_TEST=1', async () => {

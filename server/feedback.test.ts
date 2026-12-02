@@ -1,4 +1,4 @@
-import { createServer, request } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { feedbackDeps, fileFeedback, githubRepoFromRemote, withFeedback } from './feedback.ts'
@@ -180,29 +180,15 @@ describe('withFeedback', () => {
     expect((await post(url, JSON.stringify(valid), { 'content-type': 'application/json; charset=utf-8' })).status).toBe(201)
   })
 
-  it('stops reading a streamed body past 64 KiB, answers 413 and closes the connection', async () => {
+  it('reads a body past 64 KiB to its end and answers 413 with a reason the app can show', async () => {
     const { run, calls } = fakeRun('git@github.com:alice/treino.git')
-    const url = new URL(await listen(true, run))
-    const chunk = 'x'.repeat(16 * 1024)
+    const url = await listen(true, run)
 
-    const reply = await new Promise<{ status: number; closed: Promise<void> }>((resolve, reject) => {
-      const req = request({ host: url.hostname, port: url.port, path: '/api/feedback', method: 'POST', headers: { 'content-type': 'application/json', origin: url.origin } })
-      const closed = new Promise<void>((done) => req.once('close', done))
-      req.once('response', (res) => {
-        res.resume()
-        resolve({ status: res.statusCode ?? 0, closed })
-      })
-      req.once('error', reject)
-      const write = () => {
-        if (req.destroyed) return
-        req.write(chunk)
-        setTimeout(write, 5)
-      }
-      write()
-    })
+    const reply = await post(url, JSON.stringify({ ...valid, description: 'x'.repeat(4 * 1024 * 1024) }))
 
     expect(reply.status).toBe(413)
-    await reply.closed
+    expect(await reply.json()).toEqual({ error: 'O feedback é demasiado longo.' })
+    expect(reply.headers.get('connection')).not.toBe('close')
     expect(calls).toEqual([])
   })
 })

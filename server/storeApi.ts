@@ -12,7 +12,7 @@ import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/dom
 import type { PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts'
 
 /** `current` is null when the store has never been written. */
-export type PutResult = { readonly ok: true; readonly rev: number } | { readonly ok: false; readonly current: Stored | null }
+type PutResult = { readonly ok: true; readonly rev: number } | { readonly ok: false; readonly current: Stored | null }
 
 export interface Stores {
   all(): StoreList

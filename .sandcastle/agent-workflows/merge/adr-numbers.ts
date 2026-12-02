@@ -1,4 +1,4 @@
-export type Renumber = { readonly from: string; readonly to: string }
+type Renumber = { readonly from: string; readonly to: string }
 
 const ADR_FILE = /^(\d{4})-.+\.md$/
 

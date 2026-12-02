@@ -1,6 +1,6 @@
 export type Muscle = 'abs' | 'back' | 'biceps' | 'calves' | 'chest' | 'forearms' | 'glutes' | 'hamstrings' | 'quadriceps' | 'shoulders' | 'triceps'
 
-export type Pattern =
+type Pattern =
   | 'horizontal_push'
   | 'horizontal_pull'
   | 'vertical_push'

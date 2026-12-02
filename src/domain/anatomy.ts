@@ -5,7 +5,7 @@ import { catalogEntry } from './exerciseCatalog.ts'
 
 export type Side = 'front' | 'back'
 
-export interface RegionInfo {
+interface RegionInfo {
   readonly label: string
   readonly group: Muscle | null
   readonly sides: readonly Side[]

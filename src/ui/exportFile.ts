@@ -4,7 +4,7 @@ import type { StorageLike } from '../domain/persistence.ts'
 import { STORES } from '../domain/stores.ts'
 import type { StoreName } from '../domain/stores.ts'
 
-export type ExportResult = { ok: true; skipped: readonly StoreName[] } | { ok: false; error: string }
+type ExportResult = { ok: true; skipped: readonly StoreName[] } | { ok: false; error: string }
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))

@@ -15,16 +15,16 @@ const BACKUP_VERSION = 1
 
 type Outcome<T> = { ok: true; data: T } | { ok: false; error: string }
 
-export type ParsedBackup = Outcome<AppData>
+type ParsedBackup = Outcome<AppData>
 
-export interface BackupFile {
+interface BackupFile {
   readonly app: typeof BACKUP_APP
   readonly version: typeof BACKUP_VERSION
   readonly exportedAt: string
   readonly stores: Readonly<Partial<Record<StoreName, unknown>>>
 }
 
-export interface Exported {
+interface Exported {
   readonly file: BackupFile
   readonly skipped: readonly StoreName[]
 }
@@ -132,7 +132,7 @@ export function mergeBackup(current: AppData, incoming: AppData): Outcome<AppDat
   return { ok: true, data: { ...workouts.data, equipment: mergeEquipment(current.equipment, incoming.equipment) } }
 }
 
-export type ApplyResult = { ok: true } | { ok: false; error: string }
+type ApplyResult = { ok: true } | { ok: false; error: string }
 
 const APPLY_FAILED = 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.'
 const UNREAD = 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.'

@@ -1,7 +1,7 @@
 import { run } from '@ai-hero/sandcastle'
 import type { OutputObjectDefinition, RunOptions, RunResult } from '@ai-hero/sandcastle'
 
-export type RunWithExtractionOptions<T> = Omit<RunOptions, 'output' | 'promptArgs'> & {
+type RunWithExtractionOptions<T> = Omit<RunOptions, 'output' | 'promptArgs'> & {
   readonly output: OutputObjectDefinition<T>
   readonly extractionPrompt: string
   readonly promptArgs?: RunOptions['promptArgs']

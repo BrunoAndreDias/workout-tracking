@@ -2,7 +2,7 @@ import { fail, withFailureReason } from './common.ts'
 import { resumeUntilValid } from './resume-until-valid.ts'
 import type { ResumeUntilValidOptions, Retry } from './resume-until-valid.ts'
 
-export type CheckedFile = {
+type CheckedFile = {
   readonly path: string
   readonly noun: string
   readonly format: string
@@ -24,7 +24,7 @@ export const checkFeedback = ({ path, noun, format }: CheckedFile, { problems, r
 export const stillFailing = ({ path }: CheckedFile, problems: string[], maxRetries: number): string =>
   [`${path} still fails its check after ${maxRetries} ${maxRetries === 1 ? 'retry' : 'retries'}:`, '', ...bullets(problems)].join('\n')
 
-export type ResumeUntilFileValidOptions = Omit<ResumeUntilValidOptions, 'feedback' | 'maxRetries'> & {
+type ResumeUntilFileValidOptions = Omit<ResumeUntilValidOptions, 'feedback' | 'maxRetries'> & {
   readonly file: CheckedFile
   readonly stopped: string
   readonly maxRetries: number

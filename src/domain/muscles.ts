@@ -8,12 +8,12 @@ import type { WorkoutDay, WorkoutSession } from './workouts.ts'
 export const MUSCLES = Object.keys(MUSCLE_LABEL) as Muscle[]
 
 /** Some sets of one Exercise, by its name. */
-export interface NamedSets {
+interface NamedSets {
   readonly name: string
   readonly sets: number
 }
 
-export interface MuscleSets {
+interface MuscleSets {
   /** Every muscle group, untrained ones at 0 sets. */
   readonly muscles: Readonly<Record<Muscle, number>>
   /** The user's own Exercises, which have no muscle group, with their sets, in the order first met. */
@@ -59,7 +59,7 @@ export interface MuscleVolume {
   readonly days: readonly string[]
 }
 
-export interface BlockMuscles {
+interface BlockMuscles {
   /** Every muscle group, in the order of the picker's filters, untrained ones at 0 sets. */
   readonly muscles: readonly MuscleVolume[]
   /** The user's own Exercises, which have no muscle group, with their weekly sets. */

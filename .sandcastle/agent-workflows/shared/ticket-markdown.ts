@@ -17,7 +17,7 @@ export const issueSchema = z.object({
   comments: z.array(issueCommentSchema),
 })
 
-export type Issue = z.infer<typeof issueSchema>
+type Issue = z.infer<typeof issueSchema>
 
 export const commentsSection = (comments: readonly IssueComment[]): string[] => {
   const shown = comments.filter(isTrustedComment)

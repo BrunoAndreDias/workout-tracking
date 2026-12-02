@@ -14,5 +14,3 @@ export const mergeSchema = z
       ),
   })
   .describe('How the conflicts with main were resolved.')
-
-export type MergeOutput = z.infer<typeof mergeSchema>

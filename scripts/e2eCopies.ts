@@ -1,4 +1,4 @@
-export interface E2eCopy {
+interface E2eCopy {
   file: string
   name: string
 }

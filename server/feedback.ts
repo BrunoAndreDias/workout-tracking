@@ -7,11 +7,11 @@ export type RunCommand = (command: string, args: readonly string[]) => Promise<s
 
 export type FeedbackDeps = { readonly enabled: boolean; readonly run: RunCommand }
 
-export type FeedbackReply = { readonly status: number; readonly body: { readonly issueUrl: string } | { readonly error: string } }
+type FeedbackReply = { readonly status: number; readonly body: { readonly issueUrl: string } | { readonly error: string } }
 
 const MAX_BODY_BYTES = 64 * 1024
 
-export const EXPLORE_LABEL = 'agent:explore'
+const EXPLORE_LABEL = 'agent:explore'
 
 const execFileAsync = promisify(execFile)
 
@@ -91,7 +91,7 @@ function sameOrigin(req: IncomingMessage): boolean {
   }
 }
 
-export function feedbackHandler(deps: FeedbackDeps) {
+function feedbackHandler(deps: FeedbackDeps) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     if (req.method === 'GET') return send(res, 200, { enabled: deps.enabled })
     if (!deps.enabled) return send(res, 404, { error: 'not found' })

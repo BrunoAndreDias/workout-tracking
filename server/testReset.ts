@@ -4,13 +4,13 @@ import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { send } from './json.ts'
 import type { Handler } from './json.ts'
-import { BUSY_TIMEOUT, dbPath } from './storeApi.ts'
+import { BUSY_TIMEOUT_PRAGMA, dbPath } from './storeApi.ts'
 
 function emptyDatabase(path: string) {
   if (!existsSync(path)) return
   const db = new DatabaseSync(path)
   try {
-    db.exec(`${BUSY_TIMEOUT} DELETE FROM stores; DELETE FROM snapshots;`)
+    db.exec(`${BUSY_TIMEOUT_PRAGMA} DELETE FROM stores; DELETE FROM snapshots;`)
   } finally {
     db.close()
   }

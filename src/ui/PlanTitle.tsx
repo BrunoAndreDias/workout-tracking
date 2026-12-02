@@ -4,10 +4,11 @@ import { useRenameDraft } from './useRenameDraft.ts'
 interface Props {
   name: string
   onRename: (name: string) => void
+  onDelete: () => void
 }
 
 /** The Workout Plan's title, with a pencil that opens a field to rename it. */
-export function PlanTitle({ name, onRename }: Props) {
+export function PlanTitle({ name, onRename, onDelete }: Props) {
   const rename = useRenameDraft(name, onRename)
 
   if (!rename.editing) {
@@ -16,6 +17,9 @@ export function PlanTitle({ name, onRename }: Props) {
         <h2 className="workout-plan-title">{name}</h2>
         <button type="button" className="icon-btn" aria-label="Mudar o nome do plano" title="Mudar nome" onClick={rename.start}>
           <PencilIcon />
+        </button>
+        <button type="button" className="quiet-btn danger plan-delete" onClick={onDelete}>
+          Eliminar
         </button>
       </div>
     )

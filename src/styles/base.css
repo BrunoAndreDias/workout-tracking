@@ -35,7 +35,7 @@ button { cursor: pointer; }
 .plan-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 12px; border-bottom: 1px solid var(--border); }
 .tab-add { color: var(--accent); }
 .tab-add:hover { color: var(--accent-dark); }
-.plan-actions { display: flex; gap: 4px; padding-bottom: 6px; margin-left: auto; }
+.plan-delete { margin-left: auto; flex: none; }
 .inline-name { background: none; border: 0; padding: 0 4px; margin-left: -4px; text-align: left; border-radius: 6px; font: inherit; color: inherit; letter-spacing: inherit; }
 .inline-name:hover { background: var(--rule); }
 .inline-name-input { border: 0; border-bottom: 1px solid var(--accent); padding: 0 2px; background: transparent; font: inherit; letter-spacing: inherit; min-width: 0; width: min(100%, 420px); }

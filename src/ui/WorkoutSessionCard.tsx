@@ -168,7 +168,8 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
       </div>
       {(plan || note) && (
         <p className="lift-note">
-          {plan && <span className="lift-target">Plano {formatPlanned(plan)}. </span>}
+          {plan && <span className="lift-target">Plano {formatPlanned(plan)}</span>}
+          {plan && note && '. '}
           {note}
         </p>
       )}

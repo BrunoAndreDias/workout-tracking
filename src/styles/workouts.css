@@ -179,7 +179,7 @@
 .volume-notes p { margin: 0; font-size: 13px; }
 
 /* the 1–5 rating scale */
-.rating-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 520px; }
+.rating-scale { display: grid; grid-template-columns: repeat(5, auto); gap: 6px; max-width: 520px; }
 .rating-pick { min-height: 44px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--input-border); background: var(--surface); font-size: 14px; font-weight: 500; line-height: 1.2; }
 .rating-pick:hover { border-color: var(--muted); }
 .rating-pick[aria-pressed='true'] { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }

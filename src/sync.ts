@@ -1,6 +1,6 @@
 import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import { memoryStorage } from './domain/memoryStorage.ts'
-import { preserveCopy, saveItem } from './domain/persistence.ts'
+import { preserveCopy, saveItem, storedText } from './domain/persistence.ts'
 import type { BrowserStorage } from './domain/persistence.ts'
 import { isRecord } from './domain/records.ts'
 import type { StorageReport } from './domain/storageHealth.ts'
@@ -99,7 +99,7 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
   const readAtStart = (key: StoreKey): { local: string | null } | null => {
     if (unread.has(key)) return null
     try {
-      return { local: storage.getItem(key) }
+      return { local: storedText(storage, key) }
     } catch {
       unread.add(key)
       health.reportUnread(key)
@@ -145,7 +145,7 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
   }
 
   async function push(key: StoreKey): Promise<SyncStatus> {
-    const doc = storage.getItem(key)
+    const doc = storedText(storage, key)
     if (doc === null) {
       unpend(key)
       return 'connected'
@@ -189,16 +189,16 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
 
   async function fetchRemote(): Promise<StoreList | null> {
     const held: StoreRevs = {}
-    for (const key of STORE_KEYS) if (!unread.has(key) && meta.revs[key] !== undefined && storage.getItem(key) !== null) held[key] = meta.revs[key]
+    for (const key of STORE_KEYS) if (!unread.has(key) && meta.revs[key] !== undefined && storedText(storage, key) !== null) held[key] = meta.revs[key]
     const have = formatHave(held)
     const url = have === '' ? base : `${base}?have=${encodeURIComponent(have)}`
-    const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (key, rev) => (meta.revs[key] === rev ? storage.getItem(key) : null)), pullTimeoutMs)
+    const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (key, rev) => (meta.revs[key] === rev ? storedText(storage, key) : null)), pullTimeoutMs)
     return answer.kind === 'ok' ? answer.body : null
   }
 
   const differs = (key: StoreKey, text: string | null): boolean => {
     try {
-      return storage.getItem(key) !== text
+      return storedText(storage, key) !== (text || null)
     } catch {
       return true
     }

@@ -82,6 +82,16 @@ await clickAndReload(page, replaceAllButton())
 const kept = await copies()
 assert(Object.values(STORE_KEY).every((key, i) => before[i] === null || kept.some(([k, text]) => k === key && text === before[i])), 'a replace keeps the text of every store it replaced under <key>:replaced:<time>')
 
+await page.evaluate((key) => {
+  for (const day of ['01', '02', '03']) localStorage.setItem(`${key}:replaced:2020-01-${day}T00:00:00.000Z`, `old ${day}`)
+  localStorage.setItem(key, JSON.stringify({ version: 1, exercises: [] }))
+}, STORE_KEY.exercises)
+await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
+await panel.locator('.backup-summary').waitFor()
+await clickAndReload(page, replaceAllButton())
+const exerciseCopies = (await copies()).filter(([k]) => k === STORE_KEY.exercises).map(([, text]) => text)
+assert(exerciseCopies.length === 2 && !exerciseCopies.some((text) => text.startsWith('old ')), `a replace keeps only the two newest copies of each store (got ${JSON.stringify(exerciseCopies)})`)
+
 await page.goto(`${URL}#treino/2026-05-01`)
 await page.getByRole('heading', { name: 'Push' }).first().waitFor()
 await page.screenshot({ path: `${SHOTS}/backup-import-session.png`, fullPage: true })

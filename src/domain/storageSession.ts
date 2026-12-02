@@ -2,12 +2,12 @@ import { preserveCopy } from './persistence.ts'
 import type { CopyReason, StorageLike } from './persistence.ts'
 import { isRecord } from './records.ts'
 import { createStorageHealth } from './storageHealth.ts'
-import type { StorageHealth } from './storageHealth.ts'
+import type { StorageHealth, StorageReport } from './storageHealth.ts'
 import type { StoreKey } from './storeKeys.ts'
 import { mapStores, readStoreDocument, serializeStore, storeDef } from './stores.ts'
 import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 
-export interface StorageSession extends StorageHealth {
+export interface StorageSession extends StorageHealth, StorageReport {
   readonly loadStore: <T>(def: StoreDef<T>, storage: StorageLike | null) => T
   readonly saveStore: <T>(def: StoreDef<T>, value: T, storage: StorageLike | null) => boolean
   readonly openAll: (storage: StorageLike | null) => OpenedStores
@@ -100,6 +100,7 @@ export function createStorageSession(): StorageSession {
 
   return {
     reportSave: health.reportSave,
+    reportUnread: health.reportUnread,
     storageFull: health.storageFull,
     unreadStores: health.unreadStores,
     subscribe: health.subscribe,

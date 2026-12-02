@@ -303,6 +303,16 @@ export const failReadOnNextLoad = (page, key) =>
     }
   }, [key, DEVICE_KEY.sync])
 
+export const failFirstReadOnNextLoad = (page, key) =>
+  onNextLoad(page, (key) => {
+    const { getItem } = Storage.prototype
+    Storage.prototype.getItem = function (k) {
+      if (k !== key) return getItem.call(this, k)
+      Storage.prototype.getItem = getItem
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
+  }, key)
+
 export const failReadAfterNextWrite = (page, key) =>
   page.evaluate((key) => {
     const { getItem, setItem } = Storage.prototype

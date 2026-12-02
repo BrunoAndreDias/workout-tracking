@@ -24,3 +24,14 @@ export function fullStorage(initial: Record<string, string> = {}) {
   }
   return full
 }
+
+export function failingReads(initial: Record<string, string> = {}) {
+  const storage = memoryStorage(initial)
+  const read = storage.getItem
+  const failing = Object.assign(storage, { fail: (_key: string): boolean => false })
+  failing.getItem = (key: string) => {
+    if (failing.fail(key)) throw new DOMException('The operation is insecure.', 'SecurityError')
+    return read(key)
+  }
+  return failing
+}

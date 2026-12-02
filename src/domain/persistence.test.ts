@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fullStorage, memoryStorage } from './memoryStorage.ts'
-import { preserveCopy, saveItem } from './persistence.ts'
+import { preserveCopy, removeItem, saveItem } from './persistence.ts'
 import { createStorageSession } from './storageSession.ts'
 
 describe('preserveCopy', () => {
@@ -115,5 +115,22 @@ describe('saveItem', () => {
     expect(page.storageFull()).toBe(true)
     expect(saveItem(page, memoryStorage(), 'workout-tracking:theme', 'dark')).toBe(true)
     expect(page.storageFull()).toBe(false)
+  })
+})
+
+describe('removeItem', () => {
+  it('reports a refused removal as storage full until a later write of that key succeeds', () => {
+    const page = createStorageSession()
+    const storage = memoryStorage({ 'workout-tracking:theme': 'dark' })
+    const remove = storage.removeItem
+    storage.removeItem = () => {
+      throw new DOMException('denied', 'SecurityError')
+    }
+    expect(removeItem(page, storage, 'workout-tracking:theme')).toBe(false)
+    expect(page.storageFull()).toBe(true)
+    storage.removeItem = remove
+    expect(removeItem(page, storage, 'workout-tracking:theme')).toBe(true)
+    expect(page.storageFull()).toBe(false)
+    expect(storage.data).toEqual({})
   })
 })

@@ -1,5 +1,5 @@
 import { isRecord } from './records.ts'
-import { preserveCopy, saveItem } from './persistence.ts'
+import { preserveCopy, removeItem, saveItem } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
 import type { SaveReport } from './storageHealth.ts'
 import type { StoreKey } from './storeKeys.ts'
@@ -179,21 +179,11 @@ export function writeAll(session: StorageSession, data: AppData, storage: Remova
   return { ok: false, error: restore(session, storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED }
 }
 
-function removeItem(failures: SaveReport, storage: RemovableStorage, key: StoreKey): boolean {
-  try {
-    storage.removeItem(key)
-    return true
-  } catch {
-    failures.reportSave(key, false)
-    return false
-  }
-}
-
 function restore(session: StorageSession, storage: RemovableStorage, snapshot: Snapshot): boolean {
-  const failures: SaveReport = {
+  const refusalsOnly: SaveReport = {
     reportSave(key, saved) {
       if (!saved) session.reportSave(key, false)
     },
   }
-  return snapshot.map(([key, raw]) => (raw === null ? removeItem(failures, storage, key) : saveItem(failures, storage, key, raw))).every(Boolean)
+  return snapshot.map(([key, raw]) => (raw === null ? removeItem(refusalsOnly, storage, key) : saveItem(refusalsOnly, storage, key, raw))).every(Boolean)
 }

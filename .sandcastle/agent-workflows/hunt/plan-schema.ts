@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
-export const MAX_ISSUES = 10
+const MAX_ISSUES = 10
 
-export const MAX_TITLE_CHARS = 80
+const MAX_TITLE_CHARS = 80
 
 export const huntPlanSchema = z
   .strictObject({
@@ -20,9 +20,9 @@ export const huntPlanSchema = z
   })
   .describe("A daily hunter's plan.")
 
-export type HuntPlan = z.infer<typeof huntPlanSchema>
+type HuntPlan = z.infer<typeof huntPlanSchema>
 
-export type PlanCheck = { readonly ok: true; readonly plan: HuntPlan } | { readonly ok: false; readonly problems: readonly string[] }
+type PlanCheck = { readonly ok: true; readonly plan: HuntPlan } | { readonly ok: false; readonly problems: readonly string[] }
 
 export const checkPlan = (text: string): PlanCheck => {
   let json: unknown

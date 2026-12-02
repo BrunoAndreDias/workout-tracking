@@ -3,7 +3,7 @@ import * as path from 'node:path'
 import * as sandcastle from '@ai-hero/sandcastle'
 import type { ClaudeCodeOptions } from '@ai-hero/sandcastle'
 
-export const MODEL = 'claude-opus-5-5'
+const MODEL = 'claude-opus-5-5'
 
 export const FINDING_MARKER = '<!-- factory:finding -->'
 
@@ -25,7 +25,7 @@ export const fail = (reason: string): never => {
   process.exit(1)
 }
 
-export const failureMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+const failureMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 export async function withFailureReason<T>(what: string, body: () => Promise<T>): Promise<T> {
   try {
@@ -46,7 +46,7 @@ export const writeJson = (filename: string, value: unknown): void => {
   fs.writeFileSync(path.join(outputDir(), filename), JSON.stringify(value, null, 2))
 }
 
-export const SUBAGENT_CAP = {
+const SUBAGENT_CAP = {
   CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS: '4',
   CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '1',
 }

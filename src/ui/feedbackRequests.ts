@@ -5,7 +5,7 @@ import type { Answer } from '../requestJson.ts'
 
 const FEEDBACK_PATH = '/api/feedback'
 
-export interface Feedback {
+interface Feedback {
   readonly title: string
   readonly description: string
   readonly page: string

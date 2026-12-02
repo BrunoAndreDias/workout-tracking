@@ -3,7 +3,7 @@ import type { SelectedThread } from './open-comments.ts'
 
 export const UNANSWERED = 'This run gave no answer for this thread. Its summary comment on the pull request may say more.'
 
-export type PlannedReply = { readonly thread: string; readonly replyTo: number; readonly body: string; readonly answered: boolean }
+type PlannedReply = { readonly thread: string; readonly replyTo: number; readonly body: string; readonly answered: boolean }
 
 export function planReplies(threads: readonly SelectedThread[], output: ReplyOutput): { replies: PlannedReply[]; unknown: string[] } {
   const known = new Set(threads.map((thread) => thread.id))

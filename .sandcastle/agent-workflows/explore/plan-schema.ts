@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const VERDICTS = ['easy-call', 'needs-a-human', 'blocked'] as const
+const VERDICTS = ['easy-call', 'needs-a-human', 'blocked'] as const
 
 export const explorePlanSchema = z
   .strictObject({
@@ -22,9 +22,9 @@ export const explorePlanSchema = z
   })
   .describe('The explore plan.')
 
-export type ExplorePlan = z.infer<typeof explorePlanSchema>
+type ExplorePlan = z.infer<typeof explorePlanSchema>
 
-export type ExplorePlanCheck = { readonly ok: true; readonly plan: ExplorePlan } | { readonly ok: false; readonly problems: string[] }
+type ExplorePlanCheck = { readonly ok: true; readonly plan: ExplorePlan } | { readonly ok: false; readonly problems: string[] }
 
 const sorted = (numbers: readonly number[]) => [...numbers].sort((a, b) => a - b).join(',')
 

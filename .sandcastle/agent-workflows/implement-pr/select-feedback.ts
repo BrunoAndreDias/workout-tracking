@@ -5,9 +5,9 @@ import type { ContextEntry, OpenComments, OwnerRequest } from './open-comments.t
 
 export const REPLY_MARKER = '<!-- factory:reply -->'
 
-export type Selection = OpenComments | { readonly act: false; readonly refusal: string }
+type Selection = OpenComments | { readonly act: false; readonly refusal: string }
 
-export type Fetched = {
+type Fetched = {
   readonly reviews: readonly Review[]
   readonly threads: readonly Thread[]
   readonly comments: readonly PrComment[]

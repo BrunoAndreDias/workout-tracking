@@ -6,7 +6,7 @@ import { isRecord } from './domain/records.ts'
 import { DEVICE_KEY, isStoreKey } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
 
-export type SyncedTexts = Partial<Record<StoreKey, { readonly rev: number; readonly hash: string }>>
+type SyncedTexts = Partial<Record<StoreKey, { readonly rev: number; readonly hash: string }>>
 
 const VERSION = 1
 

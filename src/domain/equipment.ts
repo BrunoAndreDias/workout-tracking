@@ -4,7 +4,7 @@ import type { CatalogId } from './catalogEntries.ts'
 import { brandGuard, mint } from './brands.ts'
 import type { CustomEquipmentId, GymId } from './types.ts'
 
-export const EQUIPMENT = [
+const EQUIPMENT = [
   { id: 'barbell', label: 'Barra' },
   { id: 'dumbbells', label: 'Halteres' },
   { id: 'bench', label: 'Banco plano' },
@@ -35,7 +35,7 @@ export const EQUIPMENT = [
   { id: 'biceps-curl-machine', label: 'Máquina de bíceps' },
 ] as const
 
-export type BuiltInEquipmentId = (typeof EQUIPMENT)[number]['id']
+type BuiltInEquipmentId = (typeof EQUIPMENT)[number]['id']
 export type EquipmentId = BuiltInEquipmentId | CustomEquipmentId
 
 const DEFAULT_NEEDS = {
@@ -177,7 +177,7 @@ export const freshEquipment = (): EquipmentState => ({ custom: [], gyms: [], act
 
 const BUILT_IN = new Map<string, string>(EQUIPMENT.map((e) => [e.id, e.label]))
 
-export const isBuiltIn = (id: string): id is BuiltInEquipmentId => BUILT_IN.has(id)
+const isBuiltIn = (id: string): id is BuiltInEquipmentId => BUILT_IN.has(id)
 
 const CUSTOM_PREFIX = 'mat:'
 export const isCustomEquipmentId = brandGuard<CustomEquipmentId>((text) => text.startsWith(CUSTOM_PREFIX) && text.length > CUSTOM_PREFIX.length)

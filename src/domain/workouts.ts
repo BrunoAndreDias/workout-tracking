@@ -149,7 +149,7 @@ export const EMPTY_SET: PendingSet = { done: false, reps: null, kg: null, rir: n
 export const LOAD_INCREMENT = 2.5
 export const SMALL_LOAD_INCREMENT = 1
 export const SMALL_LOAD_BELOW = 25
-export const MAX_RIR = 10
+const MAX_RIR = 10
 export const MAX_BLOCK_WEEKS = 52
 
 export function parseRepRange(text: string): RepRange | null {

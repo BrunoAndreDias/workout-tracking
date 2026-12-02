@@ -11,7 +11,7 @@ import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtoc
 import { requestJson } from './requestJson.ts'
 import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
 
-export type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused' | 'failed'
+type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused' | 'failed'
 
 interface SyncMeta {
   revs: Partial<Record<StoreKey, number>>

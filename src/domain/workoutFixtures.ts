@@ -66,7 +66,7 @@ export const BENCH = PUSH.exercises[0].exerciseId
 
 export const day = (state: WorkoutState, i = 0) => state.plans[0].blocks[0].days[i]
 
-export const day3 = (prefix: string, exercises: ExerciseId[]): BlockOf<'ppf'>['days'] => [
+const day3 = (prefix: string, exercises: ExerciseId[]): BlockOf<'ppf'>['days'] => [
   { id: `${prefix}1` as WorkoutDayId, name: `${prefix}1`, exercises: exercises.map((e) => planned(e, 'main')) },
   { id: `${prefix}2` as WorkoutDayId, name: `${prefix}2`, exercises: [] },
   { id: `${prefix}3` as WorkoutDayId, name: `${prefix}3`, exercises: [] },

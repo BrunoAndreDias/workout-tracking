@@ -1,6 +1,6 @@
 export const STATUS_MARKER = '<!-- factory:status -->'
 
-export const TRUSTED_ASSOCIATIONS: readonly string[] = ['OWNER', 'MEMBER', 'COLLABORATOR']
+const TRUSTED_ASSOCIATIONS: readonly string[] = ['OWNER', 'MEMBER', 'COLLABORATOR']
 
 export const isCollaborator = (association: string): boolean => TRUSTED_ASSOCIATIONS.includes(association)
 

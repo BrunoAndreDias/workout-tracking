@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 export const HUNTERS = ['workarounds', 'patterns'] as const
 
-export type Hunter = (typeof HUNTERS)[number]
+type Hunter = (typeof HUNTERS)[number]
 
 export const isHunter = (name: string): name is Hunter => HUNTERS.some((hunter) => hunter === name)
 

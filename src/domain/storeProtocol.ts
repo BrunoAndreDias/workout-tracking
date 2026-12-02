@@ -16,7 +16,7 @@ export interface PutReply {
   readonly rev: number
 }
 
-export interface CurrentReply {
+interface CurrentReply {
   readonly doc: string | null
   readonly rev: number
 }
@@ -25,7 +25,7 @@ export const currentReply = (stored: Stored | null): CurrentReply => stored ?? {
 
 export type StoreList = Partial<Record<StoreKey, Stored>>
 
-export type StoreListReply = Partial<Record<StoreKey, Stored | PutReply>>
+type StoreListReply = Partial<Record<StoreKey, Stored | PutReply>>
 
 export type StoreRevs = Partial<Record<StoreKey, number>>
 
@@ -79,7 +79,7 @@ export function parseStoreList(raw: unknown, unchanged: (key: StoreKey, rev: num
   return list
 }
 
-export type PutDecision = { readonly outcome: 'write' | 'same-doc'; readonly rev: number } | { readonly outcome: 'conflict' }
+type PutDecision = { readonly outcome: 'write' | 'same-doc'; readonly rev: number } | { readonly outcome: 'conflict' }
 
 export function decidePut(current: Stored | null, doc: string, baseRev: number | null): PutDecision {
   if (current && current.doc === doc) return { outcome: 'same-doc', rev: current.rev }

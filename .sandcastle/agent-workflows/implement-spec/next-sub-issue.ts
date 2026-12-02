@@ -1,6 +1,6 @@
 import type { Spec, SubIssue } from './spec-data.ts'
 
-export type Choice = { readonly act: true; readonly subIssue: SubIssue } | { readonly act: false; readonly refusal: string }
+type Choice = { readonly act: true; readonly subIssue: SubIssue } | { readonly act: false; readonly refusal: string }
 
 const RETRY = 'then re-add `agent:implement` to the spec.'
 

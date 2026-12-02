@@ -3,7 +3,7 @@ import type { IsoDate } from './types.ts'
 import { loggedCounts } from './workouts.ts'
 import type { WorkoutSession } from './workouts.ts'
 
-export type Month = IsoDate & { readonly __month: true }
+type Month = IsoDate & { readonly __month: true }
 
 export const monthOf = (date: IsoDate): Month => `${date.slice(0, 8)}01` as Month
 

@@ -13,7 +13,6 @@ import { materialText } from './format.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 
-/** A name field and its button; Enter adds too. The field empties once a name is added, and keeps a name the store refuses. */
 function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => boolean }) {
   const [name, setName] = useState('')
   const [refused, setRefused] = useState(false)

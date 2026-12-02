@@ -165,6 +165,14 @@ describe('workout storage', () => {
     ])
   })
 
+  it('gives a blank name a default no other plan, block or day in its list has', () => {
+    const days = [{ ...DAYS[0], name: '' }, { ...DAYS[1], name: 'Dia 1' }, DAYS[2]]
+    const read = parseWorkoutPlans(plans({ ...PLAN, name: 'Plano de treino 1' }, { ...PLAN, id: 'p2', name: '', blocks: [{ ...BLOCK, id: 'b2', name: '', days }, { ...BLOCK, id: 'b3', name: 'Bloco A', days: [day('x1'), day('x2'), day('x3')] }], start: null }))
+    expect(read?.plans[1].name).toBe('Plano de treino 2')
+    expect(read?.plans[1].blocks.map((b) => b.name)).toEqual(['Bloco B', 'Bloco A'])
+    expect(read?.plans[1].blocks[0].days.map((d) => d.name)).toEqual(['Dia 2', 'Dia 1', 'd3'])
+  })
+
   it('reads one day id in two plans, as version 1 did', () => {
     expect(parseWorkoutPlans(plans(PLAN, { ...PLAN, id: 'p2', blocks: [{ ...BLOCK, id: 'b2' }], start: null }))?.plans.map((p) => p.id)).toEqual(['p1', 'p2'])
   })

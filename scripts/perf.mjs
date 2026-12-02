@@ -68,13 +68,31 @@ async function seed(browser, url) {
   await putStore(page, url, 'workoutPlans', plans)
   await putSessions(page, url, sessions)
   await page.close()
-  return { sessions: sessions.length, sets: sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.length, 0), 0) }
+  return { stores: await serverStores(url), sessions: sessions.length, sets: sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.length, 0), 0) }
+}
+
+const storesApi = (url, key) => new URL(key ? `api/stores/${encodeURIComponent(key)}` : 'api/stores', url).href
+
+async function serverStores(url) {
+  const res = await fetch(storesApi(url))
+  if (!res.ok) throw new Error(`GET ${storesApi(url)} answered ${res.status}`)
+  return res.json()
+}
+
+async function restoreStores(url, seeded) {
+  for (const [key, now] of Object.entries(await serverStores(url))) {
+    if (!seeded[key]) throw new Error(`the server holds ${key}, which the seed never wrote; this harness cannot delete a store`)
+    if (now.doc === seeded[key].doc) continue
+    const res = await fetch(storesApi(url, key), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ doc: seeded[key].doc, baseRev: now.rev }) })
+    if (!res.ok) throw new Error(`could not restore ${key} (${res.status})`)
+  }
 }
 
 const PAINT_OBSERVER = () => {
-  window.__perf = { lcp: 0 }
+  let shown
+  window.__perf = { lcp: 0, shown: new Promise((resolve) => (shown = resolve)) }
   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__perf.lcp = e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true })
-  const seen = () => { if (!window.__perf.ready && document.getElementById('comecar-treino')) { void document.body.offsetHeight; window.__perf.ready = performance.now() } }
+  const seen = () => { if (!window.__perf.ready && document.getElementById('comecar-treino')) { void document.body.offsetHeight; window.__perf.ready = performance.now(); shown() } }
   new MutationObserver(seen).observe(document, { childList: true, subtree: true })
 }
 
@@ -83,19 +101,26 @@ const timed = (page, act, ready, arg) =>
   page.evaluate(async ([act, ready, arg]) => {
     const fn = (src) => new Function(`return (${src})`)()
     const [a, r] = [fn(act), fn(ready)]
-    const before = r.length ? r(null) : null
+    const before = r.length ? r(null, arg) : null
     const channel = new MessageChannel()
     const task = () => new Promise((res) => { channel.port1.onmessage = res; channel.port2.postMessage(0) })
     const t0 = performance.now()
     a(arg)
     for (let i = 0; i < 5000; i++) {
-      if (r(before)) { void document.body.offsetHeight; return performance.now() - t0 }
+      if (r(before, arg)) { void document.body.offsetHeight; return performance.now() - t0 }
       await task()
     }
     throw new Error(`never ready: ${ready}`)
   }, [act.toString(), ready.toString(), arg])
 
+const shown = async (cdp) => {
+  let timer
+  const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('#comecar-treino did not appear within 60 s')), 60000)))
+  try { await Promise.race([cdp.send('Runtime.evaluate', { expression: 'window.__perf.shown', awaitPromise: true }), late]) } finally { clearTimeout(timer) }
+}
+
 async function measureOnce(browser, url, expected) {
+  await restoreStores(url, expected.stores)
   const { page, errors } = await openPage(browser, { mobile: true })
   const context = page.context()
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`))
@@ -103,7 +128,7 @@ async function measureOnce(browser, url, expected) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
   await page.addInitScript(PAINT_OBSERVER)
   const load = async () => {
-    await page.waitForFunction(() => window.__perf?.ready, null, { timeout: 60000 })
+    await shown(cdp)
     await page.waitForTimeout(300)
     return page.evaluate(() => {
       const nav = performance.getEntriesByType('navigation')[0]
@@ -129,11 +154,11 @@ async function measureOnce(browser, url, expected) {
   }
   const types = []
   for (let i = 0; i < 5; i++) {
-    types.push(await timed(page, () => {
-      const input = [...document.querySelectorAll('input')].find((el) => el.getAttribute('aria-label')?.startsWith('Kg da série'))
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, String(50 + Math.random()).slice(0, 4).replace('.', ','))
+    types.push(await timed(page, (kg) => {
+      const input = document.querySelector('input[aria-label^="Kg da série"]')
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, kg)
       input.dispatchEvent(new Event('input', { bubbles: true }))
-    }, () => true))
+    }, (_, kg) => { const input = document.querySelector('input[aria-label^="Kg da série"]'); return input[Object.keys(input).find((k) => k.startsWith('__reactProps$'))].value === kg }, `${51 + i},3`))
   }
   const tab = (name) => [...document.querySelectorAll('nav[aria-label="Treino"] button')].find((b) => b.textContent.trim() === name).click()
   const planTab = await timed(page, tab, () => !!document.querySelector('.block-card'), 'Plano de treino')
@@ -141,6 +166,7 @@ async function measureOnce(browser, url, expected) {
   const today = todayIso()
   const doneSets = (await readStored(page)).workoutSessions.sessions.filter((s) => s.date === today).flatMap((s) => s.exercises.flatMap((e) => e.sets)).filter((s) => s.done).length
   if (doneSets < 6) errors.push(`expected 6 sets ticked today, the store has ${doneSets}`)
+  await synced(page)
   await context.close()
   return {
     values: {
@@ -173,8 +199,8 @@ async function profileRun(url) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
   await page.addInitScript(PAINT_OBSERVER)
   await page.goto(url + '#treino')
-  await page.waitForFunction(() => window.__perf?.ready)
-  await profile(page, cdp, 'reopen', async () => { await page.reload(); await page.waitForFunction(() => window.__perf?.ready); await page.waitForTimeout(300) })
+  await shown(cdp)
+  await profile(page, cdp, 'reopen', async () => { await page.reload(); await shown(cdp); await page.waitForTimeout(300) })
   await page.locator('#comecar-treino').locator('xpath=ancestor::section').getByRole('button').first().click()
   const kg = page.locator('input[aria-label^="Kg da série"]').first()
   await profile(page, cdp, '20 kg keystrokes', async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
@@ -195,7 +221,7 @@ async function measureAll(sides) {
   } finally { await browser.close() }
   console.log()
   return sides.map((side) => ({
-    work: side.work, errors: side.errors, runs: RUNS,
+    work: { sessions: side.work.sessions, sets: side.work.sets }, errors: side.errors, runs: RUNS,
     metrics: Object.fromEntries(METRICS.map(({ key }) => {
       const xs = side.runs.map((r) => r[key])
       return [key, { median: +median(xs).toFixed(1), min: +Math.min(...xs).toFixed(1), max: +Math.max(...xs).toFixed(1) }]

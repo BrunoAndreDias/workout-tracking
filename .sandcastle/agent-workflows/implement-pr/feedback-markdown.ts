@@ -1,4 +1,4 @@
-import type { ContextThread, OpenComments, SelectedThread, ThreadComment } from './select-feedback.ts'
+import type { ContextThread, OpenComments, SelectedThread, ThreadComment } from './open-comments.ts'
 
 const quote = (text: string): string =>
   text

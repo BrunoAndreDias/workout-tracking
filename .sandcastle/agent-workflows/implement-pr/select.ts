@@ -1,30 +1,10 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { z } from 'zod'
 import { outputDir, withFailureReason, writeJson } from '../shared/common.ts'
 import { contextMarkdown, feedbackMarkdown } from './feedback-markdown.ts'
 import { prCommentsSchema, reviewsSchema, threadsSchema } from './github-data.ts'
 import { AGENT_INPUT_DIR, fetchedFile, REFUSAL, SELECTION } from './paths.ts'
 import { selectFeedback } from './select-feedback.ts'
-import type { OpenComments } from './select-feedback.ts'
-
-const threadFields = {
-  id: z.string(),
-  path: z.string(),
-  line: z.number().nullable(),
-  outdated: z.boolean(),
-  comments: z.array(z.object({ author: z.string(), body: z.string(), createdAt: z.string(), toActOn: z.boolean() })),
-}
-
-export const openCommentsSchema: z.ZodType<OpenComments> = z.object({
-  act: z.literal(true),
-  request: z.object({ author: z.string(), body: z.string(), at: z.string(), url: z.string().nullable() }).nullable(),
-  threads: z.array(z.object({ ...threadFields, replyTo: z.number() })),
-  context: z.object({
-    entries: z.array(z.object({ author: z.string(), body: z.string(), at: z.string(), kind: z.string() })),
-    threads: z.array(z.object({ ...threadFields, status: z.enum(['resolved', 'answered']) })),
-  }),
-})
 
 const read = (name: 'reviews' | 'threads' | 'comments'): unknown => JSON.parse(fs.readFileSync(fetchedFile(name), 'utf8'))
 

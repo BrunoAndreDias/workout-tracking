@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { planReplies, UNANSWERED } from './plan-replies.ts'
-import type { SelectedThread } from './select-feedback.ts'
+import type { SelectedThread } from './open-comments.ts'
 
 const thread = (id: string, replyTo: number): SelectedThread => ({ id, path: 'src/a.ts', line: 1, outdated: false, replyTo, comments: [] })
 

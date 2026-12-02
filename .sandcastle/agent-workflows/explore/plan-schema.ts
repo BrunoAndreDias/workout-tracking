@@ -23,3 +23,26 @@ export const explorePlanSchema = z
   .describe('The explore plan.')
 
 export type ExplorePlan = z.infer<typeof explorePlanSchema>
+
+export type ExplorePlanCheck = { readonly ok: true; readonly plan: ExplorePlan } | { readonly ok: false; readonly problems: string[] }
+
+const sorted = (numbers: readonly number[]) => [...numbers].sort((a, b) => a - b).join(',')
+
+export const checkExplorePlan = (text: string, batch: readonly number[]): ExplorePlanCheck => {
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch (error) {
+    return { ok: false, problems: [`The plan is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
+  }
+  const parsed = explorePlanSchema.safeParse(json)
+  if (!parsed.success) return { ok: false, problems: parsed.error.issues.map((issue) => `${issue.path.join('.') || 'plan'}: ${issue.message}`) }
+  const { issues } = parsed.data
+  const problems: string[] = []
+  if (sorted(issues.map((issue) => issue.number)) !== sorted(batch)) problems.push(`The plan needs exactly one entry for each of [${batch.join(',')}].`)
+  const survivors = new Set(issues.filter((issue) => issue.duplicate_of === undefined).map((issue) => issue.number))
+  for (const issue of issues) {
+    if (issue.duplicate_of !== undefined && !survivors.has(issue.duplicate_of)) problems.push(`#${issue.number} is a duplicate of #${issue.duplicate_of}, which is not a surviving issue in this batch.`)
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, plan: parsed.data }
+}

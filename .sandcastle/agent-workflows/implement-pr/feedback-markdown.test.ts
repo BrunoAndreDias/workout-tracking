@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contextMarkdown, feedbackMarkdown } from './feedback-markdown.ts'
-import type { OpenComments } from './select-feedback.ts'
+import type { OpenComments } from './open-comments.ts'
 
 const selection: OpenComments = {
   act: true,

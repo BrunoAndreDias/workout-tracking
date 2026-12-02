@@ -73,7 +73,7 @@ npm run lint:boundaries  # dependency-cruiser: deep-module and layer rules (src/
 npm run lint:modules     # every src/modules/<name>/ has tests
 npm run lint:e2e         # no e2e script or verify-treino session.mjs copies a flow e2e/_driver.mjs exports
 npm run lint:docs        # ADR numbers are unique, the glossaries keep one sentence per line, no tracked file is over 5000 tokens
-npm run e2e              # every e2e/*.mjs, spread over up to 4 dev servers, each with its own temp database (`E2E_JOBS` sets the count; `E2E_PORT` runs one server on that port); screenshots in e2e/shots/
+npm run e2e              # every e2e/*.mjs, spread over up to 4 dev servers, each with its own temp database (`E2E_JOBS` sets the count; `E2E_PORT` runs one server on that port; `APP_URL` with `WORKOUT_DB` runs on that server instead); screenshots in e2e/shots/ (`SHOTS` moves them)
 npm run e2e -- workout   # one script
 npm run perf:smoke       # one perf run on two weeks of history against dist/; writes nothing
 npm run check            # all of the above plus vite build: run before every commit

@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { cliArgs } from './cliArgs.ts'
 
 const PATH = 'lint/comment-baseline.json'
-const init = process.argv.includes('--init')
+const init = cliArgs('node scripts/comment-ratchet.mjs [--init]', { options: { init: { type: 'boolean', default: false } } }).values.init
 const baseline = init ? {} : JSON.parse(readFileSync(PATH, 'utf8'))
 if (init) writeFileSync(PATH, '{}\n')
 

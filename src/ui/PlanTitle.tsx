@@ -7,7 +7,6 @@ interface Props {
   onDelete: () => void
 }
 
-/** The Workout Plan's title, with a pencil that opens a field to rename it. */
 export function PlanTitle({ name, onRename, onDelete }: Props) {
   const rename = useRenameDraft(name, onRename)
 

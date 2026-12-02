@@ -33,3 +33,7 @@
   .result, .filter-chip { transition: background-color 0.15s ease, border-color 0.15s ease; }
   .volume-region, .volume-row { transition: opacity 0.15s ease; }
 }
+
+@media (max-width: 359px) {
+  .rating-pick { white-space: normal; }
+}

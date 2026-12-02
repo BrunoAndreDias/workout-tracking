@@ -70,7 +70,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
             name={plan.name}
             onRename={(name) => dispatch({ type: 'renamePlan', planId, name })}
             onDelete={() => {
-              if (window.confirm(`Eliminar o plano de treino "${plan.name}"? Os treinos registados ficam.`)) dispatch({ type: 'deletePlan', planId })
+              if (window.confirm(`Eliminar o plano de treino “${plan.name}”? Os treinos registados ficam.`)) dispatch({ type: 'deletePlan', planId })
             }}
           />
           <p className="muted workout-plan-note">

@@ -46,7 +46,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
           type="button"
           className="link-btn danger"
           onClick={() => {
-            if (window.confirm(`Eliminar o treino "${title}"?`)) dispatch({ type: 'deleteSession', sessionId })
+            if (window.confirm(`Eliminar o treino “${title}”?`)) dispatch({ type: 'deleteSession', sessionId })
           }}
         >
           Eliminar treino
@@ -168,8 +168,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
       </div>
       {(plan || note) && (
         <p className="lift-note">
-          {plan && <span className="lift-target">Plano {formatPlanned(plan)}</span>}
-          {plan && note && '. '}
+          {plan && <span className="lift-target">Plano {formatPlanned(plan)}{note ? '. ' : ''}</span>}
           {note}
         </p>
       )}

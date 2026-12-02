@@ -4,7 +4,7 @@ export const MAX_ISSUES = 10
 
 export const MAX_TITLE_CHARS = 80
 
-export const workaroundsPlanSchema = z
+export const huntPlanSchema = z
   .strictObject({
     report: z.string().trim().min(1).describe("Markdown for the run's summary page: every pattern, new and known, then one line per area."),
     issues: z
@@ -18,11 +18,11 @@ export const workaroundsPlanSchema = z
       .max(MAX_ISSUES)
       .describe('At most ten new patterns, in rank order. Known patterns stay in the report.'),
   })
-  .describe('The workaround hunter plan.')
+  .describe("A daily hunter's plan.")
 
-export type WorkaroundsPlan = z.infer<typeof workaroundsPlanSchema>
+export type HuntPlan = z.infer<typeof huntPlanSchema>
 
-export type PlanCheck = { readonly ok: true; readonly plan: WorkaroundsPlan } | { readonly ok: false; readonly problems: readonly string[] }
+export type PlanCheck = { readonly ok: true; readonly plan: HuntPlan } | { readonly ok: false; readonly problems: readonly string[] }
 
 export const checkPlan = (text: string): PlanCheck => {
   let json: unknown
@@ -31,7 +31,7 @@ export const checkPlan = (text: string): PlanCheck => {
   } catch (error) {
     return { ok: false, problems: [`The plan is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
   }
-  const parsed = workaroundsPlanSchema.safeParse(json)
+  const parsed = huntPlanSchema.safeParse(json)
   if (parsed.success) return { ok: true, plan: parsed.data }
   return { ok: false, problems: parsed.error.issues.map((issue) => `${issue.path.join('.') || 'plan'}: ${issue.message}`) }
 }

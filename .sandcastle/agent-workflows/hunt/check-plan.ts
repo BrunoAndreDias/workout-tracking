@@ -7,6 +7,6 @@ const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : fail('The hun
 const check = checkPlan(text)
 const plan = check.ok
   ? check.plan
-  : fail(['The workaround plan was refused whole, so nothing was filed:', '', ...check.problems.map((problem) => `- ${problem}`)].join('\n'))
+  : fail(['The plan was refused whole, so nothing was filed:', '', ...check.problems.map((problem) => `- ${problem}`)].join('\n'))
 
 writeJson('checked-plan.json', plan)

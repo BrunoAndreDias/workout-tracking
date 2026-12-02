@@ -27,7 +27,13 @@ type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | vo
 export function withTestReset(api: Handler, env: NodeJS.ProcessEnv): Handler {
   if (env.WORKOUT_TEST !== '1') return api
   const reset = resetHandler(resetDbPath(env))
-  return (req, res) => reset(req, res, () => void api(req, res))
+  return (req, res) => {
+    let handled: Promise<void> | void = undefined
+    reset(req, res, () => {
+      handled = api(req, res)
+    })
+    return handled
+  }
 }
 
 export function resetHandler(path: string) {

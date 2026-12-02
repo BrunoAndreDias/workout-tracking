@@ -1,5 +1,6 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -90,6 +91,13 @@ describe('withTestReset', () => {
 
   it('leaves the store API as it is outside a test server, so npm run serve answers the reset 405', () => {
     expect(withTestReset(api, { WORKOUT_DB: '/tmp/run/workout.sqlite' })).toBe(api)
+  })
+
+  it('hands the store API its request and its outcome under WORKOUT_TEST=1', async () => {
+    const failing = () => Promise.reject(new Error('store failed'))
+    const wrapped = withTestReset(failing, { WORKOUT_TEST: '1', WORKOUT_DB: '/tmp/run/workout.sqlite' })
+    const req = { method: 'GET', url: '/api/stores' } as IncomingMessage
+    await expect(wrapped(req, {} as ServerResponse)).rejects.toThrow('store failed')
   })
 
   it('refuses to start a test server on the real database', () => {

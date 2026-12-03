@@ -1,3 +1,4 @@
+import { brandGuard, mint } from './brands.ts'
 import { addDays, weekdayOf } from './dates.ts'
 import type { IsoDate } from './types.ts'
 import { loggedCounts } from './workouts.ts'
@@ -5,11 +6,13 @@ import type { WorkoutSession } from './workouts.ts'
 
 type Month = IsoDate & { readonly __month: true }
 
-export const monthOf = (date: IsoDate): Month => `${date.slice(0, 8)}01` as Month
+const isMonth = brandGuard<Month>((text) => /^\d{4}-(0[1-9]|1[0-2])-01$/.test(text))
+
+export const monthOf = (date: IsoDate): Month => mint(`${date.slice(0, 8)}01`, isMonth)
 
 export function addMonths(month: Month, n: number): Month {
   const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + n
-  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}-01` as Month
+  return mint(`${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}-01`, isMonth)
 }
 
 export function monthWeeks(month: Month): (IsoDate | null)[][] {

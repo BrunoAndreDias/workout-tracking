@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { cliArgs } from './cliArgs.ts'
 
 const MAX_TOKENS = 5000
 const BYTES_PER_TOKEN = 4
@@ -15,7 +16,7 @@ function git(args: string[], input?: string): string {
   })
 }
 
-const ALL = process.argv.includes('--all')
+const ALL = cliArgs('node scripts/check-file-tokens.ts [--all]', { options: { all: { type: 'boolean', default: false } } }).values.all
 const against = ALL ? [git(['hash-object', '-t', 'tree', '/dev/null']).trim()] : []
 
 const stagedText = git(['diff', '--cached', ...against, '--numstat', '--no-renames', '--diff-filter=d', '-z'])

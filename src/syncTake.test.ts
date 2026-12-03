@@ -4,14 +4,15 @@ import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
 import type { StorageSession } from './domain/storageSession.ts'
+import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
 
 let page: StorageSession
 beforeEach(() => {
   page = createStorageSession()
 })
 
-const PLANS = 'workout-tracking:workout-plans'
-const EXERCISES = 'workout-tracking:exercises'
+const PLANS = STORE_KEY.workoutPlans
+const EXERCISES = STORE_KEY.exercises
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -50,7 +51,7 @@ describe('a server copy this browser cannot take', () => {
     const second = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
     expect(second.status()).toBe('connected')
     expect(storage.data[PLANS]).toBe('{"v":"server"}')
-    expect(storage.data['workout-tracking:workout-plans:unsynced:2026-10-06T08:00:00.000Z']).toBe('{"v":"local, edited"}')
+    expect(storage.data[`${PLANS}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('{"v":"local, edited"}')
   })
 
   it('keeps the never-synced copy when a second device writes the store before this browser starts again with room', async () => {
@@ -102,7 +103,7 @@ describe('a server copy this browser cannot take', () => {
 })
 
 describe('a local copy whose synced text this browser has no record of at its rev', () => {
-  const META = 'workout-tracking:sync'
+  const META = DEVICE_KEY.sync
   const startedBefore = () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"other device"', rev: 2 } })
     const storage = fullStorage({ [EXERCISES]: '"changed, bookkeeping lost"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] }) })

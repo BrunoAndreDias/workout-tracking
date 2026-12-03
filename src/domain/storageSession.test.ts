@@ -3,8 +3,9 @@ import { fullStorage, memoryStorage } from './memoryStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import { STORES } from './stores.ts'
 import type { ExerciseId } from './types.ts'
+import { STORE_KEY } from './storeKeys.ts'
 
-const KEY = 'workout-tracking:exercises'
+const KEY = STORE_KEY.exercises
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 const row = [{ id: 'x2' as ExerciseId, name: 'Remada' }]
 

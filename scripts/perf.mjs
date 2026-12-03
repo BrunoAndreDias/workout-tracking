@@ -1,5 +1,4 @@
 // Measures Treino's performance on the production build with a year of history, under a phone-like CPU, and records it.
-// Usage: node scripts/perf.mjs [--runs 7] [--weeks 52] [--against <worktree dir>] [--no-write] [--no-build] [--label <text>] [--profile]
 //   --profile prints the top self-time functions of one reopen and of 20 kg keystrokes, then exits; it never writes.
 //   Writes perf/latest.json, appends perf/history.jsonl and regenerates perf/STATUS.md, unless --no-write.
 //   --against alternates runs between this tree and another built worktree, and prints both sides; it never writes.
@@ -10,22 +9,33 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
 import { createWorkoutPlan, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, synced, todayIso } from '../e2e/_driver.mjs'
+import { cliArgs, positiveInteger } from './cliArgs.ts'
 import { startTestServer } from './testServer.mjs'
 import { METRICS, writeStatus } from './perfStatus.mjs'
 
-const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1] }
-const flag = (name) => process.argv.includes(`--${name}`)
-const RUNS = Number(arg('runs', 7))
+const USAGE = 'node scripts/perf.mjs [--runs 7] [--weeks 52] [--against <worktree dir>] [--no-write] [--no-build] [--label <text>] [--profile]'
 const CPU_SLOWDOWN = 4
 const RECORDED_WEEKS = 52
-const HISTORY_WEEKS = Number(arg('weeks', RECORDED_WEEKS))
+const { values: opts } = cliArgs(USAGE, {
+  options: {
+    runs: { type: 'string', default: '7' },
+    weeks: { type: 'string', default: String(RECORDED_WEEKS) },
+    against: { type: 'string' },
+    'no-write': { type: 'boolean', default: false },
+    'no-build': { type: 'boolean', default: false },
+    label: { type: 'string', default: '' },
+    profile: { type: 'boolean', default: false },
+  },
+})
+const RUNS = positiveInteger(USAGE, 'runs', opts.runs)
+const HISTORY_WEEKS = positiveInteger(USAGE, 'weeks', opts.weeks)
 const here = process.cwd()
-const against = arg('against') && resolve(arg('against'))
+const against = opts.against && resolve(opts.against)
 
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2 }
 
 async function startServer(dir) {
-  if (!flag('no-build')) execFileSync('npx', ['vite', 'build', '--logLevel', 'error', ...(flag('profile') ? ['--minify', 'false'] : [])], { cwd: dir, stdio: 'inherit' })
+  if (!opts['no-build']) execFileSync('npx', ['vite', 'build', '--logLevel', 'error', ...(opts.profile ? ['--minify', 'false'] : [])], { cwd: dir, stdio: 'inherit' })
   return { dir, ...(await startTestServer({ cwd: dir, mode: 'serve' })) }
 }
 
@@ -237,7 +247,7 @@ const print = (label, r) => {
 
 const sides = [await startServer(here), ...(against ? [await startServer(against)] : [])]
 try {
-  if (flag('profile')) {
+  if (opts.profile) {
     const browser = await chromium.launch()
     sides[0].work = await seed(browser, sides[0].url)
     await browser.close()
@@ -254,10 +264,10 @@ try {
       }
     } else if (HISTORY_WEEKS !== RECORDED_WEEKS) {
       console.log(`\nnot writing perf/: --weeks ${HISTORY_WEEKS} is not the recorded ${RECORDED_WEEKS}`)
-    } else if (!flag('no-write')) {
+    } else if (!opts['no-write']) {
       const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
       const dirty = execFileSync('git', ['status', '--porcelain', '--', 'src', 'index.html', 'server', 'vite.config.ts'], { encoding: 'utf8' }).trim() !== ''
-      const entry = { at: new Date().toISOString(), commit: dirty ? `${commit}+dirty` : commit, label: arg('label', ''), cpuSlowdown: CPU_SLOWDOWN, ...results[0] }
+      const entry = { at: new Date().toISOString(), commit: dirty ? `${commit}+dirty` : commit, label: opts.label, cpuSlowdown: CPU_SLOWDOWN, ...results[0] }
       if (!existsSync('perf')) mkdirSync('perf')
       writeFileSync('perf/latest.json', JSON.stringify(entry, null, 2) + '\n')
       const history = existsSync('perf/history.jsonl') ? readFileSync('perf/history.jsonl', 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []

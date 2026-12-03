@@ -1,0 +1,30 @@
+name: Agent transcript
+description: Uploads this job's Claude Code session files, subagents included, with the OAuth token redacted, so a retro can read every tool call the agent made.
+
+inputs:
+  token:
+    description: The OAuth token the agent ran with, replaced by [redacted] before the upload.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Copy the sessions and redact the token
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/transcript"
+        mkdir -p "$out"
+        [ -d "$HOME/.claude/projects" ] || exit 0
+        cp -R "$HOME/.claude/projects/." "$out/"
+        find "$out" -type f -name '*.jsonl' -exec perl -pi -e 's/\Q$ENV{TOKEN}\E/[redacted]/g' {} +
+
+    - name: Upload the sessions
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ github.job }}-transcript
+        path: ${{ runner.temp }}/transcript
+        if-no-files-found: ignore
+        retention-days: 14

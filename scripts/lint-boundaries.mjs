@@ -1,7 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { cliArgs, failUsage } from './cliArgs.ts'
 
-const root = process.argv[2] ?? 'src'
+const USAGE = 'node scripts/lint-boundaries.mjs [dir]'
+const { positionals } = cliArgs(USAGE, { options: {}, allowPositionals: true })
+if (positionals.length > 1) failUsage(USAGE, `one dir at most, not ${positionals.join(' ')}`)
+const root = positionals[0] ?? 'src'
 const KNOWN = '.dependency-cruiser-known-violations.json'
 const args = [root, '--output-type', 'json', '--cache', 'node_modules/.cache/dependency-cruiser', '--cache-strategy', 'content']
 if (existsSync(KNOWN)) args.push('--ignore-known', KNOWN)

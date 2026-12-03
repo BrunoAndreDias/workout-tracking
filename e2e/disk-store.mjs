@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, conflictLine, createWorkoutPlan, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Plans, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, conflictLine, createWorkoutPlan, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Plans, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
@@ -84,7 +84,7 @@ const uploaded = JSON.parse(row('workoutPlans').doc)
 assert(uploaded.version === 4 && uploaded.plans[0].name === 'Plano antigo', 'the browser’s plans reach an empty server, saved as version 4')
 assert(row('exercises')?.doc === oldExercises, 'a store from before the server that the app never saves reaches an empty server as it was')
 
-const [download] = await Promise.all([old.page.waitForEvent('download'), old.page.getByRole('button', { name: 'Exportar dados' }).click()])
+const { download } = await exportBackupFile(old.page)
 const file = `${SHOTS}/disk-store-backup.json`
 await download.saveAs(file)
 const restorer = await device()

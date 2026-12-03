@@ -194,7 +194,8 @@ export function templateBlock<S extends Split>(
 ): { block: BlockOf<S>; exercises: readonly Exercise[] } {
   let known = exercises
   const idOf = (catalogId: CatalogId): ExerciseId => {
-    const resolved = resolveExercise(known, catalogById(catalogId).name, newExerciseId(catalogId))!
+    const resolved = resolveExercise(known, catalogById(catalogId).name, newExerciseId(catalogId))
+    if (!resolved) throw new Error(`The catalog Exercise "${catalogId}" has a blank name`)
     known = resolved.exercises
     return resolved.id
   }

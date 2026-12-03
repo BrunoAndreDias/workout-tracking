@@ -32,14 +32,15 @@ code, change nothing for it and say why in your reply.
 ## How to change it
 
 - Code has no comments. No file over 5000 tokens (bytes / 4).
-- Fix test-first with the `tdd` skill where a comment asks for a change in
-  behaviour.
+- Where a comment asks for a change in behaviour, fix it test-first: one
+  failing test, then the smallest code that passes it.
 - A behaviour change updates the `e2e/` checks, the verify-treino feature map
   (`.claude/skills/verify-treino/features/`, edited by hand) and any
   `GLOSSARY.md` line that describes it, in the same commit.
 - When a change shows in the UI, check it with the `verify-treino` skill on
   port 5190 and save an AFTER screenshot as `/tmp/evidence/after-<view>.png`,
-  where `<view>` names what it shows. The workflow adds them to its summary
+  where `<view>` names what it shows. Open each one with the Read tool and
+  check it shows that before you report it. The workflow adds them to its summary
   in a table; embed none yourself.
 - Run at most four subagents in the whole run.
 - Never use port 5180 and never open the user's database. Run browser checks

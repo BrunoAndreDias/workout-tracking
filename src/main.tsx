@@ -38,6 +38,6 @@ async function start() {
 }
 
 start().catch((error: unknown) => {
-  console.error(error)
+  console.error('The app failed to start', error)
   root.render(<CrashPage />)
 })

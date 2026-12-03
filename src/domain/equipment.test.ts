@@ -8,6 +8,7 @@ import { memoryStorage } from './memoryStorage.ts'
 import { CASA, ELASTICOS, material } from './workoutFixtures.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
+import { STORE_KEY } from './storeKeys.ts'
 
 let page: StorageSession
 beforeEach(() => {
@@ -120,7 +121,7 @@ describe('material store', () => {
     const storage = memoryStorage()
     const state = casa({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, { type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] })
     page.saveStore(STORES.equipment, state, storage)
-    expect(JSON.parse(storage.data['workout-tracking:equipment'])).toEqual({
+    expect(JSON.parse(storage.data[STORE_KEY.equipment])).toEqual({
       version: 1,
       custom: [{ id: ELASTICOS, name: 'Elásticos' }],
       gyms: [{ id: CASA, name: 'Casa', has: ['dumbbells', 'bench'] }],

@@ -8,7 +8,7 @@ export function send(res: ServerResponse, status: number, body: unknown): void {
 }
 
 export function sendFailure(res: ServerResponse, error: unknown, body: unknown): void {
-  console.error(error)
+  console.error(`${res.req.method} ${res.req.url} failed`, error)
   if (!res.headersSent) send(res, 500, body)
   else res.end()
 }

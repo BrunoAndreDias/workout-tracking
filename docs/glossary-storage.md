@@ -24,7 +24,8 @@ The copy is device-local and never a Store.
 When the storage has no room for that copy, the old text stays in place and the Store is not saved: the app says the storage is full until a save or a later start finds room, or, for a Backup that replaces everything, refuses the replace.
 A change waits to be sent while its text differs from the text last synced, so it still reaches the server when the browser could not record that it was waiting.
 Sync bookkeeping the app cannot read is kept aside the same way, under `:unreadable:`, before the app writes its own, and the app never writes over bookkeeping that a newer version of the app wrote ([ADR-0015](adr/0015-device-bookkeeping-follows-the-version-rule.md)).
-A new structured device-local key is versioned JSON; the theme stays a plain `light`, `dark` or `floresta`, and a value the app doesn't know reads as `light`, and `index.html` gets its key from the app's code at build time ([ADR-0028](adr/0028-device-keys-versioned-json-theme-plain-and-injected.md)).
+A new structured device-local key is versioned JSON; the theme stays a plain `light`, `dark` or `floresta`, and `index.html` gets its key from the app's code at build time ([ADR-0028](adr/0028-device-keys-versioned-json-theme-plain-and-injected.md)).
+A stored theme the app doesn't know reads as `light`.
 A bookkeeping parser that throws is a bug, not unreadable bookkeeping: the start stops on the crash page and leaves the bookkeeping as it was.
 A Store or bookkeeping record saved as empty text counts as never saved, when the app loads it, exports it, syncs it or keeps a copy of it before a replace.
 A change made in one browser that reaches the server after another device changed the same Store is a conflict, and so is a server copy the browser's full storage cannot take; the app then offers to reload the server's copy.

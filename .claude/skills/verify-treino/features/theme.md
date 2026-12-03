@@ -21,7 +21,7 @@ Preconditions:
 - **Persist.** `page.evaluate(() => localStorage.getItem('workout-tracking:theme'))` is `'dark'`. After `reloadApp(page)`, the theme is still `dark`.
 - **Floresta.** Click `Mudar para modo floresta`. The theme is `floresta`, `getComputedStyle(document.documentElement).colorScheme` is `dark`, and it survives a reload.
 - **Back.** Click `Mudar para modo claro`. The theme is `light`.
-- **Proof.** Capture `app.shot('dark')` in dark mode.
+- **Proof.** Capture `app.shot('dark')` in dark mode and `app.shot('floresta')` in floresta.
 
 - **System scheme.** Remove the key, `page.emulateMedia({ colorScheme: 'dark' })` and `reloadApp(page)`: the theme is `dark`. The scheme is read once at load.
 

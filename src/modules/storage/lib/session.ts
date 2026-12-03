@@ -3,7 +3,7 @@ import type { CopyReason, RemovableStorage } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import type { StorageHealth, StorageHealthReporter } from './warning.ts'
 import type { DeviceAddress, StoreAddress } from '../addresses.ts'
-import { exportBackup, writeAll } from './backup.ts'
+import { exportBackupFrom, writeAll } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import { mapStores, readStoreDocument, serializeStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
@@ -107,7 +107,7 @@ export function createStorageSession(storage: RemovableStorage, warning: Storage
     },
     saveDeviceValue: (address, text) => saveItem(warning, storage, address, text),
     storeLabel: (address) => LABELS.get(address) ?? address,
-    exportBackup: () => exportBackup(storage, new Date()),
+    exportBackup: () => exportBackupFrom(storage),
     writeAll: (data, mode) => writeAll({ storage, warning, saveStore }, data, mode),
   }
 }

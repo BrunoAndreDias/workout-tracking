@@ -68,7 +68,7 @@ describe('a store whose read throws', () => {
     const storage = failingStorage({ [KEY]: SAVED, [SESSIONS]: '{"version":4,"sessions":[]}' })
     storage.failRead(KEY, 'always')
     const { file, skipped } = openOn(storage).exportBackup()
-    expect(skipped).toEqual(['exercises'])
+    expect(skipped).toEqual(['exercícios'])
     expect(file.stores).not.toHaveProperty('exercises')
     expect(file.stores).toHaveProperty('workoutSessions')
   })

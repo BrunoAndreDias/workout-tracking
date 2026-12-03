@@ -25,7 +25,7 @@ interface BackupFile {
 
 export interface Exported {
   readonly file: BackupFile
-  readonly skipped: readonly StoreName[]
+  readonly skipped: readonly string[]
 }
 
 type Exporting = { readonly kind: 'read'; readonly doc: unknown } | { readonly kind: 'absent' } | { readonly kind: 'leftOut' }
@@ -48,15 +48,15 @@ function exportedDocument(storage: StorageLike, name: StoreName): Exporting {
   }
 }
 
-export function exportBackup(storage: StorageLike, now: Date): Exported {
+export function exportBackupFrom(storage: StorageLike): Exported {
   const stores: Record<string, unknown> = {}
-  const skipped: StoreName[] = []
+  const skipped: string[] = []
   for (const name of STORE_NAMES) {
     const read = exportedDocument(storage, name)
-    if (read.kind === 'leftOut') skipped.push(name)
+    if (read.kind === 'leftOut') skipped.push(STORES[name].label)
     else if (read.kind === 'read') stores[name] = read.doc
   }
-  return { file: { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), stores }, skipped }
+  return { file: { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), stores }, skipped }
 }
 
 export function parseBackup(raw: unknown): Outcome<AppData> {

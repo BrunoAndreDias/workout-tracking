@@ -1,8 +1,7 @@
 import { toIsoDate } from '../domain/dates.ts'
 import { DONE, fail } from '../domain/outcome.ts'
 import type { Outcome } from '../domain/outcome.ts'
-import { STORE_ADDRESS } from '../modules/storage/addresses.ts'
-import type { StorageSession } from '../modules/storage/session.ts'
+import type { Exported } from '../modules/storage/session.ts'
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
@@ -15,8 +14,7 @@ function download(name: string, text: string) {
 
 export const STORAGE_UNAVAILABLE = 'O armazenamento do navegador não está disponível.'
 
-export function downloadBackup(session: Pick<StorageSession, 'exportBackup' | 'storeLabel'>): Outcome<void> {
-  const { file, skipped } = session.exportBackup()
+export function downloadBackup({ file, skipped }: Exported): Outcome<void> {
   const text = JSON.stringify(file, null, 2)
   try {
     download(`treino-${toIsoDate(new Date())}.json`, text)
@@ -24,5 +22,5 @@ export function downloadBackup(session: Pick<StorageSession, 'exportBackup' | 's
     return fail('Não foi possível exportar os dados.')
   }
   if (skipped.length === 0) return DONE
-  return fail(`Não foi possível exportar: ${skipped.map((name) => session.storeLabel(STORE_ADDRESS[name])).join(', ')}. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.`)
+  return fail(`Não foi possível exportar: ${skipped.join(', ')}. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.`)
 }

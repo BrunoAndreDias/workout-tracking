@@ -1,8 +1,7 @@
 import { Component, useState } from 'react'
 import type { ReactNode } from 'react'
-import { createStorageSession } from '../modules/storage/session.ts'
+import { exportBackupFrom } from '../modules/storage/session.ts'
 import type { BrowserStorage } from '../modules/storage/storageText.ts'
-import { createStorageHealth } from '../modules/storage/warning.ts'
 import { downloadBackup, STORAGE_UNAVAILABLE } from './exportFile.ts'
 import { Notice } from './Notice.tsx'
 
@@ -11,7 +10,7 @@ export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
 
   const exportData = () => {
     if (!storage) return setProblem(STORAGE_UNAVAILABLE)
-    const exported = downloadBackup(createStorageSession(storage, createStorageHealth()))
+    const exported = downloadBackup(exportBackupFrom(storage))
     setProblem(exported.ok ? null : exported.error)
   }
 

@@ -85,12 +85,12 @@ describe('exporting and parsing a Backup', () => {
       const storage = filled()
       storage.data[STORE_ADDRESS.workoutPlans] = JSON.stringify({ version: 99, plans: [] })
       const { file, skipped } = openOn(storage).exportBackup()
-      expect(skipped).toEqual(['workoutPlans'])
+      expect(skipped).toEqual(['planos de treino'])
       expect(Object.keys(file.stores)).toEqual(['exercises', 'workoutSessions', 'equipment'])
     })
 
     it('lists corrupt JSON too, but not a store that was never saved', () => {
-      expect(openOn(memoryStorage({ [STORE_ADDRESS.exercises]: '{nope' })).exportBackup().skipped).toEqual(['exercises'])
+      expect(openOn(memoryStorage({ [STORE_ADDRESS.exercises]: '{nope' })).exportBackup().skipped).toEqual(['exercícios'])
       expect(openOn(memoryStorage()).exportBackup().skipped).toEqual([])
     })
   })

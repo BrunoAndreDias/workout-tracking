@@ -21,9 +21,8 @@ describe('exporting a store the browser refuses to read', () => {
     const sessions = '{"version":4,"sessions":[]}'
     const storage = failingStorage({ [KEY]: SAVED, [STORE_ADDRESS.workoutSessions]: sessions })
     storage.failRead(KEY, 'always')
-    const page = openOn(storage)
-    const { file, skipped } = page.exportBackup()
-    expect(skipped.map((name) => page.storeLabel(STORE_ADDRESS[name]))).toEqual(['exercícios'])
+    const { file, skipped } = openOn(storage).exportBackup()
+    expect(skipped).toEqual(['exercícios'])
     expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
   })
 })

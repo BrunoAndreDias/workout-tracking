@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseWorkoutPlans, parseWorkoutSessions } from './workoutStorage.ts'
+import { expectPresent } from './expectPresent.ts'
 
 const ROW = { exerciseId: 'e1', role: 'main', sets: 4, reps: { min: 6, max: 6 }, weeks: 10 }
 const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises })
@@ -80,16 +81,16 @@ const session = (version: number, extra: object, exercise: object = {}) => ({
 
 describe('a session’s stored notes and targets', () => {
   it('reads a note and a target, and leaves out the ones not stored', () => {
-    const [read] = parseWorkoutSessions(session(4, { note: NOTE }, { note: NOTE, target: TARGET }))!
+    const [read] = expectPresent(parseWorkoutSessions(session(4, { note: NOTE }, { note: NOTE, target: TARGET })))
     expect(read.note).toEqual(NOTE)
     expect(read.exercises[0]).toEqual({ exerciseId: 'e1', sets: [], note: NOTE, target: TARGET })
-    const [bare] = parseWorkoutSessions(session(4, {}))!
+    const [bare] = expectPresent(parseWorkoutSessions(session(4, {})))
     expect(bare).not.toHaveProperty('note')
     expect(bare.exercises[0]).toEqual({ exerciseId: 'e1', sets: [] })
   })
 
   it('ignores a target stored before version 3', () => {
-    expect(parseWorkoutSessions(session(2, {}, { target: 'x' }))![0].exercises[0]).not.toHaveProperty('target')
+    expect(expectPresent(parseWorkoutSessions(session(2, {}, { target: 'x' })))[0].exercises[0]).not.toHaveProperty('target')
   })
 
   it.each([

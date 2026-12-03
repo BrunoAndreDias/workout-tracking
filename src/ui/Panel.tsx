@@ -21,7 +21,8 @@ export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, child
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
 
   useEffect(() => {
-    const panel = ref.current!
+    const panel = ref.current
+    if (!panel) return
     if (!panel.contains(document.activeElement)) panel.focus()
     const { overflow } = document.body.style
     document.body.style.overflow = 'hidden'

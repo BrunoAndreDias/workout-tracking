@@ -98,3 +98,30 @@
   --under-bg: #362b17;
   --under-fg: #e8c27a;
 }
+
+:root[data-theme='floresta'] {
+  color-scheme: dark;
+  --bg: #1d3027;
+  --surface: #263d32;
+  --field: #22382d;
+  --ink: #eef0e2;
+  --ink-2: #cdd5c3;
+  --muted: #a9b5a2;
+  --faint: #879483;
+  --border: #3b5546;
+  --border-soft: #31493c;
+  --rule: #2d4438;
+  --track: #2f473a;
+  --input-border: #4b6656;
+  --accent: #e3b35b;
+  --accent-dark: #efc579;
+  --accent-tint: #3a3d27;
+  --on-accent: #1d2418;
+  --scrim: rgba(10, 20, 14, 0.5);
+  --danger: #f08a6a;
+  --over-bg: #4a2f24;
+  --over-fg: #f6ad90;
+  --under: #d9a54a;
+  --under-bg: #3f3a21;
+  --under-fg: #ecd08c;
+}

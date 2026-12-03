@@ -48,14 +48,6 @@
       "rules": {
         "treino-server/replies-through-json": "off"
       }
-    },
-    {
-      "files": [
-        ".sandcastle/**"
-      ],
-      "rules": {
-        "typescript/consistent-type-assertions": "off"
-      }
     }
   ]
 }

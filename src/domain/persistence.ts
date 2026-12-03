@@ -120,17 +120,25 @@ export function preserveCopy(storage: StorageLike, key: string, text: string, re
   }
 }
 
-export function saveItem(health: SaveReport, storage: StorageLike | null, key: StoreKey | DeviceKey, text: string, reportAs: SaveTarget = key): boolean {
-  if (!storage) {
-    health.reportSave(reportAs, false)
-    return false
-  }
+function reportWrite(health: SaveReport, reportAs: SaveTarget, write: () => void): boolean {
   try {
-    storage.setItem(key, text)
+    write()
     health.reportSave(reportAs, true)
     return true
   } catch {
     health.reportSave(reportAs, false)
     return false
   }
+}
+
+export function saveItem(health: SaveReport, storage: StorageLike | null, key: StoreKey | DeviceKey, text: string, reportAs: SaveTarget = key): boolean {
+  if (!storage) {
+    health.reportSave(reportAs, false)
+    return false
+  }
+  return reportWrite(health, reportAs, () => storage.setItem(key, text))
+}
+
+export function removeItem(health: SaveReport, storage: RemovableStorage, key: StoreKey | DeviceKey): boolean {
+  return reportWrite(health, key, () => storage.removeItem(key))
 }

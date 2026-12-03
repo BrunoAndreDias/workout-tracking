@@ -268,7 +268,7 @@ export const onNextLoad = (page, script, arg) => {
   return page.addInitScript({ content: `if (!sessionStorage.getItem(${JSON.stringify(once)})) { sessionStorage.setItem(${JSON.stringify(once)}, '1'); (${script})(${JSON.stringify(arg)}) }` })
 }
 
-function refuse({ keys = [], prefixes = [], times = Infinity }) {
+function refuse({ keys = [], prefixes = [], times = Infinity, thenKeys = [] }) {
   const setItem = (window.e2eSetItem ??= Storage.prototype.setItem)
   let left = times
   Storage.prototype.setItem = function (key, value) {
@@ -276,6 +276,7 @@ function refuse({ keys = [], prefixes = [], times = Infinity }) {
       left--
       throw new DOMException('full', 'QuotaExceededError')
     }
+    if (left === 0 && thenKeys.includes(key)) throw new DOMException('full', 'QuotaExceededError')
     return setItem.call(this, key, value)
   }
 }

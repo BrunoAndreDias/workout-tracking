@@ -25,6 +25,18 @@ describe('a storage session', () => {
     expect(createStorageSession().storageFull()).toBe(false)
   })
 
+  it('clears the storage-full signal when a store goes back to the text it was read with', () => {
+    const storage = fullStorage({ [KEY]: SAVED })
+    const page = createStorageSession()
+    const read = page.loadStore(STORES.exercises, storage)
+    storage.refuse = () => true
+    expect(page.saveStore(STORES.exercises, row, storage)).toBe(false)
+    expect(page.storageFull()).toBe(true)
+    expect(page.saveStore(STORES.exercises, read, storage)).toBe(true)
+    expect(page.storageFull()).toBe(false)
+    expect(storage.data).toEqual({ [KEY]: SAVED })
+  })
+
   it('keeps a failed read to itself, so the next page loads and saves that store', () => {
     const storage = memoryStorage({ [KEY]: SAVED })
     const page = createStorageSession()

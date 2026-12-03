@@ -12,7 +12,7 @@ A change sent again because its answer was lost carries the same document on an 
 A browser's localStorage is its working copy, refreshed from the server each time the app opens.
 The app writes a Store only after the user changes it, or once as it opens to rewrite a document of an older version at the current one, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
 A stored document is read whole or not at all: one item the app cannot read, two items sharing an id, or two Exercises sharing a name, ignoring case and surrounding spaces, refuses it.
-When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme.
+When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme, or put a Store back after applying a Backup failed.
 Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was ([ADR-0020](adr/0020-a-save-bug-is-not-storage-full.md)).
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
 A read the sync makes as it starts counts the same: the sync neither sends that Store nor takes the server's copy of it in that page.

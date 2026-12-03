@@ -32,7 +32,7 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
   }
 
   const exportData = () => {
-    const exported = downloadBackup(session.exportBackup())
+    const exported = downloadBackup(session.exportBackup(new Date()))
     setError(exported.ok ? null : exported.error)
   }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { parseBackup } from '../session.ts'
@@ -10,10 +10,7 @@ describe('exporting and parsing a Backup', () => {
   it('round-trips every store through export and parse', () => {
     const storage = filled()
     const page = openOn(storage)
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-06-01T10:00:00Z'))
-    const { file, skipped } = page.exportBackup()
-    vi.useRealTimers()
+    const { file, skipped } = page.exportBackup(new Date('2026-06-01T10:00:00Z'))
     expect(skipped).toEqual([])
     expect([file.app, file.version, file.exportedAt]).toEqual(['workout-tracking', 1, '2026-06-01T10:00:00.000Z'])
     expect(file.stores.workoutSessions).toEqual(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]))
@@ -22,13 +19,13 @@ describe('exporting and parsing a Backup', () => {
   })
 
   it('leaves out stores that are missing and accepts them missing', () => {
-    const { file } = openOn(memoryStorage()).exportBackup()
+    const { file } = openOn(memoryStorage()).exportBackup(new Date())
     expect(file.stores).toEqual({})
     expect(parsed(file)).toEqual(openOn(memoryStorage()).loadAll())
   })
 
   it('imports a Backup from before the Apple Watch was removed, ignoring its watch stores', () => {
-    const { file } = openOn(filled()).exportBackup()
+    const { file } = openOn(filled()).exportBackup(new Date())
     const old = { ...file, stores: { ...file.stores, health: { version: 1, samples: [{ date: '2026-05-01', metric: 'steps', value: 8123 }] }, watchWorkouts: { version: 1, workouts: [] } } }
     const data = parsed(old)
     expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment'])
@@ -84,14 +81,14 @@ describe('exporting and parsing a Backup', () => {
     it('lists a store whose document does not parse, and keeps the others', () => {
       const storage = filled()
       storage.data[STORE_ADDRESS.workoutPlans] = JSON.stringify({ version: 99, plans: [] })
-      const { file, skipped } = openOn(storage).exportBackup()
+      const { file, skipped } = openOn(storage).exportBackup(new Date())
       expect(skipped).toEqual(['planos de treino'])
       expect(Object.keys(file.stores)).toEqual(['exercises', 'workoutSessions', 'equipment'])
     })
 
     it('lists corrupt JSON too, but not a store that was never saved', () => {
-      expect(openOn(memoryStorage({ [STORE_ADDRESS.exercises]: '{nope' })).exportBackup().skipped).toEqual(['exercícios'])
-      expect(openOn(memoryStorage()).exportBackup().skipped).toEqual([])
+      expect(openOn(memoryStorage({ [STORE_ADDRESS.exercises]: '{nope' })).exportBackup(new Date()).skipped).toEqual(['exercícios'])
+      expect(openOn(memoryStorage()).exportBackup(new Date()).skipped).toEqual([])
     })
   })
 })

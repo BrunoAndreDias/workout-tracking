@@ -31,6 +31,6 @@ describe('readServerCopy', () => {
     const page = createStorageSession(await readServerCopy(hang, 10), createStorageWarning())
     page.loadAll()
     expect([...page.unreadStores()].sort()).toEqual([...STORE_ADDRESSES].sort())
-    expect(page.exportBackup()).toMatchObject({ file: { stores: {} }, skipped: ['exercícios', 'planos de treino', 'treinos', 'material'] })
+    expect(page.exportBackup(new Date())).toMatchObject({ file: { stores: {} }, skipped: ['exercícios', 'planos de treino', 'treinos', 'material'] })
   })
 })

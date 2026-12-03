@@ -11,7 +11,7 @@ describe('a store never saved or saved as empty text', () => {
     for (const storage of [memoryStorage(), memoryStorage({ [ADDRESS]: '' })]) {
       const page = openOn(storage)
       expect(page.loadAll().exercises).toEqual([])
-      expect(page.exportBackup()).toMatchObject({ file: { stores: {} }, skipped: [] })
+      expect(page.exportBackup(new Date())).toMatchObject({ file: { stores: {} }, skipped: [] })
     }
   })
 })
@@ -21,7 +21,7 @@ describe('exporting a store the browser refuses to read', () => {
     const sessions = '{"version":4,"sessions":[]}'
     const storage = failingStorage({ [ADDRESS]: SAVED, [STORE_ADDRESS.workoutSessions]: sessions })
     storage.failRead(ADDRESS, 'always')
-    const { file, skipped } = openOn(storage).exportBackup()
+    const { file, skipped } = openOn(storage).exportBackup(new Date())
     expect(skipped).toEqual(['exercícios'])
     expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
   })
@@ -30,7 +30,7 @@ describe('exporting a store the browser refuses to read', () => {
 describe('exporting a store at an older version', () => {
   it('writes the document as stored, for import to migrate', () => {
     const v1 = { version: 1, sessions: [{ id: 's1', date: '2026-10-05', workoutDayId: null, exercises: [], notes: 'Bom treino' }] }
-    const { file, skipped } = openOn(memoryStorage({ [STORE_ADDRESS.workoutSessions]: JSON.stringify(v1) })).exportBackup()
+    const { file, skipped } = openOn(memoryStorage({ [STORE_ADDRESS.workoutSessions]: JSON.stringify(v1) })).exportBackup(new Date())
     expect(skipped).toEqual([])
     expect(file.stores).toEqual({ workoutSessions: v1 })
   })

@@ -47,9 +47,9 @@ const PULL_TIMEOUT_MS = 4000
 function unreadableStores(): BrowserStorage {
   const storage = memoryStorage()
   const read = storage.getItem
-  storage.getItem = (key: string) => {
-    if (isStoreAddress(key)) throw new DOMException('The server did not answer.', 'NetworkError')
-    return read(key)
+  storage.getItem = (address: string) => {
+    if (isStoreAddress(address)) throw new DOMException('The server did not answer.', 'NetworkError')
+    return read(address)
   }
   return storage
 }
@@ -129,7 +129,7 @@ export async function startSync({ storage, warning, fetch: request = globalThis.
     setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
   }
   const unpend = (address: StoreAddress) => {
-    meta.pending = meta.pending.filter((k) => k !== address)
+    meta.pending = meta.pending.filter((pending) => pending !== address)
   }
 
   async function push(address: StoreAddress): Promise<SyncStatus> {
@@ -149,7 +149,7 @@ export async function startSync({ storage, warning, fetch: request = globalThis.
   }
 
   async function pushPending() {
-    const addresses = meta.pending.filter((k) => !conflicts.has(k) && !refused.has(k) && !unread.has(k))
+    const addresses = meta.pending.filter((pending) => !conflicts.has(pending) && !refused.has(pending) && !unread.has(pending))
     if (addresses.length === 0) {
       if (status === 'offline') setStatus((await fetchRemote()) ? 'connected' : 'offline')
       return
@@ -235,16 +235,16 @@ export async function startSync({ storage, warning, fetch: request = globalThis.
 
   return {
     storage: {
-      getItem: (key) => storage.getItem(key),
-      setItem(key, value) {
-        const changed = isStoreAddress(key) && differs(key, value)
-        storage.setItem(key, value)
-        if (changed) markPending(key)
+      getItem: (address) => storage.getItem(address),
+      setItem(address, value) {
+        const changed = isStoreAddress(address) && differs(address, value)
+        storage.setItem(address, value)
+        if (changed) markPending(address)
       },
-      removeItem(key) {
-        const changed = isStoreAddress(key) && differs(key, null)
-        storage.removeItem(key)
-        if (changed) markPending(key)
+      removeItem(address) {
+        const changed = isStoreAddress(address) && differs(address, null)
+        storage.removeItem(address)
+        if (changed) markPending(address)
       },
       key: (index) => storage.key(index),
       get length() {

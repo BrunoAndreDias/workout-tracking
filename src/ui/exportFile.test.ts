@@ -13,7 +13,7 @@ describe('downloading a Backup', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(downloadBackup(exportBackupFrom(memoryStorage()))).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
+    expect(downloadBackup(exportBackupFrom(memoryStorage(), new Date()))).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
   })
 
   it('clicks a link to the file once the browser takes it', () => {
@@ -21,7 +21,7 @@ describe('downloading a Backup', () => {
     vi.stubGlobal('document', { createElement: () => ({ click }) })
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
-    expect(downloadBackup(exportBackupFrom(memoryStorage()))).toEqual({ ok: true, value: undefined })
+    expect(downloadBackup(exportBackupFrom(memoryStorage(), new Date()))).toEqual({ ok: true, value: undefined })
     expect(click).toHaveBeenCalledOnce()
   })
 
@@ -30,7 +30,7 @@ describe('downloading a Backup', () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
     const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: '{nope', [STORE_ADDRESS.equipment]: '{nope' })
-    expect(downloadBackup(exportBackupFrom(storage))).toEqual({
+    expect(downloadBackup(exportBackupFrom(storage, new Date()))).toEqual({
       ok: false,
       error: 'Não foi possível exportar: planos de treino, material. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.',
     })

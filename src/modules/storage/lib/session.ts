@@ -16,7 +16,7 @@ export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'un
   readonly saveMigrated: (opened: OpenedStores) => void
   readonly saveDeviceValue: (address: DeviceAddress, text: string) => boolean
   readonly storeLabel: (address: StoreAddress) => string
-  readonly exportBackup: () => Exported
+  readonly exportBackup: (now: Date) => Exported
   readonly restore: (incoming: AppData, mode: ApplyMode) => Outcome<void>
 }
 
@@ -109,7 +109,7 @@ export function createStorageSession(storage: RemovableStorage, warning: Storage
     },
     saveDeviceValue: (address, text) => saveItem(warning, storage, address, text, address),
     storeLabel: (address) => LABELS.get(address) ?? address,
-    exportBackup: () => exportBackupFrom(storage),
+    exportBackup: (now) => exportBackupFrom(storage, now),
     restore: (incoming, mode) => restoreBackup({ storage, warning, loadAll, saveStore }, incoming, mode),
   }
 }

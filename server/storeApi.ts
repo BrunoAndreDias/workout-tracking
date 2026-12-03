@@ -107,8 +107,8 @@ export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYT
     }
     const match = /^\/api\/stores\/([^/]+)$/.exec(path)
     if (!match) return send(res, 404, { error: 'not found' })
-    const address = decodeKey(match[1])
-    if (address === null) return send(res, 400, { error: 'bad store key' })
+    const address = decodeAddress(match[1])
+    if (address === null) return send(res, 400, { error: 'bad store address' })
     if (!isStoreAddress(address)) return send(res, 404, { error: `unknown store ${address}`, stores: STORE_ADDRESSES })
     if (req.method === 'GET') return send(res, 200, currentReply(stores().get(address)))
     if (req.method !== 'PUT') return send(res, 405, { error: 'method not allowed' })
@@ -129,7 +129,7 @@ export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYT
   }
 }
 
-function decodeKey(raw: string): string | null {
+function decodeAddress(raw: string): string | null {
   try {
     return decodeURIComponent(raw)
   } catch {

@@ -66,7 +66,7 @@ describe('a store whose read throws', () => {
   it('is left out of an export and named as skipped, so the file does not look complete', () => {
     const storage = failingStorage({ [ADDRESS]: SAVED, [SESSIONS]: '{"version":4,"sessions":[]}' })
     storage.failRead(ADDRESS, 'always')
-    const { file, skipped } = openOn(storage).exportBackup()
+    const { file, skipped } = openOn(storage).exportBackup(new Date())
     expect(skipped).toEqual(['exercícios'])
     expect(file.stores).not.toHaveProperty('exercises')
     expect(file.stores).toHaveProperty('workoutSessions')

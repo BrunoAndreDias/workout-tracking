@@ -10,7 +10,7 @@ export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
 
   const exportData = () => {
     if (!storage) return setProblem(STORAGE_UNAVAILABLE)
-    const exported = downloadBackup(exportBackupFrom(storage))
+    const exported = downloadBackup(exportBackupFrom(storage, new Date()))
     setProblem(exported.ok ? null : exported.error)
   }
 

@@ -49,7 +49,7 @@ function exportedDocument(storage: StorageLike, name: StoreName): Exporting {
   }
 }
 
-export function exportBackupFrom(storage: StorageLike): Exported {
+export function exportBackupFrom(storage: StorageLike, now: Date): Exported {
   const stores: Record<string, unknown> = {}
   const skipped: string[] = []
   for (const name of STORE_NAMES) {
@@ -57,7 +57,7 @@ export function exportBackupFrom(storage: StorageLike): Exported {
     if (read.kind === 'leftOut') skipped.push(STORES[name].label)
     else if (read.kind === 'read') stores[name] = read.doc
   }
-  return { file: { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), stores }, skipped }
+  return { file: { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), stores }, skipped }
 }
 
 export function parseBackup(raw: unknown): Outcome<AppData> {

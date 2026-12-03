@@ -145,7 +145,7 @@ describe('store API', () => {
     const api = await start()
     const res = await fetch(`${api.base}/%E0`)
     expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'bad store key' })
+    expect(await res.json()).toEqual({ error: 'bad store address' })
   })
 
   it('leaves out a row the database still holds under a key the app no longer keeps, before checking it', async () => {

@@ -1,7 +1,7 @@
 import { mergeConfig } from 'vite'
 import type { Plugin } from 'vite'
 import base from '../vite.config.ts'
-import { resetDbPath, resetHandler } from './testReset.ts'
+import { resetDbPath, resetHandler } from '../server/testReset.ts'
 
 const db = resetDbPath(process.env)
 

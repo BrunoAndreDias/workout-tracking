@@ -1,12 +1,13 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
-import { dbPath, openStores, storeHandler } from '../server/storeApi.ts'
-import { resetDbPath, resetHandler } from './testReset.ts'
+import { dbPath, openStores, storeHandler } from './storeApi.ts'
+import { resetDbPath, resetHandler, withTestReset } from './testReset.ts'
 import { STORE_KEY } from '../src/domain/storeKeys.ts'
 
 const PLANS = STORE_KEY.workoutPlans
@@ -83,5 +84,37 @@ describe('the database the reset empties', () => {
     expect(() => resetDbPath({ WORKOUT_TEST: '1' })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
     expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: dbPath({}) })).toThrow('real database')
     expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: join(homedir(), '.workout-tracking', '..', '.workout-tracking', 'workout.sqlite') })).toThrow('real database')
+  })
+})
+
+describe('withTestReset', () => {
+  const api = () => {}
+
+  it('adds no reset outside a test server, so npm run serve answers it 405', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'test-reset-'))
+    const file = join(dir, 'workout.sqlite')
+    const stores = openStores(file)
+    const server = createServer(withTestReset(storeHandler(() => stores), { WORKOUT_DB: file }))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    close = () => {
+      server.close()
+      stores.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
+    await fetch(`${base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc: '"mon"', baseRev: null }) })
+    expect((await fetch(base, { method: 'DELETE' })).status).toBe(405)
+    expect(await (await fetch(base)).json()).toEqual({ [PLANS]: { doc: '"mon"', rev: 1 } })
+  })
+
+  it('hands the store API its request and its outcome under WORKOUT_TEST=1', async () => {
+    const failing = () => Promise.reject(new Error('store failed'))
+    const wrapped = withTestReset(failing, { WORKOUT_TEST: '1', WORKOUT_DB: '/tmp/run/workout.sqlite' })
+    const req = { method: 'GET', url: '/api/stores' } as IncomingMessage
+    await expect(wrapped(req, {} as ServerResponse)).rejects.toThrow('store failed')
+  })
+
+  it('refuses to start a test server on the real database', () => {
+    expect(() => withTestReset(api, { WORKOUT_TEST: '1', WORKOUT_DB: dbPath({}) })).toThrow('real database')
   })
 })

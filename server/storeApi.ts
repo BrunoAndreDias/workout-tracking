@@ -11,6 +11,8 @@ import { isRecord } from '../src/domain/records.ts'
 import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/domain/storeProtocol.ts'
 import type { PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts'
 
+export const BUSY_TIMEOUT_PRAGMA = 'PRAGMA busy_timeout = 5000;'
+
 /** `current` is null when the store has never been written. */
 type PutResult = { readonly ok: true; readonly rev: number } | { readonly ok: false; readonly current: Stored | null }
 
@@ -49,7 +51,7 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
     const db = new DatabaseSync(path)
     db.exec(`
       PRAGMA journal_mode = WAL;
-      PRAGMA busy_timeout = 5000;
+      ${BUSY_TIMEOUT_PRAGMA}
       CREATE TABLE IF NOT EXISTS stores (key TEXT PRIMARY KEY, doc TEXT NOT NULL, rev INTEGER NOT NULL, updated_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS snapshots (day TEXT NOT NULL, key TEXT NOT NULL, doc TEXT NOT NULL, PRIMARY KEY (day, key));
     `)

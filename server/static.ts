@@ -2,8 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { endCompressed } from './compress.ts'
-
-type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+import type { Handler } from './json.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',

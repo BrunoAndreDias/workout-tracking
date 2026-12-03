@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fullStorage, memoryStorage } from './domain/memoryStorage.ts'
+import { fullStorage, memoryStorage } from './modules/storage/memoryStorage.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
-import { createStorageSession } from './domain/storageSession.ts'
-import type { StorageSession } from './domain/storageSession.ts'
-import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
+import { createStorageWarning } from './modules/storage/warning.ts'
+import type { StorageWarningReporter } from './modules/storage/warning.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
-let page: StorageSession
+let page: StorageWarningReporter
 beforeEach(() => {
-  page = createStorageSession()
+  page = createStorageWarning()
 })
 
-const PLANS = STORE_KEY.workoutPlans
-const EXERCISES = STORE_KEY.exercises
+const PLANS = STORE_ADDRESS.workoutPlans
+const EXERCISES = STORE_ADDRESS.exercises
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -29,7 +29,7 @@ describe('a server copy this browser cannot take', () => {
     const storage = fullStorage({ [PLANS]: '{"v":"local"}' })
     storage.refuse = (key) => key.startsWith(`${PLANS}:unsynced:`)
     expect(page.storageFull()).toBe(false)
-    const sync = await startSync({ storage, health: page, fetch: server.fetch })
+    const sync = await startSync({ storage, warning: page, fetch: server.fetch })
     expect(storage.data[PLANS]).toBe('{"v":"local"}')
     expect(storage.data[EXERCISES]).toBe('"e"')
     expect(sync.status()).toBe('conflict')
@@ -42,13 +42,13 @@ describe('a server copy this browser cannot take', () => {
     const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 } })
     const storage = fullStorage({ [PLANS]: '{"v":"local"}' })
     storage.refuse = (key) => key.startsWith(`${PLANS}:unsynced:`)
-    const first = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
+    const first = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, debounceMs: 60_000 })
     first.storage.setItem(PLANS, '{"v":"local, edited"}')
     await first.flush()
     expect(server.stores.get(PLANS)).toEqual({ doc: '{"v":"server"}', rev: 3 })
     first.dropConflicts()
     storage.refuse = () => false
-    const second = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    const second = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch })
     expect(second.status()).toBe('connected')
     expect(storage.data[PLANS]).toBe('{"v":"server"}')
     expect(storage.data[`${PLANS}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('{"v":"local, edited"}')
@@ -59,13 +59,13 @@ describe('a server copy this browser cannot take', () => {
     const server = fakeServer({ [PLANS]: { doc: '{"v":"server"}', rev: 3 } })
     const storage = fullStorage({ [PLANS]: '{"v":"local"}' })
     storage.refuse = (key) => key.startsWith(`${PLANS}:unsynced:`)
-    const first = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
-    const other = await startSync({ storage: memoryStorage(), health: createStorageSession(), fetch: server.fetch, debounceMs: 0 })
+    const first = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch })
+    const other = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), fetch: server.fetch, debounceMs: 0 })
     other.storage.setItem(PLANS, '{"v":"other device"}')
     await other.flush()
     first.dropConflicts()
     storage.refuse = () => false
-    const again = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    const again = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch })
     expect(again.status()).toBe('connected')
     expect(storage.data[PLANS]).toBe('{"v":"other device"}')
     expect(storage.data[`${PLANS}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('{"v":"local"}')
@@ -74,11 +74,11 @@ describe('a server copy this browser cannot take', () => {
   it('keeps the old copy when the storage refuses the server’s newer one, and says conflict and storage full', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"one"', rev: 1 } })
     const storage = fullStorage()
-    await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch })
     server.stores.set(EXERCISES, { doc: '"two, from another device"', rev: 2 })
     storage.refuse = (key) => key === EXERCISES
     expect(page.storageFull()).toBe(false)
-    const sync = await startSync({ storage, health: page, fetch: server.fetch })
+    const sync = await startSync({ storage, warning: page, fetch: server.fetch })
     expect(storage.data[EXERCISES]).toBe('"one"')
     expect(sync.status()).toBe('conflict')
     expect(page.storageFull()).toBe(true)
@@ -87,23 +87,23 @@ describe('a server copy this browser cannot take', () => {
   it('does not send a change made on the old copy, and a reload after Recarregar keeps it aside before taking the server’s', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"one"', rev: 1 } })
     const storage = fullStorage()
-    await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch })
     server.stores.set(EXERCISES, { doc: '"two"', rev: 2 })
     storage.refuse = (key) => key === EXERCISES
-    const first = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
+    const first = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, debounceMs: 60_000 })
     storage.refuse = () => false
     first.storage.setItem(EXERCISES, '"one, edited"')
     await first.flush()
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"two"', rev: 2 })
     first.dropConflicts()
-    await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch })
     expect(storage.data[EXERCISES]).toBe('"two"')
     expect(Object.entries(storage.data).filter(([k]) => k.startsWith(`${EXERCISES}:unsynced:`)).map(([, v]) => v)).toEqual(['"one, edited"'])
   })
 })
 
 describe('a local copy whose synced text this browser has no record of at its rev', () => {
-  const META = DEVICE_KEY.sync
+  const META = DEVICE_ADDRESS.sync
   const startedBefore = () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"other device"', rev: 2 } })
     const storage = fullStorage({ [EXERCISES]: '"changed, bookkeeping lost"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] }) })
@@ -113,7 +113,7 @@ describe('a local copy whose synced text this browser has no record of at its re
   it('is kept aside before the server’s copy replaces it, as at the first start of this build', async () => {
     vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
     const { server, storage } = startedBefore()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch })
     expect(sync.status()).toBe('connected')
     expect(storage.data[EXERCISES]).toBe('"other device"')
     expect(storage.data[`${EXERCISES}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('"changed, bookkeeping lost"')
@@ -122,7 +122,7 @@ describe('a local copy whose synced text this browser has no record of at its re
   it('stays in place and conflicts when the storage refuses to keep it aside', async () => {
     const { server, storage } = startedBefore()
     storage.refuse = (key) => key.startsWith(`${EXERCISES}:unsynced:`)
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch })
     expect(sync.status()).toBe('conflict')
     expect(storage.data[EXERCISES]).toBe('"changed, bookkeeping lost"')
   })

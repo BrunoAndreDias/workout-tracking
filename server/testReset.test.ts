@@ -7,9 +7,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
 import { dbPath, openStores, storeHandler } from './storeApi.ts'
 import { resetDbPath, resetHandler, withTestReset } from './testReset.ts'
-import { STORE_KEY } from '../src/domain/storeKeys.ts'
+import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 
-const PLANS = STORE_KEY.workoutPlans
+const PLANS = STORE_ADDRESS.workoutPlans
 
 let close = () => {}
 afterEach(() => {

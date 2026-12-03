@@ -1,6 +1,6 @@
-import { isRecord } from './records.ts'
-import { isStoreKey } from './storeKeys.ts'
-import type { StoreKey } from './storeKeys.ts'
+import { isRecord } from './domain/records.ts'
+import { isStoreAddress } from './modules/storage/addresses.ts'
+import type { StoreAddress } from './modules/storage/addresses.ts'
 
 export interface Stored {
   readonly doc: string
@@ -23,17 +23,17 @@ interface CurrentReply {
 
 export const currentReply = (stored: Stored | null): CurrentReply => stored ?? { doc: null, rev: 0 }
 
-export type StoreList = Partial<Record<StoreKey, Stored>>
+export type StoreList = Partial<Record<StoreAddress, Stored>>
 
-type StoreListReply = Partial<Record<StoreKey, Stored | PutReply>>
+type StoreListReply = Partial<Record<StoreAddress, Stored | PutReply>>
 
-export type StoreRevs = Partial<Record<StoreKey, number>>
+export type StoreRevs = Partial<Record<StoreAddress, number>>
 
 export const isRev = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1
 
 export function formatHave(revs: StoreRevs): string {
   return Object.entries(revs)
-    .map(([key, rev]) => `${key}:${rev}`)
+    .map(([address, rev]) => `${address}:${rev}`)
     .join(',')
 }
 
@@ -41,9 +41,9 @@ export function parseHave(text: string | null): StoreRevs {
   const revs: StoreRevs = {}
   for (const pair of (text ?? '').split(',')) {
     const at = pair.lastIndexOf(':')
-    const key = pair.slice(0, at)
+    const address = pair.slice(0, at)
     const rev = Number(pair.slice(at + 1))
-    if (isStoreKey(key) && isRev(rev)) revs[key] = rev
+    if (isStoreAddress(address) && isRev(rev)) revs[address] = rev
   }
   return revs
 }
@@ -66,15 +66,15 @@ export function parsePutReply(body: unknown): PutReply | null {
   return isRev(rev) ? { rev } : null
 }
 
-export function parseStoreList(raw: unknown, unchanged: (key: StoreKey, rev: number) => string | null): StoreList | null {
+export function parseStoreList(raw: unknown, unchanged: (address: StoreAddress, rev: number) => string | null): StoreList | null {
   if (!isRecord(raw)) return null
   const list: StoreList = {}
-  for (const [key, value] of Object.entries(raw)) {
-    if (!isStoreKey(key) || !isRecord(value)) continue
+  for (const [address, value] of Object.entries(raw)) {
+    if (!isStoreAddress(address) || !isRecord(value)) continue
     const { doc, rev } = value
     if (!isRev(rev)) continue
-    const known = typeof doc === 'string' ? doc : doc === undefined ? unchanged(key, rev) : null
-    if (known !== null) list[key] = { doc: known, rev }
+    const known = typeof doc === 'string' ? doc : doc === undefined ? unchanged(address, rev) : null
+    if (known !== null) list[address] = { doc: known, rev }
   }
   return list
 }
@@ -89,7 +89,7 @@ export function decidePut(current: Stored | null, doc: string, baseRev: number |
 
 export function answerList(stored: StoreList, have: string | null): StoreListReply {
   const revs: Partial<Record<string, number>> = parseHave(have)
-  return Object.fromEntries(Object.entries(stored).map(([key, s]) => [key, revs[key] === s.rev ? ({ rev: s.rev } satisfies PutReply) : s]))
+  return Object.fromEntries(Object.entries(stored).map(([address, s]) => [address, revs[address] === s.rev ? ({ rev: s.rev } satisfies PutReply) : s]))
 }
 
 export interface FeedbackReply {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { memoryStorage } from '../domain/memoryStorage.ts'
-import { STORES } from '../domain/stores.ts'
+import { memoryStorage } from '../modules/storage/memoryStorage.ts'
+import { STORE_ADDRESS } from '../modules/storage/addresses.ts'
+import { exportBackupFrom } from '../modules/storage/session.ts'
 import { downloadBackup } from './exportFile.ts'
 
 describe('downloading a Backup', () => {
@@ -12,7 +13,7 @@ describe('downloading a Backup', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(downloadBackup(memoryStorage())).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
+    expect(downloadBackup(exportBackupFrom(memoryStorage(), new Date()))).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
   })
 
   it('clicks a link to the file once the browser takes it', () => {
@@ -20,7 +21,7 @@ describe('downloading a Backup', () => {
     vi.stubGlobal('document', { createElement: () => ({ click }) })
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
-    expect(downloadBackup(memoryStorage())).toEqual({ ok: true, value: undefined })
+    expect(downloadBackup(exportBackupFrom(memoryStorage(), new Date()))).toEqual({ ok: true, value: undefined })
     expect(click).toHaveBeenCalledOnce()
   })
 
@@ -28,8 +29,8 @@ describe('downloading a Backup', () => {
     vi.stubGlobal('document', { createElement: () => ({ click: vi.fn() }) })
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
-    const storage = memoryStorage({ [STORES.workoutPlans.key]: '{nope', [STORES.equipment.key]: '{nope' })
-    expect(downloadBackup(storage)).toEqual({
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: '{nope', [STORE_ADDRESS.equipment]: '{nope' })
+    expect(downloadBackup(exportBackupFrom(storage, new Date()))).toEqual({
       ok: false,
       error: 'Não foi possível exportar: planos de treino, material. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.',
     })

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { DEVICE_KEY } from '../src/domain/storeKeys.ts'
+import { DEVICE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { appUrl, assert, openFresh, openPage, reloadApp } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
@@ -30,7 +30,7 @@ await reloadApp(page)
 assert(await page.evaluate(() => window.__themeBeforeApp) === 'light', 'index.html paints the stored light theme over a dark system preference')
 
 for (const unknown of ['sepia', 'toString']) {
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [DEVICE_KEY.theme, unknown])
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [DEVICE_ADDRESS.theme, unknown])
   await reloadApp(page)
   assert(await page.getByRole('button', { name: 'Mudar para modo escuro' }).count() === 1, `a stored ${unknown} reads as light`)
 }

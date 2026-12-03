@@ -1,10 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { defaultStorage, installStorage } from './domain/persistence.ts'
-import type { BrowserStorage } from './domain/persistence.ts'
-import { createStorageSession } from './domain/storageSession.ts'
-import type { StorageSession } from './domain/storageSession.ts'
+import type { BrowserStorage } from './modules/storage/storageText.ts'
+import { createStorageSession } from './modules/storage/session.ts'
+import { createStorageWarning } from './modules/storage/warning.ts'
+import type { StorageReport } from './modules/storage/warning.ts'
 import { readServerCopy, startSync } from './sync.ts'
 import type { Sync } from './sync.ts'
 import { CrashPage, RootErrorBoundary } from './ui/CrashPage.tsx'
@@ -13,31 +13,43 @@ const container = document.getElementById('root')
 if (!container) throw new Error('#root missing')
 const root = createRoot(container)
 
-async function openStores(storage: BrowserStorage | null, session: StorageSession): Promise<Sync | null> {
-  if (!storage) {
-    installStorage(await readServerCopy())
+function browserStorage(): BrowserStorage | null {
+  try {
+    return globalThis.localStorage ?? null
+  } catch {
     return null
   }
-  const sync = await startSync({ storage, health: session })
-  installStorage(sync.storage)
+}
+
+async function openStores(warning: StorageReport): Promise<{ sync: Sync | null; storage: BrowserStorage }> {
+  const storage = browserStorage()
+  if (!storage) return { sync: null, storage: await readServerCopy() }
+  const sync = await startSync({ storage, warning })
   window.addEventListener('online', () => void sync.flush())
   document.addEventListener('visibilitychange', () => void sync.flush())
-  return sync
+  return { sync, storage: sync.storage }
 }
 
 async function start() {
-  const session = createStorageSession()
-  const [sync, { default: App }] = await Promise.all([openStores(defaultStorage(), session), import('./App.tsx')])
-  root.render(
-    <StrictMode>
-      <RootErrorBoundary>
-        <App sync={sync} session={session} />
-      </RootErrorBoundary>
-    </StrictMode>,
-  )
+  const warning = createStorageWarning()
+  let opened: BrowserStorage | null = null
+  try {
+    const stores = openStores(warning).then((got) => {
+      opened = got.storage
+      return got
+    })
+    const [{ sync, storage }, { default: App }] = await Promise.all([stores, import('./App.tsx')])
+    root.render(
+      <StrictMode>
+        <RootErrorBoundary storage={storage}>
+          <App sync={sync} session={createStorageSession(storage, warning)} />
+        </RootErrorBoundary>
+      </StrictMode>,
+    )
+  } catch (error) {
+    console.error('The app failed to start', error)
+    root.render(<CrashPage storage={opened ?? browserStorage()} />)
+  }
 }
 
-start().catch((error: unknown) => {
-  console.error('The app failed to start', error)
-  root.render(<CrashPage />)
-})
+void start()

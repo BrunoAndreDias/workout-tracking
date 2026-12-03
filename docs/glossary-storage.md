@@ -38,6 +38,7 @@ _Avoid_: Table, collection
 **Backup**:
 One JSON file holding every store the app keeps, and still the one portable copy of the data: Exercises, Workout Plans, Workout Sessions and Material (the Locais, the user's own Material and their corrections), each in the form the app saves it.
 Importing either merges it in or replaces everything.
+Restoring a Backup is one action of the Storage Session. It takes the file's data and merge or replace, and returns the outcome. The Backup screen only asks before a replace, shows a refusal or reloads.
 The Apple Watch values and workouts of a Backup from an older version of this app are ignored.
 A Backup from the meal-planning app is rejected like any other file that is not this app's.
 A Workout Plan in a file from before Training Splits that fits no split is dropped from the import, not a reason to reject the file.
@@ -56,7 +57,14 @@ A browser that blocks its storage altogether exports the server's copy it shows 
 A Backup cannot be applied in a page that failed to read a Store.
 _Avoid_: Sync, export (as a noun)
 
+**Storage address**:
+Every place the app writes in the browser: one of the four Stores, or one of the three device values (the theme, the sync bookkeeping and the synced texts).
+The server and the browser tests know the app's data only by these names.
+_Avoid_: Key, storage key
+
 **Storage Session**:
-What one page load knows about its Stores beyond their text: which saves failed, which Stores the browser refused to read, the text each Store was read from, and the copies the storage had no room for yet.
-`main.tsx` creates one as the page starts and hands it to the sync and the app; a reload starts a new one with none of the old page's state ([ADR-0022](adr/0022-one-storage-session-per-page-load.md)).
+What one page load knows about its Stores beyond their text: the text each Store was read from and the copies the storage had no room for yet, read together with the warning of which saves failed and which Stores the browser refused to read.
+It holds the storage it was made with, so no call to it names a storage.
+`main.tsx` makes the warning first and hands it to the sync. It then makes the session on the sync's storage, or on the server's copy when the browser blocks its storage, and hands the session to the app.
+A reload starts a new session with none of the old page's state ([ADR-0022](adr/0022-one-storage-session-per-page-load.md)).
 _Avoid_: Storage health (for the whole), global storage state

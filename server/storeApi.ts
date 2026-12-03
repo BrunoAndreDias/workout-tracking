@@ -5,11 +5,11 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { readBody, send, sendFailure } from './json.ts'
 import { toIsoDate } from '../src/domain/dates.ts'
-import { isStoreKey, STORE_KEYS } from '../src/domain/storeKeys.ts'
-import type { StoreKey } from '../src/domain/storeKeys.ts'
+import { isStoreAddress, STORE_ADDRESSES } from '../src/modules/storage/addresses.ts'
+import type { StoreAddress } from '../src/modules/storage/addresses.ts'
 import { isRecord } from '../src/domain/records.ts'
-import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/domain/storeProtocol.ts'
-import type { PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts'
+import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/storeProtocol.ts'
+import type { PutReply, Stored, StoreList } from '../src/storeProtocol.ts'
 
 export const BUSY_TIMEOUT_PRAGMA = 'PRAGMA busy_timeout = 5000;'
 
@@ -17,8 +17,8 @@ type PutResult = { readonly ok: true; readonly rev: number } | { readonly ok: fa
 
 export interface Stores {
   all(): StoreList
-  get(key: StoreKey): Stored | null
-  put(key: StoreKey, doc: string, baseRev: number | null): PutResult
+  get(address: StoreAddress): Stored | null
+  put(address: StoreAddress, doc: string, baseRev: number | null): PutResult
   close(): void
 }
 
@@ -62,26 +62,26 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
     all() {
       const out: StoreList = {}
       for (const row of existing()?.selectAll.all() ?? []) {
-        if (typeof row.key === 'string' && isStoreKey(row.key)) out[row.key] = toStored(row)
+        if (typeof row.key === 'string' && isStoreAddress(row.key)) out[row.key] = toStored(row)
       }
       return out
     },
-    get(key) {
-      return toStoredOrNull(existing()?.selectOne.get(key))
+    get(address) {
+      return toStoredOrNull(existing()?.selectOne.get(address))
     },
-    put(key, doc, baseRev) {
+    put(address, doc, baseRev) {
       const { db, selectOne, snapshot, upsert } = (opened ??= open())
       db.exec('BEGIN IMMEDIATE')
       try {
-        const current = toStoredOrNull(selectOne.get(key))
+        const current = toStoredOrNull(selectOne.get(address))
         const decision = decidePut(current, doc, baseRev)
         if (decision.outcome !== 'write') {
           db.exec('COMMIT')
           return decision.outcome === 'same-doc' ? { ok: true, rev: decision.rev } : { ok: false, current }
         }
         const at = now()
-        if (current) snapshot.run(toIsoDate(at), key, current.doc)
-        upsert.run(key, doc, decision.rev, at.toISOString())
+        if (current) snapshot.run(toIsoDate(at), address, current.doc)
+        upsert.run(address, doc, decision.rev, at.toISOString())
         db.exec('COMMIT')
         return { ok: true, rev: decision.rev }
       } catch (e) {
@@ -107,16 +107,16 @@ export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYT
     }
     const match = /^\/api\/stores\/([^/]+)$/.exec(path)
     if (!match) return send(res, 404, { error: 'not found' })
-    const key = decodeKey(match[1])
-    if (key === null) return send(res, 400, { error: 'bad store key' })
-    if (!isStoreKey(key)) return send(res, 404, { error: `unknown store ${key}`, stores: STORE_KEYS })
-    if (req.method === 'GET') return send(res, 200, currentReply(stores().get(key)))
+    const address = decodeAddress(match[1])
+    if (address === null) return send(res, 400, { error: 'bad store address' })
+    if (!isStoreAddress(address)) return send(res, 404, { error: `unknown store ${address}`, stores: STORE_ADDRESSES })
+    if (req.method === 'GET') return send(res, 200, currentReply(stores().get(address)))
     if (req.method !== 'PUT') return send(res, 405, { error: 'method not allowed' })
     const text = await readBody(req, maxBodyBytes)
     if (text === null) return send(res, 413, { error: `body over ${maxBodyBytes} bytes` })
     const body = parsePut(text)
     if (!body) return send(res, 400, { error: 'expected { doc: <JSON text>, baseRev: <rev> | null }' })
-    const result = stores().put(key, body.doc, body.baseRev)
+    const result = stores().put(address, body.doc, body.baseRev)
     if (result.ok) return send(res, 200, { rev: result.rev } satisfies PutReply)
     return send(res, 409, currentReply(result.current))
   }
@@ -129,7 +129,7 @@ export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYT
   }
 }
 
-function decodeKey(raw: string): string | null {
+function decodeAddress(raw: string): string | null {
   try {
     return decodeURIComponent(raw)
   } catch {

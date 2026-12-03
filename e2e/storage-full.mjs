@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, allowWrites, appUrl, assert, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Plans, SHOTS, storageFullLine, synced, V1_PLANS } from './_driver.mjs'
 const URL = appUrl()
 
@@ -8,7 +8,7 @@ const { page, noErrors } = await openPage(browser, { mobile: true })
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 
-await refuseWrites(page, { prefixes: [STORE_KEY.equipment] })
+await refuseWrites(page, { prefixes: [STORE_ADDRESS.equipment] })
 await addGym(page, 'Casa')
 const full = storageFullLine(page)
 await full.waitFor()
@@ -22,30 +22,30 @@ await full.waitFor({ state: 'detached' })
 await synced(page)
 assert((await readStored(page)).equipment.gyms.map((g) => g.name).join() === 'Casa,Ginásio', 'the next save that succeeds keeps both Locais and clears the line')
 
-await refuseWrites(page, { keys: [DEVICE_KEY.theme] })
+await refuseWrites(page, { keys: [DEVICE_ADDRESS.theme] })
 await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()
 await full.waitFor()
 assert(await full.count() === 1, 'a theme the storage refuses shows the storage-full line')
 await allowWrites(page)
 await page.getByRole('button', { name: 'Mudar para modo floresta' }).click()
 await full.waitFor({ state: 'detached' })
-assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY.theme) === 'floresta', 'the next theme saved clears the line')
+assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_ADDRESS.theme) === 'floresta', 'the next theme saved clears the line')
 
 const migrated = await openPage(browser)
 const old = migrated.page
 await seedV1Plans(old)
-await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_KEY.workoutPlans}:migrated:`] })
+await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_ADDRESS.workoutPlans}:migrated:`] })
 await loadApp(old, URL + '#treino')
 await storageFullLine(old).waitFor()
 await openWorkoutTab(old, 'Plano de treino')
 assert((await planTabs(old)).includes('Plano antigo'), 'a version 1 plan whose copy the storage refuses still opens')
 const keys = () => old.evaluate(() => Object.keys(localStorage))
-assert(await old.evaluate((key) => localStorage.getItem(key), STORE_KEY.workoutPlans) === V1_PLANS, 'the version 1 text stays in place while its copy cannot be kept')
+assert(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutPlans) === V1_PLANS, 'the version 1 text stays in place while its copy cannot be kept')
 assert(!(await keys()).some((k) => k.includes(':migrated:')), 'no copy was kept')
 await reloadApp(old)
 await synced(old)
-assert((await keys()).some((k) => k.startsWith(`${STORE_KEY.workoutPlans}:migrated:`)), 'a start with room keeps the copy')
-assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_KEY.workoutPlans)).version === 4, 'and then saves the plans at version 4')
+assert((await keys()).some((k) => k.startsWith(`${STORE_ADDRESS.workoutPlans}:migrated:`)), 'a start with room keeps the copy')
+assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutPlans)).version === 4, 'and then saves the plans at version 4')
 assert(await storageFullLine(old).count() === 0, 'and the line is gone')
 
 noErrors()

@@ -16,4 +16,4 @@ A browser that an older build left with a default it never sent treats that text
 
 ## Consequences
 
-Code that reads localStorage directly finds no key for a Store the user never changed. `loadStore` and an export already read a missing key as the default and as no Store. A document of an older version is still rewritten as the app opens, so an older build that shares the storage meets the current version at once, as before.
+Code that reads localStorage directly finds no key for a Store the user never changed. Loading a Store and an export already read a missing key as the default and as no Store. A document of an older version is still rewritten as the app opens, so an older build that shares the storage meets the current version at once, as before.

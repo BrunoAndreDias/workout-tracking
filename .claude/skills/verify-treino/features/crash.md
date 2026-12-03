@@ -6,7 +6,7 @@ When the app fails to start, a render throws, or saving a store as the app runs 
 
 - `crash-start` shows the crash page when starting fails: the sync start, loading the app's code (`main.tsx`), or a store's parser throwing while the app loads its stores (a bug: no stored document can cause it, so only unit tests drive it).
 - `crash-render` shows it when any component throws while rendering (`RootErrorBoundary`).
-- `crash-save` shows it when saving a store after a change throws in the app's own code, such as its serialiser, instead of the storage-full line. Only `getItem`, `setItem` and the copy kept before a replace count as the storage refusing. No browser check drives it, since it needs a bug; `src/domain/stores.test.ts` covers it. Applying a Backup that hits such a bug puts the stores back and shows no crash page (`backup.md`).
+- `crash-save` shows it when saving a store after a change throws in the app's own code, such as its serialiser, instead of the storage-full line. Only `getItem`, `setItem` and the copy kept before a replace count as the storage refusing. No browser check drives it, since it needs a bug; `src/modules/storage/tests/stores.test.ts` covers it. Applying a Backup that hits such a bug puts the stores back and shows no crash page (`backup.md`).
 - `crash-export` downloads the Backup from localStorage. A store left out (a parser that throws included, logged to the console), or an export that throws, shows the same inline `alert` as the export at the bottom of `Treino` (`backup.md`).
 - `crash-reload` reloads the page.
 

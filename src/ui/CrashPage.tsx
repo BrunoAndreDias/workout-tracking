@@ -1,16 +1,16 @@
 import { Component, useState } from 'react'
 import type { ReactNode } from 'react'
-import { defaultStorage } from '../domain/persistence.ts'
+import { exportBackupFrom } from '../modules/storage/session.ts'
+import type { BrowserStorage } from '../modules/storage/storageText.ts'
 import { downloadBackup, STORAGE_UNAVAILABLE } from './exportFile.ts'
 import { Notice } from './Notice.tsx'
 
-export function CrashPage() {
+export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
   const [problem, setProblem] = useState<string | null>(null)
 
   const exportData = () => {
-    const storage = defaultStorage()
     if (!storage) return setProblem(STORAGE_UNAVAILABLE)
-    const exported = downloadBackup(storage)
+    const exported = downloadBackup(exportBackupFrom(storage, new Date()))
     setProblem(exported.ok ? null : exported.error)
   }
 
@@ -33,7 +33,7 @@ export function CrashPage() {
   )
 }
 
-export class RootErrorBoundary extends Component<{ children: ReactNode }, { crashed: boolean }> {
+export class RootErrorBoundary extends Component<{ storage: BrowserStorage; children: ReactNode }, { crashed: boolean }> {
   state = { crashed: false }
 
   static getDerivedStateFromError() {
@@ -41,6 +41,6 @@ export class RootErrorBoundary extends Component<{ children: ReactNode }, { cras
   }
 
   render() {
-    return this.state.crashed ? <CrashPage /> : this.props.children
+    return this.state.crashed ? <CrashPage storage={this.props.storage} /> : this.props.children
   }
 }

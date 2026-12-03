@@ -29,6 +29,6 @@ dependency-cruiser enforces them (`.dependency-cruiser.cjs`). Run `npm run lint:
 
 Modules are flat: one level of folders under `src/modules/`. A module never contains another module.
 
-Two layer rules sit beside them: `src/domain/` imports no UI code and no React (`domain-no-ui`), and nothing in `src/` imports `server/` (`browser-no-server`).
+Four layer rules sit beside them: `src/domain/` imports no UI code and no React (`domain-no-ui`) and no module (`domain-no-modules`), a module imports no screen code, no `App` or `main` and no React (`modules-no-ui`), and nothing in `src/` imports `server/` (`browser-no-server`).
 
 If a rule ever has to land with violations already in the code, record them with `npx depcruise src --baseline`, which writes `.dependency-cruiser-known-violations.json`. That list only shrinks: rerun the command after fixing one, and never add to it by hand.

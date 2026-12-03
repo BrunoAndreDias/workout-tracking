@@ -1,18 +1,18 @@
-import { isRecord } from './records.ts'
+import { isRecord } from '../../../domain/records.ts'
 import { preserveCopy, removeItem, saveItem } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
-import type { SaveReport } from './storageHealth.ts'
-import type { StoreKey } from './storeKeys.ts'
-import type { StorageSession } from './storageSession.ts'
+import type { SaveReport, StorageWarningReporter } from './warning.ts'
+import { STORE_ADDRESSES } from '../addresses.ts'
+import type { StoreAddress } from '../addresses.ts'
 import { mapStores, readStoreDocument, storeDef, STORE_NAMES, STORES } from './stores.ts'
-import type { AppData, StoreDefs, StoreName } from './stores.ts'
-import type { ExerciseId } from './types.ts'
-import { mergeEquipment } from './equipment.ts'
-import { findExercise } from './names.ts'
-import { DONE, fail, succeed } from './outcome.ts'
-import type { Outcome } from './outcome.ts'
-import { mapPlanDays } from './workoutReducer.ts'
-import type { Exercise } from './workouts.ts'
+import type { AppData, StoreName } from './stores.ts'
+import type { ExerciseId } from '../../../domain/types.ts'
+import { mergeEquipment } from '../../../domain/equipment.ts'
+import { findExercise } from '../../../domain/names.ts'
+import { DONE, fail, succeed } from '../../../domain/outcome.ts'
+import type { Outcome } from '../../../domain/outcome.ts'
+import { mapPlanDays } from '../../../domain/workoutReducer.ts'
+import type { Exercise } from '../../../domain/workouts.ts'
 
 const BACKUP_APP = 'workout-tracking'
 const BACKUP_VERSION = 1
@@ -24,16 +24,16 @@ interface BackupFile {
   readonly stores: Readonly<Partial<Record<StoreName, unknown>>>
 }
 
-interface Exported {
+export interface Exported {
   readonly file: BackupFile
-  readonly skipped: readonly StoreName[]
+  readonly skipped: readonly string[]
 }
 
 type Exporting = { readonly kind: 'read'; readonly doc: unknown } | { readonly kind: 'absent' } | { readonly kind: 'leftOut' }
 
-function exportedDocument<N extends StoreName>(storage: StorageLike, defs: StoreDefs, name: N): Exporting {
+function exportedDocument(storage: StorageLike, name: StoreName): Exporting {
   try {
-    const read = readStoreDocument(storage, defs[name])
+    const read = readStoreDocument(storage, storeDef(name))
     switch (read.kind) {
       case 'absent':
         return { kind: 'absent' }
@@ -49,12 +49,12 @@ function exportedDocument<N extends StoreName>(storage: StorageLike, defs: Store
   }
 }
 
-export function exportBackup(storage: StorageLike, defs: StoreDefs, now: Date = new Date()): Exported {
+export function exportBackupFrom(storage: StorageLike, now: Date): Exported {
   const stores: Record<string, unknown> = {}
-  const skipped: StoreName[] = []
+  const skipped: string[] = []
   for (const name of STORE_NAMES) {
-    const read = exportedDocument(storage, defs, name)
-    if (read.kind === 'leftOut') skipped.push(name)
+    const read = exportedDocument(storage, name)
+    if (read.kind === 'leftOut') skipped.push(STORES[name].label)
     else if (read.kind === 'read') stores[name] = read.doc
   }
   return { file: { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), stores }, skipped }
@@ -125,7 +125,7 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
   })
 }
 
-export function mergeBackup(current: AppData, incoming: AppData): Outcome<AppData> {
+function mergeBackup(current: AppData, incoming: AppData): Outcome<AppData> {
   const workouts = mergeWorkouts(current, incoming)
   if (!workouts.ok) return workouts
   return succeed({ ...workouts.value, equipment: mergeEquipment(current.equipment, incoming.equipment) })
@@ -138,16 +138,22 @@ const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi p
 
 export type ApplyMode = 'merge' | 'replace'
 
-type Snapshot = readonly (readonly [StoreKey, string | null])[]
+type Snapshot = readonly (readonly [StoreAddress, string | null])[]
 
-function readSnapshot(session: StorageSession, storage: StorageLike): Snapshot | null {
-  const snapshot: (readonly [StoreKey, string | null])[] = []
-  for (const name of STORE_NAMES) {
-    const { key } = STORES[name]
+interface Restoring {
+  readonly storage: RemovableStorage
+  readonly warning: StorageWarningReporter
+  readonly loadAll: () => AppData
+  readonly saveStore: <N extends StoreName>(name: N, value: AppData[N]) => boolean
+}
+
+function readSnapshot(warning: StorageWarningReporter, storage: StorageLike): Snapshot | null {
+  const snapshot: (readonly [StoreAddress, string | null])[] = []
+  for (const address of STORE_ADDRESSES) {
     try {
-      snapshot.push([key, storage.getItem(key)])
+      snapshot.push([address, storage.getItem(address)])
     } catch {
-      session.reportUnread(key)
+      warning.reportUnread(address)
       return null
     }
   }
@@ -155,30 +161,35 @@ function readSnapshot(session: StorageSession, storage: StorageLike): Snapshot |
 }
 
 function keepReplacedCopies(storage: StorageLike, snapshot: Snapshot): boolean {
-  return snapshot.every(([key, raw]) => !raw || preserveCopy(storage, key, raw, 'replaced'))
+  return snapshot.every(([address, raw]) => !raw || preserveCopy(storage, address, raw, 'replaced'))
 }
 
-export function writeAll(session: StorageSession, data: AppData, storage: RemovableStorage, mode: ApplyMode): Outcome<void> {
-  if (session.unreadStores().length > 0) return fail(UNREAD)
-  const snapshot = readSnapshot(session, storage)
+export function restoreBackup(restoring: Restoring, incoming: AppData, mode: ApplyMode): Outcome<void> {
+  const next = mode === 'replace' ? succeed(incoming) : mergeBackup(restoring.loadAll(), incoming)
+  return next.ok ? writeAll(restoring, next.value, mode) : next
+}
+
+function writeAll({ storage, warning, saveStore }: Restoring, data: AppData, mode: ApplyMode): Outcome<void> {
+  if (warning.unreadStores().length > 0) return fail(UNREAD)
+  const snapshot = readSnapshot(warning, storage)
   if (snapshot === null) return fail(UNREAD)
   if (mode === 'replace' && !keepReplacedCopies(storage, snapshot)) return fail(COPY_FAILED)
   let saved: boolean
   try {
-    saved = STORE_NAMES.every(<N extends StoreName>(name: N) => session.saveStore(storeDef(name), data[name], storage))
+    saved = STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(name, data[name]))
   } catch (bug) {
-    restore(session, storage, snapshot)
+    putBack(warning, storage, snapshot)
     throw bug
   }
   if (saved) return DONE
-  return fail(restore(session, storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED)
+  return fail(putBack(warning, storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED)
 }
 
-function restore(session: StorageSession, storage: RemovableStorage, snapshot: Snapshot): boolean {
+function putBack(warning: SaveReport, storage: RemovableStorage, snapshot: Snapshot): boolean {
   const refusalsOnly: SaveReport = {
-    reportSave(key, saved) {
-      if (!saved) session.reportSave(key, false)
+    reportSave(address, saved) {
+      if (!saved) warning.reportSave(address, false)
     },
   }
-  return snapshot.map(([key, raw]) => (raw === null ? removeItem(refusalsOnly, storage, key) : saveItem(refusalsOnly, storage, key, raw))).every(Boolean)
+  return snapshot.map(([address, raw]) => (raw === null ? removeItem(refusalsOnly, storage, address) : saveItem(refusalsOnly, storage, address, raw, address))).every(Boolean)
 }

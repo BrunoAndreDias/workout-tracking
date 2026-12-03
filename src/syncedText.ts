@@ -1,13 +1,13 @@
 import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import type { DeviceRecord } from './deviceRecord.ts'
-import type { StorageLike } from './domain/persistence.ts'
-import type { SaveReport } from './domain/storageHealth.ts'
+import type { StorageLike } from './modules/storage/storageText.ts'
+import type { SaveReport } from './modules/storage/warning.ts'
 import { isRecord } from './domain/records.ts'
-import { isRev } from './domain/storeProtocol.ts'
-import { DEVICE_KEY, isStoreKey } from './domain/storeKeys.ts'
-import type { StoreKey } from './domain/storeKeys.ts'
+import { isRev } from './storeProtocol.ts'
+import { DEVICE_ADDRESS, isStoreAddress } from './modules/storage/addresses.ts'
+import type { StoreAddress } from './modules/storage/addresses.ts'
 
-type SyncedTexts = Partial<Record<StoreKey, { readonly rev: number; readonly hash: string }>>
+type SyncedTexts = Partial<Record<StoreAddress, { readonly rev: number; readonly hash: string }>>
 
 const VERSION = 1
 
@@ -29,23 +29,23 @@ function parseTexts(raw: unknown): SyncedTexts | typeof NEWER | null {
   if (raw.version > VERSION) return NEWER
   if (raw.version !== VERSION || !isRecord(raw.stores)) return null
   const texts: SyncedTexts = {}
-  for (const [key, entry] of Object.entries(raw.stores)) {
-    if (isStoreKey(key) && isRecord(entry) && isRev(entry.rev) && typeof entry.hash === 'string') texts[key] = { rev: entry.rev, hash: entry.hash }
+  for (const [address, entry] of Object.entries(raw.stores)) {
+    if (isStoreAddress(address) && isRecord(entry) && isRev(entry.rev) && typeof entry.hash === 'string') texts[address] = { rev: entry.rev, hash: entry.hash }
   }
   return texts
 }
 
-export const openSyncedTexts = (health: SaveReport, storage: StorageLike): DeviceRecord<SyncedTexts> =>
-  openDeviceRecord(health, storage, DEVICE_KEY.syncedText, parseTexts, (stores) => JSON.stringify({ version: VERSION, stores }))
+export const openSyncedTexts = (warning: SaveReport, storage: StorageLike): DeviceRecord<SyncedTexts> =>
+  openDeviceRecord(warning, storage, DEVICE_ADDRESS.syncedText, parseTexts, (stores) => JSON.stringify({ version: VERSION, stores }))
 
-const hashAt = (texts: SyncedTexts, key: StoreKey, rev: number | undefined): string | undefined => {
-  const synced = texts[key]
+const hashAt = (texts: SyncedTexts, address: StoreAddress, rev: number | undefined): string | undefined => {
+  const synced = texts[address]
   return synced !== undefined && synced.rev === rev ? synced.hash : undefined
 }
 
-export const changedSince = (texts: SyncedTexts, key: StoreKey, rev: number | undefined, text: string): boolean => {
-  const hash = hashAt(texts, key, rev)
+export const changedSince = (texts: SyncedTexts, address: StoreAddress, rev: number | undefined, text: string): boolean => {
+  const hash = hashAt(texts, address, rev)
   return hash !== undefined && hash !== hashText(text)
 }
 
-export const isSyncedText = (texts: SyncedTexts, key: StoreKey, rev: number | undefined, text: string): boolean => hashAt(texts, key, rev) === hashText(text)
+export const isSyncedText = (texts: SyncedTexts, address: StoreAddress, rev: number | undefined, text: string): boolean => hashAt(texts, address, rev) === hashText(text)

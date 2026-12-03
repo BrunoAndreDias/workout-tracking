@@ -13,11 +13,13 @@
         "allowConstantExport": true
       }
     ],
-    "treino/no-comments": "error"
+    "treino/no-comments": "error",
+    "treino-brands/no-brand-casts": "error"
   },
   "jsPlugins": [
     "./lint/no-comments.mjs",
-    "./lint/server-replies.mjs"
+    "./lint/server-replies.mjs",
+    "./lint/no-brand-casts.mjs"
   ],
   "overrides": [
     {
@@ -30,6 +32,12 @@
       "files": ["**/*.test.ts", "server/json.ts", "server/compress.ts", "server/static.ts"],
       "rules": {
         "treino-server/replies-through-json": "off"
+      }
+    },
+    {
+      "files": ["src/domain/dates.ts"],
+      "rules": {
+        "treino-brands/no-brand-casts": "off"
       }
     }
   ]

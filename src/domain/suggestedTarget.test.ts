@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { WorkoutDayId } from './types.ts'
 import type { LoggedSet, PlannedExercise, RepRange, SetTarget } from './workouts.ts'
 import { suggestion } from './sessions.ts'
 import { roleRir } from './splits.ts'
-import { SUPINO, S1, created, date, done, planned, run, session } from './workoutFixtures.ts'
+import { SUPINO, S1, created, date, done, planned, run, session, ids } from './workoutFixtures.ts'
 
 const MAIN: RepRange = { min: 6, max: 8 }
 const ISOLATION: RepRange = { min: 10, max: 15 }
 
 function next(role: PlannedExercise['role'], range: RepRange, sets: LoggedSet[], aimed?: SetTarget) {
-  const day = { id: 'd' as WorkoutDayId, name: 'Dia', exercises: [planned(SUPINO, role, 3, range)] }
+  const day = { id: ids.day('d'), name: 'Dia', exercises: [planned(SUPINO, role, 3, range)] }
   const last = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets, ...(aimed && { target: aimed }) }])
   const s = run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), day, light: false }], { ...created, sessions: [last] })
   const exercise = s.sessions[1].exercises[0]
@@ -88,7 +87,7 @@ describe('the Suggested Target’s change of RIR Target', () => {
   }
 
   it('returns from a light block only when the last session kept a light target', () => {
-    const day = { id: 'd' as WorkoutDayId, name: 'Dia', exercises: [planned(SUPINO, 'main', 1, MAIN)] }
+    const day = { id: ids.day('d'), name: 'Dia', exercises: [planned(SUPINO, 'main', 1, MAIN)] }
     const before = session('s-1', '2026-09-21', [{ exerciseId: SUPINO, sets: [done(7, 60, 2)] }])
     const started = run([{ type: 'startSession', sessionId: S1, date: date('2026-09-28'), day, light: true }], { ...created, sessions: [before] })
     const light = started.sessions[1].exercises[0].target!

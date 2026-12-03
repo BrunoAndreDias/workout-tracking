@@ -15,7 +15,7 @@ export const parseTime = (text: string): Time | null => (isTime(text) ? text : n
 
 export const MIDDAY = mint('12:00', isTime)
 
-const isLocalDateTime = brandGuard<LocalDateTime>((text) => {
+export const isLocalDateTime = brandGuard<LocalDateTime>((text) => {
   const m = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.exec(text)
   return m !== null && parseIsoDate(m[1]) !== null
 })

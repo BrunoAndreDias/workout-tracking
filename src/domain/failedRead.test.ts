@@ -3,14 +3,13 @@ import { exportBackup, mergeBackup, writeAll } from './backup.ts'
 import { failingStorage } from './memoryStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import { STORE_NAMES, STORES } from './stores.ts'
-import type { ExerciseId } from './types.ts'
-import { session } from './workoutFixtures.ts'
+import { session, ids } from './workoutFixtures.ts'
 
 const KEY = STORES.exercises.key
 const SESSIONS = STORES.workoutSessions.key
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
-const bench = [{ id: 'x1' as ExerciseId, name: 'Supino' }]
-const row = [{ id: 'x2' as ExerciseId, name: 'Remada' }]
+const bench = [{ id: ids.exercise('x1'), name: 'Supino' }]
+const row = [{ id: ids.exercise('x2'), name: 'Remada' }]
 
 describe('a store whose read throws', () => {
   it('loads as empty and keeps its text through every save of that page, even after a read that works; the next start loads it', () => {

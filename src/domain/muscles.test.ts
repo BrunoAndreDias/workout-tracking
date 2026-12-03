@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { CatalogId } from './catalogEntries.ts'
 import { blockMuscles, dayMuscleSets, doneMuscleSets } from './muscles.ts'
 import { templateBlock } from './splits.ts'
-import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutSessionId } from './types.ts'
+import type { ExerciseId } from './types.ts'
 import type { Exercise, LoggedSet, WorkoutDay, WorkoutSession } from './workouts.ts'
+import { ids, date } from './workoutFixtures.ts'
 
-const ppf = () => templateBlock('ppf', 'b1' as WorkoutBlockId, 'Bloco A', '2026-01-05' as IsoDate, [], (id: CatalogId) => `x-${id}` as ExerciseId)
+const ppf = () => templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [], (id: CatalogId) => ids.exercise(`x-${id}`))
 const namer = (exercises: readonly Exercise[]) => (id: ExerciseId) => exercises.find((e) => e.id === id)?.name ?? '?'
 
 describe('muscle groups of a Training Block', () => {
@@ -50,13 +51,13 @@ describe('muscle groups of a Training Block', () => {
   })
 
   it('a day with no Exercise trains no group', () => {
-    const day: WorkoutDay = { id: 'd' as WorkoutDayId, name: 'Vazio', exercises: [] }
+    const day: WorkoutDay = { id: ids.day('d'), name: 'Vazio', exercises: [] }
     expect(dayMuscleSets(day, namer([]))).toEqual([])
   })
 
   it('an Exercise of the user’s own has no group: its sets count apart', () => {
-    const exercises = [{ id: 'mine' as ExerciseId, name: 'Supino' }]
-    const day: WorkoutDay = { id: 'd' as WorkoutDayId, name: 'Push', exercises: [{ exerciseId: 'mine' as ExerciseId, role: 'main', sets: 4, reps: { min: 6, max: 8 }, weeks: null, since: null }] }
+    const exercises = [{ id: ids.exercise('mine'), name: 'Supino' }]
+    const day: WorkoutDay = { id: ids.day('d'), name: 'Push', exercises: [{ exerciseId: ids.exercise('mine'), role: 'main', sets: 4, reps: { min: 6, max: 8 }, weeks: null, since: null }] }
     const { muscles, ungrouped } = blockMuscles([day], namer(exercises))
     expect(ungrouped).toEqual([{ name: 'Supino', sets: 4 }])
     expect(muscles.every((m) => m.sets === 0 && m.days.length === 0)).toBe(true)
@@ -66,17 +67,17 @@ describe('muscle groups of a Training Block', () => {
 
 describe('muscle groups of Workout Sessions', () => {
   const exercises = [
-    { id: 'bench' as ExerciseId, name: 'Flat Barbell Bench Press' },
-    { id: 'rdl' as ExerciseId, name: 'Barbell Romanian Deadlifts' },
-    { id: 'mine' as ExerciseId, name: 'Supino' },
+    { id: ids.exercise('bench'), name: 'Flat Barbell Bench Press' },
+    { id: ids.exercise('rdl'), name: 'Barbell Romanian Deadlifts' },
+    { id: ids.exercise('mine'), name: 'Supino' },
   ]
   const done: LoggedSet = { done: true, reps: 8, kg: 60, rir: null }
   const pending: LoggedSet = { done: false, reps: 8, kg: 60, rir: null }
   const session = (...lifts: [string, LoggedSet[]][]): WorkoutSession => ({
-    id: 's' as WorkoutSessionId,
-    date: '2026-10-05' as IsoDate,
+    id: ids.session('s'),
+    date: date('2026-10-05'),
     workoutDayId: null,
-    exercises: lifts.map(([id, sets]) => ({ exerciseId: id as ExerciseId, sets })),
+    exercises: lifts.map(([id, sets]) => ({ exerciseId: ids.exercise(id), sets })),
   })
 
   it('counts only done sets, each in full for every primary muscle', () => {

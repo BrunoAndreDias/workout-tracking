@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { fullStorage, memoryStorage } from './memoryStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import { STORES } from './stores.ts'
-import type { ExerciseId } from './types.ts'
 import { STORE_KEY } from './storeKeys.ts'
+import { ids } from './workoutFixtures.ts'
 
 const KEY = STORE_KEY.exercises
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
-const row = [{ id: 'x2' as ExerciseId, name: 'Remada' }]
+const row = [{ id: ids.exercise('x2'), name: 'Remada' }]
 
 describe('a storage session', () => {
   it('starts with nothing unsaved and nothing unread', () => {

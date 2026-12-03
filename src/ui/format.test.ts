@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { freshEquipment } from '../domain/equipment.ts'
 import type { AppData } from '../domain/stores.ts'
-import type { IsoDate, LocalDateTime } from '../domain/types.ts'
-import { CASA, created, date, material, P, session, trained } from '../domain/workoutFixtures.ts'
+import { CASA, created, date, material, P, session, trained, at } from '../domain/workoutFixtures.ts'
 import { describeBackup, formatAfterDay, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatWeekdayDay } from './format.ts'
 
 describe('pt-PT formatting', () => {
@@ -25,7 +24,7 @@ describe('pt-PT formatting', () => {
 })
 
 describe('note times', () => {
-  const note = (createdAt: string, updatedAt: string) => ({ text: 'x', createdAt: createdAt as LocalDateTime, updatedAt: updatedAt as LocalDateTime })
+  const note = (createdAt: string, updatedAt: string) => ({ text: 'x', createdAt: at(createdAt), updatedAt: at(updatedAt) })
 
   it('shows only when it was written while the edit falls in the same minute', () => {
     expect(formatNoteTimes(note('2026-10-06T18:50:05', '2026-10-06T18:50:59'))).toBe('Escrito a 6 out, 18:50')
@@ -41,13 +40,12 @@ describe('note times', () => {
 })
 
 describe('After-effect days', () => {
-  const d = (s: string) => s as IsoDate
   it('names the day after a session, then counts days, then gives the date', () => {
-    expect(['2026-10-07', '2026-10-08', '2026-10-09', '2026-10-13'].map((on) => formatAfterDay(d('2026-10-06'), d(on)))).toEqual(['Dia seguinte', '2 dias depois', '3 dias depois', '13 out'])
+    expect(['2026-10-07', '2026-10-08', '2026-10-09', '2026-10-13'].map((on) => formatAfterDay(date('2026-10-06'), date(on)))).toEqual(['Dia seguinte', '2 dias depois', '3 dias depois', '13 out'])
   })
 
   it('says how long before a date a session was, across a month', () => {
-    expect([d('2026-09-30'), d('2026-09-29')].map((on) => formatDaysAgo(on, d('2026-10-01')))).toEqual(['ontem', 'há 2 dias'])
+    expect([date('2026-09-30'), date('2026-09-29')].map((on) => formatDaysAgo(on, date('2026-10-01')))).toEqual(['ontem', 'há 2 dias'])
   })
 })
 

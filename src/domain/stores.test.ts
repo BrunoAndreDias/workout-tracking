@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { BrowserStorage } from './persistence.ts'
-import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import type { Exercise, PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
 import { mapStores, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { StoreDef } from './stores.ts'
 import { fullStorage, memoryStorage } from './memoryStorage.ts'
-import { note } from './workoutFixtures.ts'
+import { note, ids, date } from './workoutFixtures.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
 
@@ -22,7 +21,7 @@ function written(save: (storage: BrowserStorage) => boolean): Record<string, str
 
 describe('the text each store writes', () => {
   it('exercises', () => {
-    expect(written((s) => page.saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], s))).toMatchInlineSnapshot(`
+    expect(written((s) => page.saveStore(STORES.exercises, [{ id: ids.exercise('x1'), name: 'Supino' }], s))).toMatchInlineSnapshot(`
       {
         "workout-tracking:exercises": "{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}",
       }
@@ -30,11 +29,11 @@ describe('the text each store writes', () => {
   })
 
   it('workout plans', () => {
-    const day = (id: string, exercises: PlannedExercise[] = []) => ({ id: id as WorkoutDayId, name: id, exercises })
-    const days = [day('Push', [{ exerciseId: 'x1' as ExerciseId, role: 'main', sets: 3, reps: { min: 6, max: 8 }, weeks: null, since: null }]), day('Pull'), day('Full body')] as const
-    const blocks = [{ id: 'wb1' as WorkoutBlockId, name: 'Bloco A', weeks: 2, light: true, days }] as const
-    const plans: WorkoutPlan[] = [{ id: 'wp1' as WorkoutPlanId, name: 'Força', split: 'ppf', blocks, start: { blockId: 'wb1' as WorkoutBlockId, since: '2026-10-05' as IsoDate } }]
-    expect(written((s) => page.saveStore(STORES.workoutPlans, { plans, activePlanId: 'wp1' as WorkoutPlanId }, s))).toMatchInlineSnapshot(`
+    const day = (id: string, exercises: PlannedExercise[] = []) => ({ id: ids.day(id), name: id, exercises })
+    const days = [day('Push', [{ exerciseId: ids.exercise('x1'), role: 'main', sets: 3, reps: { min: 6, max: 8 }, weeks: null, since: null }]), day('Pull'), day('Full body')] as const
+    const blocks = [{ id: ids.block('wb1'), name: 'Bloco A', weeks: 2, light: true, days }] as const
+    const plans: WorkoutPlan[] = [{ id: ids.plan('wp1'), name: 'Força', split: 'ppf', blocks, start: { blockId: ids.block('wb1'), since: date('2026-10-05') } }]
+    expect(written((s) => page.saveStore(STORES.workoutPlans, { plans, activePlanId: ids.plan('wp1') }, s))).toMatchInlineSnapshot(`
       {
         "workout-tracking:workout-plans": "{"version":4,"plans":[{"id":"wp1","name":"Força","split":"ppf","blocks":[{"id":"wb1","name":"Bloco A","weeks":2,"light":true,"days":[{"id":"Push","name":"Push","exercises":[{"exerciseId":"x1","role":"main","sets":3,"reps":{"min":6,"max":8},"weeks":null,"since":null}]},{"id":"Pull","name":"Pull","exercises":[]},{"id":"Full body","name":"Full body","exercises":[]}]}],"start":{"blockId":"wb1","since":"2026-10-05"}}],"activePlanId":"wp1"}",
       }
@@ -44,10 +43,10 @@ describe('the text each store writes', () => {
   it('workout sessions', () => {
     const sessions: WorkoutSession[] = [
       {
-        id: 's1' as WorkoutSessionId,
-        date: '2026-10-05' as IsoDate,
-        workoutDayId: 'wd1' as WorkoutDayId,
-        exercises: [{ exerciseId: 'x1' as ExerciseId, sets: [{ done: true, reps: 10, kg: 42.5, rir: 2 }, { done: false, reps: null, kg: null, rir: null }], target: { kg: 42.5, reps: 10, rir: 2 }, note: note('Ombro bem', '2026-10-05T18:00:00') }],
+        id: ids.session('s1'),
+        date: date('2026-10-05'),
+        workoutDayId: ids.day('wd1'),
+        exercises: [{ exerciseId: ids.exercise('x1'), sets: [{ done: true, reps: 10, kg: 42.5, rir: 2 }, { done: false, reps: null, kg: null, rir: null }], target: { kg: 42.5, reps: 10, rir: 2 }, note: note('Ombro bem', '2026-10-05T18:00:00') }],
         note: note('Bom treino', '2026-10-05T18:30:00'),
       },
     ]
@@ -59,7 +58,7 @@ describe('the text each store writes', () => {
   })
 
   it('workout sessions after an edit: the edited session, the others unchanged, the text JSON.stringify writes', () => {
-    const s = (id: string, kg: number): WorkoutSession => ({ id: id as WorkoutSessionId, date: '2026-10-05' as IsoDate, workoutDayId: null, exercises: [{ exerciseId: 'x1' as ExerciseId, sets: [{ done: true, reps: 8, kg, rir: null }] }] })
+    const s = (id: string, kg: number): WorkoutSession => ({ id: ids.session(id), date: date('2026-10-05'), workoutDayId: null, exercises: [{ exerciseId: ids.exercise('x1'), sets: [{ done: true, reps: 8, kg, rir: null }] }] })
     const plain = (sessions: WorkoutSession[]) => JSON.stringify({ version: 4, sessions })
     const before = [s('s1', 40), s('s2', 50)]
     expect(written((st) => page.saveStore(STORES.workoutSessions, before, st))[STORES.workoutSessions.key]).toBe(plain(before))
@@ -87,7 +86,7 @@ describe('saving a store', () => {
     expect(page.saveStore(STORES.exercises, exercises, storage)).toBe(true)
     expect(writes).toEqual([])
     expect(data[STORES.exercises.key]).toBe(EXERCISES_TEXT)
-    page.saveStore(STORES.exercises, [...exercises, { id: 'x2' as ExerciseId, name: 'Remada' }], storage)
+    page.saveStore(STORES.exercises, [...exercises, { id: ids.exercise('x2'), name: 'Remada' }], storage)
     expect(data[STORES.exercises.key]).toBe('{"version":1,"exercises":[{"id":"x1","name":"Supino"},{"id":"x2","name":"Remada"}]}')
   })
 
@@ -154,12 +153,12 @@ describe('a storage that refuses a write', () => {
     storage.refuse = () => true
     let changes = 0
     const unsubscribe = page.subscribe(() => changes++)
-    expect(page.saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toBe(false)
+    expect(page.saveStore(STORES.exercises, [{ id: ids.exercise('x1'), name: 'Supino' }], storage)).toBe(false)
     expect(page.storageFull()).toBe(true)
     expect(page.saveStore(STORES.workoutSessions, [], memoryStorage())).toBe(true)
     expect(page.storageFull()).toBe(true)
     storage.refuse = () => false
-    expect(page.saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toBe(true)
+    expect(page.saveStore(STORES.exercises, [{ id: ids.exercise('x1'), name: 'Supino' }], storage)).toBe(true)
     expect(page.storageFull()).toBe(false)
     expect(changes).toBe(2)
     unsubscribe()

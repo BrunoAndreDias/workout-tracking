@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fullStorage } from './memoryStorage.ts'
 import { STORES } from './stores.ts'
-import type { ExerciseId, IsoDate, WorkoutSessionId } from './types.ts'
 import type { WorkoutSession } from './workouts.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
+import { ids, date } from './workoutFixtures.ts'
 
 let page: StorageSession
 beforeEach(() => {
@@ -14,7 +14,7 @@ beforeEach(() => {
 const KEY = STORES.workoutSessions.key
 const SESSIONS_V1 = JSON.stringify({ version: 1, sessions: [{ id: 's1', date: '2026-10-05', workoutDayId: null, exercises: [], notes: 'Bom treino' }] })
 const SESSIONS_V99 = JSON.stringify({ version: 99, sessions: [{ id: 's1' }] })
-const logged: WorkoutSession = { id: 's2' as WorkoutSessionId, date: '2026-10-06' as IsoDate, workoutDayId: null, exercises: [{ exerciseId: 'x1' as ExerciseId, sets: [{ done: true, reps: 8, kg: 40, rir: null }] }] }
+const logged: WorkoutSession = { id: ids.session('s2'), date: date('2026-10-06'), workoutDayId: null, exercises: [{ exerciseId: ids.exercise('x1'), sets: [{ done: true, reps: 8, kg: 40, rir: null }] }] }
 
 const copies = (data: Record<string, string>, reason: string) => Object.keys(data).filter((k) => k.startsWith(`${KEY}:${reason}:`))
 

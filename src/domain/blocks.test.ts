@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ExerciseId, WorkoutBlockId, WorkoutDayId } from './types.ts'
+import type { ExerciseId } from './types.ts'
 import { blockChanges, exerciseRuns, nextDay } from './blocks.ts'
 import type { BlockOf, PlannedExercise, WorkoutSession, WorkoutState } from './workouts.ts'
-import { SUPINO, REMO, SQUAT, date, done, pending, session, planned, run, P, B, TODAY, created, PUSH, block, BLOCK_A, BLOCK_B, cycle, trained, where, MONDAY } from './workoutFixtures.ts'
+import { SUPINO, REMO, SQUAT, date, done, pending, session, planned, run, P, B, TODAY, created, PUSH, block, BLOCK_A, BLOCK_B, cycle, trained, where, MONDAY, ids } from './workoutFixtures.ts'
 
 describe('blockPosition', () => {
   it('is nowhere before the cycle starts or before the week it started', () => {
@@ -66,9 +66,9 @@ describe('exerciseRuns', () => {
   const row = (exerciseId: ExerciseId, weeks: number | null, since: string | null): PlannedExercise => ({ ...planned(exerciseId, 'isolation'), weeks, since: since === null ? null : date(since) })
   const runBlock = (one: PlannedExercise[], two: PlannedExercise[] = []) =>
     block('R', 6, [
-      { id: 'r1' as WorkoutDayId, name: 'r1', exercises: one },
-      { id: 'r2' as WorkoutDayId, name: 'r2', exercises: two },
-      { id: 'r3' as WorkoutDayId, name: 'r3', exercises: [] },
+      { id: ids.day('r1'), name: 'r1', exercises: one },
+      { id: ids.day('r2'), name: 'r2', exercises: two },
+      { id: ids.day('r3'), name: 'r3', exercises: [] },
     ])
   const runs = (b: BlockOf<'ppf'>, sessions: WorkoutSession[], on: string) => exerciseRuns(b, sessions, date(on)).map((r) => [r.exerciseId, r.done, r.due])
 
@@ -106,8 +106,8 @@ describe('exerciseRuns', () => {
     const dueOn = (s: WorkoutState, blockIndex = 0) => exerciseRuns(s.plans[0].blocks[blockIndex], s.sessions, TODAY).filter((r) => r.due && r.exerciseId === raises).map((r) => r.exerciseId)
     expect(dueOn({ ...created, sessions })).toEqual([])
     expect(dueOn(history)).toEqual([raises])
-    expect(dueOn(run([{ type: 'addBlock', planId: P, blockId: 'b2' as WorkoutBlockId, copyOf: B }], history), 1)).toEqual([raises])
-    const swapped = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: raises, name: 'Cable Lateral Raises', newExerciseId: 'clr' as ExerciseId, today: TODAY }], history)
+    expect(dueOn(run([{ type: 'addBlock', planId: P, blockId: ids.block('b2'), copyOf: B }], history), 1)).toEqual([raises])
+    const swapped = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: raises, name: 'Cable Lateral Raises', newExerciseId: ids.exercise('clr'), today: TODAY }], history)
     expect(dueOn(swapped)).toEqual([])
   })
 })

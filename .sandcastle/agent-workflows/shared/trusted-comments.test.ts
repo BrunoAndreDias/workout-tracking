@@ -22,8 +22,11 @@ const mixed = [
 
 const kept = [mixed[0], mixed[1], mixed[2], mixed[6]]
 
-const cli = (input: unknown): unknown =>
-  JSON.parse(execFileSync('node', [path.join(import.meta.dirname, 'trusted-comments-cli.ts')], { input: JSON.stringify(input), encoding: 'utf8' }))
+const cli = (input: unknown): object => {
+  const printed: unknown = JSON.parse(execFileSync('node', [path.join(import.meta.dirname, 'trusted-comments-cli.ts')], { input: JSON.stringify(input), encoding: 'utf8' }))
+  if (!(printed instanceof Object)) throw new Error('The CLI printed no JSON object.')
+  return printed
+}
 
 describe('keepTrustedComments', () => {
   it('keeps comments from owners, members and collaborators, without the factory status lines', () => {
@@ -37,8 +40,13 @@ describe('keepTrustedComments', () => {
     ])
   })
 
+  it('drops a comment without a string author association or body', () => {
+    const issue = { number: 1, comments: [mixed[0], { authorAssociation: 'OWNER' }, { body: 'no association' }, 'text'] }
+    expect(keepTrustedComments(issue)).toEqual({ number: 1, comments: [mixed[0]] })
+  })
+
   it('refuses an issue without a comments array', () => {
-    expect(() => keepTrustedComments([{ number: 1 }] as never)).toThrow('comments array')
+    expect(() => keepTrustedComments([{ number: 1 }])).toThrow('comments array')
   })
 })
 
@@ -47,7 +55,7 @@ describe('trusted-comments-cli', () => {
     const issue = { number: 3, title: 'T', comments: mixed, body: 'B' }
     const out = cli(issue)
     expect(out).toEqual({ ...issue, comments: kept })
-    expect(Object.keys(out as object)).toEqual(['number', 'title', 'comments', 'body'])
+    expect(Object.keys(out)).toEqual(['number', 'title', 'comments', 'body'])
   })
 
   it('filters a list of issues on stdin', () => {

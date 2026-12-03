@@ -1,6 +1,6 @@
 # Device keys: versioned JSON for records, the theme a plain string injected into index.html
 
-The app keeps three device-local keys in `DEVICE_KEY` (`src/domain/storeKeys.ts`), in three formats. The synced texts are JSON with a `version` field, the sync bookkeeping is JSON without one ([ADR-0015](0015-device-bookkeeping-follows-the-version-rule.md) applies the version rule to it all the same), and the theme is a plain `light` or `dark`. `index.html` read the theme before the app loads, to paint the right colours on the first frame, with the key typed by hand, so the key lived in two places and only a unit test matching the literal kept them together.
+The app keeps three device-local keys in `DEVICE_KEY` (`src/domain/storeKeys.ts`), in three formats. The synced texts are JSON with a `version` field, the sync bookkeeping is JSON without one ([ADR-0015](0015-device-bookkeeping-follows-the-version-rule.md) applies the version rule to it all the same), and the theme is a plain `light`, `dark` or `floresta`. `index.html` read the theme before the app loads, to paint the right colours on the first frame, with the key typed by hand, so the key lived in two places and only a unit test matching the literal kept them together.
 
 A new structured device key is JSON with a `version` field, so its record can change later without guessing which shape a browser holds. The theme stays a plain string: one word needs no version, and the inline script in `index.html` reads it with no parsing.
 

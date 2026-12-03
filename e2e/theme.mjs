@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { DEVICE_KEY } from '../src/domain/storeKeys.ts'
 import { appUrl, assert, openFresh, openPage, reloadApp } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
@@ -17,9 +18,21 @@ await reloadApp(page)
 assert(await page.evaluate(() => window.__themeBeforeApp) === 'dark', 'index.html paints the stored dark theme before the app script runs')
 assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'the dark theme survives a reload')
 
+await page.getByRole('button', { name: 'Mudar para modo floresta' }).click()
+assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'floresta', 'the toggle moves on from dark to floresta')
+assert(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme) === 'dark', 'floresta is a dark colour scheme')
+await reloadApp(page)
+assert(await page.evaluate(() => window.__themeBeforeApp) === 'floresta', 'index.html paints the stored floresta theme before the app script runs')
+
 await page.getByRole('button', { name: 'Mudar para modo claro' }).click()
 await page.emulateMedia({ colorScheme: 'dark' })
 await reloadApp(page)
 assert(await page.evaluate(() => window.__themeBeforeApp) === 'light', 'index.html paints the stored light theme over a dark system preference')
+
+for (const unknown of ['sepia', 'toString']) {
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [DEVICE_KEY.theme, unknown])
+  await reloadApp(page)
+  assert(await page.getByRole('button', { name: 'Mudar para modo escuro' }).count() === 1, `a stored ${unknown} reads as light`)
+}
 noErrors()
 await browser.close()

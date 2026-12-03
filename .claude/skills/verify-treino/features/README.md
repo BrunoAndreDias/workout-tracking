@@ -52,5 +52,5 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 - [Dictation](./dictation.md): the mic button on the exercise, workout and After-effect notes, on-device Whisper small, with the status line and the appended text.
 - [Feedback](./feedback.md): `Enviar feedback`, a round button floating bottom-right on every Treino tab, which files a GitHub issue labelled `agent:explore` through `gh` under `npm run dev` and `npm run serve`, and is absent under `WORKOUT_TEST=1`.
 - [Crash page](./crash.md): what shows instead of a blank page when the app fails to start or a render throws, with `Exportar dados` read straight from the browser and `Recarregar`.
-- [Theme](./theme.md): the light and dark toggle at the end of the `Treino` tab row.
+- [Theme](./theme.md): the light, dark and floresta toggle at the end of the `Treino` tab row.
 - [Home screen app](./pwa.md): the manifest, the icons and the head tags that let the iPhone add the app to its home screen.

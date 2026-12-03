@@ -27,9 +27,9 @@ await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()
 await full.waitFor()
 assert(await full.count() === 1, 'a theme the storage refuses shows the storage-full line')
 await allowWrites(page)
-await page.getByRole('button', { name: 'Mudar para modo claro' }).click()
+await page.getByRole('button', { name: 'Mudar para modo floresta' }).click()
 await full.waitFor({ state: 'detached' })
-assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY.theme) === 'light', 'the next theme saved clears the line')
+assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY.theme) === 'floresta', 'the next theme saved clears the line')
 
 const migrated = await openPage(browser)
 const old = migrated.page

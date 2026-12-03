@@ -1,6 +1,6 @@
 /* body map: regions lit by the custom properties BodyMap sets; the gap between them is the colour behind the figure */
 .bm, .md-swatch { --bm-gap: var(--surface); --bm-base: var(--track); --bm-idle: var(--border); --bm-target: var(--accent); --bm-assist: color-mix(in srgb, var(--accent) 34%, var(--bm-gap)); }
-:root[data-theme='dark'] :is(.bm, .md-swatch) { --bm-base: var(--border-soft); --bm-idle: var(--input-border); --bm-assist: color-mix(in srgb, var(--accent) 42%, var(--bm-gap)); }
+:root:is([data-theme='dark'], [data-theme='floresta']) :is(.bm, .md-swatch) { --bm-base: var(--border-soft); --bm-idle: var(--input-border); --bm-assist: color-mix(in srgb, var(--accent) 42%, var(--bm-gap)); }
 .bm { display: block; overflow: visible; }
 .bm-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .bm-base { fill: var(--bm-base); pointer-events: none; }

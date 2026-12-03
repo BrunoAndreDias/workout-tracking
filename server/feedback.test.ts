@@ -49,7 +49,7 @@ describe('fileFeedback', () => {
   it('answers 404 and runs nothing when disabled', async () => {
     const { run, calls } = fakeRun('git@github.com:alice/treino.git')
 
-    expect(await fileFeedback({ enabled: false, run }, valid)).toEqual({ status: 404, body: { error: 'not found' } })
+    expect(await fileFeedback({ enabled: false, run }, valid)).toEqual({ status: 404, body: { error: 'O feedback está desligado neste servidor.' } })
     expect(calls).toEqual([])
   })
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Dispatch } from 'react'
 import { isWorkoutBlockId, isWorkoutPlanId, newId } from '../domain/ids.ts'
+import { defaultPlanName } from '../domain/names.ts'
 import { SPLIT_IDS, SPLITS } from '../domain/splits.ts'
 import type { IsoDate } from '../domain/types.ts'
 import type { Split } from '../domain/workouts.ts'
@@ -8,7 +9,7 @@ import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { splitDayNames } from './format.ts'
 
 export function NewPlan({ count, today, onCreate, onCancel }: { count: number; today: IsoDate; onCreate: Dispatch<WorkoutAction>; onCancel: (() => void) | null }) {
-  const defaultName = `Plano de treino ${count + 1}`
+  const defaultName = defaultPlanName(count)
   const [name, setName] = useState(defaultName)
   const [split, setSplit] = useState<Split>('ppf')
   const create = () => onCreate({ type: 'createPlan', planId: newId(isWorkoutPlanId), blockId: newId(isWorkoutBlockId), name: name.trim() || defaultName, split, today })

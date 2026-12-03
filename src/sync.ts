@@ -6,7 +6,7 @@ import { isRecord } from './domain/records.ts'
 import type { StorageReport } from './domain/storageHealth.ts'
 import { DEVICE_KEY, isStoreKey, STORE_KEYS } from './domain/storeKeys.ts'
 import type { StoreKey } from './domain/storeKeys.ts'
-import { formatHave, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
+import { formatHave, isRev, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
 import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtocol.ts'
 import { requestJson } from './requestJson.ts'
 import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
@@ -77,7 +77,7 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   const { revs = {}, pending = [] } = raw
   if (!isRecord(revs) || !Array.isArray(pending)) return null
   const meta: SyncMeta = { revs: {}, pending: pending.filter(isStoreKey) }
-  for (const [key, rev] of Object.entries(revs)) if (isStoreKey(key) && typeof rev === 'number' && Number.isInteger(rev)) meta.revs[key] = rev
+  for (const [key, rev] of Object.entries(revs)) if (isStoreKey(key) && isRev(rev)) meta.revs[key] = rev
   return meta
 }
 
@@ -137,7 +137,7 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
     for (const listener of listeners) listener()
   }
   const fail = (error: unknown) => {
-    console.error(error)
+    console.error('Sync failed', error)
     setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
   }
   const unpend = (key: StoreKey) => {

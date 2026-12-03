@@ -36,13 +36,13 @@ function piped() {
   }
 }
 
-export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite', dir, detach = false, timeoutMs = 30_000 } = {}) {
+export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite', dir, detach = false, timeoutMs = 30_000, viteCacheDir } = {}) {
   const chosen = String(port ?? (await freePort()))
   if (Number(chosen) === USER_DEV_PORT) throw new Error(`refusing port ${USER_DEV_PORT}: it is the user's own dev server`)
   if (detach && !dir) throw new Error('a detached test server needs a dir for its database and log')
   if (dir) mkdirSync(dir, { recursive: true })
   const dbDir = dir ?? mkdtempSync(join(tmpdir(), 'workout-test-'))
-  const env = { ...process.env, WORKOUT_TEST: '1', WORKOUT_DB: join(dbDir, 'workout.sqlite') }
+  const env = { ...process.env, WORKOUT_TEST: '1', WORKOUT_DB: join(dbDir, 'workout.sqlite'), ...(viteCacheDir && { E2E_VITE_CACHE_DIR: viteCacheDir }) }
   const serve = mode === 'serve'
   const url = `http://127.0.0.1:${chosen}/`
   const [command, args, ready] = serve

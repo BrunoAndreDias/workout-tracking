@@ -10,6 +10,8 @@ type Dictation =
   | { kind: 'error'; message: string }
 
 const SAMPLE_RATE = 16000
+const MODEL_FAILED = 'Não foi possível carregar o modelo de voz. Vê a ligação e tenta outra vez.'
+const TRANSCRIBE_FAILED = 'Não foi possível transcrever. Tenta outra vez.'
 const supported = typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 const mb = (bytes: number) => Math.round(bytes / 1e6)
 
@@ -66,22 +68,26 @@ export function useDictation(onText: (text: string) => void) {
       progress = p
       if (stopped) setState({ kind: 'loading', ...p })
     })
-    warm.catch((error: unknown) => console.error('Dictation warm-up failed', error)) // surfaced below, once the user stops
+    warm.catch(() => {})
 
     r.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop())
       recorder.current = null
       stopped = true
       setState({ kind: 'loading', ...progress })
+      const fail = (label: string, error: unknown, message: string) => {
+        console.error(label, error)
+        setState({ kind: 'error', message })
+      }
+      const [audio, model] = await Promise.allSettled([decode(new Blob(chunks, { type: chunks[0]?.type })), warm])
+      if (model.status === 'rejected') return fail('Dictation could not load the speech model', model.reason, MODEL_FAILED)
+      if (audio.status === 'rejected') return fail('Dictation could not decode the recording', audio.reason, TRANSCRIBE_FAILED)
       let text: string
       try {
-        const [audio] = await Promise.all([decode(new Blob(chunks, { type: chunks[0]?.type })), warm])
         setState({ kind: 'transcribing' })
-        text = await transcribe(audio)
+        text = await transcribe(audio.value)
       } catch (error) {
-        console.error('Dictation failed', error)
-        setState({ kind: 'error', message: 'Não foi possível transcrever. Tenta outra vez.' })
-        return
+        return fail('Dictation could not transcribe the recording', error, TRANSCRIBE_FAILED)
       }
       setState({ kind: 'idle' })
       latest.current(text)

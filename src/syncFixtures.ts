@@ -6,7 +6,9 @@ export function fakeServer(initial: Record<string, Stored> = {}) {
   const server = {
     stores,
     pulls: [] as string[],
+    puts: [] as string[],
     up: true,
+    answerPut: (_key: string): Response | null => null,
     fetch: async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
       if (!server.up) throw new TypeError('Failed to fetch')
       const [path, query] = String(url).split('?')
@@ -15,6 +17,9 @@ export function fakeServer(initial: Record<string, Stored> = {}) {
       const key = decodeURIComponent(path.slice('/api/stores/'.length))
       const current = stores.get(key) ?? null
       if (!init?.method) return Response.json(currentReply(current))
+      server.puts.push(key)
+      const answer = server.answerPut(key)
+      if (answer) return answer
       const body = parsePut(String(init.body))
       if (!body) return Response.json({ error: 'bad body' }, { status: 400 })
       const decision = decidePut(current, body.doc, body.baseRev)

@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { memoryStorage } from './memoryStorage.ts'
-import type { StorageLike } from './persistence.ts'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { failingStorage, memoryStorage } from './memoryStorage.ts'
 import { exportBackup } from './backup.ts'
 import { readStoreDocument, STORES } from './stores.ts'
 import type { StoreDef } from './stores.ts'
@@ -16,13 +15,6 @@ beforeEach(() => {
 const KEY = STORES.exercises.key
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 
-const blocked: StorageLike = {
-  getItem: () => {
-    throw new DOMException('The operation is insecure.', 'SecurityError')
-  },
-  setItem: () => undefined,
-}
-
 const throwingParse: StoreDef<readonly string[]> = {
   key: KEY,
   label: 'exercícios',
@@ -36,6 +28,8 @@ const throwingParse: StoreDef<readonly string[]> = {
 
 describe('readStoreDocument', () => {
   it('says failed when the browser refuses the read', () => {
+    const blocked = failingStorage({ [KEY]: SAVED })
+    blocked.failRead(KEY, 'always')
     expect(readStoreDocument(blocked, STORES.exercises)).toEqual({ kind: 'failed' })
   })
 
@@ -73,8 +67,6 @@ describe('loading a store whose parser throws', () => {
 })
 
 describe('exporting a store whose parser throws', () => {
-  afterEach(() => vi.restoreAllMocks())
-
   it('leaves that store out, names it, logs the error and exports the others', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const exercises: StoreDef<readonly Exercise[]> = {
@@ -88,7 +80,7 @@ describe('exporting a store whose parser throws', () => {
     const { file, skipped } = exportBackup(storage, { ...STORES, exercises }, new Date('2026-12-01T10:00:00.000Z'))
     expect(skipped).toEqual(['exercises'])
     expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
-    expect(logged).toHaveBeenCalledWith(expect.objectContaining({ message: 'parser bug' }))
+    expect(logged).toHaveBeenCalledWith('Export could not read exercises', expect.objectContaining({ message: 'parser bug' }))
   })
 })
 

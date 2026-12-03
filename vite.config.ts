@@ -4,6 +4,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 import { feedbackDeps, withFeedback } from './server/feedback.ts'
 import type { FeedbackDeps } from './server/feedback.ts'
 import { dbPath, openStores, storeHandler } from './server/storeApi.ts'
+import { themeKeyHtml } from './server/themeKeyHtml.ts'
 import type { Stores } from './server/storeApi.ts'
 import { USER_DEV_PORT } from './server/userDevPort.ts'
 
@@ -24,10 +25,10 @@ function storeApi(feedback: FeedbackDeps): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), storeApi(feedbackDeps(process.env))],
+  plugins: [react(), themeKeyHtml(), storeApi(feedbackDeps(process.env))],
   server: { port: USER_DEV_PORT, strictPort: true },
   // Only the whisper worker imports it, and the dependency scan skips workers. Without this, vite finds it on the first mic tap and reloads the page mid-recording.
   optimizeDeps: { include: ['@huggingface/transformers'] },
   // Agent worktrees hold whole copies of the repo.
-  test: { exclude: [...configDefaults.exclude, '.claude/**', '.sandcastle/worktrees/**'] },
+  test: { exclude: [...configDefaults.exclude, '.claude/**', '.sandcastle/worktrees/**'], restoreMocks: true },
 })

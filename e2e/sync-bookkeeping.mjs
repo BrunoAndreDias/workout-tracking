@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
-import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, FAILED_LOAD, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readServerStore, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, rendered, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, failStoreRequests, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, serverGyms, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -13,11 +13,10 @@ await allowWrites(page)
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Casa')
 await synced(page)
-const serverGyms = async () => ((await readServerStore(page, URL, 'equipment'))?.gyms ?? []).map((g) => g.name).join('|')
 const localGyms = async () => ((await readStored(page)).equipment?.gyms ?? []).map((g) => g.name).join('|')
-assert(await serverGyms() === 'Casa', 'the first change reaches the server, even after the storage refused that store as the app opened')
+assert(await serverGyms(page, URL) === 'Casa', 'the first change reaches the server, even after the storage refused that store as the app opened')
 
-await page.route('**/api/stores/**', (route) => (route.request().method() === 'PUT' ? route.abort() : route.continue()))
+const unreachable = await failStoreRequests(page, { method: 'PUT' })
 await refuseWrites(page, { keys: [DEVICE_KEY.sync] })
 await addGym(page, 'Ginásio')
 await storageFullLine(page).waitFor()
@@ -25,17 +24,16 @@ await offlineLine(page).waitFor()
 await page.screenshot({ path: `${SHOTS}/sync-bookkeeping-full-390.png` })
 assert(await noHorizontalScroll(page), 'the storage-full and offline lines fit a 390 px phone')
 assert(JSON.parse(await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY.sync)).pending.length === 0, 'the bookkeeping did not record the change')
-assert(await localGyms() === 'Casa|Ginásio' && (await serverGyms()) === 'Casa', 'the change is kept in the browser and has not reached the server')
+assert(await localGyms() === 'Casa|Ginásio' && (await serverGyms(page, URL)) === 'Casa', 'the change is kept in the browser and has not reached the server')
 
 await reloadApp(page)
-await page.unroute('**/api/stores/**')
+await unreachable.restore()
 await page.evaluate(() => window.dispatchEvent(new Event('online')))
 await synced(page)
-assert(await serverGyms() === 'Casa|Ginásio', 'the next start sends the change, since its text differs from the one last synced')
+assert(await serverGyms(page, URL) === 'Casa|Ginásio', 'the next start sends the change, since its text differs from the one last synced')
 
 const other = await openPage(browser)
-await other.page.goto(URL + '#treino')
-await rendered(other.page)
+await loadApp(other.page, URL + '#treino')
 await openWorkoutTab(other.page, 'Material')
 await addGym(other.page, 'Rua')
 await synced(other.page)
@@ -72,7 +70,7 @@ await openWorkoutTab(page, 'Material')
 await addGym(page, 'Praia')
 await synced(page)
 assert(await page.evaluate((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === '{corrupt'), `${DEVICE_KEY.sync}:unreadable:`), 'sync bookkeeping the app cannot read is kept aside before the app writes its own')
-assert(await serverGyms() === 'Casa|Ginásio|Rua|Parque|Praia', 'and a later change still reaches the server')
+assert(await serverGyms(page, URL) === 'Casa|Ginásio|Rua|Parque|Praia', 'and a later change still reaches the server')
 
 a.noErrors()
 other.noErrors()

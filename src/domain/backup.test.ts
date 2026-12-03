@@ -58,13 +58,13 @@ function filled() {
 const parsed = (raw: unknown): AppData => {
   const r = parseBackup(raw)
   if (!r.ok) throw new Error(r.error)
-  return r.data
+  return r.value
 }
 
 const merged = (current: AppData, incoming: AppData): AppData => {
   const r = mergeBackup(current, incoming)
   if (!r.ok) throw new Error(r.error)
-  return r.data
+  return r.value
 }
 
 describe('backup', () => {

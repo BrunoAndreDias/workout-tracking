@@ -14,9 +14,20 @@ export function nameMatcher(query: string): (name: string) => boolean {
 export const findExercise = (exercises: readonly Exercise[], name: string): Exercise | undefined =>
   exercises.find((e) => nameKey(e.name) === nameKey(name))
 
-export function resolveExercise(exercises: readonly Exercise[], name: string, newId: ExerciseId): { exercises: readonly Exercise[]; id: ExerciseId } | null {
+export function trimmedName(name: string): string | null {
   const trimmed = name.trim()
-  if (trimmed === '') return null
+  return trimmed === '' ? null : trimmed
+}
+
+export const defaultPlanName = (index: number) => `Plano de treino ${index + 1}`
+
+export const defaultBlockName = (index: number) => `Bloco ${index < 26 ? String.fromCharCode(65 + index) : index + 1}`
+
+export const defaultDayName = (index: number) => `Dia ${index + 1}`
+
+export function resolveExercise(exercises: readonly Exercise[], name: string, newId: ExerciseId): { exercises: readonly Exercise[]; id: ExerciseId } | null {
+  const trimmed = trimmedName(name)
+  if (trimmed === null) return null
   const found = findExercise(exercises, trimmed)
   return found ? { exercises, id: found.id } : { exercises: [...exercises, { id: newId, name: trimmed }], id: newId }
 }

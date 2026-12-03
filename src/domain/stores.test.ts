@@ -4,7 +4,7 @@ import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, 
 import type { Exercise, PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
 import { mapStores, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { StoreDef } from './stores.ts'
-import { memoryStorage } from './memoryStorage.ts'
+import { fullStorage, memoryStorage } from './memoryStorage.ts'
 import { note } from './workoutFixtures.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
@@ -62,19 +62,22 @@ describe('the text each store writes', () => {
     const s = (id: string, kg: number): WorkoutSession => ({ id: id as WorkoutSessionId, date: '2026-10-05' as IsoDate, workoutDayId: null, exercises: [{ exerciseId: 'x1' as ExerciseId, sets: [{ done: true, reps: 8, kg, rir: null }] }] })
     const plain = (sessions: WorkoutSession[]) => JSON.stringify({ version: 4, sessions })
     const before = [s('s1', 40), s('s2', 50)]
-    expect(written((st) => page.saveStore(STORES.workoutSessions, before, st))['workout-tracking:workout-sessions']).toBe(plain(before))
+    expect(written((st) => page.saveStore(STORES.workoutSessions, before, st))[STORES.workoutSessions.key]).toBe(plain(before))
     const after = [before[0], s('s2', 52.5)]
-    expect(written((st) => page.saveStore(STORES.workoutSessions, after, st))['workout-tracking:workout-sessions']).toBe(plain(after))
-    const emptied = memoryStorage({ 'workout-tracking:workout-sessions': plain(after) })
+    expect(written((st) => page.saveStore(STORES.workoutSessions, after, st))[STORES.workoutSessions.key]).toBe(plain(after))
+    const emptied = memoryStorage({ [STORES.workoutSessions.key]: plain(after) })
     expect(page.saveStore(STORES.workoutSessions, [], emptied)).toBe(true)
-    expect(emptied.data['workout-tracking:workout-sessions']).toBe(plain([]))
+    expect(emptied.data[STORES.workoutSessions.key]).toBe(plain([]))
   })
 })
 
 describe('saving a store', () => {
-  const storageWith = (data: Record<string, string>) => {
+  const storageWith = (initial: Record<string, string>) => {
     const writes: string[] = []
-    return { writes, data, storage: { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (writes.push(k), (data[k] = v)), removeItem: (k: string) => void delete data[k] } }
+    const storage = memoryStorage(initial)
+    const write = storage.setItem
+    storage.setItem = (key: string, text: string) => void (writes.push(key), write(key, text))
+    return { writes, data: storage.data, storage }
   }
   const EXERCISES_TEXT = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 
@@ -147,22 +150,15 @@ describe('opening the stores as the app starts', () => {
 
 describe('a storage that refuses a write', () => {
   it('reports the store as unsaved until a later save of it succeeds', () => {
-    let refuse = true
-    const data: Record<string, string> = {}
-    const storage = {
-      getItem: (k: string) => data[k] ?? null,
-      setItem(k: string, v: string) {
-        if (refuse) throw new DOMException('full', 'QuotaExceededError')
-        data[k] = v
-      },
-    }
+    const storage = fullStorage()
+    storage.refuse = () => true
     let changes = 0
     const unsubscribe = page.subscribe(() => changes++)
     expect(page.saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toBe(false)
     expect(page.storageFull()).toBe(true)
-    expect(page.saveStore(STORES.workoutSessions, [], { getItem: () => null, setItem: () => {} })).toBe(true)
+    expect(page.saveStore(STORES.workoutSessions, [], memoryStorage())).toBe(true)
     expect(page.storageFull()).toBe(true)
-    refuse = false
+    storage.refuse = () => false
     expect(page.saveStore(STORES.exercises, [{ id: 'x1' as ExerciseId, name: 'Supino' }], storage)).toBe(true)
     expect(page.storageFull()).toBe(false)
     expect(changes).toBe(2)

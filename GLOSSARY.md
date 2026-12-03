@@ -43,6 +43,7 @@ A named training program of one Training Split, made of Training Blocks.
 It starts from the split's template, every day filled with catalog Exercises, and the user swaps, adds and removes them.
 The user may keep several and one is active: the days of its current block are the ones a Workout Session can start from, and the day after the last one trained, by its place in the block, comes first.
 Plans written before Training Splits were kept as their split when every block had 3 or 4 days, the first Exercise of each day as its main lift and the rest as isolation work; any other plan was dropped, and its stored text kept aside.
+A plan or block name is trimmed and never blank. A blank one stored by an older build reads as its default name, such as "Plano de treino 2" or "Bloco B" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
 _Avoid_: Program, routine
 
 **Training Split** (Divisão):

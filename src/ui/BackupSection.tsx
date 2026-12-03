@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { mergeBackup, parseBackup, writeAll } from '../domain/backup.ts'
 import type { ApplyMode } from '../domain/backup.ts'
+import { succeed } from '../domain/outcome.ts'
 import { defaultStorage } from '../domain/persistence.ts'
 import type { AppData } from '../domain/stores.ts'
-import { downloadBackup, exportProblem } from './exportFile.ts'
+import { downloadBackup, STORAGE_UNAVAILABLE } from './exportFile.ts'
 import { describeBackup } from './format.ts'
 import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
@@ -28,24 +29,25 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
       return
     }
     const result = parseBackup(raw)
-    if (result.ok) setIncoming(result.data)
+    if (result.ok) setIncoming(result.value)
     else setError(result.error)
   }
 
   const exportData = () => {
     const storage = defaultStorage()
-    if (!storage) return setError('O armazenamento do navegador não está disponível.')
-    setError(exportProblem(downloadBackup(storage)))
+    if (!storage) return setError(STORAGE_UNAVAILABLE)
+    const exported = downloadBackup(storage)
+    setError(exported.ok ? null : exported.error)
   }
 
   const apply = (mode: ApplyMode) => {
     const storage = defaultStorage()
-    if (!storage || !incoming) return setError('O armazenamento do navegador não está disponível.')
+    if (!storage || !incoming) return setError(STORAGE_UNAVAILABLE)
     const current = session.loadAll(storage)
     if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(current)}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
-    const next = mode === 'replace' ? { ok: true as const, data: incoming } : mergeBackup(current, incoming)
+    const next = mode === 'replace' ? succeed(incoming) : mergeBackup(current, incoming)
     if (!next.ok) return setError(next.error)
-    const result = writeAll(session, next.data, storage, mode)
+    const result = writeAll(session, next.value, storage, mode)
     if (!result.ok) return setError(result.error)
     reloadApp()
   }

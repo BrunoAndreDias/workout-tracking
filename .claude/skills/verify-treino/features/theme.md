@@ -5,7 +5,7 @@ A button at the end of the `Treino` tab row (`Registo`, `Plano de treino`, `Mate
 ## Sub-features
 
 - `theme-toggle` switches `document.documentElement.dataset.theme` between `light` and `dark`. The button's name says the theme it will switch to: `Mudar para modo escuro` in light, `Mudar para modo claro` in dark.
-- `theme-persist` keeps the choice in `localStorage['workout-tracking:theme']` across reloads.
+- `theme-persist` keeps the choice in `localStorage['workout-tracking:theme']` across reloads. `index.html` reads that key before the app loads, so the stored theme is on the first frame; the build puts `DEVICE_KEY.theme` in for its `%THEME_KEY%` ([ADR-0028](../../../../docs/adr/0028-device-keys-versioned-json-theme-plain-and-injected.md)).
 
 ## How to get to it (user POV)
 

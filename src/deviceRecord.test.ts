@@ -1,19 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fullStorage, memoryStorage } from './domain/memoryStorage.ts'
+import { failingStorage, fullStorage, memoryStorage } from './domain/memoryStorage.ts'
 import { openDeviceRecord } from './deviceRecord.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
 import type { StorageSession } from './domain/storageSession.ts'
+import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
 
 let page: StorageSession
 beforeEach(() => {
   page = createStorageSession()
 })
 
-const EXERCISES = 'workout-tracking:exercises'
-const META = 'workout-tracking:sync'
-const SYNCED = 'workout-tracking:synced-text'
+const EXERCISES = STORE_KEY.exercises
+const META = DEVICE_KEY.sync
+const SYNCED = DEVICE_KEY.syncedText
 const NOW = '2026-10-06T08:00:00.000Z'
 
 beforeEach(() => {
@@ -90,14 +91,10 @@ describe('sync bookkeeping this build cannot read', () => {
 
   it('is never written once a later read of it throws, while changes still reach the server', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = fullStorage({ [META]: '{nope' })
+    const storage = failingStorage({ [META]: '{nope' })
     storage.refuse = (key) => key.startsWith(`${META}:unreadable:`)
     const sync = await startSync({ storage, health: page, fetch: server.fetch, debounceMs: 60_000 })
-    const read = storage.getItem
-    storage.getItem = (key) => {
-      if (key === META) throw new DOMException('denied', 'SecurityError')
-      return read(key)
-    }
+    storage.failRead(META, 'always')
     storage.refuse = () => false
     sync.storage.setItem(EXERCISES, '"b"')
     await sync.flush()
@@ -107,12 +104,8 @@ describe('sync bookkeeping this build cannot read', () => {
 
   it('is never written in a page whose read of it threw', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage({ [META]: 'kept' })
-    const read = storage.getItem
-    storage.getItem = (key) => {
-      if (key === META) throw new DOMException('denied', 'SecurityError')
-      return read(key)
-    }
+    const storage = failingStorage({ [META]: 'kept' })
+    storage.failRead(META, 'always')
     const sync = await startSync({ storage, health: page, fetch: server.fetch })
     sync.storage.setItem(EXERCISES, '"b"')
     await sync.flush()

@@ -1,6 +1,7 @@
 // The one way scripts drive shared flows. e2e/*.mjs and the verify-treino session import it,
 // so a UI change is fixed here once instead of in every script's copy.
 
+import { readFileSync } from 'node:fs'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
@@ -60,10 +61,10 @@ export async function readServerStore(page, url, name) {
   return entry ? JSON.parse(entry.doc) : null
 }
 
-/** Empties the server's database. Only a server scripts/testServer.mjs started (npm run e2e, verify-treino launch.sh) has the reset. */
+/** Empties the server's database. Only a server scripts/testServer.mjs started (npm run e2e, verify-treino launch.sh, perf.mjs), in vite or serve mode, has the reset. */
 export async function resetServer(page, url) {
   const res = await page.request.delete(storesUrl(url))
-  if (!res.ok()) throw new FlowError(`${url} refused to reset its stores (${res.status()})`, 'drive a test server: npm run e2e, or verify-treino launch.sh, both start vite through scripts/testServer.mjs with a temp WORKOUT_DB')
+  if (!res.ok()) throw new FlowError(`${url} refused to reset its stores (${res.status()})`, 'drive a test server: npm run e2e, or verify-treino launch.sh, both start a server through scripts/testServer.mjs with a temp WORKOUT_DB')
 }
 
 /** The app renders only after it has fetched the server's stores, which is after the page's `load` event. */
@@ -71,6 +72,7 @@ export const rendered = (page) => page.locator('#root > *').first().waitFor()
 
 /** Opens the app on an empty server, as a first visit: the page's context must be new, so its localStorage is empty. */
 export async function loadApp(page, url) {
+  if (page.url() !== 'about:blank') await page.goto('about:blank')
   await page.goto(url)
   await rendered(page)
 }
@@ -205,14 +207,30 @@ export async function addGym(page, name, has = []) {
 
 export const offlineLine = (page) => page.getByRole('status').filter({ hasText: 'Sem ligação ao servidor. As alterações ficam neste navegador até voltar.' })
 
+export const serverGyms = async (page, url) => ((await readServerStore(page, url, 'equipment'))?.gyms ?? []).map((g) => g.name).join('|')
+
+const STORE_REQUESTS = '**/api/stores**'
+
+export async function failStoreRequests(page, { method, store, status } = {}) {
+  let failed = 0
+  const matches = (request) => (!method || request.method() === method) && (!store || request.url().endsWith(`/api/stores/${encodeURIComponent(STORE_KEY[store])}`))
+  const handler = (route) => {
+    if (!matches(route.request())) return route.continue()
+    failed++
+    return status ? route.fulfill({ status, contentType: 'application/json', body: '{"error":"refused"}' }) : route.abort()
+  }
+  await page.route(STORE_REQUESTS, handler)
+  return { failed: () => failed, restore: () => page.unroute(STORE_REQUESTS, handler) }
+}
+
 export async function addGymWhileServerUnreachable(page, name) {
-  await page.route('**/api/stores**', (route) => route.abort())
+  await failStoreRequests(page)
   await addGym(page, name)
   await offlineLine(page).waitFor()
 }
 
 export async function serverReachableAgain(page) {
-  await page.unroute('**/api/stores**')
+  await page.unroute(STORE_REQUESTS)
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 }
 
@@ -236,6 +254,13 @@ export async function fakeWhisper(context) {
   await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_WHISPER }))
   await context.route('**/__fake-whisper', (route) => route.fulfill({ contentType: 'text/plain; charset=utf-8', body: text }))
   return { say: (said) => { text = said } }
+}
+
+export const recordPastTheClipsSpeech = (page) => page.waitForTimeout(11_000)
+
+export async function failWhisperDownload(context) {
+  const body = `self.onmessage = ({ data }) => { if (data.type === 'warmUp') self.postMessage({ type: 'error', message: 'e2e: model download failed' }) }`
+  await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body }))
 }
 
 export const onNextLoad = (page, script, arg) => {
@@ -265,6 +290,11 @@ export const writeOnNextLoad = (page, key, text) => onNextLoad(page, ([key, text
 export const V1_PLANS = JSON.stringify({ version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' })
 
 export const seedV1Plans = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_KEY.workoutPlans, V1_PLANS])
+
+export async function exportBackupFile(page, scope = page) {
+  const [download] = await Promise.all([page.waitForEvent('download'), scope.getByRole('button', { name: 'Exportar dados' }).click()])
+  return { file: JSON.parse(readFileSync(await download.path(), 'utf8')), download }
+}
 
 export const failExport = (page) =>
   page.evaluate(() => {

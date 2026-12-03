@@ -1,6 +1,9 @@
 import { execFile } from 'node:child_process'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
+import { fail, succeed } from '../src/domain/outcome.ts'
+import type { Outcome } from '../src/domain/outcome.ts'
+import { isRecord } from '../src/domain/records.ts'
 import { readBody, send, sendFailure } from './json.ts'
 
 export type RunCommand = (command: string, args: readonly string[]) => Promise<string>
@@ -12,6 +15,8 @@ type FeedbackReply = { readonly status: number; readonly body: { readonly issueU
 const MAX_BODY_BYTES = 64 * 1024
 
 const EXPLORE_LABEL = 'agent:explore'
+
+const FEEDBACK_OFF = 'O feedback está desligado neste servidor.'
 
 const execFileAsync = promisify(execFile)
 
@@ -26,14 +31,14 @@ export function githubRepoFromRemote(remoteUrl: string): string | null {
 
 type Feedback = { readonly title: string; readonly description: string; readonly page: string }
 
-function parseFeedback(input: unknown): Feedback | string {
-  if (typeof input !== 'object' || input === null) return 'Escreve um título e uma descrição.'
-  const { title, description, page } = input as Record<string, unknown>
+function parseFeedback(input: unknown): Outcome<Feedback> {
+  if (!isRecord(input)) return fail('Escreve um título e uma descrição.')
+  const { title, description, page } = input
   const trimmedTitle = typeof title === 'string' ? title.trim() : ''
   const trimmedDescription = typeof description === 'string' ? description.trim() : ''
-  if (!trimmedTitle) return 'Dá um título ao feedback.'
-  if (!trimmedDescription) return 'Diz o que aconteceu.'
-  return { title: trimmedTitle, description: trimmedDescription, page: typeof page === 'string' && page ? page : '#treino' }
+  if (!trimmedTitle) return fail('Dá um título ao feedback.')
+  if (!trimmedDescription) return fail('Diz o que aconteceu.')
+  return succeed({ title: trimmedTitle, description: trimmedDescription, page: typeof page === 'string' && page ? page : '#treino' })
 }
 
 const issueBody = ({ description, page }: Feedback) => `_Sent from the feedback button on \`${page}\`._\n\n${description}\n`
@@ -51,9 +56,10 @@ function ghHint(output: string): string {
 }
 
 export async function fileFeedback(deps: FeedbackDeps, input: unknown): Promise<FeedbackReply> {
-  if (!deps.enabled) return { status: 404, body: { error: 'not found' } }
-  const feedback = parseFeedback(input)
-  if (typeof feedback === 'string') return { status: 400, body: { error: feedback } }
+  if (!deps.enabled) return { status: 404, body: { error: FEEDBACK_OFF } }
+  const parsed = parseFeedback(input)
+  if (!parsed.ok) return { status: 400, body: { error: parsed.error } }
+  const feedback = parsed.value
   let remote: string
   try {
     remote = await deps.run('git', ['remote', 'get-url', 'origin'])
@@ -94,8 +100,8 @@ function sameOrigin(req: IncomingMessage): boolean {
 function feedbackHandler(deps: FeedbackDeps) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     if (req.method === 'GET') return send(res, 200, { enabled: deps.enabled })
-    if (!deps.enabled) return send(res, 404, { error: 'not found' })
-    if (req.method !== 'POST') return send(res, 405, { error: 'method not allowed' })
+    if (!deps.enabled) return send(res, 404, { error: FEEDBACK_OFF })
+    if (req.method !== 'POST') return send(res, 405, { error: 'O feedback só aceita GET e POST.' })
     if (mediaType(req.headers['content-type']) !== 'application/json') return send(res, 415, { error: 'O pedido tem de ser JSON.' })
     if (!sameOrigin(req)) return send(res, 403, { error: 'Só a própria app pode enviar feedback.' })
     try {

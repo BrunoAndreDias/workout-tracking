@@ -23,7 +23,11 @@ const byId = new Map<CatalogId, CatalogItem>(CATALOG.map((e) => [e.id, e]))
 
 export const catalogEntry = (name: string): CatalogItem | undefined => byKey.get(nameKey(name))
 
-export const catalogById = (id: CatalogId): CatalogItem => byId.get(id)!
+export function catalogById(id: CatalogId): CatalogItem {
+  const item = byId.get(id)
+  if (!item) throw new Error(`No catalog Exercise has the id "${id}"`)
+  return item
+}
 
 export function pickerList(query: string, muscle: Muscle | null, current: string | null): { same: CatalogEntry[]; others: CatalogEntry[] } {
   const matches = nameMatcher(query)

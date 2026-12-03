@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { ExerciseId, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from './types.ts'
+import type { ExerciseId } from './types.ts'
 import { findDay } from './blocks.ts'
 import { emptyWorkouts } from './workouts.ts'
 import type { WorkoutState } from './workouts.ts'
 import type { WorkoutAction } from './workoutReducer.ts'
-import { SUPINO, REMO, date, done, pending, session, run, P, B, S1, TODAY, created, PUSH, BENCH, day, at } from './workoutFixtures.ts'
+import { SUPINO, REMO, date, done, pending, session, run, P, B, S1, TODAY, created, PUSH, BENCH, day, at, ids } from './workoutFixtures.ts'
 import { expectPresent } from './expectPresent.ts'
 
 describe('Workout Plans', () => {
@@ -22,7 +22,7 @@ describe('Workout Plans', () => {
   })
 
   it('trims a new plan’s name and refuses a blank one', () => {
-    const create = (name: string): WorkoutAction => ({ type: 'createPlan', planId: 'p2' as WorkoutPlanId, blockId: 'b2' as WorkoutBlockId, name, split: 'ul', today: TODAY })
+    const create = (name: string): WorkoutAction => ({ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name, split: 'ul', today: TODAY })
     expect(run([create(' \t ')], created)).toBe(created)
     expect(run([create('  Outro ')], created).plans[1].name).toBe('Outro')
   })
@@ -34,7 +34,7 @@ describe('Workout Plans', () => {
   })
 
   it('a second plan reuses the Exercises the first one created', () => {
-    const two = run([{ type: 'createPlan', planId: 'p2' as WorkoutPlanId, blockId: 'b2' as WorkoutBlockId, name: 'Outro', split: 'ul', today: TODAY }], created)
+    const two = run([{ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', today: TODAY }], created)
     expect(two.plans[1].blocks[0].days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B'])
     expect(two.plans[1].blocks[0].days[0].exercises[0].exerciseId).toBe(BENCH)
     expect(new Set(two.exercises.map((e) => e.name)).size).toBe(two.exercises.length)
@@ -43,9 +43,9 @@ describe('Workout Plans', () => {
   it('adds an Exercise with a role, its rep range and its run of weeks from today, reusing one named the same ignoring case', () => {
     const s = run(
       [
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: ' Supino ', role: 'secondary', newExerciseId: 'e1' as ExerciseId, today: TODAY },
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: 'supino', role: 'isolation', newExerciseId: 'e2' as ExerciseId, today: TODAY },
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: '  ', role: 'isolation', newExerciseId: 'e3' as ExerciseId, today: TODAY },
+        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: ' Supino ', role: 'secondary', newExerciseId: ids.exercise('e1'), today: TODAY },
+        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: 'supino', role: 'isolation', newExerciseId: ids.exercise('e2'), today: TODAY },
+        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: '  ', role: 'isolation', newExerciseId: ids.exercise('e3'), today: TODAY },
       ],
       created,
     )
@@ -55,11 +55,11 @@ describe('Workout Plans', () => {
 
   it('swapping keeps the role, sets, reps, weeks and place, starts the run today, and does nothing when the new Exercise is already in the day', () => {
     const edited = run([{ type: 'setPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, planned: { ...PUSH.exercises[0], sets: 5, weeks: 12 } }], created)
-    const swapped = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: 'Flat Dumbbell Bench Press', newExerciseId: 'db' as ExerciseId, today: TODAY }], edited)
+    const swapped = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: 'Flat Dumbbell Bench Press', newExerciseId: ids.exercise('db'), today: TODAY }], edited)
     expect(day(swapped).exercises[0]).toEqual({ exerciseId: 'db', role: 'main', sets: 5, reps: { min: 6, max: 8 }, weeks: 12, since: TODAY })
     expect(day(swapped).exercises.slice(1)).toEqual(PUSH.exercises.slice(1))
     const into = PUSH.exercises[1].exerciseId
-    const same = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: expectPresent(created.exercises.find((e) => e.id === into)).name, newExerciseId: 'x' as ExerciseId, today: TODAY }], created)
+    const same = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: expectPresent(created.exercises.find((e) => e.id === into)).name, newExerciseId: ids.exercise('x'), today: TODAY }], created)
     expect(day(same)).toEqual(PUSH)
   })
 
@@ -69,9 +69,9 @@ describe('Workout Plans', () => {
   })
 
   it('deleting the active plan activates the next one, and the last leaves none', () => {
-    const two = run([{ type: 'createPlan', planId: 'p2' as WorkoutPlanId, blockId: 'b2' as WorkoutBlockId, name: 'Outro', split: 'ul', today: TODAY }], created)
+    const two = run([{ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', today: TODAY }], created)
     expect(two.activePlanId).toBe('p2')
-    const one = run([{ type: 'deletePlan', planId: 'p2' as WorkoutPlanId }], two)
+    const one = run([{ type: 'deletePlan', planId: ids.plan('p2') }], two)
     expect(one.activePlanId).toBe('p1')
     expect(run([{ type: 'deletePlan', planId: P }], one).activePlanId).toBe(null)
   })
@@ -81,9 +81,9 @@ describe('Workout Plans', () => {
       [
         { type: 'setBlockWeeks', planId: P, blockId: B, weeks: 3 },
         { type: 'setBlockLight', planId: P, blockId: B, light: true },
-        { type: 'addBlock', planId: P, blockId: 'b2' as WorkoutBlockId, copyOf: B },
-        { type: 'renameBlock', planId: P, blockId: 'b2' as WorkoutBlockId, name: 'Bloco C' },
-        { type: 'addBlock', planId: P, blockId: 'b3' as WorkoutBlockId, copyOf: 'gone' as WorkoutBlockId },
+        { type: 'addBlock', planId: P, blockId: ids.block('b2'), copyOf: B },
+        { type: 'renameBlock', planId: P, blockId: ids.block('b2'), name: 'Bloco C' },
+        { type: 'addBlock', planId: P, blockId: ids.block('b3'), copyOf: ids.block('gone') },
       ],
       created,
     )
@@ -95,7 +95,7 @@ describe('Workout Plans', () => {
     expect(c.light).toBe(true)
     expect(c.days.map((d) => d.id)).toEqual(['b2-d1', 'b2-d2', 'b2-d3'])
     expect(c.days.map((d) => d.exercises)).toEqual(a.days.map((d) => d.exercises))
-    expect(findDay(s.plans, 'b2-d1' as WorkoutDayId)?.name).toBe('Push')
+    expect(findDay(s.plans, ids.day('b2-d1'))?.name).toBe('Push')
   })
 
   it('a new plan’s block is not light; Semana leve turns it light and back, and its weeks change nothing else', () => {
@@ -118,7 +118,7 @@ describe('Workout Plans', () => {
     const since = date('2026-10-05')
     const two = run(
       [
-        { type: 'addBlock', planId: P, blockId: 'b2' as WorkoutBlockId, copyOf: B },
+        { type: 'addBlock', planId: P, blockId: ids.block('b2'), copyOf: B },
         { type: 'setCycleStart', planId: P, blockId: B, since },
         { type: 'removeBlock', planId: P, blockId: B },
       ],
@@ -126,7 +126,7 @@ describe('Workout Plans', () => {
     )
     expect(two.plans[0].blocks.map((b) => b.id)).toEqual(['b2'])
     expect(two.plans[0].start).toEqual({ blockId: 'b2', since })
-    expect(run([{ type: 'removeBlock', planId: P, blockId: 'b2' as WorkoutBlockId }], two).plans[0].blocks.map((b) => b.id)).toEqual(['b2'])
+    expect(run([{ type: 'removeBlock', planId: P, blockId: ids.block('b2') }], two).plans[0].blocks.map((b) => b.id)).toEqual(['b2'])
   })
 })
 
@@ -270,7 +270,7 @@ describe('end feel and After-effects', () => {
   })
 
   it('ignores an After-effect on the session’s own date or on an Exercise it does not have', () => {
-    const s = run([after('2026-10-06', null, 'Hoje', '2026-10-06T20:00:00'), after('2026-10-07', 'ex-outro' as ExerciseId, 'Outro', '2026-10-07T08:00:00')], start)
+    const s = run([after('2026-10-06', null, 'Hoje', '2026-10-06T20:00:00'), after('2026-10-07', ids.exercise('ex-outro'), 'Outro', '2026-10-07T08:00:00')], start)
     expect(s.sessions[0]).toEqual(start.sessions[0])
   })
 

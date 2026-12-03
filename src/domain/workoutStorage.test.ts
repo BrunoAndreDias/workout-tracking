@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { ExerciseId } from './types.ts'
 import { parseWorkoutPlans, parseWorkoutSessions } from './workoutStorage.ts'
 import { STORES } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
 import { STORE_KEY } from './storeKeys.ts'
+import { ids } from './workoutFixtures.ts'
 import { expectPresent } from './expectPresent.ts'
 
 let page: StorageSession
@@ -47,7 +47,7 @@ const AFTER = [
 describe('workout storage', () => {
   it('reads back what it saved', () => {
     const storage = memoryStorage()
-    page.saveStore(STORES.exercises, [{ id: 'e1' as ExerciseId, name: 'Supino' }], storage)
+    page.saveStore(STORES.exercises, [{ id: ids.exercise('e1'), name: 'Supino' }], storage)
     page.saveStore(STORES.workoutPlans, expectPresent(parseWorkoutPlans(plans(PLAN))), storage)
     page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(SESSION))), storage)
     const { exercises, workoutPlans, workoutSessions } = page.loadAll(storage)

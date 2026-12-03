@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { equipmentReducer, freshEquipment } from './equipment.ts'
-import type { EquipmentAction, EquipmentId } from './equipment.ts'
-import type { CustomEquipmentId, GymId } from './types.ts'
+import type { EquipmentAction } from './equipment.ts'
+import { ids } from './workoutFixtures.ts'
 
-const CASA = 'gym-casa' as GymId
-const ELASTICOS = 'mat:elasticos' as CustomEquipmentId
-const UNKNOWN = 'mat:nada' as EquipmentId
+const CASA = ids.gym('gym-casa')
+const ELASTICOS = ids.material('mat:elasticos')
+const UNKNOWN = ids.material('mat:nada')
 const start = [
   { type: 'addGym', gymId: CASA, name: 'Casa' },
   { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' },

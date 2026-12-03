@@ -3,9 +3,8 @@ import { equipmentLabel, equipmentReducer, freshEquipment, isChanged, missingAt,
 import type { EquipmentAction } from './equipment.ts'
 import { CATALOG } from './catalogEntries.ts'
 import { STORES } from './stores.ts'
-import type { GymId } from './types.ts'
 import { memoryStorage } from './memoryStorage.ts'
-import { CASA, ELASTICOS, material } from './workoutFixtures.ts'
+import { CASA, ELASTICOS, material, ids } from './workoutFixtures.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
 import { STORE_KEY } from './storeKeys.ts'
@@ -15,7 +14,7 @@ beforeEach(() => {
   page = createStorageSession()
 })
 
-const GINASIO = 'gym-ginasio' as GymId
+const GINASIO = ids.gym('gym-ginasio')
 const casa = (...actions: EquipmentAction[]) =>
   material(
     { type: 'addGym', gymId: CASA, name: 'Casa' },

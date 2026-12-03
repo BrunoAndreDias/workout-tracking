@@ -3,11 +3,11 @@ import { exportBackup, mergeBackup, parseBackup, writeAll } from './backup.ts'
 import { freshEquipment, needsOf } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import type { AppData } from './stores.ts'
-import type { ExerciseId, GymId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
+import type { ExerciseId } from './types.ts'
 import type { WorkoutPlan, WorkoutSession } from './workouts.ts'
 import { STORES } from './stores.ts'
 import { fullStorage, memoryStorage } from './memoryStorage.ts'
-import { CASA, ELASTICOS, SUPINO, material, note } from './workoutFixtures.ts'
+import { CASA, ELASTICOS, SUPINO, material, note, ids, date } from './workoutFixtures.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
 
@@ -28,18 +28,18 @@ function quotaStorage(initial: Record<string, string>, failOn: number) {
 }
 
 const SUPINO_EXERCISE = { id: SUPINO, name: 'Supino' }
-const PEITO_DAY = { id: 'wd-1' as WorkoutDayId, name: 'Peito', exercises: [{ exerciseId: SUPINO, role: 'main' as const, sets: 3, reps: { min: 8, max: 12 }, weeks: null, since: null }] }
-const restDay = (id: string) => ({ id: id as WorkoutDayId, name: id, exercises: [] })
+const PEITO_DAY = { id: ids.day('wd-1'), name: 'Peito', exercises: [{ exerciseId: SUPINO, role: 'main' as const, sets: 3, reps: { min: 8, max: 12 }, weeks: null, since: null }] }
+const restDay = (id: string) => ({ id: ids.day(id), name: id, exercises: [] })
 const PEITO: WorkoutPlan = {
-  id: 'wp-1' as WorkoutPlanId,
+  id: ids.plan('wp-1'),
   name: 'Força',
   split: 'ppf',
-  blocks: [{ id: 'wb-1' as WorkoutBlockId, name: 'Bloco A', weeks: 1, light: false, days: [PEITO_DAY, restDay('wd-1b'), restDay('wd-1c')] }],
-  start: { blockId: 'wb-1' as WorkoutBlockId, since: '2026-05-04' as IsoDate },
+  blocks: [{ id: ids.block('wb-1'), name: 'Bloco A', weeks: 1, light: false, days: [PEITO_DAY, restDay('wd-1b'), restDay('wd-1c')] }],
+  start: { blockId: ids.block('wb-1'), since: date('2026-05-04') },
 }
 const workout = (id: string, exerciseId: ExerciseId): WorkoutSession => ({
-  id: id as WorkoutSessionId,
-  date: '2026-05-01' as IsoDate,
+  id: ids.session(id),
+  date: date('2026-05-01'),
   workoutDayId: null,
   exercises: [{ exerciseId, sets: [{ done: true, reps: 8, kg: 60, rir: null }] }],
 })
@@ -138,12 +138,12 @@ describe('backup', () => {
   })
 
   it('a session brings its end feel and After-effects, which follow an Exercise merged by name', () => {
-    const theirSupino = { id: 'ex-their-supino' as ExerciseId, name: 'supino' }
+    const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'supino' }
     const at = '2026-05-02T08:00:00'
     const theirs: WorkoutSession = {
       ...workout('ws-2', theirSupino.id),
       feel: 2,
-      after: [{ date: '2026-05-02' as IsoDate, exerciseId: theirSupino.id, note: note('Ombro dói', at) }, { date: '2026-05-02' as IsoDate, exerciseId: null, note: note('Cansado', at) }],
+      after: [{ date: date('2026-05-02'), exerciseId: theirSupino.id, note: note('Ombro dói', at) }, { date: date('2026-05-02'), exerciseId: null, note: note('Cansado', at) }],
     }
     const data = merged(page.loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [{ ...workout('ws-1', SUPINO), feel: 5 }, theirs] })
     expect(data.exercises).toEqual([SUPINO_EXERCISE])
@@ -155,7 +155,7 @@ describe('backup', () => {
 
   it('refuses a merge that would make two incoming Exercises one, naming them, instead of dropping the sets of one', () => {
     const renamed = { id: SUPINO, name: 'Supino inclinado' }
-    const theirSupino = { id: 'ex-their-supino' as ExerciseId, name: 'SUPINO' }
+    const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'SUPINO' }
     const both: WorkoutSession = { ...workout('ws-2', SUPINO), exercises: [...workout('ws-2', SUPINO).exercises, ...workout('ws-2', theirSupino.id).exercises] }
     expect(mergeBackup(page.loadAll(filled()), { ...EMPTY, exercises: [renamed, theirSupino], workoutSessions: [both] })).toEqual({
       ok: false,
@@ -164,17 +164,17 @@ describe('backup', () => {
   })
 
   it('refuses a merge whose rows name one of my Exercises that another Exercise of the file becomes by name', () => {
-    const theirSupino = { id: 'ex-their-supino' as ExerciseId, name: 'SUPINO' }
+    const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'SUPINO' }
     const both: WorkoutSession = { ...workout('ws-2', theirSupino.id), exercises: [...workout('ws-2', theirSupino.id).exercises, ...workout('ws-2', SUPINO).exercises] }
     const day = { ...PEITO_DAY, exercises: [...PEITO_DAY.exercises, { ...PEITO_DAY.exercises[0], exerciseId: theirSupino.id }] }
-    const plan: WorkoutPlan = { ...PEITO, id: 'wp-2' as WorkoutPlanId, blocks: [{ ...PEITO.blocks[0], days: [day, restDay('wd-1b'), restDay('wd-1c')] }] }
+    const plan: WorkoutPlan = { ...PEITO, id: ids.plan('wp-2'), blocks: [{ ...PEITO.blocks[0], days: [day, restDay('wd-1b'), restDay('wd-1c')] }] }
     const error = 'Não foi possível juntar: os exercícios “SUPINO” e “Supino” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.'
     expect(mergeBackup(page.loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutSessions: [both] })).toEqual({ ok: false, error })
     expect(mergeBackup(page.loadAll(filled()), { ...EMPTY, exercises: [theirSupino], workoutPlans: { plans: [plan], activePlanId: null } })).toEqual({ ok: false, error })
   })
 
   it('merges material: new Gyms and own material by id, corrections only for Exercises the user has not corrected, and keeps the active Gym', () => {
-    const GINASIO = 'gym-ginasio' as GymId
+    const GINASIO = ids.gym('gym-ginasio')
     const current = { ...page.loadAll(filled()), equipment: casaWith({ type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] }) }
     const incoming: AppData = {
       ...EMPTY,
@@ -322,7 +322,7 @@ describe('backup', () => {
 
     it('keeps no copy when merging, since a merge loses nothing', () => {
       const storage = filled()
-      expect(writeAll(page, merged(page.loadAll(storage), { ...EMPTY, exercises: [{ id: 'ex-remo' as ExerciseId, name: 'Remo' }] }), storage, 'merge')).toEqual({ ok: true })
+      expect(writeAll(page, merged(page.loadAll(storage), { ...EMPTY, exercises: [{ id: ids.exercise('ex-remo'), name: 'Remo' }] }), storage, 'merge')).toEqual({ ok: true })
       expect(copiesOf(storage.data)).toEqual([])
     })
   })

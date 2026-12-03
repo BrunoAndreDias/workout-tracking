@@ -241,7 +241,7 @@ describe('backup', () => {
       const storage = fullStorage(before())
       let applyFailed = false
       storage.refuse = (key) => (key === STORES.workoutSessions.key ? !applyFailed && (applyFailed = true) : key === STORES.workoutPlans.key && applyFailed)
-      expect(writeAll(page, incoming(), storage, 'merge')).toEqual({ ok: false, error: 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporte uma cópia antes de recarregar.' })
+      expect(writeAll(page, incoming(), storage, 'merge')).toEqual({ ok: false, error: 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporta uma cópia antes de recarregar.' })
       expect(page.saveStore(STORES.workoutSessions, [], storage)).toBe(true)
       expect(page.storageFull()).toBe(true)
     })

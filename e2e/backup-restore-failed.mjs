@@ -17,7 +17,7 @@ const panel = page.getByRole('dialog')
 await panel.locator('.backup-summary').waitFor()
 await refuseWrites(page, { keys: [STORE_KEY.equipment], times: 1, thenKeys: [STORE_KEY.workoutPlans] })
 await panel.getByRole('button', { name: 'Juntar aos meus dados' }).click()
-const restoreFailed = 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporte uma cópia antes de recarregar.'
+const restoreFailed = 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporta uma cópia antes de recarregar.'
 await data.getByRole('alert').filter({ hasText: restoreFailed }).waitFor()
 assert(await storageFullLine(page).count() === 1, 'an apply whose restore the storage refuses shows the restore message and the storage-full line')
 await allowWrites(page)

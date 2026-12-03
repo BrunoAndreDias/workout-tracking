@@ -3,6 +3,7 @@ import type { LoggedSet, PlannedExercise, RepRange, SetTarget } from './workouts
 import { suggestion } from './sessions.ts'
 import { roleRir } from './splits.ts'
 import { SUPINO, S1, created, date, done, planned, run, session, ids } from './workoutFixtures.ts'
+import { expectPresent } from './expectPresent.ts'
 
 const MAIN: RepRange = { min: 6, max: 8 }
 const ISOLATION: RepRange = { min: 10, max: 15 }
@@ -90,7 +91,7 @@ describe('the Suggested Target’s change of RIR Target', () => {
     const day = { id: ids.day('d'), name: 'Dia', exercises: [planned(SUPINO, 'main', 1, MAIN)] }
     const before = session('s-1', '2026-09-21', [{ exerciseId: SUPINO, sets: [done(7, 60, 2)] }])
     const started = run([{ type: 'startSession', sessionId: S1, date: date('2026-09-28'), day, light: true }], { ...created, sessions: [before] })
-    const light = started.sessions[1].exercises[0].target!
+    const light = expectPresent(started.sessions[1].exercises[0].target)
     expect(backToNormal(light)).toContain('Volta ao alvo RIR 2.')
   })
 

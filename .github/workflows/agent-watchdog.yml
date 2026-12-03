@@ -1,0 +1,65 @@
+name: "Agent: report the runs that failed to start"
+
+# A run that ends in startup_failure never ran a step, so it comments nowhere
+# and labels nothing. This job is the only place such a run gets reported.
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+
+concurrency:
+  group: agent-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: "Factory: workflow runs failed to start"
+
+    steps:
+      - name: List the new startup failures in one issue
+        run: |
+          set -euo pipefail
+          since="$(date -u -d '-1 day' +%Y-%m-%dT%H:%M:%SZ)"
+          gh api --paginate "repos/$GH_REPO/actions/runs?status=startup_failure&created=>=$since&per_page=100" \
+            --jq '.workflow_runs[] | [.html_url, .name, .event, .created_at] | @tsv' > /tmp/runs.tsv
+
+          gh issue list --state all --limit 5 --search "in:title \"$TITLE\"" --json number,title,state > /tmp/issues.json
+          : > /tmp/seen.txt
+          for n in $(jq -r --arg t "$TITLE" '.[] | select(.title == $t) | .number' /tmp/issues.json); do
+            gh issue view "$n" --json body,comments --jq '.body, .comments[].body' >> /tmp/seen.txt
+          done
+
+          : > /tmp/new.md
+          while IFS=$'\t' read -r url name event created; do
+            grep -qF "$url" /tmp/seen.txt || printf -- "- [%s](%s), on \`%s\`, %s\n" "$name" "$url" "$event" "$created" >> /tmp/new.md
+          done < /tmp/runs.tsv
+          if [ ! -s /tmp/new.md ]; then
+            echo "No new startup failures."
+            exit 0
+          fi
+          cat /tmp/new.md
+
+          open="$(jq -r --arg t "$TITLE" '[.[] | select(.title == $t and .state == "OPEN")][0].number // empty' /tmp/issues.json)"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file /tmp/new.md
+            exit 0
+          fi
+          {
+            echo "GitHub refused to start these runs, so none of their steps ran. The issue or pull request that triggered each one got no comment and no label."
+            echo ""
+            cat /tmp/new.md
+            echo ""
+            echo "\`gh run view\` only says the run likely failed because of a workflow file issue. The run's web page shows the real reason, which can also be a repository setting. Fix the cause, then retry each trigger by hand. Close this issue when done. The watchdog opens a new one for the next failure."
+          } > /tmp/body.md
+          gh issue create --title "$TITLE" --body-file /tmp/body.md

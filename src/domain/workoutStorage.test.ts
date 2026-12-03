@@ -6,6 +6,7 @@ import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
 import { STORE_KEY } from './storeKeys.ts'
 import { ids } from './workoutFixtures.ts'
+import { expectPresent } from './expectPresent.ts'
 
 let page: StorageSession
 beforeEach(() => {
@@ -47,8 +48,8 @@ describe('workout storage', () => {
   it('reads back what it saved', () => {
     const storage = memoryStorage()
     page.saveStore(STORES.exercises, [{ id: ids.exercise('e1'), name: 'Supino' }], storage)
-    page.saveStore(STORES.workoutPlans, parseWorkoutPlans(plans(PLAN))!, storage)
-    page.saveStore(STORES.workoutSessions, parseWorkoutSessions(sessions(SESSION))!, storage)
+    page.saveStore(STORES.workoutPlans, expectPresent(parseWorkoutPlans(plans(PLAN))), storage)
+    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(SESSION))), storage)
     const { exercises, workoutPlans, workoutSessions } = page.loadAll(storage)
     expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [{ id: 'e1', name: 'Supino' }], workoutPlans: { plans: [PLAN], activePlanId: 'p1' }, workoutSessions: [SESSION] })
   })
@@ -61,19 +62,19 @@ describe('workout storage', () => {
 
   it('reads back a session’s end feel and After-effects', () => {
     const storage = memoryStorage()
-    page.saveStore(STORES.workoutSessions, parseWorkoutSessions(sessions({ ...SESSION, feel: 4, after: AFTER }))!, storage)
+    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions({ ...SESSION, feel: 4, after: AFTER }))), storage)
     expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([{ ...SESSION, feel: 4, after: AFTER }])
   })
 
   it('reads a session stored before end feel and After-effects with neither key', () => {
-    const [session] = parseWorkoutSessions(sessions(SESSION))!
+    const [session] = expectPresent(parseWorkoutSessions(sessions(SESSION)))
     expect(['feel' in session, 'after' in session]).toEqual([false, false])
   })
 
   it('reads back a kept target that aimed at a RIR range, and one without `rirMax` as a single RIR', () => {
     const ranged = { ...SESSION, exercises: [{ ...SESSION.exercises[0], target: { kg: 10, reps: 12, rir: 1, rirMax: 3 } }] }
     const storage = memoryStorage()
-    page.saveStore(STORES.workoutSessions, parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))!, storage)
+    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))), storage)
     expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([ranged, { ...SESSION, id: 's2' }])
     expect(storage.data[STORE_KEY.workoutSessions]).toContain('"version":4')
   })
@@ -81,13 +82,13 @@ describe('workout storage', () => {
   it('reads back a kept light target', () => {
     const light = { ...SESSION, exercises: [{ ...SESSION.exercises[0], target: { kg: 10, reps: 12, rir: 3, rirMax: 5, light: true } }] }
     const storage = memoryStorage()
-    page.saveStore(STORES.workoutSessions, parseWorkoutSessions(sessions(light))!, storage)
+    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(light))), storage)
     expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([light])
     expect(storage.data[STORE_KEY.workoutSessions]).toContain('"version":4')
   })
 
   it('reads an empty After-effects list as none', () => {
-    const [session] = parseWorkoutSessions(sessions({ ...SESSION, after: [] }))!
+    const [session] = expectPresent(parseWorkoutSessions(sessions({ ...SESSION, after: [] })))
     expect(session).toEqual(SESSION)
   })
 
@@ -149,7 +150,7 @@ describe('workout storage', () => {
   it('reads a Planned Exercise stored before Exercise Runs as running its role’s weeks since it was first done', () => {
     const { weeks: _, since: __, ...old } = ROW
     const rows = [old, { ...old, exerciseId: 'e2', role: 'isolation' }, { ...ROW, exerciseId: 'e3', weeks: null, since: null }]
-    const read = parseWorkoutPlans(withBlock({ days: [day('d1', rows), DAYS[1], DAYS[2]] }))!.plans[0].blocks[0].days[0].exercises
+    const read = expectPresent(parseWorkoutPlans(withBlock({ days: [day('d1', rows), DAYS[1], DAYS[2]] }))).plans[0].blocks[0].days[0].exercises
     expect(read.map((p) => [p.exerciseId, p.weeks, p.since])).toEqual([
       ['e1', null, null],
       ['e2', 8, null],
@@ -228,7 +229,7 @@ describe('migrating Workout Plans to Training Splits', () => {
   const v2 = (activePlanId: string, ...list: object[]) => ({ version: 2, plans: list, activePlanId })
 
   it('keeps a plan of 3-day blocks as Push · Pull · Full body, with its names, ids, sets, reps and start, not light', () => {
-    const plan = parseWorkoutPlans(v2('a', v2Plan('a', 3, 3)))!.plans[0]
+    const plan = expectPresent(parseWorkoutPlans(v2('a', v2Plan('a', 3, 3)))).plans[0]
     expect(plan.split).toBe('ppf')
     expect(plan.start).toEqual({ blockId: 'ab0', since: '2026-10-05' })
     expect(plan.blocks.map((b) => [b.id, b.name, b.weeks, b.light])).toEqual([
@@ -243,7 +244,7 @@ describe('migrating Workout Plans to Training Splits', () => {
   })
 
   it('guesses each role from its place: the first Exercise of a day is the main lift, the rest isolation', () => {
-    const plan = parseWorkoutPlans(v2('a', v2Plan('a', 3)))!.plans[0]
+    const plan = expectPresent(parseWorkoutPlans(v2('a', v2Plan('a', 3)))).plans[0]
     expect(plan.blocks[0].days[0].exercises).toEqual([
       { exerciseId: 'e1', role: 'main', sets: 3, reps: { min: 8, max: 12 }, weeks: null, since: null },
       { exerciseId: 'e2', role: 'isolation', sets: 3, reps: { min: 8, max: 12 }, weeks: 8, since: null },
@@ -252,7 +253,7 @@ describe('migrating Workout Plans to Training Splits', () => {
   })
 
   it('keeps a plan of 4-day blocks as Upper and Lower', () => {
-    expect(parseWorkoutPlans(v2('a', v2Plan('a', 4)))!.plans.map((p) => p.split)).toEqual(['ul'])
+    expect(expectPresent(parseWorkoutPlans(v2('a', v2Plan('a', 4)))).plans.map((p) => p.split)).toEqual(['ul'])
   })
 
   it('drops a plan of 5-day blocks and one mixing 3 and 4 days, and the active plan moves to the first kept', () => {

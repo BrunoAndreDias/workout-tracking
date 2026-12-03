@@ -5,6 +5,7 @@ import { emptyWorkouts } from './workouts.ts'
 import type { WorkoutState } from './workouts.ts'
 import type { WorkoutAction } from './workoutReducer.ts'
 import { SUPINO, REMO, date, done, pending, session, run, P, B, S1, TODAY, created, PUSH, BENCH, day, at, ids } from './workoutFixtures.ts'
+import { expectPresent } from './expectPresent.ts'
 
 describe('Workout Plans', () => {
   it('a new plan is its split’s template in one Bloco A, and becomes the active plan', () => {
@@ -58,7 +59,7 @@ describe('Workout Plans', () => {
     expect(day(swapped).exercises[0]).toEqual({ exerciseId: 'db', role: 'main', sets: 5, reps: { min: 6, max: 8 }, weeks: 12, since: TODAY })
     expect(day(swapped).exercises.slice(1)).toEqual(PUSH.exercises.slice(1))
     const into = PUSH.exercises[1].exerciseId
-    const same = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: created.exercises.find((e) => e.id === into)!.name, newExerciseId: ids.exercise('x'), today: TODAY }], created)
+    const same = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: expectPresent(created.exercises.find((e) => e.id === into)).name, newExerciseId: ids.exercise('x'), today: TODAY }], created)
     expect(day(same)).toEqual(PUSH)
   })
 
@@ -191,7 +192,7 @@ describe('logging sets', () => {
   it('in a light block every Exercise aims 2 RIR further from failure, kept as light, and back in a normal block the reps rise by at most 2', () => {
     const benchAt = (reps: number, rir: number) => session('s0', '2026-10-01', [{ exerciseId: BENCH, sets: [done(reps, 60, rir)], target: { kg: 60, reps, rir: 2 } }])
     const start = (light: boolean, history: WorkoutState['sessions']) =>
-      run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), day: PUSH, light }], { ...created, sessions: history }).sessions.at(-1)!.exercises[0]
+      expectPresent(run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), day: PUSH, light }], { ...created, sessions: history }).sessions.at(-1)).exercises[0]
     const light = start(true, [benchAt(7, 2)])
     expect(light).toEqual({ exerciseId: BENCH, sets: Array(3).fill(pending(6, 60)), target: { kg: 60, reps: 6, rir: 4, light: true } })
     const deload = session('s0', '2026-10-01', [{ ...light, sets: [done(6, 60, 4)] }])

@@ -5,6 +5,7 @@ import { note } from './workoutFixtures.ts'
 import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
+import { expectPresent } from './expectPresent.ts'
 
 let page: StorageSession
 beforeEach(() => {
@@ -37,7 +38,7 @@ const FULL = {
 describe('workout sessions at version 4', () => {
   it('saves every optional key and reads each one back', () => {
     const storage = memoryStorage()
-    page.saveStore(STORES.workoutSessions, parseWorkoutSessions({ version: 4, sessions: [FULL] })!, storage)
+    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions({ version: 4, sessions: [FULL] })), storage)
     expect(JSON.parse(storage.data[KEY])).toEqual({ version: 4, sessions: [FULL] })
     expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([FULL])
   })
@@ -77,7 +78,7 @@ describe('a document this build refuses', () => {
     const newer = JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION + 1, sessions: [] })
     const storage = memoryStorage({ [KEY]: newer })
     page.loadStore(STORES.workoutSessions, storage)
-    page.saveStore(STORES.workoutSessions, parseWorkoutSessions({ version: 4, sessions: [FULL] })!, storage)
+    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions({ version: 4, sessions: [FULL] })), storage)
     expect(JSON.parse(storage.data[KEY])).toEqual({ version: 4, sessions: [FULL] })
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
   })

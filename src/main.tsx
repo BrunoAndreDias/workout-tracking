@@ -9,7 +9,9 @@ import { readServerCopy, startSync } from './sync.ts'
 import type { Sync } from './sync.ts'
 import { CrashPage, RootErrorBoundary } from './ui/CrashPage.tsx'
 
-const root = createRoot(document.getElementById('root')!)
+const container = document.getElementById('root')
+if (!container) throw new Error('#root missing')
+const root = createRoot(container)
 
 async function openStores(storage: BrowserStorage | null, session: StorageSession): Promise<Sync | null> {
   if (!storage) {

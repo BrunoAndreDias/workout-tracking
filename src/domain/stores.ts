@@ -65,7 +65,9 @@ export const STORES = {
 
 export type StoreName = keyof typeof STORES
 
-export const STORE_NAMES = Object.keys(STORES) as StoreName[]
+const isStoreName = (v: unknown): v is StoreName => typeof v === 'string' && Object.hasOwn(STORES, v)
+
+export const STORE_NAMES: readonly StoreName[] = Object.keys(STORES).filter(isStoreName)
 
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 
@@ -77,8 +79,10 @@ export const storeDef = <N extends StoreName>(name: N): StoreDef<AppData[N]> => 
 
 export const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
 
-export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData =>
-  Object.fromEntries(STORE_NAMES.map(<N extends StoreName>(name: N) => [name, fn(name, storeDef(name))])) as AppData
+export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData {
+  const one = <N extends StoreName>(name: N) => fn(name, storeDef(name))
+  return { exercises: one('exercises'), workoutPlans: one('workoutPlans'), workoutSessions: one('workoutSessions'), equipment: one('equipment') }
+}
 
 export type StoreRead<T> =
   | { readonly kind: 'failed' }

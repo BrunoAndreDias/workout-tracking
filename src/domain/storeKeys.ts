@@ -9,7 +9,7 @@ export type StoreKey = (typeof STORE_KEY)[keyof typeof STORE_KEY]
 
 export const STORE_KEYS: readonly StoreKey[] = Object.values(STORE_KEY)
 
-export const isStoreKey = (key: string): key is StoreKey => (STORE_KEYS as readonly string[]).includes(key)
+export const isStoreKey = (key: string): key is StoreKey => STORE_KEYS.some((k) => k === key)
 
 export const DEVICE_KEY = {
   theme: 'workout-tracking:theme',

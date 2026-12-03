@@ -33,7 +33,9 @@ export const REGIONS: Readonly<Record<Region, RegionInfo>> = {
   calves: { label: 'Gémeos', group: 'calves', sides: ['front', 'back'] },
 }
 
-const REGION_ORDER = Object.keys(REGIONS) as Region[]
+export const isRegion = (v: unknown): v is Region => typeof v === 'string' && Object.hasOwn(REGIONS, v)
+
+const REGION_ORDER: readonly Region[] = Object.keys(REGIONS).filter(isRegion)
 
 export type Involvement = 'target' | 'assist'
 

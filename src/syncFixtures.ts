@@ -3,10 +3,12 @@ import type { Stored } from './domain/storeProtocol.ts'
 
 export function fakeServer(initial: Record<string, Stored> = {}) {
   const stores = new Map(Object.entries(initial))
+  const pulls: string[] = []
+  const puts: string[] = []
   const server = {
     stores,
-    pulls: [] as string[],
-    puts: [] as string[],
+    pulls,
+    puts,
     up: true,
     answerPut: (_key: string): Response | null => null,
     fetch: async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {

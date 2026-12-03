@@ -1,6 +1,5 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readBody, send, sendFailure } from './json.ts'
 
@@ -14,7 +13,9 @@ async function listen(handler: (req: IncomingMessage, res: ServerResponse) => Pr
   const server = createServer((req, res) => void handler(req, res))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   close = () => server.close()
-  const { port } = server.address() as AddressInfo
+  const address = server.address()
+  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
+  const { port } = address
   return `http://127.0.0.1:${port}/`
 }
 

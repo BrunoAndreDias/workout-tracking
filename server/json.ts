@@ -16,7 +16,8 @@ export function sendFailure(res: ServerResponse, error: unknown, body: unknown):
 export async function readBody(req: IncomingMessage, maxBytes: number): Promise<string | null> {
   const chunks: Buffer[] = []
   let size = 0
-  for await (const chunk of req as AsyncIterable<Buffer>) {
+  for await (const chunk of req) {
+    if (!Buffer.isBuffer(chunk)) throw new Error('Request body chunk is not a Buffer')
     size += chunk.length
     if (size <= maxBytes) chunks.push(chunk)
   }

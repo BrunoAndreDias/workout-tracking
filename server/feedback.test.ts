@@ -1,5 +1,4 @@
 import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { feedbackDeps, fileFeedback, githubRepoFromRemote, withFeedback } from './feedback.ts'
 import type { RunCommand } from './feedback.ts'
@@ -116,7 +115,9 @@ describe('withFeedback', () => {
     const server = createServer(withFeedback(async (_req, res) => void res.writeHead(299).end(), { enabled, run }))
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     close = () => server.close()
-    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    const address = server.address()
+    if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
+    return `http://127.0.0.1:${address.port}`
   }
 
   const post = (url: string, body: string, headers: Record<string, string> = {}) =>

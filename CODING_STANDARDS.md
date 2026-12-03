@@ -16,7 +16,7 @@ Scrutinise every optional parameter. A caller that leaves one out gets the defau
 
 An `any` turns the type checker off for every value that flows through it. Write the type you mean. A known shape gets a named `interface`. An unknown one gets `unknown`, and you narrow it before use. One that varies by caller gets a generic constrained to the real thing (`DaysOf<S extends Split>`, not `<S>`).
 
-An assertion (`as`, `<T>x`, `x!`) is a hidden `any`, so narrow instead. `as const` and `satisfies` are fine. Narrow a third-party `any` once, at the edge, and keep it out of exported signatures. A new `any` or assertion needs a reason in the PR, and a touched file should leave review with fewer than it had.
+An assertion (`as`, `<T>x`, `x!`) is a hidden `any`, so narrow instead. Oxlint refuses every assertion but `as const`. `satisfies` is fine. Narrow a third-party `any` once, at the edge, and keep it out of exported signatures. A new `any` needs a reason in the PR, and a touched file should leave review with fewer than it had.
 
 ## Control flow
 

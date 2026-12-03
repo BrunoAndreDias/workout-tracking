@@ -24,7 +24,7 @@ const decodePath = (url: string | undefined): string | null => {
   }
 }
 
-const isMissing = (e: unknown) => ['ENOENT', 'EISDIR', 'ENOTDIR'].includes((e as NodeJS.ErrnoException | undefined)?.code ?? '')
+const isMissing = (e: unknown) => e instanceof Error && 'code' in e && typeof e.code === 'string' && ['ENOENT', 'EISDIR', 'ENOTDIR'].includes(e.code)
 
 export function staticHandler(distDir: string, api: Handler) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {

@@ -15,7 +15,13 @@
       }
     ],
     "treino/no-comments": "error",
-    "treino-brands/no-brand-casts": "error"
+    "treino-brands/no-brand-casts": "error",
+    "typescript/consistent-type-assertions": [
+      "error",
+      {
+        "assertionStyle": "never"
+      }
+    ]
   },
   "jsPlugins": [
     "./lint/no-comments.mjs",
@@ -24,21 +30,31 @@
   ],
   "overrides": [
     {
-      "files": ["server/**/*.ts", "scripts/**/*.ts"],
+      "files": [
+        "server/**/*.ts",
+        "scripts/**/*.ts"
+      ],
       "rules": {
         "treino-server/replies-through-json": "error"
       }
     },
     {
-      "files": ["**/*.test.ts", "server/json.ts", "server/compress.ts", "server/static.ts"],
+      "files": [
+        "**/*.test.ts",
+        "server/json.ts",
+        "server/compress.ts",
+        "server/static.ts"
+      ],
       "rules": {
         "treino-server/replies-through-json": "off"
       }
     },
     {
-      "files": ["src/domain/dates.ts"],
+      "files": [
+        ".sandcastle/**"
+      ],
       "rules": {
-        "treino-brands/no-brand-casts": "off"
+        "typescript/consistent-type-assertions": "off"
       }
     }
   ]

@@ -1,7 +1,6 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
-import { createServer } from 'node:http'
-import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { createServer, IncomingMessage, ServerResponse } from 'node:http'
+import { Socket } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -32,7 +31,9 @@ async function start() {
     stores.close()
     rmSync(dir, { recursive: true, force: true })
   }
-  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
+  const address = server.address()
+  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
+  const base = `http://127.0.0.1:${address.port}/api/stores`
   const put = (doc: string, baseRev: number | null) => fetch(`${base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc, baseRev }) })
   const query = (sql: string) => {
     const db = new DatabaseSync(file)
@@ -101,7 +102,9 @@ describe('withTestReset', () => {
       stores.close()
       rmSync(dir, { recursive: true, force: true })
     }
-    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
+    const address = server.address()
+    if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
+    const base = `http://127.0.0.1:${address.port}/api/stores`
     await fetch(`${base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc: '"mon"', baseRev: null }) })
     expect((await fetch(base, { method: 'DELETE' })).status).toBe(405)
     expect(await (await fetch(base)).json()).toEqual({ [PLANS]: { doc: '"mon"', rev: 1 } })
@@ -110,8 +113,10 @@ describe('withTestReset', () => {
   it('hands the store API its request and its outcome under WORKOUT_TEST=1', async () => {
     const failing = () => Promise.reject(new Error('store failed'))
     const wrapped = withTestReset(failing, { WORKOUT_TEST: '1', WORKOUT_DB: '/tmp/run/workout.sqlite' })
-    const req = { method: 'GET', url: '/api/stores' } as IncomingMessage
-    await expect(wrapped(req, {} as ServerResponse)).rejects.toThrow('store failed')
+    const req = new IncomingMessage(new Socket())
+    req.method = 'GET'
+    req.url = '/api/stores'
+    await expect(wrapped(req, new ServerResponse(req))).rejects.toThrow('store failed')
   })
 
   it('refuses to start a test server on the real database', () => {

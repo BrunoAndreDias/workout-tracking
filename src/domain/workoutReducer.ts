@@ -48,8 +48,10 @@ export type WorkoutAction =
 
 function withOptional<T, K extends keyof T>(item: T, key: K, value: T[K] | undefined): T {
   if (value === item[key]) return item
-  const { [key]: _, ...rest } = item
-  return (value === undefined ? rest : { ...rest, [key]: value }) as T
+  const next = { ...item }
+  if (value === undefined) delete next[key]
+  else next[key] = value
+  return next
 }
 
 function editAfterEffect(session: WorkoutSession, date: IsoDate, exerciseId: ExerciseId | null, text: string, now: LocalDateTime): WorkoutSession {

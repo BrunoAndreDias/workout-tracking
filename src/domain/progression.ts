@@ -10,7 +10,6 @@ export interface Suggestion {
 }
 
 interface ProgressionInput {
-  /** The done sets of the last session that had any. */
   readonly sets: readonly DoneSet[]
   readonly previous: RirTarget
   readonly next: RirTarget

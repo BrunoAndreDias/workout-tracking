@@ -15,16 +15,11 @@ import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutView } from './ui/WorkoutView.tsx'
 import type { Sync } from './sync.ts'
 
-/**
- * `#treino/2026-10-06` opens Treino on that date; any other hash opens on today and follows it past midnight. A
- * malformed date reads as none.
- */
 function dateFromHash(): IsoDate | null {
   const [id, arg] = window.location.hash.slice(1).split('/')
   return id === 'treino' && arg ? parseIsoDate(arg) : null
 }
 
-/** The local date, kept current past midnight and when the tab comes back after sleeping. */
 function useToday(): IsoDate {
   const [today, setToday] = useState(() => toIsoDate(new Date()))
   useEffect(() => {
@@ -77,7 +72,6 @@ export default function App({ sync, session }: { sync: Sync | null; session: Sto
   useSaveAfterChange(session, STORES.workoutSessions, workouts.sessions, workouts.sessions === stored.workoutSessions)
   useSaveAfterChange(session, STORES.equipment, equipment, equipment === stored.equipment)
   useEffect(() => {
-    // popstate fires with the navigation itself and hashchange only after the next frame, so whichever comes first routes.
     const onNavigate = () => setRouteDate(dateFromHash())
     window.addEventListener('popstate', onNavigate)
     window.addEventListener('hashchange', onNavigate)

@@ -14,14 +14,12 @@ import { plural } from './format.ts'
 interface Props {
   planId: WorkoutPlanId
   block: WorkoutBlock
-  /** The block's Exercise Runs that are due; the notice shows nothing when there are none. */
   due: readonly ExerciseRun[]
   exercises: readonly Exercise[]
   today: IsoDate
   dispatch: Dispatch<WorkoutAction>
 }
 
-/** Each due Exercise is kept longer or swapped on every day of the block it is planned in. */
 export function ExerciseRunsNotice({ planId, block, due, exercises, today, dispatch }: Props) {
   const [swapping, setSwapping] = useState<ExerciseRun | null>(null)
   if (due.length === 0) return null

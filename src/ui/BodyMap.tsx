@@ -5,7 +5,6 @@ import type { Activation, Region } from '../domain/catalogMuscles.ts'
 import { HALVES, regionsOf } from './bodyHalves.ts'
 import { FIGURE_BOX, MIRROR, SIDE_LABEL } from './bodyShape.ts'
 
-/** Each region reads its fill from a custom property, so one set of shapes serves every figure. */
 const regionFill = (region: Region): CSSProperties => ({ fill: `var(--bm-${region}, var(--bm-idle))` })
 
 function litRegions(activation: Activation): CSSProperties {
@@ -15,7 +14,6 @@ function litRegions(activation: Activation): CSSProperties {
   return style
 }
 
-/** The figure's accessible name: what it shows lit. */
 function figureLabel(activation: Activation, side: Side): string {
   const worked = workedOn(activation, side)
   const names = (inv: 'target' | 'assist') => worked.filter((w) => w.involvement === inv).map((w) => REGIONS[w.region].label).join(', ')
@@ -23,7 +21,6 @@ function figureLabel(activation: Activation, side: Side): string {
   return `${SIDE_LABEL[side]}: ${parts.length > 0 ? parts.join('; ') : 'nada trabalhado deste lado'}`
 }
 
-/** The two figures' shapes, once in the page, for every thumbnail to reuse. */
 export function BodySprite() {
   return (
     <svg className="bm-sprite" aria-hidden="true" focusable="false">
@@ -42,7 +39,6 @@ export function BodySprite() {
   )
 }
 
-/** A small figure of the side that shows most of what the Exercise targets. Needs a `BodySprite` in the page. */
 export function BodyThumb({ activation }: { activation: Activation }) {
   return (
     <svg className="bm bm-thumb" viewBox={FIGURE_BOX} aria-hidden="true" focusable="false" style={litRegions(activation)}>
@@ -54,13 +50,11 @@ export function BodyThumb({ activation }: { activation: Activation }) {
 interface FigureProps {
   side: Side
   activation: Activation
-  /** The region named and outlined; the others dim. */
   active: Region | null
   onHover: (region: Region | null) => void
   onSelect: (region: Region | null) => void
 }
 
-/** A large figure whose worked regions answer the pointer. */
 export function BodyFigure({ side, activation, active, onHover, onSelect }: FigureProps) {
   const regions = regionsOf(side)
   const half = (

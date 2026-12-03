@@ -10,11 +10,9 @@ interface Props {
   placeholder: string
   rows?: number
   id?: string
-  /** `now` is the clock at the moment of the edit, for the note's times. */
   onEdit: (text: string, now: LocalDateTime) => void
 }
 
-/** A note field with the mic button and, under it, when the note was written and last edited. */
 export function TimedNoteField({ note, label, placeholder, rows = 2, id, onEdit }: Props) {
   const text = note?.text ?? ''
   const edit = (next: string) => onEdit(next, toLocalDateTime(new Date()))

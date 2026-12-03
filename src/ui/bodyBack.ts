@@ -1,7 +1,6 @@
 import { FRONT } from './bodyFront.ts'
 import type { FigureHalf } from './bodyShape.ts'
 
-/** The left half of the back figure, on the front's silhouette; the right half is its mirror image. */
 export const BACK: FigureHalf = {
   outline: FRONT.outline,
   regions: {

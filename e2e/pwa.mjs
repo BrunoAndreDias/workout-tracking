@@ -29,7 +29,6 @@ assert(manifest.display === 'standalone', 'manifest display is standalone')
 assert(manifest.start_url === '/' && manifest.scope === '/', 'manifest start_url and scope are /')
 assert(manifest.lang === 'pt-PT', 'manifest lang is pt-PT')
 
-/** Width and height from a PNG's IHDR chunk. */
 const pngSize = (buf) => ({ w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) })
 const icons = [
   ...manifest.icons.map((i) => ({ url: new globalThis.URL(i.src, head.manifest).href, size: Number(i.sizes.split('x')[0]) })),

@@ -6,10 +6,6 @@ import { roleRir, withLight } from './splits.ts'
 import { aimedAt, EMPTY_SET, isDone } from './workouts.ts'
 import type { DoneSet, PendingSet, RepRange, RirTarget, SessionExercise, WorkoutDay, WorkoutSession } from './workouts.ts'
 
-/**
- * The done sets of `exerciseId` in the latest session on or before `date` that has any, on the same date the one
- * logged last, with the RIR they aimed at when the session knew it. Null when none.
- */
 export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): { sets: DoneSet[]; aimed: RirTarget | null } | null {
   let found: { sets: DoneSet[]; aimed: RirTarget | null } | null = null
   let foundDate: IsoDate | null = null
@@ -24,7 +20,6 @@ export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: Ex
   return found
 }
 
-/** The sessions logged before `session`: earlier dates, and on its date the ones logged before it. */
 export function sessionsBefore(sessions: readonly WorkoutSession[], session: WorkoutSession): WorkoutSession[] {
   const index = sessions.indexOf(session)
   return sessions.filter((s, i) => s.date < session.date || (s.date === session.date && i < index))
@@ -48,10 +43,8 @@ export function startSession(id: WorkoutSessionId, date: IsoDate, day: WorkoutDa
 
 export const sessionsOn = (sessions: readonly WorkoutSession[], date: IsoDate): WorkoutSession[] => sessions.filter((s) => s.date === date)
 
-/** An injury can show a day or two late, so a session stays open to After-effects for this many days after it. */
 export const AFTER_EFFECT_DAYS = 3
 
-/** The sessions 1 to AFTER_EFFECT_DAYS days before `date`, newest first. */
 export function recentSessions(sessions: readonly WorkoutSession[], date: IsoDate): WorkoutSession[] {
   const from = addDays(date, -AFTER_EFFECT_DAYS)
   return sessions.filter((s) => s.date >= from && s.date < date).sort((a, b) => b.date.localeCompare(a.date))

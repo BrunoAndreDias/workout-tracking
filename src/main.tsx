@@ -26,8 +26,6 @@ async function openStores(storage: BrowserStorage | null, session: StorageSessio
 }
 
 async function start() {
-  // The app reads every store synchronously as it first renders, so the server's copies must be in localStorage before.
-  // The app's code loads while the stores are on their way.
   const session = createStorageSession()
   const [sync, { default: App }] = await Promise.all([openStores(defaultStorage(), session), import('./App.tsx')])
   root.render(

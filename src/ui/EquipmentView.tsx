@@ -215,7 +215,6 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
 
 type Shelf = Muscle | 'changed' | 'own'
 
-/** One shelf at a time keeps the list short; a search looks through every Exercise instead. */
 function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
   const { state } = useEquipment()
   const [query, setQuery] = useState('')
@@ -258,7 +257,6 @@ function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
   )
 }
 
-/** Treino → Material: the Gyms and what each has, the user's own material, and what each Exercise needs. */
 export function EquipmentView({ exercises }: { exercises: readonly Exercise[] }) {
   return (
     <>

@@ -19,9 +19,7 @@ import { TimedNoteField } from './TimedNoteField.tsx'
 
 interface Props {
   session: WorkoutSession
-  /** The sessions logged before this one, which its suggestions come from. */
   before: readonly WorkoutSession[]
-  /** The Workout Day it started from, as the plan has it now; undefined when blank or since deleted. */
   day: WorkoutDay | undefined
   title: string
   exercises: readonly Exercise[]
@@ -122,9 +120,7 @@ interface LiftProps {
   exercise: SessionExercise
   name: string
   plan: PlannedExercise | undefined
-  /** Why the sets were prefilled as they are; null when there was no history. */
   note: string | null
-  /** The first Exercise with a set to do, which shows the RIR chips. */
   current: boolean
   dispatch: Dispatch<WorkoutAction>
 }

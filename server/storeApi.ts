@@ -13,13 +13,11 @@ import type { PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts
 
 export const BUSY_TIMEOUT_PRAGMA = 'PRAGMA busy_timeout = 5000;'
 
-/** `current` is null when the store has never been written. */
 type PutResult = { readonly ok: true; readonly rev: number } | { readonly ok: false; readonly current: Stored | null }
 
 export interface Stores {
   all(): StoreList
   get(key: StoreKey): Stored | null
-  /** Writes when `baseRev` is the current rev (null for a store never written), or when `doc` is already the current doc. */
   put(key: StoreKey, doc: string, baseRev: number | null): PutResult
   close(): void
 }
@@ -31,20 +29,12 @@ function toStored(row: unknown): Stored {
 
 const toStoredOrNull = (row: unknown): Stored | null => (row === undefined ? null : toStored(row))
 
-/**
- * The database the app keeps: `WORKOUT_DB`, else a file in the home directory, outside every checkout.
- */
 export function dbPath(env: NodeJS.ProcessEnv = process.env): string {
   if (env.WORKOUT_DB) return env.WORKOUT_DB
   if (env.WORKOUT_TEST === '1') throw new Error('WORKOUT_TEST=1 needs its own WORKOUT_DB: tests never open the real database')
   return join(homedir(), '.workout-tracking', 'workout.sqlite')
 }
 
-/**
- * The file and its directory are created by the first write, never by a read, so a server pointed at a path that holds
- * nothing yet leaves nothing behind. Each write keeps, once per local day, the document as it was before that day's
- * first write, so a bad day can be undone from `snapshots`. `now` is injectable for tests.
- */
 export function openStores(path: string, now: () => Date = () => new Date()): Stores {
   const open = () => {
     mkdirSync(dirname(path), { recursive: true })
@@ -107,13 +97,6 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
 
 const MAX_BODY_BYTES = 64 * 1024 * 1024
 
-/**
- * The store API, for any request under `/api/`:
- * `GET /api/stores` → `{ [key]: { doc, rev } }`; `GET /api/stores/:key` → `{ doc, rev }` (null and 0 for a store never
- * written); `PUT /api/stores/:key` with `{ doc, baseRev }` → `{ rev }`, or 409
- * `{ doc, rev }` (null and 0 for a store never written) when another device wrote first, 413 for a body over
- * `maxBodyBytes` (read to its end, so the client gets the answer) and 400 for a malformed one.
- */
 export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYTES } = {}) {
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://localhost')

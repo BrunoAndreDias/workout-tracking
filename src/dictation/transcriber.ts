@@ -13,7 +13,6 @@ const progressListeners = new Set<(p: Progress) => void>()
 
 function start(): Worker {
   if (worker) return worker
-  // Created on first use, so the model runtime costs nothing until the user dictates.
   worker = new Worker(new URL('./whisper.worker.ts', import.meta.url), { type: 'module' })
   worker.addEventListener('message', (e: MessageEvent<WorkerResponse>) => {
     const m = e.data
@@ -37,7 +36,6 @@ function start(): Worker {
 
 const post = (message: WorkerRequest, transfer: Transferable[] = []) => start().postMessage(message, transfer)
 
-/** Loads the model (downloading it the first time). Safe to call repeatedly; the load happens once. */
 export function warmUp(onProgress: (p: Progress) => void): Promise<void> {
   progressListeners.add(onProgress)
   if (!ready) {

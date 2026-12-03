@@ -25,7 +25,6 @@ interface Selection {
   onSelect: (muscle: Muscle | null) => void
 }
 
-/** One side of the body, each region as dark as its group's share of the most-trained group's sets. Both halves are drawn, so either takes a tap. */
 function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selection & { side: Side; sets: Readonly<Record<Muscle, number>>; most: number }) {
   const regions = regionsOf(side)
   const half = (transform?: string) => (

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { memoryStorage } from './domain/memoryStorage.ts'
+import { memoryStorage } from './modules/storage/memoryStorage.ts'
 import { startSync } from './sync.ts'
 import { hang } from './requestFixtures.ts'
 import { fakeServer } from './syncFixtures.ts'
-import { createStorageSession } from './domain/storageSession.ts'
+import { createStorageSession } from './modules/storage/session.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans

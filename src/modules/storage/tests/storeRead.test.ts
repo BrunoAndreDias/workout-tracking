@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { failingStorage, memoryStorage } from './memoryStorage.ts'
-import { exportBackup } from './backup.ts'
-import { readStoreDocument, STORES } from './stores.ts'
-import type { StoreDef } from './stores.ts'
-import type { Exercise } from './workouts.ts'
-import { createStorageSession } from './storageSession.ts'
-import type { StorageSession } from './storageSession.ts'
+import { memoryStorage } from '../memoryStorage.ts'
+import { createStorageSession, exportBackup, STORES } from '../session.ts'
+import type { StorageSession, StoreDef } from '../session.ts'
+import type { Exercise } from '../../../domain/workouts.ts'
 
 let page: StorageSession
 beforeEach(() => {
@@ -26,35 +23,12 @@ const throwingParse: StoreDef<readonly string[]> = {
   fresh: () => [],
 }
 
-describe('readStoreDocument', () => {
-  it('says failed when the browser refuses the read', () => {
-    const blocked = failingStorage({ [KEY]: SAVED })
-    blocked.failRead(KEY, 'always')
-    expect(readStoreDocument(blocked, STORES.exercises)).toEqual({ kind: 'failed' })
-  })
-
-  it('says absent for a store never saved or saved empty', () => {
-    expect(readStoreDocument(memoryStorage(), STORES.exercises)).toEqual({ kind: 'absent' })
-    expect(readStoreDocument(memoryStorage({ [KEY]: '' }), STORES.exercises)).toEqual({ kind: 'absent' })
-  })
-
-  it('says unreadable, with the text, for corrupt JSON and for a document the parser refuses', () => {
-    expect(readStoreDocument(memoryStorage({ [KEY]: '{nope' }), STORES.exercises)).toEqual({ kind: 'unreadable', text: '{nope' })
-    const v99 = '{"version":99,"exercises":[]}'
-    expect(readStoreDocument(memoryStorage({ [KEY]: v99 }), STORES.exercises)).toEqual({ kind: 'unreadable', text: v99 })
-  })
-
-  it('gives the document as stored, its parsed value and its text', () => {
-    expect(readStoreDocument(memoryStorage({ [KEY]: SAVED }), STORES.exercises)).toEqual({
-      kind: 'read',
-      doc: JSON.parse(SAVED),
-      value: [{ id: 'x1', name: 'Supino' }],
-      text: SAVED,
-    })
-  })
-
-  it('rethrows a parser that throws, since that is a bug and not a bad document', () => {
-    expect(() => readStoreDocument(memoryStorage({ [KEY]: SAVED }), throwingParse)).toThrow('parser bug')
+describe('a store never saved or saved as empty text', () => {
+  it('loads fresh and is neither exported nor named as left out', () => {
+    for (const storage of [memoryStorage(), memoryStorage({ [KEY]: '' })]) {
+      expect(page.loadStore(STORES.exercises, storage)).toEqual([])
+      expect(exportBackup(storage, STORES)).toMatchObject({ file: { stores: {} }, skipped: [] })
+    }
   })
 })
 

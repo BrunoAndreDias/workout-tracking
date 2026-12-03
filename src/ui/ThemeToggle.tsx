@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react'
-import { defaultStorage, saveItem } from '../domain/persistence.ts'
+import { defaultStorage } from '../modules/storage/currentStorage.ts'
+import { saveItem } from '../modules/storage/storageText.ts'
 import { DEVICE_ADDRESS } from '../modules/storage/addresses.ts'
 import { useStorageSession } from './storageSessionContext.ts'
 import { LeafIcon, MoonIcon, SunIcon } from './icons.tsx'

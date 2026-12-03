@@ -1,6 +1,6 @@
 import { Component, useState } from 'react'
 import type { ReactNode } from 'react'
-import { defaultStorage } from '../domain/persistence.ts'
+import { defaultStorage } from '../modules/storage/currentStorage.ts'
 import { downloadBackup, STORAGE_UNAVAILABLE } from './exportFile.ts'
 import { Notice } from './Notice.tsx'
 

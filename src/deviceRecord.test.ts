@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { failingStorage, fullStorage, memoryStorage } from './domain/memoryStorage.ts'
+import { failingStorage, fullStorage, memoryStorage } from './modules/storage/memoryStorage.ts'
 import { openDeviceRecord } from './deviceRecord.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
-import { createStorageSession } from './domain/storageSession.ts'
-import type { StorageSession } from './domain/storageSession.ts'
+import { createStorageSession } from './modules/storage/session.ts'
+import type { StorageSession } from './modules/storage/session.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
 let page: StorageSession

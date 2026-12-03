@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { STORE_NAMES, STORES } from '../domain/stores.ts'
+import { STORE_NAMES, STORES } from '../modules/storage/session.ts'
 import type { Sync } from '../sync.ts'
 import { Notice } from './Notice.tsx'
 import { useStorageSession } from './storageSessionContext.ts'

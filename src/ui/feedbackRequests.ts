@@ -1,7 +1,7 @@
 import { DONE, fail } from '../domain/outcome.ts'
 import type { Outcome } from '../domain/outcome.ts'
-import type { FeedbackReply } from '../domain/storeProtocol.ts'
-import { parseFeedbackEnabled, parseFeedbackReply } from '../domain/storeProtocol.ts'
+import type { FeedbackReply } from '../storeProtocol.ts'
+import { parseFeedbackEnabled, parseFeedbackReply } from '../storeProtocol.ts'
 import { requestJson } from '../requestJson.ts'
 import type { Answer } from '../requestJson.ts'
 

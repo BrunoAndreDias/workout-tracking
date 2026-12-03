@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { parseWorkoutPlans, parseWorkoutSessions } from './workoutStorage.ts'
-import { STORES } from './stores.ts'
-import { memoryStorage } from './memoryStorage.ts'
-import { createStorageSession } from './storageSession.ts'
-import type { StorageSession } from './storageSession.ts'
-import { STORE_ADDRESS } from '../modules/storage/addresses.ts'
-import { ids } from './workoutFixtures.ts'
-import { expectPresent } from './expectPresent.ts'
+import { parseWorkoutPlans, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
+import { createStorageSession, STORES } from '../session.ts'
+import { memoryStorage } from '../memoryStorage.ts'
+import type { StorageSession } from '../session.ts'
+import { STORE_ADDRESS } from '../addresses.ts'
+import { ids } from '../../../domain/workoutFixtures.ts'
+import { expectPresent } from '../../../domain/expectPresent.ts'
 
 let page: StorageSession
 beforeEach(() => {

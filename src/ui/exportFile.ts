@@ -1,9 +1,9 @@
-import { exportBackup } from '../domain/backup.ts'
+import { exportBackup } from '../modules/storage/session.ts'
 import { toIsoDate } from '../domain/dates.ts'
 import { DONE, fail } from '../domain/outcome.ts'
 import type { Outcome } from '../domain/outcome.ts'
-import type { StorageLike } from '../domain/persistence.ts'
-import { STORES } from '../domain/stores.ts'
+import type { StorageLike } from '../modules/storage/storageText.ts'
+import { STORES } from '../modules/storage/session.ts'
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))

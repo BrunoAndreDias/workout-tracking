@@ -1,9 +1,9 @@
 import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import type { DeviceRecord } from './deviceRecord.ts'
-import type { StorageLike } from './domain/persistence.ts'
-import type { SaveReport } from './domain/storageHealth.ts'
+import type { StorageLike } from './modules/storage/storageText.ts'
+import type { SaveReport } from './modules/storage/warning.ts'
 import { isRecord } from './domain/records.ts'
-import { isRev } from './domain/storeProtocol.ts'
+import { isRev } from './storeProtocol.ts'
 import { DEVICE_ADDRESS, isStoreAddress } from './modules/storage/addresses.ts'
 import type { StoreAddress } from './modules/storage/addresses.ts'
 

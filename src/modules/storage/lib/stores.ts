@@ -1,12 +1,12 @@
-import { freshEquipment } from './equipment.ts'
-import type { EquipmentState } from './equipment.ts'
-import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
+import { freshEquipment } from '../../../domain/equipment.ts'
+import type { EquipmentState } from '../../../domain/equipment.ts'
+import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../../../domain/equipmentStorage.ts'
 import { readJson } from './persistence.ts'
 import type { StorageLike } from './persistence.ts'
-import { STORE_ADDRESS } from '../modules/storage/addresses.ts'
-import type { StoreAddress } from '../modules/storage/addresses.ts'
-import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
-import type { Exercise, WorkoutPlanState, WorkoutSession } from './workouts.ts'
+import { STORE_ADDRESS } from '../addresses.ts'
+import type { StoreAddress } from '../addresses.ts'
+import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 
 export interface StoreDef<T> {
   readonly key: StoreAddress

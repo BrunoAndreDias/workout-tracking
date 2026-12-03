@@ -8,8 +8,8 @@ import { toIsoDate } from '../src/domain/dates.ts'
 import { isStoreAddress, STORE_ADDRESSES } from '../src/modules/storage/addresses.ts'
 import type { StoreAddress } from '../src/modules/storage/addresses.ts'
 import { isRecord } from '../src/domain/records.ts'
-import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/domain/storeProtocol.ts'
-import type { PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts'
+import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/storeProtocol.ts'
+import type { PutReply, Stored, StoreList } from '../src/storeProtocol.ts'
 
 export const BUSY_TIMEOUT_PRAGMA = 'PRAGMA busy_timeout = 5000;'
 

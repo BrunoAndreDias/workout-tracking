@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { exportBackup, mergeBackup, writeAll } from './backup.ts'
-import { failingStorage } from './memoryStorage.ts'
-import { createStorageSession } from './storageSession.ts'
-import { STORE_NAMES, STORES } from './stores.ts'
-import { session, ids } from './workoutFixtures.ts'
+import { createStorageSession, exportBackup, mergeBackup, STORE_NAMES, STORES, writeAll } from '../session.ts'
+import { failingStorage } from '../memoryStorage.ts'
+import { session, ids } from '../../../domain/workoutFixtures.ts'
 
 const KEY = STORES.exercises.key
 const SESSIONS = STORES.workoutSessions.key

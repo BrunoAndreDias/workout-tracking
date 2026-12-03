@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { BrowserStorage } from './persistence.ts'
-import type { Exercise, PlannedExercise, WorkoutPlan, WorkoutSession } from './workouts.ts'
-import { mapStores, storeDef, STORE_NAMES, STORES } from './stores.ts'
-import type { StoreDef } from './stores.ts'
-import { fullStorage, memoryStorage } from './memoryStorage.ts'
-import { note, ids, date } from './workoutFixtures.ts'
-import { createStorageSession } from './storageSession.ts'
-import type { StorageSession } from './storageSession.ts'
+import type { BrowserStorage } from '../storageText.ts'
+import type { Exercise, PlannedExercise, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
+import { createStorageSession, STORE_NAMES, STORES } from '../session.ts'
+import type { StorageSession, StoreDef } from '../session.ts'
+import { fullStorage, memoryStorage } from '../memoryStorage.ts'
+import { note, ids, date } from '../../../domain/workoutFixtures.ts'
 
 let page: StorageSession
 beforeEach(() => {
@@ -186,25 +184,13 @@ describe('a storage that refuses a write', () => {
   })
 })
 
-describe('mapStores', () => {
-  it('calls the function once per store, in the order of STORE_NAMES, with that store and keeps what it returns under its name', () => {
-    const seen: string[] = []
-    const data = mapStores((name, def) => {
-      seen.push(name)
-      expect(def).toBe(STORES[name])
-      return def.fresh()
-    })
-    expect(seen).toEqual(STORE_NAMES)
-    expect(Object.keys(data)).toEqual(STORE_NAMES)
-    expect(data).toEqual(page.loadAll(memoryStorage()))
-  })
-
-  it('storeDef gives each name its own store', () => {
-    for (const name of STORE_NAMES) expect(storeDef(name)).toBe(STORES[name])
-  })
-})
-
 describe('loadAll', () => {
+  it('gives every store under its name, in the order of STORE_NAMES, fresh in a storage that holds none', () => {
+    const data = page.loadAll(memoryStorage())
+    expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment'])
+    expect(data).toEqual({ exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: STORES.equipment.fresh() })
+  })
+
   it('reads every store in the order of STORE_NAMES, so their unreadable copies are kept in that order', () => {
     const storage = memoryStorage()
     for (const name of STORE_NAMES) storage.setItem(STORES[name].key, '{')

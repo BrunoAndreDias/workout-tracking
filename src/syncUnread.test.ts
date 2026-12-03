@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { failingStorage } from './domain/memoryStorage.ts'
-import { createStorageSession } from './domain/storageSession.ts'
-import { STORES } from './domain/stores.ts'
+import { failingStorage } from './modules/storage/memoryStorage.ts'
+import { createStorageSession } from './modules/storage/session.ts'
+import { STORES } from './modules/storage/session.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 

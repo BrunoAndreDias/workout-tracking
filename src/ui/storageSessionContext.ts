@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { StorageSession } from '../domain/storageSession.ts'
+import type { StorageSession } from '../modules/storage/session.ts'
 
 export const StorageSessionContext = createContext<StorageSession | null>(null)
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { answerList, currentReply, decidePut, formatHave, parseFeedbackEnabled, parseFeedbackReply, parseHave, parsePut, parsePutReply, parseStoreList } from './storeProtocol.ts'
-import { DEVICE_ADDRESS, STORE_ADDRESS } from '../modules/storage/addresses.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 const EXERCISES = STORE_ADDRESS.exercises

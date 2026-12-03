@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { memoryStorage } from '../domain/memoryStorage.ts'
-import { STORES } from '../domain/stores.ts'
+import { memoryStorage } from '../modules/storage/memoryStorage.ts'
+import { STORES } from '../modules/storage/session.ts'
 import { downloadBackup } from './exportFile.ts'
 
 describe('downloading a Backup', () => {

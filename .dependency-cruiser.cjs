@@ -66,6 +66,14 @@ module.exports = {
       },
     },
     {
+      name: "domain-no-modules",
+      comment:
+        "Modules build on src/domain (its parsers and rules), so the domain never imports a module.",
+      severity: "error",
+      from: { path: "^src/domain/" },
+      to: { path: `^${R}/` },
+    },
+    {
       name: "modules-no-ui",
       comment:
         "A module in src/modules holds behaviour the UI depends on, never the reverse. It imports no screen code, no App or main, and no React.",

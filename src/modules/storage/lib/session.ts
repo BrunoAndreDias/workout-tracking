@@ -1,9 +1,9 @@
 import { preserveCopy, saveItem } from './persistence.ts'
 import type { CopyReason, StorageLike } from './persistence.ts'
-import { isRecord } from './records.ts'
-import { createStorageHealth } from './storageHealth.ts'
-import type { StorageHealth, StorageReport } from './storageHealth.ts'
-import type { StoreAddress } from '../modules/storage/addresses.ts'
+import { isRecord } from '../../../domain/records.ts'
+import { createStorageHealth } from './warning.ts'
+import type { StorageHealth, StorageReport } from './warning.ts'
+import type { StoreAddress } from '../addresses.ts'
 import { mapStores, readStoreDocument, serializeStore, storeDef } from './stores.ts'
 import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 

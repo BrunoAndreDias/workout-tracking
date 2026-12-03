@@ -1,6 +1,6 @@
-import type { SaveReport, SaveTarget } from './storageHealth.ts'
-import { DEVICE_ADDRESS, STORE_ADDRESSES } from '../modules/storage/addresses.ts'
-import type { DeviceAddress, StoreAddress } from '../modules/storage/addresses.ts'
+import type { SaveReport, SaveTarget } from './warning.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
+import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'key' | 'length' | 'removeItem'>>
 export type RemovableStorage = StorageLike & Pick<Storage, 'removeItem'>

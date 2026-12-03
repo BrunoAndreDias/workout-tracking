@@ -1,4 +1,4 @@
-import type { DeviceAddress, StoreAddress } from '../modules/storage/addresses.ts'
+import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 
 export type SaveTarget = StoreAddress | DeviceAddress | `${StoreAddress}:take`
 

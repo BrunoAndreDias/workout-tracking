@@ -1,6 +1,6 @@
-import { isRecord } from './records.ts'
-import { isStoreAddress } from '../modules/storage/addresses.ts'
-import type { StoreAddress } from '../modules/storage/addresses.ts'
+import { isRecord } from './domain/records.ts'
+import { isStoreAddress } from './modules/storage/addresses.ts'
+import type { StoreAddress } from './modules/storage/addresses.ts'
 
 export interface Stored {
   readonly doc: string

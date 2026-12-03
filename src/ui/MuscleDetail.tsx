@@ -7,9 +7,7 @@ import { SIDE_LABEL } from './bodyShape.ts'
 
 interface Props {
   activation: Activation
-  /** `<muscle group> · <material>`, as on the Exercise's row. */
   sub: string
-  /** What the active Local lacks for it, or null. */
   missing: string | null
   taken: boolean
   onPick: () => void
@@ -20,7 +18,6 @@ const INVOLVEMENT: Record<Involvement, { title: string; hint: string }> = {
   assist: { title: 'Apoio', hint: 'também trabalham' },
 }
 
-/** Where a catalog Exercise should be felt: front and back figures and the worked regions, each naming the other. */
 export function MuscleDetail({ activation, sub, missing, taken, onPick }: Props) {
   const [hovered, setHovered] = useState<Region | null>(null)
   const [selected, setSelected] = useState<Region | null>(null)

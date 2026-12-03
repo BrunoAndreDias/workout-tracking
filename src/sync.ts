@@ -19,13 +19,10 @@ interface SyncMeta {
 }
 
 export interface Sync {
-  /** localStorage, plus: each change to a store is sent to the server shortly after. */
   readonly storage: BrowserStorage
   readonly status: () => SyncStatus
   readonly subscribe: (listener: () => void) => () => void
-  /** Sends every changed store now, or while offline with none to send asks the server whether it answers again. */
   readonly flush: () => Promise<void>
-  /** Forgets this browser's changes to the conflicting stores, so the next start takes the server's copies. */
   readonly dropConflicts: () => void
 }
 
@@ -81,15 +78,6 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   return meta
 }
 
-/**
- * Brings localStorage in step with the server before the app reads it: a store changed here and not yet sent is sent
- * (it may conflict), and so is one whose text differs from the text last synced at its rev, even when the bookkeeping
- * lost that it changed. Any other store the server has replaces the local one (a local one that is not the text this
- * browser last synced at its rev is first kept under `<key>:unsynced:<ISO time>`); when the storage can keep neither that copy nor the server's, the store
- * is a conflict. A store only this browser has is uploaded from its text here, which is how data from before the server arrives there: the app itself writes a store only after the user changes it.
- * With no server it changes nothing and starts `offline`, and while `offline` it tries again every `retryMs` until the
- * server answers. Then every change to a store through `storage` is sent after `debounceMs`.
- */
 export async function startSync({ storage, health, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
   const metaRecord = openDeviceRecord(health, storage, DEVICE_KEY.sync, parseMeta, (value) => JSON.stringify(value))
   const meta = metaRecord.value ?? emptyMeta()

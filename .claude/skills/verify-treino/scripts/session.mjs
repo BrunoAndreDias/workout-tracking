@@ -1,8 +1,3 @@
-// Playwright session for one verification drive. Import it from a scenario script:
-//   import { openApp } from './.claude/skills/verify-treino/scripts/session.mjs'
-//   const app = await openApp({ feature: 'workouts' })
-// Reads APP_URL and RUN_DIR from the environment (printed by launch.sh).
-// Every check and artifact path is appended to <RUN_DIR>/<feature>/steps.log.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { FAKE_MIC_ARGS, fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored } from '../../../../e2e/_driver.mjs'
@@ -39,9 +34,7 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
     expected,
     log,
     say: (text) => whisper.say(text),
-    /** A region by its exact accessible name: a Workout Day card, a session card, … */
     region: (name) => page.getByRole('region', { name, exact: true }),
-    /** Opens a Treino tab ('Registo', 'Plano de treino', 'Material') and waits until it is current. */
     async workoutTab(name) {
       await openWorkoutTab(page, name)
       log(`Treino → ${name}`)
@@ -53,7 +46,6 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
       }
       log(`ok: ${msg}`)
     },
-    /** Every localStorage document, parsed: the read-only second view of what the UI saved. */
     stored: () => readStored(page),
     async shot(name, fullPage = true) {
       const path = `${dir}/${name}.png`

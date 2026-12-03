@@ -8,7 +8,6 @@ import { themeKeyHtml } from './server/themeKeyHtml.ts'
 import type { Stores } from './server/storeApi.ts'
 import { USER_DEV_PORT } from './server/userDevPort.ts'
 
-/** Mounts the store API in `vite` and `vite preview`. The database opens on the first request, so vitest never opens it. */
 function storeApi(feedback: FeedbackDeps): Plugin {
   let stores: Stores | undefined
   const handle = withFeedback(storeHandler(() => (stores ??= openStores(dbPath()))), feedback)
@@ -23,12 +22,9 @@ function storeApi(feedback: FeedbackDeps): Plugin {
   }
 }
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), themeKeyHtml(), storeApi(feedbackDeps(process.env))],
   server: { port: USER_DEV_PORT, strictPort: true },
-  // Only the whisper worker imports it, and the dependency scan skips workers. Without this, vite finds it on the first mic tap and reloads the page mid-recording.
   optimizeDeps: { include: ['@huggingface/transformers'] },
-  // Agent worktrees hold whole copies of the repo.
   test: { exclude: [...configDefaults.exclude, '.claude/**', '.sandcastle/worktrees/**'], restoreMocks: true },
 })

@@ -13,10 +13,8 @@ import { templateDayNames } from '../domain/splits.ts'
 
 const longDate = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })
 
-/** "segunda-feira, 5 de outubro" */
 export const formatLongDate = (date: IsoDate) => longDate.format(fromIsoDate(date))
 
-/** "3 × 8–12", or "4 × 6" when the range is a single target. */
 export const formatPlanned = ({ sets, reps }: { sets: number; reps: { min: number; max: number } }) => `${sets} × ${rangeText(reps)}`
 
 export const splitDayNames = (split: Split) => templateDayNames(split).join(' · ')
@@ -30,7 +28,6 @@ export const describeBackup = ({ workoutPlans, workoutSessions, equipment }: App
     plural(equipment.gyms.length, 'local de treino', 'locais de treino'),
   ].join(', ')
 
-/** The Workout Day a session started from, by its current name. */
 export function sessionTitle(session: WorkoutSession, plans: readonly WorkoutPlan[]): string {
   if (session.workoutDayId === null) return 'Treino livre'
   return findDay(plans, session.workoutDayId)?.name ?? 'Dia de treino eliminado'
@@ -56,20 +53,17 @@ const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 's
 const dayMonth = (at: IsoDate | LocalDateTime) => `${Number(at.slice(8, 10))} ${MONTHS_SHORT[Number(at.slice(5, 7)) - 1]}`
 const clock = (at: LocalDateTime) => at.slice(11, 16)
 
-/** When an After-effect was felt, from its session: "Dia seguinte", "2 dias depois", or the date further on. */
 export function formatAfterDay(sessionDate: IsoDate, date: IsoDate): string {
   const n = daysBetween(sessionDate, date)
   if (n === 1) return 'Dia seguinte'
   return n <= AFTER_EFFECT_DAYS ? `${n} dias depois` : dayMonth(date)
 }
 
-/** How long before `today` a date was: "ontem", "há 2 dias". */
 export const formatDaysAgo = (date: IsoDate, today: IsoDate) => {
   const n = daysBetween(date, today)
   return n === 1 ? 'ontem' : `há ${n} dias`
 }
 
-/** "Escrito a 6 out, 18:50 · editado 19:02"; no edit part within the same minute, and the date again when edited on another day. */
 export function formatNoteTimes({ createdAt, updatedAt }: TimedNote): string {
   const written = `Escrito a ${dayMonth(createdAt)}, ${clock(createdAt)}`
   if (updatedAt.slice(0, 16) === createdAt.slice(0, 16)) return written
@@ -77,6 +71,5 @@ export function formatNoteTimes({ createdAt, updatedAt }: TimedNote): string {
   return `${written} · editado ${sameDay ? '' : `${dayMonth(updatedAt)}, `}${clock(updatedAt)}`
 }
 
-/** "Halteres, Banco plano", or "Sem material" for none. */
 export const materialText = (state: EquipmentState, ids: readonly EquipmentId[]): string =>
   ids.length === 0 ? 'Sem material' : ids.map((id) => equipmentLabel(state, id)).join(', ')

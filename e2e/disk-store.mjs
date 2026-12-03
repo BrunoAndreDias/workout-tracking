@@ -11,7 +11,6 @@ const gyms = () => JSON.parse(row('equipment').doc).gyms.map((g) => g.name).join
 
 const browser = await chromium.launch()
 const devices = []
-/** A new browser profile: its own localStorage, the same server. The browser itself logs each refused request (409, offline). */
 async function device({ mobile = false, expectErrors } = {}) {
   const opened = await openPage(browser, { mobile, acceptDownloads: true, expectErrors })
   const { page } = opened

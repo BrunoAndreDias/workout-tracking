@@ -34,7 +34,6 @@ async function decode(blob: Blob): Promise<Float32Array> {
   }
 }
 
-/** Records until `toggle` is called again, transcribes on the device and hands the text to `onText`. */
 export function useDictation(onText: (text: string) => void) {
   const [state, setState] = useState<Dictation>({ kind: 'idle' })
   const latest = useRef(onText)
@@ -42,7 +41,6 @@ export function useDictation(onText: (text: string) => void) {
   const recorder = useRef<MediaRecorder | null>(null)
 
   useEffect(() => () => {
-    // A field closed mid-recording must not leave the microphone on.
     const r = recorder.current
     if (r && r.state !== 'inactive') { r.onstop = null; r.stop() }
     r?.stream.getTracks().forEach((t) => t.stop())
@@ -61,7 +59,6 @@ export function useDictation(onText: (text: string) => void) {
     recorder.current = r
     r.ondataavailable = (e) => chunks.push(e.data)
 
-    // Loading overlaps with the user talking; only what is left after they stop is shown.
     let progress: Progress = { loaded: 0, total: 0 }
     let stopped = false
     const warm = warmUp((p) => {

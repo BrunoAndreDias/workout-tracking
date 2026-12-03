@@ -15,7 +15,6 @@ const openDetail = async (name) => {
   await figureOf(name).click()
   await page.getByRole('dialog', { name, exact: true }).waitFor()
 }
-/** The detail fades in and its regions light up; a screenshot waits for that to end. */
 const settled = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
 
 await openWorkoutTab(page, 'Plano de treino')

@@ -52,7 +52,6 @@ function SyncState({ sync }: { sync: Sync }) {
   }
 }
 
-/** Says nothing while every change is saved in this browser and reaches the server. */
 export function SyncLine({ sync }: { sync: Sync | null }) {
   const { subscribe, storageFull, unreadStores } = useStorageSession()
   const full = useSyncExternalStore(subscribe, storageFull)

@@ -15,9 +15,6 @@ const browser = await chromium.launch({
 const { page, noErrors } = await openPage(browser, { permissions: ['microphone'] })
 const context = page.context()
 
-// The model is 250 MB. Fetch each remote file once, keep it on disk, and replay it from a local server:
-// Chromium's devtools pipe cannot carry the 92 MB encoder inside a fulfilled response.
-// Transformers.js sizes each file with a one-byte Range request, so the server answers ranges.
 const cached = new Map()
 const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*', 'access-control-allow-headers': '*' }
 const cacheServer = createServer((req, res) => {

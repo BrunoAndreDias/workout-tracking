@@ -37,7 +37,6 @@ async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}): 
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
 }
 
-/** A real HTTP server on a temp database; `clock.now` is the time each write sees. */
 async function start(options: { maxBodyBytes?: number } = {}) {
   const file = join(tempDir(), 'workout.sqlite')
   const clock = { now: new Date(2026, 9, 6, 9, 0) }

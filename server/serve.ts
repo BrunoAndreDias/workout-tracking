@@ -1,5 +1,3 @@
-// Serves the built app (dist/) and the store API from one Node process: `npm run serve`.
-// PORT (default 4173) and HOST (default 127.0.0.1, this machine only) choose where it listens; WORKOUT_DB the database.
 import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { hostname, networkInterfaces } from 'node:os'

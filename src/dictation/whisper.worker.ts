@@ -7,7 +7,6 @@ const send = (message: WorkerResponse) => self.postMessage(message)
 let loading: Promise<AutomaticSpeechRecognitionPipeline> | undefined
 
 function load() {
-  // Progress arrives per file, so keep each file's latest figures and report the sum.
   const files = new Map<string, { loaded: number; total: number }>()
   loading ??= (
     pipeline('automatic-speech-recognition', 'onnx-community/whisper-small', {
@@ -23,7 +22,7 @@ function load() {
       },
     }) as Promise<AutomaticSpeechRecognitionPipeline>
   ).catch((e) => {
-    loading = undefined // a failed download must be retryable
+    loading = undefined
     throw e
   })
   return loading

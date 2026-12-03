@@ -1,11 +1,13 @@
 ---
 name: delete-comment
-description: Delete code comments from Treino and lower the comment ratchet. Sorts each comment as Tautology, Stale, Excuse or Decision Record, deletes it, files an issue for each Excuse and moves each Decision Record into an ADR. Use for /delete-comment, "delete comments", "clean up comments", or when the `treino/no-comments` lint rule fires.
+description: Delete code comments and lower the comment ratchet. Sorts each comment as Tautology, Stale, Excuse or Decision Record, deletes it, files an issue for each Excuse and moves each Decision Record into an ADR. Use for /delete-comment, "delete comments", or when the `no-comments` lint rule fires.
 ---
 
 # Delete comments
 
-Treino code has no comments. The `treino/no-comments` oxlint rule (`lint/no-comments.mjs`) bans them, except lint and TypeScript directives. `lint/comment-baseline.json` lets each older file keep at most the comments it had, and that count only goes down.
+Code in this repo has no comments. The `no-comments` oxlint rule (`lint/no-comments.mjs`) bans them, except lint and TypeScript directives. `lint/comment-baseline.json` lets each older file keep at most the comments it had, and that count only goes down.
+
+This skill comes from the factory template in home-repo (`factory/template/.claude/skills/delete-comment`). Change it there, then sync.
 
 ## Scope
 
@@ -25,7 +27,7 @@ Read the code around each comment, then give it exactly one category:
 |---|---|---|
 | Tautology | repeats what the name, type or code beside it already says | Delete it. |
 | Stale | describes code, a field, a version or a behaviour that no longer exists | Delete it. |
-| Excuse | explains away a hack: a cast, a skipped version bump, a duplicated rule, a "for now" | Delete it, and file an issue to fix the hack. |
+| Excuse | explains away a hack: a cast, a skipped step, a duplicated rule, a "for now" | Delete it, and file an issue to fix the hack. |
 | Decision Record | records a non-obvious choice: a number from research, a trade-off, why the obvious path was not taken | Move it into an ADR, then delete it. |
 
 When a comment mixes categories, split it: the decision goes to an ADR, the excuse to an issue, the rest goes.
@@ -34,7 +36,15 @@ If a deleted Tautology leaves the code unclear, the name is wrong. Rename the fu
 
 ## Decision Records go into ADRs
 
-ADRs live in `docs/adr/`, numbered `0001-slug.md` upwards. A short title stating the decision, then 1–3 sentences: the context, the choice and why. Add **Considered Options** or **Consequences** only when they matter. Group comments about one decision into one ADR, and extend an existing ADR rather than writing a second one on the same decision. Cite `docs/research/` notes where the comment did. If `GLOSSARY.md` already says it fully, there's no need for an ADR.
+ADRs live in `docs/adr/`, numbered `0001-slug.md` upwards; create the folder if the repo has none. A short title stating the decision, then 1–3 sentences: the context, the choice and why. Add **Considered Options** or **Consequences** only when they matter.
+
+An ADR earns its place only when it adds what the code and `GLOSSARY.md` don't already say. Before writing one:
+
+- If the glossary already states the decision, write no ADR. If the glossary nearly states it, add the missing sentence to the glossary instead.
+- If an existing ADR covers the same decision or the same idea applied elsewhere, extend that ADR rather than writing a second one.
+- Group comments about one decision into one ADR.
+
+Cite `docs/research/` notes where the comment did.
 
 ## Excuses become issues
 
@@ -44,7 +54,7 @@ File one issue per hack:
 gh issue create --label ready-for-agent --title "<what to fix>" --body "<problem, what to build, acceptance criteria>"
 ```
 
-Quote the deleted comment and its file in the problem, and name the standard it breaks (`CODING_STANDARDS.md`, AGENTS.md Rules) when there is one. Mention the issue in the ADR when one covers the same code.
+Quote the deleted comment and its file in the problem, and name the standard it breaks (`CODING_STANDARDS.md`, the AGENTS.md rules) when there is one. Mention the issue in the ADR when one covers the same code. A factory agent holds no GitHub token: it lists each issue as a follow-up instead.
 
 ## Finish
 

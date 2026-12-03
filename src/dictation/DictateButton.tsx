@@ -3,7 +3,6 @@ import { Notice } from '../ui/Notice.tsx'
 import { appendDictation } from './appendDictation.ts'
 import { useDictation } from './useDictation.ts'
 
-/** A mic button for a note field. Absolutely placed by `.note-field`; the status line sits under the field. */
 export function DictateButton({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const dictation = useDictation((text) => onChange(appendDictation(value, text)))
   if (!dictation.supported) return null

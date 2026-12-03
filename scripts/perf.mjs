@@ -1,8 +1,3 @@
-// Measures Treino's performance on the production build with a year of history, under a phone-like CPU, and records it.
-//   --profile prints the top self-time functions of one reopen and of 20 kg keystrokes, then exits; it never writes.
-//   Writes perf/latest.json, appends perf/history.jsonl and regenerates perf/STATUS.md, unless --no-write.
-//   --against alternates runs between this tree and another built worktree, and prints both sides; it never writes.
-//   A --weeks other than 52 never writes either, so perf/ only ever records a year of history.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -39,7 +34,6 @@ async function startServer(dir) {
   return { dir, ...(await startTestServer({ cwd: dir, mode: 'serve' })) }
 }
 
-/** A year of a 4-day Upper/Lower plan, four sessions a week, built on the server. */
 async function seed(browser, url) {
   const { page } = await openPage(browser)
   await page.goto(url + '#treino')
@@ -106,7 +100,6 @@ const PAINT_OBSERVER = () => {
   new MutationObserver(seen).observe(document, { childList: true, subtree: true })
 }
 
-/** Runs `act(arg)` in the page and returns the main-thread ms until `ready` holds and layout is done, polling one task at a time. */
 const timed = (page, act, ready, arg) =>
   page.evaluate(async ([act, ready, arg]) => {
     const fn = (src) => new Function(`return (${src})`)()

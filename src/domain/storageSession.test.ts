@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { fullStorage, memoryStorage } from './memoryStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import { STORES } from './stores.ts'
-import { STORE_KEY } from './storeKeys.ts'
+import { STORE_ADDRESS } from '../modules/storage/addresses.ts'
 import { ids } from './workoutFixtures.ts'
 
-const KEY = STORE_KEY.exercises
+const KEY = STORE_ADDRESS.exercises
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 const row = [{ id: ids.exercise('x2'), name: 'Remada' }]
 

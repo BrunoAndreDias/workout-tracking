@@ -56,6 +56,11 @@ A browser that blocks its storage altogether exports the server's copy it shows 
 A Backup cannot be applied in a page that failed to read a Store.
 _Avoid_: Sync, export (as a noun)
 
+**Storage address**:
+Every place the app writes in the browser: one of the four Stores, or one of the three device values (the theme, the sync bookkeeping and the synced texts).
+The server and the browser tests know the app's data only by these names.
+_Avoid_: Key, storage key
+
 **Storage Session**:
 What one page load knows about its Stores beyond their text: which saves failed, which Stores the browser refused to read, the text each Store was read from, and the copies the storage had no room for yet.
 `main.tsx` creates one as the page starts and hands it to the sync and the app; a reload starts a new one with none of the old page's state ([ADR-0022](adr/0022-one-storage-session-per-page-load.md)).

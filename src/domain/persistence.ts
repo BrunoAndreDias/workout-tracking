@@ -1,6 +1,6 @@
 import type { SaveReport, SaveTarget } from './storageHealth.ts'
-import { DEVICE_KEY, STORE_KEYS } from './storeKeys.ts'
-import type { DeviceKey, StoreKey } from './storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESSES } from '../modules/storage/addresses.ts'
+import type { DeviceAddress, StoreAddress } from '../modules/storage/addresses.ts'
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'key' | 'length' | 'removeItem'>>
 export type RemovableStorage = StorageLike & Pick<Storage, 'removeItem'>
@@ -47,7 +47,7 @@ export function readJson(storage: Pick<Storage, 'getItem'>, key: string): JsonRe
 }
 
 const KEPT_COPIES = 2
-const OWN_KEYS: readonly string[] = [...STORE_KEYS, ...Object.values(DEVICE_KEY)]
+const OWN_KEYS: readonly string[] = [...STORE_ADDRESSES, ...Object.values(DEVICE_ADDRESS)]
 
 interface Copy {
   readonly key: string
@@ -131,7 +131,7 @@ function reportWrite(health: SaveReport, reportAs: SaveTarget, write: () => void
   }
 }
 
-export function saveItem(health: SaveReport, storage: StorageLike | null, key: StoreKey | DeviceKey, text: string, reportAs: SaveTarget = key): boolean {
+export function saveItem(health: SaveReport, storage: StorageLike | null, key: StoreAddress | DeviceAddress, text: string, reportAs: SaveTarget = key): boolean {
   if (!storage) {
     health.reportSave(reportAs, false)
     return false
@@ -139,6 +139,6 @@ export function saveItem(health: SaveReport, storage: StorageLike | null, key: S
   return reportWrite(health, reportAs, () => storage.setItem(key, text))
 }
 
-export function removeItem(health: SaveReport, storage: RemovableStorage, key: StoreKey | DeviceKey): boolean {
+export function removeItem(health: SaveReport, storage: RemovableStorage, key: StoreAddress | DeviceAddress): boolean {
   return reportWrite(health, key, () => storage.removeItem(key))
 }

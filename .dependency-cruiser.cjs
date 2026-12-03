@@ -61,7 +61,21 @@ module.exports = {
         path: [
           "^src/(ui|dictation|design-system)/",
           "^src/(App|main)\\.tsx$",
-          "^node_modules/(react|react-dom)/",
+          "(^|/)node_modules/(react|react-dom)/",
+        ],
+      },
+    },
+    {
+      name: "modules-no-ui",
+      comment:
+        "A module in src/modules holds behaviour the UI depends on, never the reverse. It imports no screen code, no App or main, and no React.",
+      severity: "error",
+      from: { path: `^${R}/` },
+      to: {
+        path: [
+          "^src/(ui|dictation|design-system)/",
+          "^src/(App|main)\\.tsx$",
+          "(^|/)node_modules/(react|react-dom)/",
         ],
       },
     },

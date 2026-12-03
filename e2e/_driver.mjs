@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
-import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
 
 export { toIsoDate }
 
-const STORE_NAMES = Object.keys(STORE_KEY)
+const STORE_NAMES = Object.keys(STORE_ADDRESS)
 
 export function appUrl() {
   const url = process.env.APP_URL
@@ -45,11 +45,11 @@ export class FlowError extends Error {
 }
 
 export const readStored = (page) =>
-  page.evaluate((keys) => Object.fromEntries(keys.map(([name, key]) => [name, JSON.parse(localStorage.getItem(key) ?? 'null')])), Object.entries(STORE_KEY))
+  page.evaluate((keys) => Object.fromEntries(keys.map(([name, key]) => [name, JSON.parse(localStorage.getItem(key) ?? 'null')])), Object.entries(STORE_ADDRESS))
 
-const storesUrl = (url, name) => new URL(name ? `api/stores/${encodeURIComponent(STORE_KEY[name])}` : 'api/stores', url).href
+const storesUrl = (url, name) => new URL(name ? `api/stores/${encodeURIComponent(STORE_ADDRESS[name])}` : 'api/stores', url).href
 
-const serverEntry = async (page, url, name) => (await (await page.request.get(storesUrl(url))).json())[STORE_KEY[name]]
+const serverEntry = async (page, url, name) => (await (await page.request.get(storesUrl(url))).json())[STORE_ADDRESS[name]]
 
 export async function readServerStore(page, url, name) {
   const entry = await serverEntry(page, url, name)
@@ -85,7 +85,7 @@ export async function clickAndReload(page, button) {
 }
 
 export const synced = (page) =>
-  page.waitForFunction((key) => (JSON.parse(localStorage.getItem(key) ?? 'null')?.pending ?? []).length === 0, DEVICE_KEY.sync)
+  page.waitForFunction((key) => (JSON.parse(localStorage.getItem(key) ?? 'null')?.pending ?? []).length === 0, DEVICE_ADDRESS.sync)
 
 export async function putStore(page, url, name, doc) {
   await synced(page)
@@ -193,7 +193,7 @@ const STORE_REQUESTS = '**/api/stores**'
 
 export async function failStoreRequests(page, { method, store, status } = {}) {
   let failed = 0
-  const matches = (request) => (!method || request.method() === method) && (!store || request.url().endsWith(`/api/stores/${encodeURIComponent(STORE_KEY[store])}`))
+  const matches = (request) => (!method || request.method() === method) && (!store || request.url().endsWith(`/api/stores/${encodeURIComponent(STORE_ADDRESS[store])}`))
   const handler = (route) => {
     if (!matches(route.request())) return route.continue()
     failed++
@@ -266,7 +266,7 @@ export const writeOnNextLoad = (page, key, text) => onNextLoad(page, ([key, text
 
 export const V1_PLANS = JSON.stringify({ version: 1, plans: [{ id: 'wp1', name: 'Plano antigo', days: ['wd1', 'wd2', 'wd3'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', sets: 3, reps: { min: 8, max: 12 } }] })) }], activePlanId: 'wp1' })
 
-export const seedV1Plans = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_KEY.workoutPlans, V1_PLANS])
+export const seedV1Plans = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.workoutPlans, V1_PLANS])
 
 export async function exportBackupFile(page, scope = page) {
   const [download] = await Promise.all([page.waitForEvent('download'), scope.getByRole('button', { name: 'Exportar dados' }).click()])
@@ -309,7 +309,7 @@ export const failReadOnNextLoad = (page, key) =>
       }
       return getItem.call(this, k)
     }
-  }, [key, DEVICE_KEY.sync])
+  }, [key, DEVICE_ADDRESS.sync])
 
 export const failFirstReadOnNextLoad = (page, key) =>
   onNextLoad(page, (key) => {

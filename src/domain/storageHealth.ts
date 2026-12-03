@@ -1,6 +1,6 @@
-import type { DeviceKey, StoreKey } from './storeKeys.ts'
+import type { DeviceAddress, StoreAddress } from '../modules/storage/addresses.ts'
 
-export type SaveTarget = StoreKey | DeviceKey | `${StoreKey}:take`
+export type SaveTarget = StoreAddress | DeviceAddress | `${StoreAddress}:take`
 
 export interface SaveReport {
   readonly reportSave: (key: SaveTarget, saved: boolean) => void
@@ -8,20 +8,20 @@ export interface SaveReport {
 
 export interface StorageHealth extends SaveReport {
   readonly storageFull: () => boolean
-  readonly unreadStores: () => readonly StoreKey[]
+  readonly unreadStores: () => readonly StoreAddress[]
   readonly subscribe: (listener: () => void) => () => void
 }
 
 export interface StorageReport extends SaveReport {
-  readonly reportUnread: (key: StoreKey) => void
+  readonly reportUnread: (key: StoreAddress) => void
 }
 
 type StorageHealthReporter = StorageHealth & StorageReport
 
 export function createStorageHealth(): StorageHealthReporter {
   const failing = new Set<SaveTarget>()
-  const unread = new Set<StoreKey>()
-  let unreadKeys: readonly StoreKey[] = []
+  const unread = new Set<StoreAddress>()
+  let unreadKeys: readonly StoreAddress[] = []
   const listeners = new Set<() => void>()
   const notify = () => {
     for (const listener of listeners) listener()

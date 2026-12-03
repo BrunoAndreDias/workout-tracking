@@ -151,4 +151,4 @@ The app shows the times under the note, as "Escrito a 6 out, 18:50 · editado 19
 Exercise Notes, After-effects and a Workout Session's note are Timed Notes.
 A session note from before Timed Notes counts as written at midday of the session's date.
 
-**Store**, **Backup** and **Storage Session**: see [docs/glossary-storage.md](docs/glossary-storage.md), the terms for how the app keeps, syncs and backs up the data.
+**Store**, **Backup**, **Storage address** and **Storage Session**: see [docs/glossary-storage.md](docs/glossary-storage.md), the terms for how the app keeps, syncs and backs up the data.

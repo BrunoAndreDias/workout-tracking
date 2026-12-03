@@ -4,14 +4,14 @@ import { startSync } from './sync.ts'
 import { hang } from './requestFixtures.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
-import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
-const PLANS = STORE_KEY.workoutPlans
-const EXERCISES = STORE_KEY.exercises
-const THEME = DEVICE_KEY.theme
-const EQUIPMENT = STORE_KEY.equipment
+const PLANS = STORE_ADDRESS.workoutPlans
+const EXERCISES = STORE_ADDRESS.exercises
+const THEME = DEVICE_ADDRESS.theme
+const EQUIPMENT = STORE_ADDRESS.equipment
 
-const revs = (storage: { data: Record<string, string> }) => JSON.parse(storage.data[DEVICE_KEY.sync]).revs
+const revs = (storage: { data: Record<string, string> }) => JSON.parse(storage.data[DEVICE_ADDRESS.sync]).revs
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -48,7 +48,7 @@ describe('startSync', () => {
     const storage = memoryStorage({ [PLANS]: '{"v":"local"}', [EXERCISES]: '"same"' })
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
-    const { [DEVICE_KEY.sync]: _meta, [DEVICE_KEY.syncedText]: _synced, ...docs } = storage.data
+    const { [DEVICE_ADDRESS.sync]: _meta, [DEVICE_ADDRESS.syncedText]: _synced, ...docs } = storage.data
     expect(docs).toEqual({
       [PLANS]: '{"v":"server"}',
       [EXERCISES]: '"same"',
@@ -63,14 +63,14 @@ describe('startSync', () => {
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
     server.stores.set(PLANS, { doc: '{"v":"two"}', rev: 2 })
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
-    const { [DEVICE_KEY.sync]: _meta, [DEVICE_KEY.syncedText]: _synced, ...docs } = storage.data
+    const { [DEVICE_ADDRESS.sync]: _meta, [DEVICE_ADDRESS.syncedText]: _synced, ...docs } = storage.data
     expect(docs).toEqual({ [PLANS]: '{"v":"two"}' })
   })
 
   it('reads a rev the server never sends, such as 0, as no rev: a change made on it conflicts instead of being refused', async () => {
     for (const rev of [0, -1]) {
       const server = fakeServer({ [EXERCISES]: { doc: '"server"', rev: 1 } })
-      const storage = memoryStorage({ [EXERCISES]: '"edited"', [DEVICE_KEY.sync]: JSON.stringify({ revs: { [EXERCISES]: rev }, pending: [EXERCISES], fresh: [] }) })
+      const storage = memoryStorage({ [EXERCISES]: '"edited"', [DEVICE_ADDRESS.sync]: JSON.stringify({ revs: { [EXERCISES]: rev }, pending: [EXERCISES], fresh: [] }) })
       const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
       expect(sync.status()).toBe('conflict')
       expect(revs(storage)).toEqual({})
@@ -109,7 +109,7 @@ describe('startSync', () => {
   it('keeps aside a store an older build listed as the app’s default before the server’s copy replaces it', async () => {
     vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
     const server = fakeServer({ [PLANS]: { doc: '{"name":"Plano do telemóvel"}', rev: 2 } })
-    const storage = memoryStorage({ [PLANS]: '{"name":"Plano do Bruno"}', [DEVICE_KEY.sync]: JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
+    const storage = memoryStorage({ [PLANS]: '{"name":"Plano do Bruno"}', [DEVICE_ADDRESS.sync]: JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
     await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
     expect(storage.data[PLANS]).toBe('{"name":"Plano do telemóvel"}')
     expect(storage.data[`${PLANS}:unsynced:2026-10-06T08:00:00.000Z`]).toBe('{"name":"Plano do Bruno"}')
@@ -118,7 +118,7 @@ describe('startSync', () => {
   it('uploads a default an older build left unsent, so a browser that starts later keeps its own copy aside', async () => {
     vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
     const server = fakeServer()
-    const older = memoryStorage({ [PLANS]: '{"plans":[]}', [DEVICE_KEY.sync]: JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
+    const older = memoryStorage({ [PLANS]: '{"plans":[]}', [DEVICE_ADDRESS.sync]: JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
     await startSync({ storage: older, health: createStorageSession(), fetch: server.fetch })
     expect(Object.fromEntries(server.stores)).toEqual({ [PLANS]: { doc: '{"plans":[]}', rev: 1 } })
     const later = memoryStorage({ [PLANS]: '{"name":"Plano do Bruno"}' })
@@ -274,7 +274,7 @@ describe('startSync', () => {
     await vi.advanceTimersByTimeAsync(5000)
     await sync.flush()
     expect(server.puts).toEqual([EXERCISES])
-    expect(JSON.parse(storage.data[DEVICE_KEY.sync]).pending).toEqual([EXERCISES])
+    expect(JSON.parse(storage.data[DEVICE_ADDRESS.sync]).pending).toEqual([EXERCISES])
     sync.storage.setItem(PLANS, '"q"')
     await vi.advanceTimersByTimeAsync(10)
     expect(server.stores.get(PLANS)).toEqual({ doc: '"q"', rev: 2 })

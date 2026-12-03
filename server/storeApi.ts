@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { readBody, send, sendFailure } from './json.ts'
 import { toIsoDate } from '../src/domain/dates.ts'
-import { isStoreKey, STORE_KEYS } from '../src/domain/storeKeys.ts'
-import type { StoreKey } from '../src/domain/storeKeys.ts'
+import { isStoreAddress, STORE_ADDRESSES } from '../src/modules/storage/addresses.ts'
+import type { StoreAddress } from '../src/modules/storage/addresses.ts'
 import { isRecord } from '../src/domain/records.ts'
 import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/domain/storeProtocol.ts'
 import type { PutReply, Stored, StoreList } from '../src/domain/storeProtocol.ts'
@@ -17,8 +17,8 @@ type PutResult = { readonly ok: true; readonly rev: number } | { readonly ok: fa
 
 export interface Stores {
   all(): StoreList
-  get(key: StoreKey): Stored | null
-  put(key: StoreKey, doc: string, baseRev: number | null): PutResult
+  get(key: StoreAddress): Stored | null
+  put(key: StoreAddress, doc: string, baseRev: number | null): PutResult
   close(): void
 }
 
@@ -62,7 +62,7 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
     all() {
       const out: StoreList = {}
       for (const row of existing()?.selectAll.all() ?? []) {
-        if (typeof row.key === 'string' && isStoreKey(row.key)) out[row.key] = toStored(row)
+        if (typeof row.key === 'string' && isStoreAddress(row.key)) out[row.key] = toStored(row)
       }
       return out
     },
@@ -109,7 +109,7 @@ export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYT
     if (!match) return send(res, 404, { error: 'not found' })
     const key = decodeKey(match[1])
     if (key === null) return send(res, 400, { error: 'bad store key' })
-    if (!isStoreKey(key)) return send(res, 404, { error: `unknown store ${key}`, stores: STORE_KEYS })
+    if (!isStoreAddress(key)) return send(res, 404, { error: `unknown store ${key}`, stores: STORE_ADDRESSES })
     if (req.method === 'GET') return send(res, 200, currentReply(stores().get(key)))
     if (req.method !== 'PUT') return send(res, 405, { error: 'method not allowed' })
     const text = await readBody(req, maxBodyBytes)

@@ -3,10 +3,10 @@ import { failingStorage } from './domain/memoryStorage.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
-import { STORE_KEY } from './domain/storeKeys.ts'
+import { STORE_ADDRESS } from './modules/storage/addresses.ts'
 
-const PLANS = STORE_KEY.workoutPlans
-const EXERCISES = STORE_KEY.exercises
+const PLANS = STORE_ADDRESS.workoutPlans
+const EXERCISES = STORE_ADDRESS.exercises
 
 let logged: unknown[][]
 

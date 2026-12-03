@@ -3,7 +3,7 @@ import type { CopyReason, StorageLike } from './persistence.ts'
 import { isRecord } from './records.ts'
 import { createStorageHealth } from './storageHealth.ts'
 import type { StorageHealth, StorageReport } from './storageHealth.ts'
-import type { StoreKey } from './storeKeys.ts'
+import type { StoreAddress } from '../modules/storage/addresses.ts'
 import { mapStores, readStoreDocument, serializeStore, storeDef } from './stores.ts'
 import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 
@@ -18,9 +18,9 @@ export interface StorageSession extends StorageHealth, StorageReport {
 export function createStorageSession(): StorageSession {
   const health = createStorageHealth()
   const readFrom = new WeakMap<object, string>()
-  const uncopied = new Map<StoreKey, { text: string; reason: CopyReason }>()
+  const uncopied = new Map<StoreAddress, { text: string; reason: CopyReason }>()
 
-  function keepCopy(storage: StorageLike, key: StoreKey, text: string, reason: CopyReason): void {
+  function keepCopy(storage: StorageLike, key: StoreAddress, text: string, reason: CopyReason): void {
     if (preserveCopy(storage, key, text, reason)) uncopied.delete(key)
     else uncopied.set(key, { text, reason })
   }
@@ -47,7 +47,7 @@ export function createStorageSession(): StorageSession {
     }
   }
 
-  function keepCopyAndRead(storage: StorageLike, key: StoreKey): { text: string | null } | null {
+  function keepCopyAndRead(storage: StorageLike, key: StoreAddress): { text: string | null } | null {
     try {
       const original = uncopied.get(key)
       if (original && storage.getItem(key) === original.text && !preserveCopy(storage, key, original.text, original.reason)) return null

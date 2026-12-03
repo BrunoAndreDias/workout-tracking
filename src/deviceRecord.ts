@@ -1,7 +1,7 @@
 import { preserveCopy, readJson, saveItem } from './domain/persistence.ts'
 import type { StorageLike } from './domain/persistence.ts'
 import type { SaveReport } from './domain/storageHealth.ts'
-import type { DeviceKey } from './domain/storeKeys.ts'
+import type { DeviceAddress } from './modules/storage/addresses.ts'
 
 export const NEWER = Symbol('newer')
 
@@ -12,7 +12,7 @@ export interface DeviceRecord<T> {
 
 type Read<T> = { kind: 'missing' } | { kind: 'read'; value: T } | { kind: 'unreadable'; text: string } | { kind: 'leftAsIs' }
 
-function readRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
+function readRecord<T>(storage: StorageLike, key: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
   const read = readJson(storage, key)
   if (read.kind === 'failed') return { kind: 'leftAsIs' }
   if (read.kind === 'absent') return { kind: 'missing' }
@@ -22,7 +22,7 @@ function readRecord<T>(storage: StorageLike, key: DeviceKey, parse: (raw: unknow
   return value === null ? { kind: 'unreadable', text: read.text } : { kind: 'read', value }
 }
 
-function stillHolds(storage: StorageLike, key: DeviceKey, text: string): boolean | null {
+function stillHolds(storage: StorageLike, key: DeviceAddress, text: string): boolean | null {
   try {
     return storage.getItem(key) === text
   } catch {
@@ -30,7 +30,7 @@ function stillHolds(storage: StorageLike, key: DeviceKey, text: string): boolean
   }
 }
 
-export function openDeviceRecord<T>(health: SaveReport, storage: StorageLike, key: DeviceKey, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
+export function openDeviceRecord<T>(health: SaveReport, storage: StorageLike, key: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
   const read = readRecord(storage, key, parse)
   let leftAsIs = read.kind === 'leftAsIs'
   let uncopied = read.kind === 'unreadable' && !preserveCopy(storage, key, read.text, 'unreadable') ? read.text : null

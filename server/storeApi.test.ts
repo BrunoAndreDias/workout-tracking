@@ -7,10 +7,10 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dbPath, openStores, storeHandler } from './storeApi.ts'
 import type { Stores } from './storeApi.ts'
-import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 
-const PLANS = STORE_KEY.workoutPlans
-const EXERCISES = STORE_KEY.exercises
+const PLANS = STORE_ADDRESS.workoutPlans
+const EXERCISES = STORE_ADDRESS.exercises
 
 let close = () => {}
 const dirs: string[] = []
@@ -127,7 +127,7 @@ describe('store API', () => {
 
   it('rejects an unknown key with 404 and a body that is not { doc: JSON text, baseRev } with 400', async () => {
     const api = await start()
-    expect((await api.put(DEVICE_KEY.theme, '"dark"', null)).status).toBe(404)
+    expect((await api.put(DEVICE_ADDRESS.theme, '"dark"', null)).status).toBe(404)
     expect((await api.put(PLANS, '{not json', null)).status).toBe(400)
     const raw = await fetch(`${api.base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: '{"doc":{"version":3},"baseRev":null}' })
     expect(raw.status).toBe(400)

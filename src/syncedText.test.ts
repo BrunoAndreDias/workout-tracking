@@ -4,15 +4,15 @@ import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
 import type { StorageSession } from './domain/storageSession.ts'
-import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
 let page: StorageSession
 beforeEach(() => {
   page = createStorageSession()
 })
 
-const EXERCISES = STORE_KEY.exercises
-const META = DEVICE_KEY.sync
+const EXERCISES = STORE_ADDRESS.exercises
+const META = DEVICE_ADDRESS.sync
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -103,7 +103,7 @@ describe('the synced text', () => {
     for (const synced of [undefined, '{nope', JSON.stringify({ version: 2, stores: {} })]) {
       const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
       const storage = memoryStorage({ [EXERCISES]: '"a"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] }) })
-      if (synced !== undefined) storage.data[DEVICE_KEY.syncedText] = synced
+      if (synced !== undefined) storage.data[DEVICE_ADDRESS.syncedText] = synced
       await startSync({ storage, health: page, fetch: server.fetch })
       expect(server.puts).toEqual([])
     }

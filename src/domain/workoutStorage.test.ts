@@ -4,7 +4,7 @@ import { STORES } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
-import { STORE_KEY } from './storeKeys.ts'
+import { STORE_ADDRESS } from '../modules/storage/addresses.ts'
 import { ids } from './workoutFixtures.ts'
 import { expectPresent } from './expectPresent.ts'
 
@@ -76,7 +76,7 @@ describe('workout storage', () => {
     const storage = memoryStorage()
     page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))), storage)
     expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([ranged, { ...SESSION, id: 's2' }])
-    expect(storage.data[STORE_KEY.workoutSessions]).toContain('"version":4')
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":4')
   })
 
   it('reads back a kept light target', () => {
@@ -84,7 +84,7 @@ describe('workout storage', () => {
     const storage = memoryStorage()
     page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(light))), storage)
     expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([light])
-    expect(storage.data[STORE_KEY.workoutSessions]).toContain('"version":4')
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":4')
   })
 
   it('reads an empty After-effects list as none', () => {

@@ -2,7 +2,7 @@ import { isRecord } from './records.ts'
 import { preserveCopy, removeItem, saveItem } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
 import type { SaveReport } from './storageHealth.ts'
-import type { StoreKey } from './storeKeys.ts'
+import type { StoreAddress } from '../modules/storage/addresses.ts'
 import type { StorageSession } from './storageSession.ts'
 import { mapStores, readStoreDocument, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreDefs, StoreName } from './stores.ts'
@@ -138,10 +138,10 @@ const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi p
 
 export type ApplyMode = 'merge' | 'replace'
 
-type Snapshot = readonly (readonly [StoreKey, string | null])[]
+type Snapshot = readonly (readonly [StoreAddress, string | null])[]
 
 function readSnapshot(session: StorageSession, storage: StorageLike): Snapshot | null {
-  const snapshot: (readonly [StoreKey, string | null])[] = []
+  const snapshot: (readonly [StoreAddress, string | null])[] = []
   for (const name of STORE_NAMES) {
     const { key } = STORES[name]
     try {

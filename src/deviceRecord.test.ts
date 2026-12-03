@@ -5,16 +5,16 @@ import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
 import type { StorageSession } from './domain/storageSession.ts'
-import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
 let page: StorageSession
 beforeEach(() => {
   page = createStorageSession()
 })
 
-const EXERCISES = STORE_KEY.exercises
-const META = DEVICE_KEY.sync
-const SYNCED = DEVICE_KEY.syncedText
+const EXERCISES = STORE_ADDRESS.exercises
+const META = DEVICE_ADDRESS.sync
+const SYNCED = DEVICE_ADDRESS.syncedText
 const NOW = '2026-10-06T08:00:00.000Z'
 
 beforeEach(() => {

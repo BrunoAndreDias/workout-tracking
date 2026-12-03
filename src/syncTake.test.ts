@@ -4,15 +4,15 @@ import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
 import type { StorageSession } from './domain/storageSession.ts'
-import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
 let page: StorageSession
 beforeEach(() => {
   page = createStorageSession()
 })
 
-const PLANS = STORE_KEY.workoutPlans
-const EXERCISES = STORE_KEY.exercises
+const PLANS = STORE_ADDRESS.workoutPlans
+const EXERCISES = STORE_ADDRESS.exercises
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -103,7 +103,7 @@ describe('a server copy this browser cannot take', () => {
 })
 
 describe('a local copy whose synced text this browser has no record of at its rev', () => {
-  const META = DEVICE_KEY.sync
+  const META = DEVICE_ADDRESS.sync
   const startedBefore = () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"other device"', rev: 2 } })
     const storage = fullStorage({ [EXERCISES]: '"changed, bookkeeping lost"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] }) })

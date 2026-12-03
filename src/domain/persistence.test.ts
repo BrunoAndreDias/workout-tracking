@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fullStorage, memoryStorage } from './memoryStorage.ts'
 import { preserveCopy, removeItem, saveItem } from './persistence.ts'
 import { createStorageSession } from './storageSession.ts'
-import { DEVICE_KEY, STORE_KEY } from './storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../modules/storage/addresses.ts'
 
 describe('preserveCopy', () => {
   it('copies the same text again on a storage without key and length, which cannot find the copy it made', () => {
@@ -74,7 +74,7 @@ describe('copies kept aside', () => {
   it('never drops a key outside the app that happens to name a reason', () => {
     const foreign = { 'other-app:replaced:2020-01-01': 'a', 'other-app:replaced:2020-01-02': 'b', 'other-app:replaced:2020-01-03': 'c' }
     const storage = memoryStorage(foreign)
-    expect(preserveCopy(storage, STORE_KEY.exercises, 'now', 'replaced')).toBe(true)
+    expect(preserveCopy(storage, STORE_ADDRESS.exercises, 'now', 'replaced')).toBe(true)
     expect(Object.keys(storage.data)).toEqual(expect.arrayContaining(Object.keys(foreign)))
   })
 
@@ -101,20 +101,20 @@ describe('saveItem', () => {
     const page = createStorageSession()
     const storage = fullStorage()
     storage.refuse = () => true
-    expect(saveItem(page, storage, DEVICE_KEY.theme, 'dark')).toBe(false)
+    expect(saveItem(page, storage, DEVICE_ADDRESS.theme, 'dark')).toBe(false)
     expect(page.storageFull()).toBe(true)
     storage.refuse = () => false
-    expect(saveItem(page, storage, DEVICE_KEY.theme, 'dark')).toBe(true)
+    expect(saveItem(page, storage, DEVICE_ADDRESS.theme, 'dark')).toBe(true)
     expect(page.storageFull()).toBe(false)
-    expect(storage.data).toEqual({ [DEVICE_KEY.theme]: 'dark' })
+    expect(storage.data).toEqual({ [DEVICE_ADDRESS.theme]: 'dark' })
   })
 
   it('reports a save without a storage as failed until a later write of that key succeeds', () => {
     const page = createStorageSession()
     expect(page.storageFull()).toBe(false)
-    expect(saveItem(page, null, DEVICE_KEY.theme, 'dark')).toBe(false)
+    expect(saveItem(page, null, DEVICE_ADDRESS.theme, 'dark')).toBe(false)
     expect(page.storageFull()).toBe(true)
-    expect(saveItem(page, memoryStorage(), DEVICE_KEY.theme, 'dark')).toBe(true)
+    expect(saveItem(page, memoryStorage(), DEVICE_ADDRESS.theme, 'dark')).toBe(true)
     expect(page.storageFull()).toBe(false)
   })
 })

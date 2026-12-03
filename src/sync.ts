@@ -4,8 +4,8 @@ import { preserveCopy, saveItem, storedText } from './domain/persistence.ts'
 import type { BrowserStorage } from './domain/persistence.ts'
 import { isRecord } from './domain/records.ts'
 import type { StorageReport } from './domain/storageHealth.ts'
-import { DEVICE_KEY, isStoreKey, STORE_KEYS } from './domain/storeKeys.ts'
-import type { StoreKey } from './domain/storeKeys.ts'
+import { DEVICE_ADDRESS, isStoreAddress, STORE_ADDRESSES } from './modules/storage/addresses.ts'
+import type { StoreAddress } from './modules/storage/addresses.ts'
 import { formatHave, isRev, parsePutReply, parseStoreList } from './domain/storeProtocol.ts'
 import type { PutBody, Stored, StoreList, StoreRevs } from './domain/storeProtocol.ts'
 import { requestJson } from './requestJson.ts'
@@ -14,8 +14,8 @@ import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedT
 type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused' | 'failed'
 
 interface SyncMeta {
-  revs: Partial<Record<StoreKey, number>>
-  pending: StoreKey[]
+  revs: Partial<Record<StoreAddress, number>>
+  pending: StoreAddress[]
 }
 
 export interface Sync {
@@ -48,7 +48,7 @@ function unreadableStores(): BrowserStorage {
   const storage = memoryStorage()
   const read = storage.getItem
   storage.getItem = (key: string) => {
-    if (isStoreKey(key)) throw new DOMException('The server did not answer.', 'NetworkError')
+    if (isStoreAddress(key)) throw new DOMException('The server did not answer.', 'NetworkError')
     return read(key)
   }
   return storage
@@ -73,18 +73,18 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   if (version !== META_VERSION) return null
   const { revs = {}, pending = [] } = raw
   if (!isRecord(revs) || !Array.isArray(pending)) return null
-  const meta: SyncMeta = { revs: {}, pending: pending.filter(isStoreKey) }
-  for (const [key, rev] of Object.entries(revs)) if (isStoreKey(key) && isRev(rev)) meta.revs[key] = rev
+  const meta: SyncMeta = { revs: {}, pending: pending.filter(isStoreAddress) }
+  for (const [key, rev] of Object.entries(revs)) if (isStoreAddress(key) && isRev(rev)) meta.revs[key] = rev
   return meta
 }
 
 export async function startSync({ storage, health, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
-  const metaRecord = openDeviceRecord(health, storage, DEVICE_KEY.sync, parseMeta, (value) => JSON.stringify(value))
+  const metaRecord = openDeviceRecord(health, storage, DEVICE_ADDRESS.sync, parseMeta, (value) => JSON.stringify(value))
   const meta = metaRecord.value ?? emptyMeta()
   const syncedRecord = openSyncedTexts(health, storage)
   const synced = syncedRecord.value ?? {}
-  const unread = new Set<StoreKey>()
-  const readAtStart = (key: StoreKey): { local: string | null } | null => {
+  const unread = new Set<StoreAddress>()
+  const readAtStart = (key: StoreAddress): { local: string | null } | null => {
     if (unread.has(key)) return null
     try {
       return { local: storedText(storage, key) }
@@ -94,12 +94,12 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
       return null
     }
   }
-  for (const key of STORE_KEYS) {
+  for (const key of STORE_ADDRESSES) {
     const local = readAtStart(key)?.local ?? null
     if (local !== null && !meta.pending.includes(key) && changedSince(synced, key, meta.revs[key], local)) meta.pending = [...meta.pending, key]
   }
-  const conflicts = new Set<StoreKey>()
-  const refused = new Set<StoreKey>()
+  const conflicts = new Set<StoreAddress>()
+  const refused = new Set<StoreAddress>()
   const listeners = new Set<() => void>()
   let status: SyncStatus = 'connected'
   let retry: ReturnType<typeof setTimeout> | undefined
@@ -108,11 +108,11 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
     syncedRecord.save(synced)
     metaRecord.save(meta)
   }
-  const inStep = (key: StoreKey, rev: number, doc: string) => {
+  const inStep = (key: StoreAddress, rev: number, doc: string) => {
     meta.revs[key] = rev
     if (synced[key]?.rev !== rev) synced[key] = { rev, hash: hashText(doc) }
   }
-  const forget = (key: StoreKey) => {
+  const forget = (key: StoreAddress) => {
     delete meta.revs[key]
     delete synced[key]
   }
@@ -128,11 +128,11 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
     console.error('Sync failed', error)
     setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
   }
-  const unpend = (key: StoreKey) => {
+  const unpend = (key: StoreAddress) => {
     meta.pending = meta.pending.filter((k) => k !== key)
   }
 
-  async function push(key: StoreKey): Promise<SyncStatus> {
+  async function push(key: StoreAddress): Promise<SyncStatus> {
     const doc = storedText(storage, key)
     if (doc === null) {
       unpend(key)
@@ -166,7 +166,7 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
   let queue = Promise.resolve()
   const flush = () => (queue = queue.then(pushPending).catch(fail))
   let timer: ReturnType<typeof setTimeout> | undefined
-  const markPending = (key: StoreKey) => {
+  const markPending = (key: StoreAddress) => {
     if (!meta.pending.includes(key)) {
       meta.pending = [...meta.pending, key]
       saveMeta()
@@ -177,14 +177,14 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
 
   async function fetchRemote(): Promise<StoreList | null> {
     const held: StoreRevs = {}
-    for (const key of STORE_KEYS) if (!unread.has(key) && meta.revs[key] !== undefined && storedText(storage, key) !== null) held[key] = meta.revs[key]
+    for (const key of STORE_ADDRESSES) if (!unread.has(key) && meta.revs[key] !== undefined && storedText(storage, key) !== null) held[key] = meta.revs[key]
     const have = formatHave(held)
     const url = have === '' ? base : `${base}?have=${encodeURIComponent(have)}`
     const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (key, rev) => (meta.revs[key] === rev ? storedText(storage, key) : null)), pullTimeoutMs)
     return answer.kind === 'ok' ? answer.body : null
   }
 
-  const differs = (key: StoreKey, text: string | null): boolean => {
+  const differs = (key: StoreAddress, text: string | null): boolean => {
     try {
       return storedText(storage, key) !== (text || null)
     } catch {
@@ -192,9 +192,9 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
     }
   }
 
-  const takeReport = (key: StoreKey) => `${key}:take` as const
+  const takeReport = (key: StoreAddress) => `${key}:take` as const
 
-  function take(key: StoreKey, local: string | null, server: Stored): boolean {
+  function take(key: StoreAddress, local: string | null, server: Stored): boolean {
     if (local !== server.doc) {
       const unsent = local !== null && !isSyncedText(synced, key, meta.revs[key], local)
       if (unsent && !preserveCopy(storage, key, local, 'unsynced')) return false
@@ -210,7 +210,7 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
     return null
   })
   if (remote) {
-    for (const key of STORE_KEYS) {
+    for (const key of STORE_ADDRESSES) {
       const read = readAtStart(key)
       if (read === null) continue
       const { local } = read
@@ -237,12 +237,12 @@ export async function startSync({ storage, health, fetch: request = globalThis.f
     storage: {
       getItem: (key) => storage.getItem(key),
       setItem(key, value) {
-        const changed = isStoreKey(key) && differs(key, value)
+        const changed = isStoreAddress(key) && differs(key, value)
         storage.setItem(key, value)
         if (changed) markPending(key)
       },
       removeItem(key) {
-        const changed = isStoreKey(key) && differs(key, null)
+        const changed = isStoreAddress(key) && differs(key, null)
         storage.removeItem(key)
         if (changed) markPending(key)
       },

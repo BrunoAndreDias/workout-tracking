@@ -3,13 +3,13 @@ import type { EquipmentState } from './equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
 import { readJson } from './persistence.ts'
 import type { StorageLike } from './persistence.ts'
-import { STORE_KEY } from './storeKeys.ts'
-import type { StoreKey } from './storeKeys.ts'
+import { STORE_ADDRESS } from '../modules/storage/addresses.ts'
+import type { StoreAddress } from '../modules/storage/addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
 export interface StoreDef<T> {
-  readonly key: StoreKey
+  readonly key: StoreAddress
   readonly label: string
   readonly version: number
   parse(raw: unknown): T | null
@@ -29,7 +29,7 @@ const sessionJson = (session: WorkoutSession): string => {
 
 export const STORES = {
   exercises: store<readonly Exercise[]>({
-    key: STORE_KEY.exercises,
+    key: STORE_ADDRESS.exercises,
     label: 'exercícios',
     version: EXERCISES_SCHEMA_VERSION,
     parse: parseExercises,
@@ -37,7 +37,7 @@ export const STORES = {
     fresh: () => [],
   }),
   workoutPlans: store<WorkoutPlanState>({
-    key: STORE_KEY.workoutPlans,
+    key: STORE_ADDRESS.workoutPlans,
     label: 'planos de treino',
     version: WORKOUT_PLANS_SCHEMA_VERSION,
     parse: parseWorkoutPlans,
@@ -45,7 +45,7 @@ export const STORES = {
     fresh: () => ({ plans: [], activePlanId: null }),
   }),
   workoutSessions: store<readonly WorkoutSession[]>({
-    key: STORE_KEY.workoutSessions,
+    key: STORE_ADDRESS.workoutSessions,
     label: 'treinos',
     version: WORKOUT_SESSIONS_SCHEMA_VERSION,
     parse: parseWorkoutSessions,
@@ -54,14 +54,14 @@ export const STORES = {
     serialize: (sessions) => `{"version":${WORKOUT_SESSIONS_SCHEMA_VERSION},"sessions":[${sessions.map(sessionJson).join(',')}]}`,
   }),
   equipment: store<EquipmentState>({
-    key: STORE_KEY.equipment,
+    key: STORE_ADDRESS.equipment,
     label: 'material',
     version: EQUIPMENT_SCHEMA_VERSION,
     parse: parseEquipment,
     toDoc: ({ custom, gyms, activeGymId, needs }) => ({ custom, gyms, activeGymId, needs }),
     fresh: freshEquipment,
   }),
-} satisfies Record<keyof typeof STORE_KEY, unknown>
+} satisfies Record<keyof typeof STORE_ADDRESS, unknown>
 
 export type StoreName = keyof typeof STORES
 

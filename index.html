@@ -13,7 +13,7 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f5ef" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161512" />
     <script>
-      try { document.documentElement.dataset.theme = localStorage.getItem('workout-tracking:theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch {}
+      try { document.documentElement.dataset.theme = localStorage.getItem(%THEME_KEY%) ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch {}
     </script>
     <title>Treino</title>
   </head>

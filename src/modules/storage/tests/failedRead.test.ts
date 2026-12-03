@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
-import { mergeBackup } from '../session.ts'
 import { failingStorage } from '../memoryStorage.ts'
 import { session, ids } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
@@ -79,9 +78,7 @@ describe('a store whose read throws', () => {
     storage.failRead(KEY, 'always')
     const current = page.loadAll()
     storage.readWorks(KEY)
-    const merged = mergeBackup(current, { ...current, exercises: row })
-    if (!merged.ok) throw new Error(merged.error)
-    const result = page.writeAll(merged.value, 'merge')
+    const result = page.restore({ ...current, exercises: row }, 'merge')
     expect(result).toEqual({ ok: false, error: 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.' })
     expect(storage.data).toEqual({ [KEY]: SAVED })
   })
@@ -91,7 +88,7 @@ describe('a store whose read throws', () => {
     const page = openOn(storage)
     const current = page.loadAll()
     storage.failRead(KEY, 'always')
-    const result = page.writeAll({ ...current, exercises: row }, 'replace')
+    const result = page.restore({ ...current, exercises: row }, 'replace')
     expect(result).toEqual({ ok: false, error: 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.' })
     expect(storage.data).toEqual({ [KEY]: SAVED })
     expect(page.unreadStores()).toEqual([KEY])

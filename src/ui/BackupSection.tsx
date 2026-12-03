@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
-import { mergeBackup, parseBackup } from '../modules/storage/session.ts'
+import { parseBackup } from '../modules/storage/session.ts'
 import type { ApplyMode } from '../modules/storage/session.ts'
-import { succeed } from '../domain/outcome.ts'
 import type { AppData } from '../modules/storage/session.ts'
 import { downloadBackup } from './exportFile.ts'
 import { describeBackup } from './format.ts'
@@ -39,11 +38,8 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
 
   const apply = (mode: ApplyMode) => {
     if (!incoming) return
-    const current = session.loadAll()
-    if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(current)}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
-    const next = mode === 'replace' ? succeed(incoming) : mergeBackup(current, incoming)
-    if (!next.ok) return setError(next.error)
-    const result = session.writeAll(next.value, mode)
+    if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(session.loadAll())}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
+    const result = session.restore(incoming, mode)
     if (!result.ok) return setError(result.error)
     reloadApp()
   }

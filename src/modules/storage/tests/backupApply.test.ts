@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
+import { SUPINO } from '../../../domain/workoutFixtures.ts'
 import { fullStorage } from '../memoryStorage.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'
-import { EMPTY, filled, merged, quotaStorage, SUPINO_EXERCISE } from './backupFixtures.ts'
+import { EMPTY, filled, quotaStorage, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 
 describe('applying a Backup is all or nothing', () => {
   const FAILED = { ok: false, error: 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.' }
@@ -20,7 +21,7 @@ describe('applying a Backup is all or nothing', () => {
     const page = openOn(storage)
     let refused = false
     storage.refuse = (key) => key === STORE_ADDRESS.workoutSessions && !refused && (refused = true)
-    expect(page.writeAll(incoming(), 'replace')).toEqual(FAILED)
+    expect(page.restore(incoming(), 'replace')).toEqual(FAILED)
     const copies = Object.keys(storage.data).filter((k) => k.includes(':replaced:'))
     expect(copies.map((k) => storage.data[k])).toEqual(Object.values(initial))
     for (const k of copies) delete storage.data[k]
@@ -31,21 +32,21 @@ describe('applying a Backup is all or nothing', () => {
     const initial = before()
     const storage = quotaStorage(initial, 4)
     const page = openOn(storage)
-    expect(page.writeAll(merged(page.loadAll(), incoming()), 'merge')).toEqual(FAILED)
+    expect(page.restore(incoming(), 'merge')).toEqual(FAILED)
     expect(storage.data).toEqual(initial)
     expect(storage.data[STORE_ADDRESS.exercises]).toBeUndefined()
   })
 
-  it('restores every key and rethrows when saving a store throws in the app\'s own code', () => {
+  it('puts every key back and rethrows when saving a store partway through throws in the app\'s own code', () => {
     const initial = before()
     const storage = quotaStorage(initial, 99)
     const page = openOn(storage)
     const toJSON = () => {
       throw new TypeError('serialiser bug')
     }
-    const { equipment } = openOn(filled()).loadAll()
-    const broken: AppData = { ...incoming(), equipment: { ...equipment, gyms: equipment.gyms.map((gym) => Object.assign({ ...gym }, { toJSON })) } }
-    expect(() => page.writeAll(broken, 'merge')).toThrow('serialiser bug')
+    const broken: AppData = { ...incoming(), workoutSessions: [Object.assign(workout('ws-9', SUPINO), { toJSON })] }
+    expect(() => page.restore(broken, 'merge')).toThrow('serialiser bug')
+    expect(storage.data[STORE_ADDRESS.exercises]).toBeUndefined()
     expect(storage.data).toEqual(initial)
   })
 
@@ -54,7 +55,7 @@ describe('applying a Backup is all or nothing', () => {
     const page = openOn(storage)
     let applyFailed = false
     storage.refuse = (key) => (key === STORE_ADDRESS.workoutSessions ? !applyFailed && (applyFailed = true) : key === STORE_ADDRESS.workoutPlans && applyFailed)
-    expect(page.writeAll(incoming(), 'merge')).toEqual({ ok: false, error: 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporta uma cópia antes de recarregar.' })
+    expect(page.restore(incoming(), 'merge')).toEqual({ ok: false, error: 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporta uma cópia antes de recarregar.' })
     expect(page.saveStore('workoutSessions', [])).toBe(true)
     expect(page.storageFull()).toBe(true)
   })
@@ -68,7 +69,7 @@ describe('applying a Backup is all or nothing', () => {
     storage.removeItem = () => {
       throw new DOMException('denied', 'SecurityError')
     }
-    expect(page.writeAll(incoming(), 'merge').ok).toBe(false)
+    expect(page.restore(incoming(), 'merge').ok).toBe(false)
     expect({ ...storage.data, [STORE_ADDRESS.exercises]: undefined }).toEqual({ ...initial, [STORE_ADDRESS.exercises]: undefined })
     expect(page.storageFull()).toBe(true)
   })
@@ -76,7 +77,7 @@ describe('applying a Backup is all or nothing', () => {
   it('reports success and writes every store when nothing throws', () => {
     const storage = quotaStorage(before(), 99)
     const page = openOn(storage)
-    expect(page.writeAll(incoming(), 'replace')).toEqual({ ok: true })
+    expect(page.restore(incoming(), 'replace')).toEqual({ ok: true })
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: 4, sessions: [] })
     expect(STORE_ADDRESS.exercises in storage.data).toBe(true)
   })

@@ -38,6 +38,7 @@ _Avoid_: Table, collection
 **Backup**:
 One JSON file holding every store the app keeps, and still the one portable copy of the data: Exercises, Workout Plans, Workout Sessions and Material (the Locais, the user's own Material and their corrections), each in the form the app saves it.
 Importing either merges it in or replaces everything.
+Restoring a Backup is one action of the Storage Session. It takes the file's data and merge or replace, and returns the outcome. The Backup screen only asks before a replace, shows a refusal or reloads.
 The Apple Watch values and workouts of a Backup from an older version of this app are ignored.
 A Backup from the meal-planning app is rejected like any other file that is not this app's.
 A Workout Plan in a file from before Training Splits that fits no split is dropped from the import, not a reason to reject the file.

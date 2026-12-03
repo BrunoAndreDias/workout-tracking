@@ -124,7 +124,7 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
   })
 }
 
-export function mergeBackup(current: AppData, incoming: AppData): Outcome<AppData> {
+function mergeBackup(current: AppData, incoming: AppData): Outcome<AppData> {
   const workouts = mergeWorkouts(current, incoming)
   if (!workouts.ok) return workouts
   return succeed({ ...workouts.value, equipment: mergeEquipment(current.equipment, incoming.equipment) })
@@ -142,6 +142,7 @@ type Snapshot = readonly (readonly [StoreAddress, string | null])[]
 interface Restoring {
   readonly storage: RemovableStorage
   readonly warning: StorageHealthReporter
+  readonly loadAll: () => AppData
   readonly saveStore: <N extends StoreName>(name: N, value: AppData[N]) => boolean
 }
 
@@ -163,7 +164,12 @@ function keepReplacedCopies(storage: StorageLike, snapshot: Snapshot): boolean {
   return snapshot.every(([key, raw]) => !raw || preserveCopy(storage, key, raw, 'replaced'))
 }
 
-export function writeAll({ storage, warning, saveStore }: Restoring, data: AppData, mode: ApplyMode): Outcome<void> {
+export function restoreBackup(restoring: Restoring, incoming: AppData, mode: ApplyMode): Outcome<void> {
+  const next = mode === 'replace' ? succeed(incoming) : mergeBackup(restoring.loadAll(), incoming)
+  return next.ok ? writeAll(restoring, next.value, mode) : next
+}
+
+function writeAll({ storage, warning, saveStore }: Restoring, data: AppData, mode: ApplyMode): Outcome<void> {
   if (warning.unreadStores().length > 0) return fail(UNREAD)
   const snapshot = readSnapshot(warning, storage)
   if (snapshot === null) return fail(UNREAD)
@@ -172,14 +178,14 @@ export function writeAll({ storage, warning, saveStore }: Restoring, data: AppDa
   try {
     saved = STORE_NAMES.every(<N extends StoreName>(name: N) => saveStore(name, data[name]))
   } catch (bug) {
-    restore(warning, storage, snapshot)
+    putBack(warning, storage, snapshot)
     throw bug
   }
   if (saved) return DONE
-  return fail(restore(warning, storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED)
+  return fail(putBack(warning, storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED)
 }
 
-function restore(warning: SaveReport, storage: RemovableStorage, snapshot: Snapshot): boolean {
+function putBack(warning: SaveReport, storage: RemovableStorage, snapshot: Snapshot): boolean {
   const refusalsOnly: SaveReport = {
     reportSave(key, saved) {
       if (!saved) warning.reportSave(key, false)

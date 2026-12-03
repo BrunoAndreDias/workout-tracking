@@ -4,7 +4,7 @@ import { freshEquipment } from '../../../domain/equipment.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { fullStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
-import { EMPTY, filled, merged, SUPINO_EXERCISE } from './backupFixtures.ts'
+import { EMPTY, filled, SUPINO_EXERCISE } from './backupFixtures.ts'
 
 describe('replacing everything keeps a copy of what it replaces', () => {
   const copiesOf = (data: Record<string, string>) =>
@@ -22,7 +22,7 @@ describe('replacing everything keeps a copy of what it replaces', () => {
       writes.push(k)
       write(k, v)
     }
-    expect(page.writeAll({ ...EMPTY, exercises: [SUPINO_EXERCISE] }, 'replace')).toEqual({ ok: true })
+    expect(page.restore({ ...EMPTY, exercises: [SUPINO_EXERCISE] }, 'replace')).toEqual({ ok: true })
     expect(copiesOf(storage.data)).toEqual(STORE_ADDRESSES.map((key) => [key, old[key]]))
     expect(writes.slice(0, 4).every((k) => k.includes(':replaced:'))).toBe(true)
     expect(page.loadAll().equipment).toEqual(freshEquipment())
@@ -33,7 +33,7 @@ describe('replacing everything keeps a copy of what it replaces', () => {
     const page = openOn(storage)
     const old = { ...storage.data }
     storage.refuse = (key) => key.startsWith(`${STORE_ADDRESS.equipment}:replaced:`)
-    expect(page.writeAll(EMPTY, 'replace')).toEqual({
+    expect(page.restore(EMPTY, 'replace')).toEqual({
       ok: false,
       error: 'Não foi possível guardar uma cópia dos dados atuais antes de os substituir: o armazenamento do navegador não tem espaço. Não foi alterado nada.',
     })
@@ -45,7 +45,7 @@ describe('replacing everything keeps a copy of what it replaces', () => {
     const storage = filled()
     const page = openOn(storage)
     delete storage.data[STORE_ADDRESS.exercises]
-    expect(page.writeAll(EMPTY, 'replace')).toEqual({ ok: true })
+    expect(page.restore(EMPTY, 'replace')).toEqual({ ok: true })
     expect(copiesOf(storage.data).map(([key]) => key)).not.toContain(STORE_ADDRESS.exercises)
   })
 
@@ -54,10 +54,10 @@ describe('replacing everything keeps a copy of what it replaces', () => {
     const page = openOn(storage)
     const old = { ...storage.data }
     const incoming = page.loadAll()
-    expect(page.writeAll(EMPTY, 'replace')).toEqual({ ok: true })
-    expect(page.writeAll(incoming, 'replace')).toEqual({ ok: true })
+    expect(page.restore(EMPTY, 'replace')).toEqual({ ok: true })
+    expect(page.restore(incoming, 'replace')).toEqual({ ok: true })
     for (const key of STORE_ADDRESSES) expect(copiesOf(storage.data)).toContainEqual([key, old[key]])
-    expect(page.writeAll(EMPTY, 'replace')).toEqual({ ok: true })
+    expect(page.restore(EMPTY, 'replace')).toEqual({ ok: true })
     const kept = copiesOf(storage.data)
     expect(kept).toHaveLength(new Set(kept.map(([key, text]) => `${key}\n${text}`)).size)
     for (const key of STORE_ADDRESSES) expect(kept.filter(([k]) => k === key).length).toBeLessThanOrEqual(2)
@@ -66,7 +66,7 @@ describe('replacing everything keeps a copy of what it replaces', () => {
   it('keeps no copy when merging, since a merge loses nothing', () => {
     const storage = filled()
     const page = openOn(storage)
-    expect(page.writeAll(merged(page.loadAll(), { ...EMPTY, exercises: [{ id: ids.exercise('ex-remo'), name: 'Remo' }] }), 'merge')).toEqual({ ok: true })
+    expect(page.restore({ ...EMPTY, exercises: [{ id: ids.exercise('ex-remo'), name: 'Remo' }] }, 'merge')).toEqual({ ok: true })
     expect(copiesOf(storage.data)).toEqual([])
   })
 })

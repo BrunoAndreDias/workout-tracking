@@ -3,7 +3,7 @@ import type { CopyReason, RemovableStorage } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import type { StorageHealth, StorageHealthReporter } from './warning.ts'
 import type { DeviceAddress, StoreAddress } from '../addresses.ts'
-import { exportBackupFrom, writeAll } from './backup.ts'
+import { exportBackupFrom, restoreBackup } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import { mapStores, readStoreDocument, serializeStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
@@ -17,7 +17,7 @@ export interface StorageSession extends Pick<StorageHealth, 'storageFull' | 'unr
   readonly saveDeviceValue: (address: DeviceAddress, text: string) => boolean
   readonly storeLabel: (address: StoreAddress) => string
   readonly exportBackup: () => Exported
-  readonly writeAll: (data: AppData, mode: ApplyMode) => Outcome<void>
+  readonly restore: (incoming: AppData, mode: ApplyMode) => Outcome<void>
 }
 
 const LABELS = new Map<StoreAddress, string>(STORE_NAMES.map((name) => [STORES[name].key, STORES[name].label]))
@@ -95,12 +95,14 @@ export function createStorageSession(storage: RemovableStorage, warning: Storage
     return { data, migrated }
   }
 
+  const loadAll = (): AppData => openAll().data
+
   return {
     storageFull: warning.storageFull,
     unreadStores: warning.unreadStores,
     subscribe: warning.subscribe,
     openAll,
-    loadAll: () => openAll().data,
+    loadAll,
     saveStore,
     saveMigrated({ data, migrated }) {
       for (const name of migrated) saveStore(name, data[name])
@@ -108,6 +110,6 @@ export function createStorageSession(storage: RemovableStorage, warning: Storage
     saveDeviceValue: (address, text) => saveItem(warning, storage, address, text),
     storeLabel: (address) => LABELS.get(address) ?? address,
     exportBackup: () => exportBackupFrom(storage),
-    writeAll: (data, mode) => writeAll({ storage, warning, saveStore }, data, mode),
+    restore: (incoming, mode) => restoreBackup({ storage, warning, loadAll, saveStore }, incoming, mode),
   }
 }

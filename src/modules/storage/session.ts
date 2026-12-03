@@ -1,5 +1,5 @@
 export { createStorageSession } from './lib/session.ts'
 export type { StorageSession } from './lib/session.ts'
 export type { AppData } from './lib/stores.ts'
-export { exportBackupFrom, mergeBackup, parseBackup } from './lib/backup.ts'
+export { exportBackupFrom, parseBackup } from './lib/backup.ts'
 export type { ApplyMode, Exported } from './lib/backup.ts'

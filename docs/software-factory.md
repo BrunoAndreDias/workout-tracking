@@ -18,6 +18,7 @@ Every agent job installs Matt Pocock's `pr` and `code-review` skills into `~/.cl
 - A comment from you on a pull request whose first line starts with "address the comments" or similar (address, fix, handle, apply, implement, resolve, tackle or do, then comments, review, feedback or threads within 40 characters), or `agent:implement` on a pull request: `.github/workflows/agent-implement-pr.yml` fixes every open thread, nothing else on the pull request. A thread is open when it is unresolved and its last comment is not the factory's answer, so the reviewer bot's threads count and an answered thread waits until you reply in it. The rest of your comment reaches the agent as part of the ask. It reacts 👀 to the comment, runs `npm run check`, pushes, and replies on each open thread; resolving them is yours. With no open thread it refuses with a comment. It never runs on a fork. GitHub never lets you request changes on your own pull request, and the factory opens them as you, so a comment is the way to ask.
 - `agent:merge` on a pull request: `.github/workflows/agent-merge.yml` merges `main` into the branch and, when that conflicts, has the agent resolve the conflicts so both sides' changes survive. It runs `npm run check`, pushes, marks a draft ready and merges the pull request into `main`, then comments with how it resolved each conflict. Adding the label is your approval of the merge. When `main` moves during the run, it merges the new `main` in, runs `npm run check` again and pushes, once. It stops with `agent:blocked` and merges nothing when a conflict needs your decision, `npm run check` fails, the new `main` conflicts, `main` moved after the last check, or the branch moved during the run; in the last three cases re-add the label. It never runs on a fork or on a pull request that does not target `main`.
 - `agent:in-progress` and `agent:blocked` are set by the workflows. A blocked run's comment quotes why it failed and says how to retry.
+- A run that ends in `startup_failure` never ran a step, so it comments nowhere and labels nothing. Every three hours `.github/workflows/agent-watchdog.yml` lists the new ones in one open issue, "Factory: workflow runs failed to start". `gh run view` only says such a run "likely failed because of a workflow file issue". Read the run's web page for the real reason, which can be a repository setting such as the `pull_request_target` policy below.
 - Every agent job uploads the agent's Claude Code session files, subagents included, as a `<job>-transcript` artifact kept 14 days, from `.github/actions/agent-transcript`. The run log shows only the agent's shell commands and skill calls. The transcript also holds its file reads and edits, which a retro needs. Anyone signed in to GitHub can download a public repo's artifacts, so the step replaces the OAuth token with `[redacted]` before the upload.
 - Each workflow first creates or updates the labels it adds, from `.github/actions/agent-labels`: `agent:in-progress`, `agent:blocked`, `agent:implement`, `agent:review`, `needs-a-human`, `agent:improvement:workaround` and `agent:improvement:pattern`. Change a colour or description there, because the next run undoes a change made in GitHub.
 - `agent:local` on an issue: the local loop picks it up.
@@ -54,4 +55,17 @@ A planner picks the unblocked open issues labelled `agent:local`. Up to three im
 - `claude setup-token`, saved as the repo secret `CLAUDE_CODE_OAUTH_TOKEN`.
 - Limit issue and pull request creation to collaborators: the repo is public.
 - Create the starting labels: `gh label create agent:implement --color 5319E7`, `gh label create agent:review --color 5319E7`, `gh label create agent:local --color 5319E7`, `gh label create agent:explore --color 5319E7`, `gh label create agent:improvement:workaround --color C5DEF5`, `gh label create agent:improvement:pattern --color BFD4F2` and `gh label create needs-a-human --color D93F0B`. The button fails to file an issue while `agent:explore` is missing.
+- On a public repo, allow `pull_request_target` for the merger and Implement PR. GitHub blocks it there by default, and both workflows then fail to start:
+
+  ```sh
+  gh api -X POST repos/{owner}/{repo}/actions/policies --input - <<'EOF'
+  {
+    "name": "Factory: allow pull_request_target for the merger and Implement PR",
+    "enforcement": "active",
+    "conditions": { "workflow_path": { "include": [".github/workflows/agent-merge.yml", ".github/workflows/agent-implement-pr.yml"], "exclude": [] } },
+    "rules": [{ "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target", "issue_comment"] } }]
+  }
+  EOF
+  ```
+
 - The workflows run from `main`, so the first end-to-end test happens after they merge.

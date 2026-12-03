@@ -160,3 +160,6 @@ ADR-0010
 npm run
 @@ non_ui_samples
 'src/domain/rir.ts', 'server/storeApi.ts', 'e2e/ui.mjs'
+@@ actions
+on
+@@ actions_note

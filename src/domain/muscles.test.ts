@@ -82,7 +82,7 @@ describe('muscle groups of Workout Sessions', () => {
 
   it('counts only done sets, each in full for every primary muscle', () => {
     const { muscles, ungrouped } = doneMuscleSets([session(['bench', [done, done, done, pending]], ['rdl', [done, done]])], namer(exercises))
-    expect(Object.entries(muscles).filter(([, n]) => n > 0)).toEqual([['chest', 3], ['hamstrings', 2], ['glutes', 2]])
+    expect([...muscles].filter(([, n]) => n > 0)).toEqual([['chest', 3], ['hamstrings', 2], ['glutes', 2]])
     expect(ungrouped).toEqual([])
   })
 
@@ -91,7 +91,7 @@ describe('muscle groups of Workout Sessions', () => {
       [session(['bench', [done, done]], ['mine', [done]]), session(['bench', [done]], ['rdl', [pending]], ['mine', [done, pending]])],
       namer(exercises),
     )
-    expect(Object.entries(muscles).filter(([, n]) => n > 0)).toEqual([['chest', 3]])
+    expect([...muscles].filter(([, n]) => n > 0)).toEqual([['chest', 3]])
     expect(ungrouped).toEqual([{ name: 'Supino', sets: 2 }])
     expect(doneMuscleSets([session(['mine', [pending]])], namer(exercises)).ungrouped).toEqual([])
   })

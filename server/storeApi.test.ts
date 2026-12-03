@@ -1,6 +1,5 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer, request } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -34,7 +33,9 @@ async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}): 
     server.close()
     stores.close()
   }
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
+  const address = server.address()
+  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
+  return `http://127.0.0.1:${address.port}/api/stores`
 }
 
 async function start(options: { maxBodyBytes?: number } = {}) {

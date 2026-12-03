@@ -30,7 +30,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
   const [picking, setPicking] = useState(false)
   const nameOf = nameLookup(exercises)
   const trained = doneMuscleSets([session], nameOf).muscles
-  const muscles = MUSCLES.filter((m) => trained[m] > 0)
+  const muscles = MUSCLES.filter((m) => (trained.get(m) ?? 0) > 0)
   const planned = new Map<ExerciseId, PlannedExercise>(day?.exercises.map((p) => [p.exerciseId, p]))
   const sessionId = session.id
   const total = session.exercises.reduce((n, e) => n + e.sets.length, 0)
@@ -75,7 +75,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
             {done}/{total} séries feitas
           </p>
         )}
-        {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained[m]}`).join(' · ')}</p>}
+        {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained.get(m)}`).join(' · ')}</p>}
         <button type="button" className="text-btn add-exercise" onClick={() => setPicking(true)}>
           <PlusIcon />
           Exercício

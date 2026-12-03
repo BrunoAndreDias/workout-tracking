@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { REGIONS } from '../domain/anatomy.ts'
 import type { Side } from '../domain/anatomy.ts'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
@@ -15,6 +14,12 @@ import { HALVES, regionsOf } from './bodyHalves.ts'
 import { FIGURE_BOX, MIRROR, SIDE_LABEL } from './bodyShape.ts'
 import { plural } from './format.ts'
 
+declare module 'react' {
+  interface CSSProperties {
+    [property: `--${string}`]: string
+  }
+}
+
 const ZONE_LABEL: Record<VolumeZone, string> = { below: 'abaixo', within: 'na zona', above: 'acima' }
 const sets = (n: number) => plural(n, 'série', 'séries')
 const percent = (n: number, of: number) => `${Math.round((n / of) * 100)}%`
@@ -25,7 +30,7 @@ interface Selection {
   onSelect: (muscle: Muscle | null) => void
 }
 
-function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selection & { side: Side; sets: Readonly<Record<Muscle, number>>; most: number }) {
+function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selection & { side: Side; sets: ReadonlyMap<Muscle, number>; most: number }) {
   const regions = regionsOf(side)
   const half = (transform?: string) => (
     <g transform={transform}>
@@ -33,8 +38,8 @@ function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selectio
       {regions.map(([region, d]) => {
         const group = REGIONS[region].group
         if (!group) return <path key={region} className="bm-region" d={d} />
-        const n = setsOf[group]
-        const style = n > 0 ? ({ '--volume': `${Math.round(VOLUME_FLOOR + (n / most) * (100 - VOLUME_FLOOR))}%` } as CSSProperties) : undefined
+        const n = setsOf.get(group) ?? 0
+        const style = n > 0 ? { '--volume': `${Math.round(VOLUME_FLOOR + (n / most) * (100 - VOLUME_FLOOR))}%` } : undefined
         return (
           <path
             key={region}
@@ -83,7 +88,7 @@ function VolumeRow({ volume, top, total, scale, selected, onSelect }: Selection 
         onClick={() => onSelect(picked ? null : volume.muscle)}
       >
         <span className="muscle-name">{MUSCLE_LABEL[volume.muscle]}</span>
-        <span className="volume-track" aria-hidden="true" style={{ '--low': at(REFERENCE_RANGE.low), '--high': at(REFERENCE_RANGE.high) } as CSSProperties}>
+        <span className="volume-track" aria-hidden="true" style={{ '--low': at(REFERENCE_RANGE.low), '--high': at(REFERENCE_RANGE.high) }}>
           <span className="volume-bar" style={{ width: at(volume.sets) }} />
         </span>
         <span className="volume-sets">{volume.sets === 0 ? 'sem séries' : sets(volume.sets)}</span>
@@ -122,7 +127,7 @@ export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[];
   const most = ranked[0]?.sets ?? 0
   const total = ranked.reduce((n, m) => n + m.sets, 0)
   const scale = Math.max(most, REFERENCE_RANGE.high + 4)
-  const setsOf = Object.fromEntries(muscles.map((m) => [m.muscle, m.sets])) as Record<Muscle, number>
+  const setsOf = new Map(muscles.map((m) => [m.muscle, m.sets]))
   const notes = volumeNotes(muscles)
   const pick = { selected, onSelect: setSelected }
   const row = (m: MuscleVolume) => <VolumeRow key={m.muscle} volume={m} top={m.sets > 0 && m.sets === most} total={total} scale={scale} {...pick} />
@@ -138,7 +143,7 @@ export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[];
             <VolumeFigure side="back" sets={setsOf} most={most || 1} {...pick} />
           </div>
           <p className="volume-legend muted">
-            Menos <span className="volume-scale" aria-hidden="true" style={{ '--volume-floor': `${VOLUME_FLOOR}%` } as CSSProperties} /> Mais <span className="volume-untrained-key" aria-hidden="true" /> Sem séries
+            Menos <span className="volume-scale" aria-hidden="true" style={{ '--volume-floor': `${VOLUME_FLOOR}%` }} /> Mais <span className="volume-untrained-key" aria-hidden="true" /> Sem séries
           </p>
           <p className="muted volume-hint">Toca num músculo para o ver na lista.</p>
         </div>

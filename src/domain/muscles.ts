@@ -4,7 +4,7 @@ import type { ExerciseId } from './types.ts'
 import { doneSets } from './workouts.ts'
 import type { WorkoutDay, WorkoutSession } from './workouts.ts'
 
-export const MUSCLES = Object.keys(MUSCLE_LABEL) as Muscle[]
+export const MUSCLES: readonly Muscle[] = Object.keys(MUSCLE_LABEL).filter((m): m is Muscle => Object.hasOwn(MUSCLE_LABEL, m))
 
 interface NamedSets {
   readonly name: string
@@ -12,18 +12,18 @@ interface NamedSets {
 }
 
 interface MuscleSets {
-  readonly muscles: Readonly<Record<Muscle, number>>
+  readonly muscles: ReadonlyMap<Muscle, number>
   readonly ungrouped: readonly NamedSets[]
 }
 
 function muscleSets(items: readonly NamedSets[]): MuscleSets {
-  const muscles = Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>
+  const muscles = new Map(MUSCLES.map((m) => [m, 0]))
   const ungrouped = new Map<string, number>()
   for (const { name, sets } of items) {
     if (sets === 0) continue
     const entry = catalogEntry(name)
     if (!entry) ungrouped.set(name, (ungrouped.get(name) ?? 0) + sets)
-    else for (const m of entry.primary) muscles[m] += sets
+    else for (const m of entry.primary) muscles.set(m, (muscles.get(m) ?? 0) + sets)
   }
   return { muscles, ungrouped: [...ungrouped].map(([name, n]) => ({ name, sets: n })) }
 }
@@ -40,7 +40,7 @@ export interface DayMuscle {
 
 export function dayMuscleSets(day: WorkoutDay, nameOf: (id: ExerciseId) => string): DayMuscle[] {
   const { muscles } = muscleSets(planned(day, nameOf))
-  return MUSCLES.filter((m) => muscles[m] > 0).map((muscle) => ({ muscle, sets: muscles[muscle] }))
+  return MUSCLES.filter((m) => (muscles.get(m) ?? 0) > 0).map((muscle) => ({ muscle, sets: muscles.get(muscle) ?? 0 }))
 }
 
 export interface MuscleVolume {
@@ -58,7 +58,7 @@ export function blockMuscles(days: readonly WorkoutDay[], nameOf: (id: ExerciseI
   const week = muscleSets(days.flatMap((d) => planned(d, nameOf)))
   const trains = days.map((d) => ({ name: d.name, muscles: dayMuscleSets(d, nameOf).map((m) => m.muscle) }))
   return {
-    muscles: MUSCLES.map((muscle) => ({ muscle, sets: week.muscles[muscle], days: trains.filter((d) => d.muscles.includes(muscle)).map((d) => d.name) })),
+    muscles: MUSCLES.map((muscle) => ({ muscle, sets: week.muscles.get(muscle) ?? 0, days: trains.filter((d) => d.muscles.includes(muscle)).map((d) => d.name) })),
     ungrouped: week.ungrouped,
   }
 }

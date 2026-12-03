@@ -2,7 +2,7 @@
 
 The ids and dates in `src/domain/types.ts` are branded strings, so an `ExerciseId` cannot pass for a `WorkoutPlanId`. Nothing that made a brand checked it: the storage parsers narrowed with a guard that only said "a string" and cast to the brand afterwards, `newId` minted any string type, and times and derived ids were template literals cast to the brand. The reducers then re-checked values that were already typed, and tests cast invalid values to reach those checks.
 
-Each id and time brand now has one guard, built with `brandGuard` (`src/domain/brands.ts`). The storage parsers narrow with it, so they need no cast. A value the code builds itself, such as a fresh id or a time on a date, goes through `mint`, which throws an `Error` when the text does not fit, because that is a bug rather than bad input. `IsoDate` keeps its own checked constructor, `parseIsoDate` in `src/domain/dates.ts`, the one file allowed to cast to a brand.
+Each id and time brand now has one guard, built with `brandGuard` (`src/domain/brands.ts`). The storage parsers narrow with it, so they need no cast. A value the code builds itself, such as a fresh id or a time on a date, goes through `mint`, which throws an `Error` when the text does not fit, because that is a bug rather than bad input. `IsoDate` is built the same way: `parseIsoDate` narrows with its guard, and `toIsoDate` goes through `mint`.
 
 The UI parses select values with the same guards before it dispatches them, so a reducer no longer re-checks the type of an id or a Role. It still checks what the type cannot say: whether an id is already taken, whether Material is on a list, and the ranges of sets, reps and weeks.
 

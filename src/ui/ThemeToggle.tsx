@@ -1,6 +1,4 @@
 import { useState, type ReactElement } from 'react'
-import { defaultStorage } from '../modules/storage/currentStorage.ts'
-import { saveItem } from '../modules/storage/storageText.ts'
 import { DEVICE_ADDRESS } from '../modules/storage/addresses.ts'
 import { useStorageSession } from './storageSessionContext.ts'
 import { LeafIcon, MoonIcon, SunIcon } from './icons.tsx'
@@ -31,7 +29,7 @@ export function ThemeToggle() {
 
   function toggle() {
     document.documentElement.dataset.theme = next
-    saveItem(session, defaultStorage(), DEVICE_ADDRESS.theme, next)
+    session.saveDeviceValue(DEVICE_ADDRESS.theme, next)
     setTheme(next)
   }
 

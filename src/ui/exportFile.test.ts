@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from '../modules/storage/memoryStorage.ts'
-import { STORES } from '../modules/storage/session.ts'
+import { STORE_ADDRESS } from '../modules/storage/addresses.ts'
+import { createStorageSession } from '../modules/storage/session.ts'
+import type { BrowserStorage } from '../modules/storage/storageText.ts'
+import { createStorageHealth } from '../modules/storage/warning.ts'
 import { downloadBackup } from './exportFile.ts'
+
+const sessionOn = (storage: BrowserStorage) => createStorageSession(storage, createStorageHealth())
 
 describe('downloading a Backup', () => {
   afterEach(() => {
@@ -12,7 +17,7 @@ describe('downloading a Backup', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(downloadBackup(memoryStorage())).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
+    expect(downloadBackup(sessionOn(memoryStorage()))).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
   })
 
   it('clicks a link to the file once the browser takes it', () => {
@@ -20,7 +25,7 @@ describe('downloading a Backup', () => {
     vi.stubGlobal('document', { createElement: () => ({ click }) })
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
-    expect(downloadBackup(memoryStorage())).toEqual({ ok: true, value: undefined })
+    expect(downloadBackup(sessionOn(memoryStorage()))).toEqual({ ok: true, value: undefined })
     expect(click).toHaveBeenCalledOnce()
   })
 
@@ -28,8 +33,8 @@ describe('downloading a Backup', () => {
     vi.stubGlobal('document', { createElement: () => ({ click: vi.fn() }) })
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
-    const storage = memoryStorage({ [STORES.workoutPlans.key]: '{nope', [STORES.equipment.key]: '{nope' })
-    expect(downloadBackup(storage)).toEqual({
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: '{nope', [STORE_ADDRESS.equipment]: '{nope' })
+    expect(downloadBackup(sessionOn(storage))).toEqual({
       ok: false,
       error: 'Não foi possível exportar: planos de treino, material. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.',
     })

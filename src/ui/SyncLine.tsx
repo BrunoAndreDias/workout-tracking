@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { STORE_NAMES, STORES } from '../modules/storage/session.ts'
+import { STORE_ADDRESSES } from '../modules/storage/addresses.ts'
 import type { Sync } from '../sync.ts'
 import { Notice } from './Notice.tsx'
 import { useStorageSession } from './storageSessionContext.ts'
@@ -53,10 +53,10 @@ function SyncState({ sync }: { sync: Sync }) {
 }
 
 export function SyncLine({ sync }: { sync: Sync | null }) {
-  const { subscribe, storageFull, unreadStores } = useStorageSession()
+  const { subscribe, storageFull, unreadStores, storeLabel } = useStorageSession()
   const full = useSyncExternalStore(subscribe, storageFull)
   const unread = useSyncExternalStore(subscribe, unreadStores)
-  const unreadLabels = STORE_NAMES.filter((name) => unread.includes(STORES[name].key)).map((name) => STORES[name].label)
+  const unreadLabels = STORE_ADDRESSES.filter((address) => unread.includes(address)).map(storeLabel)
   return (
     <div className="sync-lines">
       {sync && unreadLabels.length > 0 && (

@@ -16,7 +16,7 @@ export interface StorageReport extends SaveReport {
   readonly reportUnread: (key: StoreAddress) => void
 }
 
-type StorageHealthReporter = StorageHealth & StorageReport
+export type StorageHealthReporter = StorageHealth & StorageReport
 
 export function createStorageHealth(): StorageHealthReporter {
   const failing = new Set<SaveTarget>()

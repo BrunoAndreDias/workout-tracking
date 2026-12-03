@@ -1,17 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { createStorageSession, STORES } from '../session.ts'
+import { describe, expect, it } from 'vitest'
+import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { note } from '../../../domain/workoutFixtures.ts'
-import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
-import type { StorageSession } from '../session.ts'
+import { WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
+import { openOn } from './pages.ts'
 
-let page: StorageSession
-beforeEach(() => {
-  page = createStorageSession()
-})
-
-const KEY = STORES.workoutSessions.key
+const KEY = STORE_ADDRESS.workoutSessions
 const copies = (data: Record<string, string>, kind: 'migrated' | 'unreadable') =>
   Object.entries(data)
     .filter(([k]) => k.startsWith(`${KEY}:${kind}:`))
@@ -37,15 +32,17 @@ const FULL = {
 describe('workout sessions at version 4', () => {
   it('saves every optional key and reads each one back', () => {
     const storage = memoryStorage()
-    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions({ version: 4, sessions: [FULL] })), storage)
+    const page = openOn(storage)
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 4, sessions: [FULL] })))
     expect(JSON.parse(storage.data[KEY])).toEqual({ version: 4, sessions: [FULL] })
-    expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([FULL])
+    expect(page.loadAll().workoutSessions).toEqual([FULL])
   })
 
   it('reads a version 3 document with all its keys, keeping its text aside before saving it as version 4', () => {
     const v3 = JSON.stringify({ version: 3, sessions: [FULL] })
     const storage = memoryStorage({ [KEY]: v3 })
-    page.saveStore(STORES.workoutSessions, page.loadStore(STORES.workoutSessions, storage), storage)
+    const page = openOn(storage)
+    page.saveStore('workoutSessions', page.loadAll().workoutSessions)
     expect(copies(storage.data, 'migrated')).toEqual([v3])
     expect(JSON.parse(storage.data[KEY])).toEqual({ version: 4, sessions: [FULL] })
   })
@@ -53,10 +50,11 @@ describe('workout sessions at version 4', () => {
   it('is refused, not rewritten, by a build that knows only an older version', () => {
     const newer = JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION + 1, sessions: [{ ...FULL, later: true }] })
     const storage = memoryStorage({ [KEY]: newer })
-    const opened = page.openAll(storage)
+    const page = openOn(storage)
+    const opened = page.openAll()
     expect(opened.data.workoutSessions).toEqual([])
     expect(opened.migrated).toEqual([])
-    page.saveMigrated(opened, storage)
+    page.saveMigrated(opened)
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
     expect(storage.data[KEY]).toBe(newer)
   })
@@ -65,19 +63,21 @@ describe('workout sessions at version 4', () => {
 
 describe('a document this build refuses', () => {
   it('leaves a newer Workout Plans document in place as the app starts with empty plans', () => {
-    const newer = JSON.stringify({ version: STORES.workoutPlans.version + 1, plans: [{ id: 'p1' }], activePlanId: 'p1' })
-    const storage = memoryStorage({ [STORES.workoutPlans.key]: newer })
-    const opened = page.openAll(storage)
+    const newer = JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION + 1, plans: [{ id: 'p1' }], activePlanId: 'p1' })
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: newer })
+    const page = openOn(storage)
+    const opened = page.openAll()
     expect(opened.data.workoutPlans).toEqual({ plans: [], activePlanId: null })
-    page.saveMigrated(opened, storage)
-    expect(storage.data[STORES.workoutPlans.key]).toBe(newer)
+    page.saveMigrated(opened)
+    expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(newer)
   })
 
   it('writes over a refused document once the user changes that store', () => {
     const newer = JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION + 1, sessions: [] })
     const storage = memoryStorage({ [KEY]: newer })
-    page.loadStore(STORES.workoutSessions, storage)
-    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions({ version: 4, sessions: [FULL] })), storage)
+    const page = openOn(storage)
+    page.loadAll()
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 4, sessions: [FULL] })))
     expect(JSON.parse(storage.data[KEY])).toEqual({ version: 4, sessions: [FULL] })
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
   })

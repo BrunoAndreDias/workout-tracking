@@ -62,6 +62,8 @@ The server and the browser tests know the app's data only by these names.
 _Avoid_: Key, storage key
 
 **Storage Session**:
-What one page load knows about its Stores beyond their text: which saves failed, which Stores the browser refused to read, the text each Store was read from, and the copies the storage had no room for yet.
-`main.tsx` creates one as the page starts and hands it to the sync and the app; a reload starts a new one with none of the old page's state ([ADR-0022](adr/0022-one-storage-session-per-page-load.md)).
+What one page load knows about its Stores beyond their text: the text each Store was read from and the copies the storage had no room for yet, read together with the warning of which saves failed and which Stores the browser refused to read.
+It holds the storage it was made with, so no call to it names a storage.
+`main.tsx` makes the warning first and hands it to the sync. It then makes the session on the sync's storage, or on the server's copy when the browser blocks its storage, and hands the session to the app.
+A reload starts a new session with none of the old page's state ([ADR-0022](adr/0022-one-storage-session-per-page-load.md)).
 _Avoid_: Storage health (for the whole), global storage state

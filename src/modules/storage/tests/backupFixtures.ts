@@ -4,8 +4,9 @@ import type { ExerciseId } from '../../../domain/types.ts'
 import { CASA, ELASTICOS, SUPINO, date, ids, material } from '../../../domain/workoutFixtures.ts'
 import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { mergeBackup, parseBackup, STORES } from '../session.ts'
-import type { AppData, StorageSession } from '../session.ts'
+import { mergeBackup, parseBackup } from '../session.ts'
+import type { AppData } from '../session.ts'
+import { openOn } from './pages.ts'
 
 export function quotaStorage(initial: Record<string, string>, failOn: number) {
   const storage = memoryStorage(initial)
@@ -37,12 +38,13 @@ export const workout = (id: string, exerciseId: ExerciseId): WorkoutSession => (
 export const casaWith = (...actions: EquipmentAction[]) => material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, ...actions)
 export const EMPTY: AppData = { exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment() }
 
-export function filled(page: StorageSession) {
+export function filled() {
   const storage = memoryStorage()
-  page.saveStore(STORES.exercises, [SUPINO_EXERCISE], storage)
-  page.saveStore(STORES.workoutPlans, { plans: [PEITO], activePlanId: PEITO.id }, storage)
-  page.saveStore(STORES.workoutSessions, [workout('ws-1', SUPINO)], storage)
-  page.saveStore(STORES.equipment, casaWith({ type: 'toggleHas', gymId: CASA, equipmentId: ELASTICOS }), storage)
+  const page = openOn(storage)
+  page.saveStore('exercises', [SUPINO_EXERCISE])
+  page.saveStore('workoutPlans', { plans: [PEITO], activePlanId: PEITO.id })
+  page.saveStore('workoutSessions', [workout('ws-1', SUPINO)])
+  page.saveStore('equipment', casaWith({ type: 'toggleHas', gymId: CASA, equipmentId: ELASTICOS }))
   return storage
 }
 

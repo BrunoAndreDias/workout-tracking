@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { failingStorage } from './modules/storage/memoryStorage.ts'
+import { STORE_ADDRESS } from './modules/storage/addresses.ts'
 import { createStorageSession } from './modules/storage/session.ts'
-import { STORES } from './modules/storage/session.ts'
+import { createStorageHealth } from './modules/storage/warning.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 
-const PLANS = STORES.workoutPlans.key
-const EXERCISES = STORES.exercises.key
+const PLANS = STORE_ADDRESS.workoutPlans
+const EXERCISES = STORE_ADDRESS.exercises
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -25,13 +26,14 @@ describe('a store read that throws as sync starts', () => {
     const server = fakeServer({ [PLANS]: { doc: '"server"', rev: 2 }, [EXERCISES]: { doc: '"e"', rev: 1 } })
     const storage = failingStorage({ [PLANS]: '"local"' })
     storage.failRead(PLANS, { nth })
-    const page = createStorageSession()
-    const sync = await startSync({ storage, health: page, fetch: server.fetch, debounceMs: 10 })
+    const warning = createStorageHealth()
+    const sync = await startSync({ storage, health: warning, fetch: server.fetch, debounceMs: 10 })
+    const page = createStorageSession(sync.storage, warning)
     expect(page.unreadStores()).toEqual([PLANS])
     expect(sync.status()).toBe('connected')
     expect(storage.data[PLANS]).toBe('"local"')
     expect(storage.data[EXERCISES]).toBe('"e"')
-    expect(page.saveStore(STORES.workoutPlans, { plans: [], activePlanId: null }, sync.storage)).toBe(false)
+    expect(page.saveStore('workoutPlans', { plans: [], activePlanId: null })).toBe(false)
     await sync.flush()
     expect(storage.data[PLANS]).toBe('"local"')
     expect(server.stores.get(PLANS)).toEqual({ doc: '"server"', rev: 2 })
@@ -42,7 +44,7 @@ describe('a change whose earlier text cannot be read', () => {
   it('is still kept and sent', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 10 })
+    const sync = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch, debounceMs: 10 })
     storage.failRead(EXERCISES, 'next')
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)

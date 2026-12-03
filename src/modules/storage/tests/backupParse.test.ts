@@ -1,38 +1,38 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { createStorageSession, exportBackup, parseBackup, STORES } from '../session.ts'
-import type { StorageSession } from '../session.ts'
+import { parseBackup } from '../session.ts'
 import { SUPINO } from '../../../domain/workoutFixtures.ts'
+import { openOn } from './pages.ts'
 import { filled, parsed, PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
-
-let page: StorageSession
-beforeEach(() => {
-  page = createStorageSession()
-})
 
 describe('exporting and parsing a Backup', () => {
   it('round-trips every store through export and parse', () => {
-    const storage = filled(page)
-    const { file, skipped } = exportBackup(storage, STORES, new Date('2026-06-01T10:00:00Z'))
+    const storage = filled()
+    const page = openOn(storage)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-01T10:00:00Z'))
+    const { file, skipped } = page.exportBackup()
+    vi.useRealTimers()
     expect(skipped).toEqual([])
     expect([file.app, file.version, file.exportedAt]).toEqual(['workout-tracking', 1, '2026-06-01T10:00:00.000Z'])
-    expect(file.stores.workoutSessions).toEqual(JSON.parse(storage.data[STORES.workoutSessions.key]))
+    expect(file.stores.workoutSessions).toEqual(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]))
     const data = parsed(JSON.parse(JSON.stringify(file)))
-    expect(data).toEqual(page.loadAll(storage))
+    expect(data).toEqual(page.loadAll())
   })
 
   it('leaves out stores that are missing and accepts them missing', () => {
-    const { file } = exportBackup(memoryStorage(), STORES)
+    const { file } = openOn(memoryStorage()).exportBackup()
     expect(file.stores).toEqual({})
-    expect(parsed(file)).toEqual(page.loadAll(memoryStorage()))
+    expect(parsed(file)).toEqual(openOn(memoryStorage()).loadAll())
   })
 
   it('imports a Backup from before the Apple Watch was removed, ignoring its watch stores', () => {
-    const { file } = exportBackup(filled(page), STORES)
+    const { file } = openOn(filled()).exportBackup()
     const old = { ...file, stores: { ...file.stores, health: { version: 1, samples: [{ date: '2026-05-01', metric: 'steps', value: 8123 }] }, watchWorkouts: { version: 1, workouts: [] } } }
     const data = parsed(old)
     expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment'])
-    expect(data).toEqual(page.loadAll(filled(page)))
+    expect(data).toEqual(openOn(filled()).loadAll())
   })
 
   it.each([
@@ -82,16 +82,16 @@ describe('exporting and parsing a Backup', () => {
 
   describe('export reports what it left out', () => {
     it('lists a store whose document does not parse, and keeps the others', () => {
-      const storage = filled(page)
-      storage.data[STORES.workoutPlans.key] = JSON.stringify({ version: 99, plans: [] })
-      const { file, skipped } = exportBackup(storage, STORES)
+      const storage = filled()
+      storage.data[STORE_ADDRESS.workoutPlans] = JSON.stringify({ version: 99, plans: [] })
+      const { file, skipped } = openOn(storage).exportBackup()
       expect(skipped).toEqual(['workoutPlans'])
       expect(Object.keys(file.stores)).toEqual(['exercises', 'workoutSessions', 'equipment'])
     })
 
     it('lists corrupt JSON too, but not a store that was never saved', () => {
-      expect(exportBackup(memoryStorage({ [STORES.exercises.key]: '{nope' }), STORES).skipped).toEqual(['exercises'])
-      expect(exportBackup(memoryStorage(), STORES).skipped).toEqual([])
+      expect(openOn(memoryStorage({ [STORE_ADDRESS.exercises]: '{nope' })).exportBackup().skipped).toEqual(['exercises'])
+      expect(openOn(memoryStorage()).exportBackup().skipped).toEqual([])
     })
   })
 })

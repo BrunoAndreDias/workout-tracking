@@ -71,7 +71,7 @@ export const STORE_NAMES: readonly StoreName[] = Object.keys(STORES).filter(isSt
 
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 
-export type StoreDefs = { readonly [N in StoreName]: StoreDef<AppData[N]> }
+type StoreDefs = { readonly [N in StoreName]: StoreDef<AppData[N]> }
 
 const STORE_DEFS: StoreDefs = STORES
 

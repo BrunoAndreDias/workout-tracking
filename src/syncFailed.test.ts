@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { failingStorage } from './modules/storage/memoryStorage.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
-import { createStorageSession } from './modules/storage/session.ts'
+import { createStorageHealth } from './modules/storage/warning.ts'
 import { STORE_ADDRESS } from './modules/storage/addresses.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
@@ -25,7 +25,7 @@ describe('startSync when its own code throws', () => {
   it('says failed, logs the error and stops retrying when a send throws', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 10, retryMs: 1000 })
+    const sync = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch, debounceMs: 10, retryMs: 1000 })
     sync.storage.setItem(EXERCISES, '"b"')
     const error = storage.failRead(EXERCISES, 'next')
     await vi.advanceTimersByTimeAsync(10)
@@ -37,7 +37,7 @@ describe('startSync when its own code throws', () => {
   it('keeps sending later changes, but says failed until the next start', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 10, retryMs: 1000 })
+    const sync = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch, debounceMs: 10, retryMs: 1000 })
     sync.storage.setItem(EXERCISES, '"b"')
     storage.failRead(EXERCISES, 'next')
     await vi.advanceTimersByTimeAsync(10)
@@ -46,16 +46,16 @@ describe('startSync when its own code throws', () => {
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
     expect(server.stores.get(PLANS)).toEqual({ doc: '"q"', rev: 2 })
     expect(sync.status()).toBe('failed')
-    const again = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    const again = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch })
     expect(again.status()).toBe('connected')
   })
 
   it('says failed, not offline, when reading the server’s answer at the start throws', async () => {
     const server = fakeServer({ [PLANS]: { doc: '"p"', rev: 1 } })
     const storage = failingStorage()
-    await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    await startSync({ storage, health: createStorageHealth(), fetch: server.fetch })
     const error = storage.failRead(PLANS, { nth: 2 })
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, retryMs: 1000 })
+    const sync = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch, retryMs: 1000 })
     expect(sync.status()).toBe('failed')
     expect(logged).toEqual([['Sync failed', error]])
     expect(vi.getTimerCount()).toBe(0)
@@ -64,9 +64,9 @@ describe('startSync when its own code throws', () => {
   it('says failed, not offline, when asking a silent server again throws', async () => {
     const server = fakeServer({ [PLANS]: { doc: '"p"', rev: 1 } })
     const storage = failingStorage()
-    await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    await startSync({ storage, health: createStorageHealth(), fetch: server.fetch })
     server.up = false
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, retryMs: 1000 })
+    const sync = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch, retryMs: 1000 })
     expect(sync.status()).toBe('offline')
     server.up = true
     const error = storage.failRead(PLANS, 'next')
@@ -78,7 +78,7 @@ describe('startSync when its own code throws', () => {
   it('shows a conflict over failed, and failed over offline', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
+    const sync = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch, debounceMs: 60_000 })
     sync.storage.setItem(PLANS, '"q"')
     storage.failRead(PLANS, 'next')
     await sync.flush()
@@ -95,7 +95,7 @@ describe('startSync when its own code throws', () => {
   it('shows a conflict found in the same send that then throws', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
+    const sync = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     sync.storage.setItem(PLANS, '"q"')
     server.stores.set(EXERCISES, { doc: '"other device"', rev: 2 })
@@ -108,14 +108,14 @@ describe('startSync when its own code throws', () => {
   it('keeps the revision of a store sent before the error, so the next start takes a newer copy', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, health: createStorageSession(), fetch: server.fetch, debounceMs: 60_000 })
+    const sync = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     sync.storage.setItem(PLANS, '"q"')
     storage.failRead(PLANS, 'next')
     await sync.flush()
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
     server.stores.set(EXERCISES, { doc: '"other device"', rev: 3 })
-    const again = await startSync({ storage, health: createStorageSession(), fetch: server.fetch })
+    const again = await startSync({ storage, health: createStorageHealth(), fetch: server.fetch })
     expect(again.storage.getItem(EXERCISES)).toBe('"other device"')
     expect(again.status()).toBe('connected')
   })

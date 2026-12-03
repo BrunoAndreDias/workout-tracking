@@ -7,21 +7,6 @@ export type RemovableStorage = StorageLike & Pick<Storage, 'removeItem'>
 
 export type BrowserStorage = RemovableStorage & Pick<Storage, 'key' | 'length'>
 
-let installed: BrowserStorage | null = null
-
-export function installStorage(storage: BrowserStorage): void {
-  installed = storage
-}
-
-export function defaultStorage(): BrowserStorage | null {
-  if (installed) return installed
-  try {
-    return globalThis.localStorage ?? null
-  } catch {
-    return null
-  }
-}
-
 const COPY_REASONS = ['unreadable', 'unsynced', 'migrated', 'replaced'] as const
 export type CopyReason = (typeof COPY_REASONS)[number]
 

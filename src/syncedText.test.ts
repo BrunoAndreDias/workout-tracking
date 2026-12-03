@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullStorage, memoryStorage } from './modules/storage/memoryStorage.ts'
 import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
-import { createStorageSession } from './modules/storage/session.ts'
-import type { StorageSession } from './modules/storage/session.ts'
+import { createStorageHealth } from './modules/storage/warning.ts'
+import type { StorageHealthReporter } from './modules/storage/warning.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
 
-let page: StorageSession
+let page: StorageHealthReporter
 beforeEach(() => {
-  page = createStorageSession()
+  page = createStorageHealth()
 })
 
 const EXERCISES = STORE_ADDRESS.exercises

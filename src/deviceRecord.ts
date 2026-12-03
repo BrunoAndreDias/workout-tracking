@@ -12,10 +12,10 @@ export interface DeviceRecord<T> {
 
 type Read<T> = { kind: 'missing' } | { kind: 'read'; value: T } | { kind: 'unreadable'; text: string } | { kind: 'leftAsIs' }
 
-function readRecord<T>(storage: StorageLike, key: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
+function readRecord<T>(storage: StorageLike, address: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
   let text: string | null
   try {
-    text = storedText(storage, key)
+    text = storedText(storage, address)
   } catch {
     return { kind: 'leftAsIs' }
   }
@@ -31,35 +31,35 @@ function readRecord<T>(storage: StorageLike, key: DeviceAddress, parse: (raw: un
   return value === null ? { kind: 'unreadable', text } : { kind: 'read', value }
 }
 
-function stillHolds(storage: StorageLike, key: DeviceAddress, text: string): boolean | null {
+function stillHolds(storage: StorageLike, address: DeviceAddress, text: string): boolean | null {
   try {
-    return storage.getItem(key) === text
+    return storage.getItem(address) === text
   } catch {
     return null
   }
 }
 
-export function openDeviceRecord<T>(health: SaveReport, storage: StorageLike, key: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
-  const read = readRecord(storage, key, parse)
+export function openDeviceRecord<T>(warning: SaveReport, storage: StorageLike, address: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
+  const read = readRecord(storage, address, parse)
   let leftAsIs = read.kind === 'leftAsIs'
-  let uncopied = read.kind === 'unreadable' && !preserveCopy(storage, key, read.text, 'unreadable') ? read.text : null
+  let uncopied = read.kind === 'unreadable' && !preserveCopy(storage, address, read.text, 'unreadable') ? read.text : null
   return {
     value: read.kind === 'read' ? read.value : null,
     save(value) {
       if (leftAsIs) return false
       if (uncopied !== null) {
-        const holds = stillHolds(storage, key, uncopied)
+        const holds = stillHolds(storage, address, uncopied)
         if (holds === null) {
           leftAsIs = true
           return false
         }
-        if (holds && !preserveCopy(storage, key, uncopied, 'unreadable')) {
-          health.reportSave(key, false)
+        if (holds && !preserveCopy(storage, address, uncopied, 'unreadable')) {
+          warning.reportSave(address, false)
           return false
         }
       }
       uncopied = null
-      return saveItem(health, storage, key, serialize(value))
+      return saveItem(warning, storage, address, serialize(value), address)
     },
   }
 }

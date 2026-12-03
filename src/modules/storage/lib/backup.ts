@@ -1,7 +1,8 @@
 import { isRecord } from '../../../domain/records.ts'
 import { preserveCopy, removeItem, saveItem } from './persistence.ts'
 import type { RemovableStorage, StorageLike } from './persistence.ts'
-import type { SaveReport, StorageHealthReporter } from './warning.ts'
+import type { SaveReport, StorageWarningReporter } from './warning.ts'
+import { STORE_ADDRESSES } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
 import { mapStores, readStoreDocument, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreName } from './stores.ts'
@@ -141,19 +142,18 @@ type Snapshot = readonly (readonly [StoreAddress, string | null])[]
 
 interface Restoring {
   readonly storage: RemovableStorage
-  readonly warning: StorageHealthReporter
+  readonly warning: StorageWarningReporter
   readonly loadAll: () => AppData
   readonly saveStore: <N extends StoreName>(name: N, value: AppData[N]) => boolean
 }
 
-function readSnapshot(warning: StorageHealthReporter, storage: StorageLike): Snapshot | null {
+function readSnapshot(warning: StorageWarningReporter, storage: StorageLike): Snapshot | null {
   const snapshot: (readonly [StoreAddress, string | null])[] = []
-  for (const name of STORE_NAMES) {
-    const { key } = STORES[name]
+  for (const address of STORE_ADDRESSES) {
     try {
-      snapshot.push([key, storage.getItem(key)])
+      snapshot.push([address, storage.getItem(address)])
     } catch {
-      warning.reportUnread(key)
+      warning.reportUnread(address)
       return null
     }
   }
@@ -161,7 +161,7 @@ function readSnapshot(warning: StorageHealthReporter, storage: StorageLike): Sna
 }
 
 function keepReplacedCopies(storage: StorageLike, snapshot: Snapshot): boolean {
-  return snapshot.every(([key, raw]) => !raw || preserveCopy(storage, key, raw, 'replaced'))
+  return snapshot.every(([address, raw]) => !raw || preserveCopy(storage, address, raw, 'replaced'))
 }
 
 export function restoreBackup(restoring: Restoring, incoming: AppData, mode: ApplyMode): Outcome<void> {
@@ -187,9 +187,9 @@ function writeAll({ storage, warning, saveStore }: Restoring, data: AppData, mod
 
 function putBack(warning: SaveReport, storage: RemovableStorage, snapshot: Snapshot): boolean {
   const refusalsOnly: SaveReport = {
-    reportSave(key, saved) {
-      if (!saved) warning.reportSave(key, false)
+    reportSave(address, saved) {
+      if (!saved) warning.reportSave(address, false)
     },
   }
-  return snapshot.map(([key, raw]) => (raw === null ? removeItem(refusalsOnly, storage, key) : saveItem(refusalsOnly, storage, key, raw))).every(Boolean)
+  return snapshot.map(([address, raw]) => (raw === null ? removeItem(refusalsOnly, storage, address) : saveItem(refusalsOnly, storage, address, raw, address))).every(Boolean)
 }

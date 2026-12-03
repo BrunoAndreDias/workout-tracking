@@ -4,6 +4,8 @@ import type { EquipmentState } from '../../../domain/equipment.ts'
 import { CASA, ELASTICOS, SUPINO, date, ids, material, note } from '../../../domain/workoutFixtures.ts'
 import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import type { AppData } from '../session.ts'
+import { STORE_ADDRESS } from '../addresses.ts'
+import { failingStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
 import { casaWith, EMPTY, filled, mergedInto, PEITO, PEITO_DAY, restDay, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 
@@ -50,6 +52,21 @@ describe('merging a Backup', () => {
     const error = 'Não foi possível juntar: os exercícios “SUPINO” e “Supino” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.'
     expect(openOn(filled()).restore({ ...EMPTY, exercises: [theirSupino], workoutSessions: [both] }, 'merge')).toEqual({ ok: false, error })
     expect(openOn(filled()).restore({ ...EMPTY, exercises: [theirSupino], workoutPlans: { plans: [plan], activePlanId: null } }, 'merge')).toEqual({ ok: false, error })
+  })
+
+  it('names the clash, not the Store it could not read, when a merge clashes in a page that failed to read a Store', () => {
+    const storage = failingStorage(filled().data)
+    storage.failRead(STORE_ADDRESS.equipment, 'always')
+    const page = openOn(storage)
+    page.loadAll()
+    const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'SUPINO' }
+    const both: WorkoutSession = { ...workout('ws-2', theirSupino.id), exercises: [...workout('ws-2', theirSupino.id).exercises, ...workout('ws-2', SUPINO).exercises] }
+    expect(page.restore({ ...EMPTY, exercises: [theirSupino], workoutSessions: [both] }, 'merge')).toEqual({
+      ok: false,
+      error: 'Não foi possível juntar: os exercícios “SUPINO” e “Supino” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.',
+    })
+    expect(page.unreadStores()).toEqual([STORE_ADDRESS.equipment])
+    expect(page.restore(EMPTY, 'merge')).toEqual({ ok: false, error: 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.' })
   })
 
   it('merges material: new Gyms and own material by id, corrections only for Exercises the user has not corrected, and keeps the active Gym', () => {

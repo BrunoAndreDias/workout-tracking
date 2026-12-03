@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../addresses.ts'
 import { fullStorage, memoryStorage } from '../memoryStorage.ts'
 import { preserveCopy, saveItem } from '../storageText.ts'
-import { createStorageHealth } from '../warning.ts'
+import { createStorageWarning } from '../warning.ts'
 
 describe('preserveCopy', () => {
   it('copies the same text again on a storage without key and length, which cannot find the copy it made', () => {
@@ -98,23 +98,23 @@ describe('copies kept aside', () => {
 
 describe('saveItem', () => {
   it('reports a refused write as storage full until a later write of that key succeeds', () => {
-    const warning = createStorageHealth()
+    const warning = createStorageWarning()
     const storage = fullStorage()
     storage.refuse = () => true
-    expect(saveItem(warning, storage, DEVICE_ADDRESS.theme, 'dark')).toBe(false)
+    expect(saveItem(warning, storage, DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toBe(false)
     expect(warning.storageFull()).toBe(true)
     storage.refuse = () => false
-    expect(saveItem(warning, storage, DEVICE_ADDRESS.theme, 'dark')).toBe(true)
+    expect(saveItem(warning, storage, DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toBe(true)
     expect(warning.storageFull()).toBe(false)
     expect(storage.data).toEqual({ [DEVICE_ADDRESS.theme]: 'dark' })
   })
 
   it('reports a save without a storage as failed until a later write of that key succeeds', () => {
-    const warning = createStorageHealth()
+    const warning = createStorageWarning()
     expect(warning.storageFull()).toBe(false)
-    expect(saveItem(warning, null, DEVICE_ADDRESS.theme, 'dark')).toBe(false)
+    expect(saveItem(warning, null, DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toBe(false)
     expect(warning.storageFull()).toBe(true)
-    expect(saveItem(warning, memoryStorage(), DEVICE_ADDRESS.theme, 'dark')).toBe(true)
+    expect(saveItem(warning, memoryStorage(), DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toBe(true)
     expect(warning.storageFull()).toBe(false)
   })
 })

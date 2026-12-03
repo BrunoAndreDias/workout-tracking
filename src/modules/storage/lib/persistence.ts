@@ -32,7 +32,7 @@ export function readJson(storage: Pick<Storage, 'getItem'>, key: string): JsonRe
 }
 
 const KEPT_COPIES = 2
-const OWN_KEYS: readonly string[] = [...STORE_ADDRESSES, ...Object.values(DEVICE_ADDRESS)]
+const OWN_ADDRESSES: readonly string[] = [...STORE_ADDRESSES, ...Object.values(DEVICE_ADDRESS)]
 
 interface Copy {
   readonly key: string
@@ -65,7 +65,7 @@ function storedKeys(storage: StorageLike): string[] {
 
 function pruneCopies(storage: StorageLike, key: string, roomFor: string | null): void {
   if (!storage.removeItem) return
-  const own = OWN_KEYS.includes(key) ? OWN_KEYS : [...OWN_KEYS, key]
+  const own = OWN_ADDRESSES.includes(key) ? OWN_ADDRESSES : [...OWN_ADDRESSES, key]
   const groups = new Map<string, Copy[]>()
   for (const copy of storedKeys(storage).map((stored) => parseCopy(stored, own))) if (copy) groups.set(copy.group, [...(groups.get(copy.group) ?? []), copy])
   for (const [group, copies] of groups) for (const copy of copies.sort(newestFirst).slice(group === roomFor ? KEPT_COPIES - 1 : KEPT_COPIES)) storage.removeItem(copy.key)
@@ -105,25 +105,25 @@ export function preserveCopy(storage: StorageLike, key: string, text: string, re
   }
 }
 
-function reportWrite(health: SaveReport, reportAs: SaveTarget, write: () => void): boolean {
+function reportWrite(warning: SaveReport, reportAs: SaveTarget, write: () => void): boolean {
   try {
     write()
-    health.reportSave(reportAs, true)
+    warning.reportSave(reportAs, true)
     return true
   } catch {
-    health.reportSave(reportAs, false)
+    warning.reportSave(reportAs, false)
     return false
   }
 }
 
-export function saveItem(health: SaveReport, storage: StorageLike | null, key: StoreAddress | DeviceAddress, text: string, reportAs: SaveTarget = key): boolean {
+export function saveItem(warning: SaveReport, storage: StorageLike | null, address: StoreAddress | DeviceAddress, text: string, reportAs: SaveTarget): boolean {
   if (!storage) {
-    health.reportSave(reportAs, false)
+    warning.reportSave(reportAs, false)
     return false
   }
-  return reportWrite(health, reportAs, () => storage.setItem(key, text))
+  return reportWrite(warning, reportAs, () => storage.setItem(address, text))
 }
 
-export function removeItem(health: SaveReport, storage: RemovableStorage, key: StoreAddress | DeviceAddress): boolean {
-  return reportWrite(health, key, () => storage.removeItem(key))
+export function removeItem(warning: SaveReport, storage: RemovableStorage, address: StoreAddress | DeviceAddress): boolean {
+  return reportWrite(warning, address, () => storage.removeItem(address))
 }

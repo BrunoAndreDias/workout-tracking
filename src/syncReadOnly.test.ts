@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createStorageSession } from './modules/storage/session.ts'
-import { createStorageHealth } from './modules/storage/warning.ts'
+import { createStorageWarning } from './modules/storage/warning.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS, STORE_ADDRESSES } from './modules/storage/addresses.ts'
 import { readServerCopy } from './sync.ts'
 import { hang } from './requestFixtures.ts'
@@ -28,7 +28,7 @@ describe('readServerCopy', () => {
       storage.setItem(DEVICE_ADDRESS.theme, 'dark')
       expect(storage.getItem(DEVICE_ADDRESS.theme)).toBe('dark')
     }
-    const page = createStorageSession(await readServerCopy(hang, 10), createStorageHealth())
+    const page = createStorageSession(await readServerCopy(hang, 10), createStorageWarning())
     page.loadAll()
     expect([...page.unreadStores()].sort()).toEqual([...STORE_ADDRESSES].sort())
     expect(page.exportBackup()).toMatchObject({ file: { stores: {} }, skipped: ['exercícios', 'planos de treino', 'treinos', 'material'] })

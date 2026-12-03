@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import type { BrowserStorage } from './modules/storage/storageText.ts'
 import { createStorageSession } from './modules/storage/session.ts'
-import { createStorageHealth } from './modules/storage/warning.ts'
+import { createStorageWarning } from './modules/storage/warning.ts'
 import type { StorageReport } from './modules/storage/warning.ts'
 import { readServerCopy, startSync } from './sync.ts'
 import type { Sync } from './sync.ts'
@@ -24,14 +24,14 @@ function browserStorage(): BrowserStorage | null {
 async function openStores(warning: StorageReport): Promise<{ sync: Sync | null; storage: BrowserStorage }> {
   const storage = browserStorage()
   if (!storage) return { sync: null, storage: await readServerCopy() }
-  const sync = await startSync({ storage, health: warning })
+  const sync = await startSync({ storage, warning })
   window.addEventListener('online', () => void sync.flush())
   document.addEventListener('visibilitychange', () => void sync.flush())
   return { sync, storage: sync.storage }
 }
 
 async function start() {
-  const warning = createStorageHealth()
+  const warning = createStorageWarning()
   let opened: BrowserStorage | null = null
   try {
     const stores = openStores(warning).then((got) => {

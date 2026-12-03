@@ -4,7 +4,7 @@ import { failingStorage } from '../memoryStorage.ts'
 import { session, ids } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
 
-const KEY = STORE_ADDRESS.exercises
+const ADDRESS = STORE_ADDRESS.exercises
 const SESSIONS = STORE_ADDRESS.workoutSessions
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 const bench = [{ id: ids.exercise('x1'), name: 'Supino' }]
@@ -12,23 +12,23 @@ const row = [{ id: ids.exercise('x2'), name: 'Remada' }]
 
 describe('a store whose read throws', () => {
   it('loads as empty and keeps its text through every save of that page, even after a read that works; the next start loads it', () => {
-    const storage = failingStorage({ [KEY]: SAVED })
+    const storage = failingStorage({ [ADDRESS]: SAVED })
     const page = openOn(storage)
-    storage.failRead(KEY, 'always')
+    storage.failRead(ADDRESS, 'always')
     expect(page.loadAll().exercises).toEqual([])
-    storage.readWorks(KEY)
+    storage.readWorks(ADDRESS)
     expect(page.loadAll().exercises).toEqual(bench)
-    expect(page.unreadStores()).toEqual([KEY])
+    expect(page.unreadStores()).toEqual([ADDRESS])
     expect(page.saveStore('exercises', [])).toBe(false)
     expect(page.saveStore('exercises', row)).toBe(false)
-    expect(storage.data[KEY]).toBe(SAVED)
+    expect(storage.data[ADDRESS]).toBe(SAVED)
     expect(page.storageFull()).toBe(false)
 
     const next = openOn(storage)
     expect(next.loadAll().exercises).toEqual(bench)
     expect(next.unreadStores()).toEqual([])
     expect(next.saveStore('exercises', [...bench, ...row])).toBe(true)
-    expect(JSON.parse(storage.data[KEY]).exercises).toHaveLength(2)
+    expect(JSON.parse(storage.data[ADDRESS]).exercises).toHaveLength(2)
   })
 
   it('keeps an older version in place when its copy found no room and a later read in that page throws', () => {
@@ -45,9 +45,9 @@ describe('a store whose read throws', () => {
   })
 
   it('leaves the other stores to load and save as usual', () => {
-    const storage = failingStorage({ [KEY]: SAVED })
+    const storage = failingStorage({ [ADDRESS]: SAVED })
     const page = openOn(storage)
-    storage.failRead(KEY, 'always')
+    storage.failRead(ADDRESS, 'always')
     page.loadAll()
     expect(page.loadAll().workoutSessions).toEqual([])
     const logged = session('s1', '2026-10-05', [])
@@ -64,8 +64,8 @@ describe('a store whose read throws', () => {
   })
 
   it('is left out of an export and named as skipped, so the file does not look complete', () => {
-    const storage = failingStorage({ [KEY]: SAVED, [SESSIONS]: '{"version":4,"sessions":[]}' })
-    storage.failRead(KEY, 'always')
+    const storage = failingStorage({ [ADDRESS]: SAVED, [SESSIONS]: '{"version":4,"sessions":[]}' })
+    storage.failRead(ADDRESS, 'always')
     const { file, skipped } = openOn(storage).exportBackup()
     expect(skipped).toEqual(['exercícios'])
     expect(file.stores).not.toHaveProperty('exercises')
@@ -73,24 +73,24 @@ describe('a store whose read throws', () => {
   })
 
   it('stops a Backup from being applied in that page, changing nothing', () => {
-    const storage = failingStorage({ [KEY]: SAVED })
+    const storage = failingStorage({ [ADDRESS]: SAVED })
     const page = openOn(storage)
-    storage.failRead(KEY, 'always')
+    storage.failRead(ADDRESS, 'always')
     const current = page.loadAll()
-    storage.readWorks(KEY)
+    storage.readWorks(ADDRESS)
     const result = page.restore({ ...current, exercises: row }, 'merge')
     expect(result).toEqual({ ok: false, error: 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.' })
-    expect(storage.data).toEqual({ [KEY]: SAVED })
+    expect(storage.data).toEqual({ [ADDRESS]: SAVED })
   })
 
   it('stops a Backup when the read just before its writes throws, changing nothing and naming the store', () => {
-    const storage = failingStorage({ [KEY]: SAVED })
+    const storage = failingStorage({ [ADDRESS]: SAVED })
     const page = openOn(storage)
     const current = page.loadAll()
-    storage.failRead(KEY, 'always')
+    storage.failRead(ADDRESS, 'always')
     const result = page.restore({ ...current, exercises: row }, 'replace')
     expect(result).toEqual({ ok: false, error: 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.' })
-    expect(storage.data).toEqual({ [KEY]: SAVED })
-    expect(page.unreadStores()).toEqual([KEY])
+    expect(storage.data).toEqual({ [ADDRESS]: SAVED })
+    expect(page.unreadStores()).toEqual([ADDRESS])
   })
 })

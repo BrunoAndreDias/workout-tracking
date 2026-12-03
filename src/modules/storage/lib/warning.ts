@@ -3,44 +3,44 @@ import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 export type SaveTarget = StoreAddress | DeviceAddress | `${StoreAddress}:take`
 
 export interface SaveReport {
-  readonly reportSave: (key: SaveTarget, saved: boolean) => void
+  readonly reportSave: (address: SaveTarget, saved: boolean) => void
 }
 
-export interface StorageHealth extends SaveReport {
+export interface StorageWarning extends SaveReport {
   readonly storageFull: () => boolean
   readonly unreadStores: () => readonly StoreAddress[]
   readonly subscribe: (listener: () => void) => () => void
 }
 
 export interface StorageReport extends SaveReport {
-  readonly reportUnread: (key: StoreAddress) => void
+  readonly reportUnread: (address: StoreAddress) => void
 }
 
-export type StorageHealthReporter = StorageHealth & StorageReport
+export type StorageWarningReporter = StorageWarning & StorageReport
 
-export function createStorageHealth(): StorageHealthReporter {
+export function createStorageWarning(): StorageWarningReporter {
   const failing = new Set<SaveTarget>()
   const unread = new Set<StoreAddress>()
-  let unreadKeys: readonly StoreAddress[] = []
+  let unreadAddresses: readonly StoreAddress[] = []
   const listeners = new Set<() => void>()
   const notify = () => {
     for (const listener of listeners) listener()
   }
   return {
-    reportSave(key, saved) {
-      if (saved === !failing.has(key)) return
-      if (saved) failing.delete(key)
-      else failing.add(key)
+    reportSave(address, saved) {
+      if (saved === !failing.has(address)) return
+      if (saved) failing.delete(address)
+      else failing.add(address)
       notify()
     },
-    reportUnread(key) {
-      if (unread.has(key)) return
-      unread.add(key)
-      unreadKeys = [...unread]
+    reportUnread(address) {
+      if (unread.has(address)) return
+      unread.add(address)
+      unreadAddresses = [...unread]
       notify()
     },
     storageFull: () => failing.size > 0,
-    unreadStores: () => unreadKeys,
+    unreadStores: () => unreadAddresses,
     subscribe(listener) {
       listeners.add(listener)
       return () => void listeners.delete(listener)

@@ -9,7 +9,7 @@ export type StoreAddress = (typeof STORE_ADDRESS)[keyof typeof STORE_ADDRESS]
 
 export const STORE_ADDRESSES: readonly StoreAddress[] = Object.values(STORE_ADDRESS)
 
-export const isStoreAddress = (address: string): address is StoreAddress => STORE_ADDRESSES.some((a) => a === address)
+export const isStoreAddress = (address: string): address is StoreAddress => STORE_ADDRESSES.some((known) => known === address)
 
 export const DEVICE_ADDRESS = {
   theme: 'workout-tracking:theme',

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { failingStorage, fullStorage, memoryStorage } from '../memoryStorage.ts'
 import { createStorageSession } from '../session.ts'
-import { createStorageHealth } from '../warning.ts'
+import { createStorageWarning } from '../warning.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../addresses.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
 
-const KEY = STORE_ADDRESS.exercises
+const ADDRESS = STORE_ADDRESS.exercises
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 const row = [{ id: ids.exercise('x2'), name: 'Remada' }]
 
@@ -27,7 +27,7 @@ describe('a storage session', () => {
   })
 
   it('clears the storage-full signal when a store goes back to the text it was read with', () => {
-    const storage = fullStorage({ [KEY]: SAVED })
+    const storage = fullStorage({ [ADDRESS]: SAVED })
     const page = openOn(storage)
     const read = page.loadAll().exercises
     storage.refuse = () => true
@@ -35,12 +35,12 @@ describe('a storage session', () => {
     expect(page.storageFull()).toBe(true)
     expect(page.saveStore('exercises', read)).toBe(true)
     expect(page.storageFull()).toBe(false)
-    expect(storage.data).toEqual({ [KEY]: SAVED })
+    expect(storage.data).toEqual({ [ADDRESS]: SAVED })
   })
 
   it('keeps a failed read to itself, so the next page loads and saves that store', () => {
-    const storage = failingStorage({ [KEY]: SAVED })
-    storage.failRead(KEY, 'next')
+    const storage = failingStorage({ [ADDRESS]: SAVED })
+    storage.failRead(ADDRESS, 'next')
     const page = openOn(storage)
     page.loadAll()
     expect(page.saveStore('exercises', row)).toBe(false)
@@ -65,12 +65,12 @@ describe('a storage session', () => {
   })
 
   it('shows what the sync reported to its warning before the session was made', () => {
-    const warning = createStorageHealth()
+    const warning = createStorageWarning()
     warning.reportSave(DEVICE_ADDRESS.sync, false)
-    warning.reportUnread(KEY)
+    warning.reportUnread(ADDRESS)
     const page = createStorageSession(memoryStorage(), warning)
     expect(page.storageFull()).toBe(true)
-    expect(page.unreadStores()).toEqual([KEY])
+    expect(page.unreadStores()).toEqual([ADDRESS])
   })
 })
 

@@ -6,44 +6,27 @@ import { LeafIcon, MoonIcon, SunIcon } from './icons.tsx'
 
 type Theme = 'light' | 'dark' | 'floresta'
 
-function storedTheme(value: string | undefined): Theme {
-  switch (value) {
-    case 'dark':
-      return 'dark'
-    case 'floresta':
-      return 'floresta'
-    default:
-      return 'light'
-  }
+type ThemeStep = { next: Theme, label: string, title: string, icon: ReactElement }
+
+const THEMES: Record<Theme, ThemeStep> = {
+  light: { next: 'dark', label: 'Mudar para modo claro', title: 'Modo claro', icon: <SunIcon /> },
+  dark: { next: 'floresta', label: 'Mudar para modo escuro', title: 'Modo escuro', icon: <MoonIcon /> },
+  floresta: { next: 'light', label: 'Mudar para modo floresta', title: 'Modo floresta', icon: <LeafIcon /> },
 }
 
-function after(theme: Theme): Theme {
-  switch (theme) {
-    case 'light':
-      return 'dark'
-    case 'dark':
-      return 'floresta'
-    case 'floresta':
-      return 'light'
-  }
+function isTheme(value: string | undefined): value is Theme {
+  return value !== undefined && Object.hasOwn(THEMES, value)
 }
 
-function named(theme: Theme): { label: string, title: string, icon: ReactElement } {
-  switch (theme) {
-    case 'light':
-      return { label: 'Mudar para modo claro', title: 'Modo claro', icon: <SunIcon /> }
-    case 'dark':
-      return { label: 'Mudar para modo escuro', title: 'Modo escuro', icon: <MoonIcon /> }
-    case 'floresta':
-      return { label: 'Mudar para modo floresta', title: 'Modo floresta', icon: <LeafIcon /> }
-  }
+function themeOf(value: string | undefined): Theme {
+  return isTheme(value) ? value : 'light'
 }
 
 export function ThemeToggle() {
   const session = useStorageSession()
-  const [theme, setTheme] = useState<Theme>(() => storedTheme(document.documentElement.dataset.theme))
-  const next = after(theme)
-  const { label, title, icon } = named(next)
+  const [theme, setTheme] = useState<Theme>(() => themeOf(document.documentElement.dataset.theme))
+  const next = THEMES[theme].next
+  const { label, title, icon } = THEMES[next]
 
   function toggle() {
     document.documentElement.dataset.theme = next

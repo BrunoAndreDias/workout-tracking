@@ -11,9 +11,11 @@ A browser opening the app names the revision of each copy it holds, and the serv
 A change sent again because its answer was lost carries the same document on an old revision, and the server takes it as already written, not as a conflict.
 A browser's localStorage is its working copy, refreshed from the server each time the app opens.
 The app writes a Store only after the user changes it, or once as it opens to rewrite a document of an older version at the current one, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
+Every stored document carries a version, and the app reads each older version forward instead of refusing it, keeping the old text under `:migrated:` first.
+A Workout Plan of version 1 or 2 whose blocks do not all have 3 or 4 days cannot become a Training Split and is dropped; one of version 3 or later that does not fit its split refuses the whole document, because code that already knew splits wrote it.
 A stored document is read whole or not at all: one item the app cannot read, two items sharing an id, or two Exercises sharing a name, ignoring case and surrounding spaces, refuses it.
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme, or put a Store back after applying a Backup failed.
-Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was ([ADR-0020](adr/0020-a-save-bug-is-not-storage-full.md)).
+Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was.
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
 A read the sync makes as it starts counts the same: the sync neither sends that Store nor takes the server's copy of it in that page.
 A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, and changes nothing there; when the server does not answer either, every Store counts as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
@@ -24,7 +26,7 @@ The copy is device-local and never a Store.
 When the storage has no room for that copy, the old text stays in place and the Store is not saved: the app says the storage is full until a save or a later start finds room, or, for a Backup that replaces everything, refuses the replace.
 A change waits to be sent while its text differs from the text last synced, so it still reaches the server when the browser could not record that it was waiting.
 Sync bookkeeping the app cannot read is kept aside the same way, under `:unreadable:`, before the app writes its own, and the app never writes over bookkeeping that a newer version of the app wrote ([ADR-0015](adr/0015-device-bookkeeping-follows-the-version-rule.md)).
-A new structured device-local key is versioned JSON; the theme stays a plain `light`, `dark` or `floresta`, and `index.html` gets its key from the app's code at build time ([ADR-0028](adr/0028-device-keys-versioned-json-theme-plain-and-injected.md)).
+A new structured device-local key is versioned JSON; the theme stays a plain `light`, `dark` or `floresta`, and `index.html` gets its key from the app's code at build time.
 A stored theme the app doesn't know reads as `light`.
 A bookkeeping parser that throws is a bug, not unreadable bookkeeping: the start stops on the crash page and leaves the bookkeeping as it was.
 A Store or bookkeeping record saved as empty text counts as never saved, when the app loads it, exports it, syncs it or keeps a copy of it before a replace.

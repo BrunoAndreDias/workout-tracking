@@ -34,6 +34,20 @@ Throw an `Error` or a subclass of one. A thrown string or plain object has no st
 
 A promise nobody awaits loses its rejection. The failure becomes an unhandled rejection instead of an error the caller sees, and the work may still be running after the caller has moved on. Await it, or `.catch` it where it is made. When fire-and-forget is the intent, write `void promise`. Don't pass an async function where a `void` callback is expected (an event listener, `forEach`), because nothing there awaits or catches what it returns.
 
+### A `try` holds only what can fail outside the app
+
+Put only the calls that can fail for reasons outside the app inside a `try`: a request and the reading of its body, a storage read, a `setItem`. The app's own code, such as a serialiser, a reply parser or the sync bookkeeping, runs outside it. Its throw is a bug: it reaches the crash page, or `console.error` with a status of its own, and never shows as the server being unreachable or the storage being full. A catch that takes in more tells the user something false, logs nothing and repeats the bug on every retry. ADR-0016 records the case for sync.
+
+### Every server request goes through requestJson
+
+Every request the browser makes to the server goes through `requestJson` (`src/requestJson.ts`), with a timeout and a check function for the body. It keeps the status and checked body of every reply, so a caller can show the server's error, and it tells a request that never arrived (`unreachable`) from one that ran past its timeout (`timeout`), after which the server may have done the work anyway. A bare `fetch` has no timeout, so a server that hangs leaves the screen waiting forever.
+
+## Results and messages
+
+A result the user sees is an `Outcome<T>` from `src/domain/outcome.ts`: `{ ok: true, value }` or `{ ok: false, error }`, with the error as the Portuguese text to show. An internal result with no message for the user keeps its own shape, and one with more than two cases that the code handles itself is a union keyed by `kind`. A `string | null` where `null` means success reads the wrong way round beside the `T | null` parsers, so use `Outcome` there.
+
+A message the user can see is European Portuguese in the informal `tu` form ("Exporta", "Tenta outra vez"), the feedback endpoint's error bodies included. A text that appears in more than one place is one constant, such as `STORAGE_UNAVAILABLE`. Console logs are English and start with a label that says what failed, followed by the error. Each failure is logged once.
+
 ## Configuration
 
 Read every environment variable at the start of a run, not at the moment of use. A variable read in a rarely-run branch turns a missing value into a failure that shows up only when that branch first runs. Resolve config at the edge (the server's entry point, or a function that takes `env` as a parameter, as `dbPath` does), so a missing variable stops the process before any work starts.

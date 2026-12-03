@@ -1,5 +1,7 @@
 # A factory label or comment edit fails its step
 
+**Deprecated** on 2026-12-03. The rule is in `docs/factory-workflows.md`, which comes from the factory template in home-repo. The record below is kept for its reasons and is not maintained.
+
 The agent workflows used to end every `gh` label and comment edit in `|| true`. The guards dated from before `.github/actions/agent-labels` created every label first ([ADR-0009](0009-software-factory-security-model.md), The shared setup). By then they hid only real failures: an expired or wrong `FACTORY_PAT`, a rate limit, or a pull request that no longer exists. An issue kept `agent:in-progress`, or never got `agent:blocked`, while the step showed as passed.
 
 Every `gh issue edit`, `gh pr edit` and `gh … comment` in `.github/workflows/agent-*.yml` now fails its step when it fails. Removing a label the issue or pull request does not carry exits 0 in `gh`, so the removals at the start of a run need no check. `gh label create --force` exits 0 on a label that exists.

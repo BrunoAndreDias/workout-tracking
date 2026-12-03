@@ -20,6 +20,18 @@ describe('Workout Plans', () => {
     expect(created.activePlanId).toBe('p1')
   })
 
+  it('trims a new plan’s name and refuses a blank one', () => {
+    const create = (name: string): WorkoutAction => ({ type: 'createPlan', planId: 'p2' as WorkoutPlanId, blockId: 'b2' as WorkoutBlockId, name, split: 'ul', today: TODAY })
+    expect(run([create(' \t ')], created)).toBe(created)
+    expect(run([create('  Outro ')], created).plans[1].name).toBe('Outro')
+  })
+
+  it('trims a plan or block rename and ignores a blank one', () => {
+    const renamed = run([{ type: 'renamePlan', planId: P, name: ' Hipertrofia ' }, { type: 'renameBlock', planId: P, blockId: B, name: ' Base  ' }], created)
+    expect([renamed.plans[0].name, renamed.plans[0].blocks[0].name]).toEqual(['Hipertrofia', 'Base'])
+    expect(run([{ type: 'renamePlan', planId: P, name: '  ' }, { type: 'renameBlock', planId: P, blockId: B, name: '' }], renamed)).toBe(renamed)
+  })
+
   it('a second plan reuses the Exercises the first one created', () => {
     const two = run([{ type: 'createPlan', planId: 'p2' as WorkoutPlanId, blockId: 'b2' as WorkoutBlockId, name: 'Outro', split: 'ul', today: TODAY }], created)
     expect(two.plans[1].blocks[0].days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B'])

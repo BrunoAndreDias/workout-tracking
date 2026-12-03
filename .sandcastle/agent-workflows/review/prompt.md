@@ -77,7 +77,8 @@ out with
 `.claude/skills/verify-treino/scripts/launch.sh 5191`, save
 `{{EVIDENCE_DIR}}/before-<view>.png`, then run its `cleanup.sh` and
 `git worktree remove --force /tmp/treino-base`. If the base cannot be served,
-take the AFTER alone and say why in the verdict.
+take the AFTER alone and say why in the verdict. Open each screenshot you
+save with the Read tool, and say in the verdict what it shows.
 
 ## Committing
 

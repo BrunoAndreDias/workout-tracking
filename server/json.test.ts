@@ -8,7 +8,6 @@ let close = () => {}
 afterEach(() => {
   close()
   close = () => {}
-  vi.restoreAllMocks()
 })
 
 async function listen(handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void) {
@@ -53,7 +52,7 @@ describe('server replies', () => {
 
     expect(reply.status).toBe(500)
     expect(await reply.json()).toEqual({ error: 'internal' })
-    expect(logged).toHaveBeenCalledWith(new Error('boom'))
+    expect(logged).toHaveBeenCalledWith('GET / failed', new Error('boom'))
   })
 
   it('ends a reply that had already started instead of leaving the browser waiting', async () => {

@@ -1,12 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { endCompressed } from './compress.ts'
 
+export type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+
 export function send(res: ServerResponse, status: number, body: unknown): void {
   endCompressed(res.req, res, status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, JSON.stringify(body))
 }
 
 export function sendFailure(res: ServerResponse, error: unknown, body: unknown): void {
-  console.error(error)
+  console.error(`${res.req.method} ${res.req.url} failed`, error)
   if (!res.headersSent) send(res, 500, body)
   else res.end()
 }

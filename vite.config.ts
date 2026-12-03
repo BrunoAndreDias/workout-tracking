@@ -30,5 +30,5 @@ export default defineConfig({
   // Only the whisper worker imports it, and the dependency scan skips workers. Without this, vite finds it on the first mic tap and reloads the page mid-recording.
   optimizeDeps: { include: ['@huggingface/transformers'] },
   // Agent worktrees hold whole copies of the repo.
-  test: { exclude: [...configDefaults.exclude, '.claude/**', '.sandcastle/worktrees/**'] },
+  test: { exclude: [...configDefaults.exclude, '.claude/**', '.sandcastle/worktrees/**'], restoreMocks: true },
 })

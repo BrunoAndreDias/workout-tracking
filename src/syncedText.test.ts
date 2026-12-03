@@ -4,23 +4,15 @@ import { startSync } from './sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 import { createStorageSession } from './domain/storageSession.ts'
 import type { StorageSession } from './domain/storageSession.ts'
+import { DEVICE_KEY, STORE_KEY } from './domain/storeKeys.ts'
 
 let page: StorageSession
 beforeEach(() => {
   page = createStorageSession()
 })
 
-const EXERCISES = 'workout-tracking:exercises'
-const META = 'workout-tracking:sync'
-
-const counting = (server: ReturnType<typeof fakeServer>) => {
-  const puts: string[] = []
-  const fetch = (url: string | URL | Request, init?: RequestInit) => {
-    if (init?.method === 'PUT') puts.push(String(url))
-    return server.fetch(url, init)
-  }
-  return { stores: server.stores, puts, fetch }
-}
+const EXERCISES = STORE_KEY.exercises
+const META = DEVICE_KEY.sync
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -88,7 +80,7 @@ describe('a change whose sync bookkeeping the storage refused', () => {
 
 describe('the synced text', () => {
   it('sends nothing at a start when the store is as last synced', async () => {
-    const server = counting(fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } }))
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage()
     await startSync({ storage, health: page, fetch: server.fetch })
     await startSync({ storage, health: page, fetch: server.fetch })
@@ -96,7 +88,7 @@ describe('the synced text', () => {
   })
 
   it('is ignored when it was recorded at another rev than the bookkeeping’s, as after an older build took a newer copy', async () => {
-    const server = counting(fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } }))
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage()
     await startSync({ storage, health: page, fetch: server.fetch })
     server.stores.set(EXERCISES, { doc: '"b"', rev: 2 })
@@ -109,9 +101,9 @@ describe('the synced text', () => {
 
   it('is ignored when its device key is missing or not a version this build reads', async () => {
     for (const synced of [undefined, '{nope', JSON.stringify({ version: 2, stores: {} })]) {
-      const server = counting(fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } }))
+      const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
       const storage = memoryStorage({ [EXERCISES]: '"a"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] }) })
-      if (synced !== undefined) storage.data['workout-tracking:synced-text'] = synced
+      if (synced !== undefined) storage.data[DEVICE_KEY.syncedText] = synced
       await startSync({ storage, health: page, fetch: server.fetch })
       expect(server.puts).toEqual([])
     }

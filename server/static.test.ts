@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -7,13 +7,16 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { staticHandler } from './static.ts'
 
 let close = () => {}
+const dirs: string[] = []
 afterEach(() => {
   close()
   close = () => {}
+  dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }))
 })
 
 async function serve() {
   const root = mkdtempSync(join(tmpdir(), 'workout-static-'))
+  dirs.push(root)
   const dist = join(root, 'dist/')
   mkdirSync(join(dist, 'assets'), { recursive: true })
   writeFileSync(join(root, 'package.json'), '{"secret":true}')

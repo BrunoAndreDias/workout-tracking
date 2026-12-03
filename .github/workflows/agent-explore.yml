@@ -73,6 +73,13 @@ jobs:
           OUTPUT_DIR: ${{ runner.temp }}
         run: node .sandcastle/agent-workflows/explore/explore.ts
 
+      - name: Keep the agent's transcript
+        if: always()
+        continue-on-error: true
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-transcript@main
+        with:
+          token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
       - name: Check the explorer changed nothing
         if: steps.batch.outputs.numbers != '[]'
         run: |

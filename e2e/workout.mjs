@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, closePicker, createWorkoutPlan, daysAgo, exactly, longDate, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, readStored, reloadApp, SHOTS, swapExercise, toIsoDate, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, closePicker, createWorkoutPlan, daysAgo, exactly, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, readStored, reloadApp, SHOTS, swapExercise, toIsoDate, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser)
@@ -149,8 +149,8 @@ assert(JSON.stringify(supinoSets.map((s) => [s.done, s.kg, s.reps, s.rir])) === 
 assert(stored.workoutPlans.version === 4 && stored.workoutPlans.plans[0].split === 'ppf', 'the plan is stored as version 4 with its split')
 assert(stored.exercises.exercises.some((e) => e.name === 'Supino') && stored.exercises.exercises.some((e) => e.name === BENCH), 'the user’s and the catalog’s exercises are stored by name')
 
-await page.goto(`${URL}#treino/${yesterday}`)
-await region('Push').waitFor()
+await loadApp(page, `${URL}#treino/${yesterday}`)
+assert(await region('Push').count() === 1, 'a dated hash opens yesterday’s session')
 
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
 await page.locator('.date-stepper h2', { hasText: longDate.format(daysAgo(0)) }).waitFor()

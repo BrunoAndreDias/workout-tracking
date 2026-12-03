@@ -1,5 +1,5 @@
 import type { Rating } from './rating.ts'
-import { resolveExercise } from './names.ts'
+import { defaultBlockName, resolveExercise, trimmedName } from './names.ts'
 import { isExerciseId } from './ids.ts'
 import { mint } from './brands.ts'
 import { editNote } from './notes.ts'
@@ -66,7 +66,7 @@ function editAfterEffect(session: WorkoutSession, date: IsoDate, exerciseId: Exe
 function nextBlockName(blocks: readonly { name: string }[]): string {
   const taken = new Set(blocks.map((b) => b.name))
   for (let i = blocks.length; ; i++) {
-    const name = `Bloco ${i < 26 ? String.fromCharCode(65 + i) : i + 1}`
+    const name = defaultBlockName(i)
     if (!taken.has(name)) return name
   }
 }
@@ -100,8 +100,8 @@ const removeBlock =
     return { ...plan, blocks: [first, ...rest], start }
   }
 
-function newPlan(action: Extract<WorkoutAction, { type: 'createPlan' }>, exercises: readonly Exercise[]): { plan: WorkoutPlan; exercises: readonly Exercise[] } {
-  const { planId, blockId, name } = action
+function newPlan(action: Extract<WorkoutAction, { type: 'createPlan' }>, name: string, exercises: readonly Exercise[]): { plan: WorkoutPlan; exercises: readonly Exercise[] } {
+  const { planId, blockId } = action
   const exerciseId = (catalogId: string) => mint(`${blockId}-${catalogId}`, isExerciseId)
   const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } => {
     const made = templateBlock(split, blockId, nextBlockName([]), action.today, exercises, exerciseId)
@@ -162,11 +162,15 @@ function setDone(sets: readonly LoggedSet[], index: number, done: boolean): read
 export function workoutReducer(state: WorkoutState, action: WorkoutAction): WorkoutState {
   switch (action.type) {
     case 'createPlan': {
-      const { plan, exercises } = newPlan(action, state.exercises)
+      const name = trimmedName(action.name)
+      if (name === null) return state
+      const { plan, exercises } = newPlan(action, name, state.exercises)
       return { ...state, exercises, plans: [...state.plans, plan], activePlanId: action.planId }
     }
-    case 'renamePlan':
-      return updatePlan(state, action.planId, (p) => ({ ...p, name: action.name }))
+    case 'renamePlan': {
+      const name = trimmedName(action.name)
+      return name === null ? state : updatePlan(state, action.planId, (p) => ({ ...p, name }))
+    }
     case 'deletePlan': {
       const plans = state.plans.filter((p) => p.id !== action.planId)
       const activePlanId = state.activePlanId === action.planId ? (plans[0]?.id ?? null) : state.activePlanId
@@ -176,8 +180,10 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
       return state.plans.some((p) => p.id === action.planId) ? { ...state, activePlanId: action.planId } : state
     case 'addBlock':
       return updatePlan(state, action.planId, addBlock(action.blockId, action.copyOf))
-    case 'renameBlock':
-      return updateBlock(state, action.planId, action.blockId, (b) => ({ ...b, name: action.name }))
+    case 'renameBlock': {
+      const name = trimmedName(action.name)
+      return name === null ? state : updateBlock(state, action.planId, action.blockId, (b) => ({ ...b, name }))
+    }
     case 'setBlockWeeks':
       if (!isBlockWeeks(action.weeks)) return state
       return updateBlock(state, action.planId, action.blockId, (b) => ({ ...b, weeks: action.weeks }))

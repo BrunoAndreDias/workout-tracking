@@ -5,6 +5,7 @@ import { STORES } from './stores.ts'
 import { memoryStorage } from './memoryStorage.ts'
 import { createStorageSession } from './storageSession.ts'
 import type { StorageSession } from './storageSession.ts'
+import { STORE_KEY } from './storeKeys.ts'
 
 let page: StorageSession
 beforeEach(() => {
@@ -74,7 +75,7 @@ describe('workout storage', () => {
     const storage = memoryStorage()
     page.saveStore(STORES.workoutSessions, parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))!, storage)
     expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([ranged, { ...SESSION, id: 's2' }])
-    expect(storage.data['workout-tracking:workout-sessions']).toContain('"version":4')
+    expect(storage.data[STORE_KEY.workoutSessions]).toContain('"version":4')
   })
 
   it('reads back a kept light target', () => {
@@ -82,7 +83,7 @@ describe('workout storage', () => {
     const storage = memoryStorage()
     page.saveStore(STORES.workoutSessions, parseWorkoutSessions(sessions(light))!, storage)
     expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([light])
-    expect(storage.data['workout-tracking:workout-sessions']).toContain('"version":4')
+    expect(storage.data[STORE_KEY.workoutSessions]).toContain('"version":4')
   })
 
   it('reads an empty After-effects list as none', () => {
@@ -154,6 +155,23 @@ describe('workout storage', () => {
       ['e2', 8, null],
       ['e3', null, null],
     ])
+  })
+
+  it('reads plan, block and day names trimmed, and a blank one as its default name', () => {
+    const blank = { ...PLAN, name: '  ', blocks: [{ ...BLOCK, name: '', days: [{ ...DAYS[0], name: ' ' }, DAYS[1], { ...DAYS[2], name: ' Pernas ' }] }] }
+    const read = parseWorkoutPlans(plans({ ...PLAN, name: ' Força ' }, { ...blank, id: 'p2', blocks: [{ ...blank.blocks[0], id: 'b2' }], start: null }))
+    expect(read?.plans.map((p) => [p.name, p.blocks.map((b) => [b.name, b.days.map((d) => d.name)])])).toEqual([
+      ['Força', [['Bloco A', ['d1', 'd2', 'd3']]]],
+      ['Plano de treino 2', [['Bloco A', ['Dia 1', 'd2', 'Pernas']]]],
+    ])
+  })
+
+  it('gives a blank name a default no other plan, block or day in its list has', () => {
+    const days = [{ ...DAYS[0], name: '' }, { ...DAYS[1], name: 'Dia 1' }, DAYS[2]]
+    const read = parseWorkoutPlans(plans({ ...PLAN, name: 'Plano de treino 1' }, { ...PLAN, id: 'p2', name: '', blocks: [{ ...BLOCK, id: 'b2', name: '', days }, { ...BLOCK, id: 'b3', name: 'Bloco A', days: [day('x1'), day('x2'), day('x3')] }], start: null }))
+    expect(read?.plans[1].name).toBe('Plano de treino 2')
+    expect(read?.plans[1].blocks.map((b) => b.name)).toEqual(['Bloco B', 'Bloco A'])
+    expect(read?.plans[1].blocks[0].days.map((d) => d.name)).toEqual(['Dia 2', 'Dia 1', 'd3'])
   })
 
   it('reads one day id in two plans, as version 1 did', () => {

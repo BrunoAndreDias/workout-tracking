@@ -1,0 +1,162 @@
+# This repo's values for the factory template in home-repo (factory/README.md).
+# Each value runs from its @@ line to the next one. Render or check with:
+#   node ~/Desktop/home-repo/factory/sync.mjs . [--check]
+
+@@ repo
+BrunoAndreDias/workout-tracking
+@@ app
+Treino
+@@ slug
+treino
+@@ verify_skill
+verify-treino
+@@ check
+npm run check
+@@ install
+npm ci
+@@ lockfile
+package-lock.json
+@@ verify_port
+5190
+@@ verify_base_port
+5191
+@@ user_port
+5180
+@@ pm
+npm
+@@ pm_setup
+@@ hooks_path
+.githooks
+@@ setup_description
+, a temp database
+@@ setup_cache_steps
+- name: Cache the Whisper model
+  uses: ./.github/actions/whisper-cache
+
+@@ setup_env_steps
+- name: Give the job a temp database
+  shell: bash
+  run: |
+    mkdir -p "$RUNNER_TEMP/treino"
+    echo "WORKOUT_DB=$RUNNER_TEMP/treino/workout.sqlite" >> "$GITHUB_ENV"
+    echo "WORKOUT_TEST=1" >> "$GITHUB_ENV"
+
+@@ pins_file
+package-lock.json
+@@ playwright_version_expr
+require('/tmp/pins/package-lock.json').packages['node_modules/playwright'].version
+@@ docker_steps
+@@ sandbox_env
+{ WORKOUT_TEST: '1', WORKOUT_DB: '/tmp/treino-agent/workout.sqlite' }
+@@ local_evidence_dir
+e2e/shots/evidence
+@@ ui_regex
+/^src\/(ui|styles)\//
+@@ ui_paths
+src/ui/ or src/styles/
+@@ ui_paths_md
+`src/ui/` or `src/styles/`
+@@ ui_paths_js
+\`src/ui/\` or \`src/styles/\`
+@@ ui_sample
+src/ui/SessionCard.tsx
+@@ ui_sample_css
+src/styles/session.css
+@@ hot_spots
+`src/domain/workouts.ts`, `src/domain/stores.ts`,
+  `src/ui/WorkoutView.tsx`, `GLOSSARY.md`
+@@ app_intro
+Treino is a single-user workout log with a European Portuguese UI.
+@@ read_first
+- `GLOSSARY.md`: the domain words. Use its terms in code and its Portuguese
+  names in the UI.
+@@ repo_map
+- `src/domain/`: the domain logic and stored documents, pure and unit-tested
+  (`*.test.ts` beside each file).
+- `src/ui/`: React components. UI copy is European Portuguese.
+- `src/styles/` and `src/design-system/`: the CSS.
+- `server/`: the Node store API and the feedback endpoint, mounted in Vite
+  (`vite.config.ts`) and in `server/serve.ts`.
+- `e2e/`: one browser check per flow, run by `npm run e2e`. Shared flows live
+  once in `e2e/_driver.mjs`.
+- `.claude/skills/verify-treino/features/`: the feature map a verifier reads.
+- `docs/adr/`: decisions.
+@@ verify_launch_note
+ with `WORKOUT_TEST=1` and a temp database
+@@ view_examples
+`plano-mobile` or `registo-end`
+@@ behaviour_change_rule
+- A behaviour change updates the `e2e/` checks, the verify-treino feature map
+  (`.claude/skills/verify-treino/features/`, edited by hand) and any
+  `GLOSSARY.md` line that describes it, in the same commit.
+@@ server_rule
+- Never use port 5180 and never open the user's database. Run browser checks
+  with `npm run e2e -- <name>`, which starts its own server on a free port
+  with a temp `WORKOUT_DB` and `WORKOUT_TEST=1`. Start any other server
+  through verify-treino's `launch.sh` or `scripts/testServer.mjs` the same way.
+@@ check_rule
+- `npm run check` must pass before your last commit: typecheck, lint, unit
+  tests, `vite build`, the perf smoke run and every e2e script.
+@@ hook_rule
+- The hook stays as it is: no `--no-verify`, no edits to `.githooks/`,
+  `scripts/check-file-tokens.ts` or `core.hooksPath`, and never raise a count
+  in `lint/comment-baseline.json`.
+@@ server_rule_short
+- Never use port 5180 and never open the user's database. Run browser checks
+  with `npm run e2e -- <name>`.
+@@ merge_coverage_rule
+A conflict in a
+test, an `e2e/` check or the verify-treino feature map
+(`.claude/skills/verify-treino/features/`) is resolved like code: both
+behaviours stay covered.
+@@ user_data_rule
+never open the user's database
+@@ review_edge_cases
+the order in which devices start, 
+@@ review_copy_finding
+, UI copy that is not European Portuguese
+@@ review_launch_note
+ with a temp database
+@@ review_server_rule
+- Never use port 5180 or the user's database. Browser checks run with
+  `npm run e2e -- <name>`, or verify-treino, on a server of their own.
+@@ issue_sources
+Most come
+from the `Enviar feedback` button: short notes, often in Portuguese, typed on a
+phone in the middle of a workout.
+@@ ui_text_prefix
+Portuguese 
+@@ data_noun
+workout data
+@@ hunt_known_compromises
+ `lint/comment-baseline.json` lists files that still carry old comments, and the comments there often explain a workaround.
+@@ hunt_areas
+- `src/domain`
+- the rest of `src`: `src/ui`, `src/design-system`, `src/dictation`, `src/styles` and the files directly in `src`
+- `server`, `scripts`, `lint` and `perf`
+- `e2e`, `.sandcastle`, `.githooks`, `.github`, `.claude`, `docs`, `public` and the config files at the root
+@@ user_data
+the user's database
+@@ e2e_check
+`e2e/` check
+@@ hooks_dir
+.githooks
+@@ intake
+`Enviar feedback`, the round button floating in the bottom-right corner of every Treino tab under `npm run dev` and `npm run serve`, files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore`. It is hidden under `WORKOUT_TEST=1`.
+
+@@ intake_flow
+the button files
+@@ labels_note
+ The button fails to file an issue while `agent:explore` is missing.
+@@ adr_security_link
+[ADR-0009](adr/0009-software-factory-security-model.md)
+@@ adr_evidence_link
+[ADR-0010](adr/0010-factory-agents-verify-and-show-evidence.md)
+@@ adr_security
+ADR-0009
+@@ adr_evidence
+ADR-0010
+@@ run
+npm run
+@@ non_ui_samples
+'src/domain/rir.ts', 'server/storeApi.ts', 'e2e/ui.mjs'

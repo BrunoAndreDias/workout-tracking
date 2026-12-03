@@ -16,6 +16,7 @@
     "serve": "npm run build && node server/serve.ts",
     "serve:phone": "HOST=0.0.0.0 npm run serve",
     "serve:tailscale": "tailscale serve --bg 4173 && caffeinate -is npm run serve",
+    "show": "NODE_NO_WARNINGS=1 node scripts/show.mjs",
     "perf": "node scripts/perf.mjs",
     "perf:smoke": "node scripts/perf.mjs --no-build --no-write --runs 1 --weeks 2",
     "comments:ratchet": "node scripts/comment-ratchet.mjs",

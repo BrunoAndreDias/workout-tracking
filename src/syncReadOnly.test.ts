@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { exportBackup } from './domain/backup.ts'
 import { createStorageSession } from './domain/storageSession.ts'
-import { DEVICE_KEY, STORE_KEYS } from './domain/storeKeys.ts'
+import { DEVICE_KEY, STORE_KEY, STORE_KEYS } from './domain/storeKeys.ts'
 import { STORE_NAMES, STORES } from './domain/stores.ts'
 import { readServerCopy } from './sync.ts'
 import { hang } from './requestFixtures.ts'
 import { fakeServer } from './syncFixtures.ts'
 
-const PLANS = 'workout-tracking:workout-plans'
-const SESSIONS = 'workout-tracking:workout-sessions'
+const PLANS = STORE_KEY.workoutPlans
+const SESSIONS = STORE_KEY.workoutSessions
 
 describe('readServerCopy', () => {
   it('holds every store the server has, and sends nothing back', async () => {

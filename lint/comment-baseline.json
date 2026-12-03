@@ -5,7 +5,7 @@
   "e2e/disk-store.mjs": 1,
   "e2e/muscle-map.mjs": 1,
   "e2e/pwa.mjs": 1,
-  "scripts/build-icons.mjs": 4,
+  "scripts/build-icons.mjs": 3,
   "scripts/perf.mjs": 7,
   "scripts/perfStatus.mjs": 1,
   "server/compress.ts": 3,

@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { lightBackgroundProblems, TOKENS_CSS } from './lightBackground.ts'
 
 const ADR_DIR = 'docs/adr'
 const GLOSSARIES = [
@@ -33,6 +34,20 @@ for (const glossary of GLOSSARIES) {
       }
     })
 }
+
+problems.push(
+  ...lightBackgroundProblems({
+    tokensCss: readFileSync(TOKENS_CSS, 'utf8'),
+    manifest: readFileSync('public/manifest.webmanifest', 'utf8'),
+    indexHtml: readFileSync('index.html', 'utf8'),
+    icons: Object.fromEntries(
+      ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].map((file) => [
+        `public/${file}`,
+        readFileSync(`public/${file}`),
+      ]),
+    ),
+  }),
+)
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(problem)

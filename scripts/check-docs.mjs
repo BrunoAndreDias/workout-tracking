@@ -41,10 +41,9 @@ problems.push(
     manifest: readFileSync('public/manifest.webmanifest', 'utf8'),
     indexHtml: readFileSync('index.html', 'utf8'),
     icons: Object.fromEntries(
-      ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].map((file) => [
-        `public/${file}`,
-        readFileSync(`public/${file}`),
-      ]),
+      readdirSync('public')
+        .filter((file) => file.endsWith('.png'))
+        .map((file) => [`public/${file}`, readFileSync(`public/${file}`)]),
     ),
   }),
 )

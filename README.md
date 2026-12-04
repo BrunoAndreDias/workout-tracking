@@ -2,24 +2,38 @@
 
 A private, single-user workout log in European Portuguese, for the gym.
 
-The app opens on `Treino`. Its `Plano de treino` tab holds your workout plan: a 3-day split (Push, Pull, Full body) or a 4-day one (Upper and Lower twice), which starts filled with exercises from a catalog you swap and add to, each with its sets and rep range. The plan names the muscle groups each day trains and adds up the block's sets a week per muscle group, so a group left untrained shows. It is written as training blocks, each with a length, such as 6 weeks, and an optional light switch for a deload. Each set aims at about 80% effort: 2 reps in reserve on compound lifts and 1 to 3 on isolation and core work, 2 more in a light block. The app counts the weeks you trained, starts the next day of the rotation from the current block, and on the week a new block starts says which exercises come in and go. `Registo` logs the sets of one date: each set comes with a suggested weight and reps worked out from the last time, and one tap marks it done; the session names the muscle groups its done sets trained. It also keeps how each session felt at its end and, on the following days, how it still feels, for the whole session or one exercise, so an injury that shows a day or two late can be followed. `Material` says what each exercise needs and what each place you train has, so the exercise picker lists first what you can do there.
+The app opens on `Treino`, which has three tabs.
+
+`Plano de treino` holds your workout plan. The plan is a 3-day split of Push, Pull and Full body, or a 4-day split of Upper and Lower twice. It starts filled with exercises from a catalog, and you swap and add to them. Each exercise has its sets and a rep range. The plan names the muscle groups each day trains and adds up each muscle group's sets per week in the block, so a group left untrained shows. The plan is written as training blocks. Each block has a length, such as 6 weeks, and an optional light switch for a deload. Each set aims at about 80% effort, which is 2 reps in reserve on compound lifts and 1 to 3 on isolation and core work, plus 2 more in a light block. The app counts the weeks you trained and starts the next day of the rotation from the current block. On the week a new block starts, it says which exercises come in and which go.
+
+`Registo` logs the sets of one date. Each set comes with a suggested weight and reps worked out from the last time, and one tap marks it done. The session names the muscle groups its done sets trained. `Registo` also keeps how the session felt at its end and how it still feels on the following days, for the whole session or one exercise. An injury that shows a day or two late can be followed this way.
+
+`Material` says what each exercise needs and what each place you train has. The exercise picker lists first the exercises you can do at the current place.
 
 ## Run
 
 ```sh
-npm install
+npm install            # also turns on the git hooks in .githooks/
 npm run dev            # http://localhost:5180
 ```
 
+Port 5180 belongs to your own dev server. Tests and agents never start a server on it.
+
+To look at a branch with your real data and no risk to it, run `npm run show` in its worktree. It copies your database read-only into `e2e/shots/show/<time>/`, starts the app on the copy on a free port and opens it in the browser. Edits there change only the copy.
+
 ## Where the data lives
 
-Exercises, workout plans, sessions and material live in a SQLite file on this machine, `~/.workout-tracking/workout.sqlite`. Set `WORKOUT_DB` to use another file. The file is outside the repo on purpose, so `git clean` and worktrees never touch it and it is never committed. `npm run dev`, `vite preview` and `npm run serve` all read and write it through `/api/stores`.
+Exercises, workout plans, sessions and material live in a SQLite file on this machine, `~/.workout-tracking/workout.sqlite`. Set `WORKOUT_DB` to use another file. The file sits outside the repo, so `git clean` and worktrees never touch it and it is never committed. `npm run dev`, `vite preview` and `npm run serve` all read and write it through `/api/stores`.
 
-The browser keeps a working copy in localStorage, under `workout-tracking:` keys. When the page opens, it takes the server's copy of each store, sends any change it made that the server never got, and uploads any store the server does not have yet. After that, each change is sent a moment after it is made. If the server does not answer, the app runs from the browser's copy and says `Sem ligação ao servidor. As alterações ficam neste navegador até voltar.`, and it sends the changes when the server answers again: it retries every 15 seconds, when the browser is back online and when the page is shown or hidden. If another device changed the same store first, it says `Os dados mudaram noutro dispositivo.` and stops sending that store until you press `Recarregar`, which takes the server's copy and drops this browser's unsent change to it.
+The browser keeps a working copy in localStorage, under `workout-tracking:` keys. When the page opens, the browser takes the server's copy of each store. It then sends any change the server never got, and uploads any store the server does not have yet. After that, the browser sends each change 300 ms after it is made.
 
-The first time a browser opens the app against an empty database, it uploads what it has in localStorage, except a store it holds only as the app's untouched starting copy. If a browser replaces a store it never sent, it keeps its own copy, unsent, under `workout-tracking:<store>:unsynced:<ISO time>`.
+If the server does not answer, the app runs from the browser's copy and shows `Sem ligação ao servidor. As alterações ficam neste navegador até voltar.` It sends the changes when the server answers again. It retries every 15 seconds, when the browser comes back online, and when the page is shown or hidden.
 
-Each store's first change of a day keeps the version from before it in the `snapshots` table, so a bad day can be undone from the file:
+If another device changed the same store first, the app shows `Os dados mudaram noutro dispositivo.` and stops sending that store until you press `Recarregar`. `Recarregar` takes the server's copy and drops this browser's unsent change to that store.
+
+The first time a browser opens the app against an empty database, it uploads what it has in localStorage. It skips a store it holds only as the app's untouched starting copy. If a browser replaces a store it never sent, it keeps its own copy, unsent, under `workout-tracking:<store>:unsynced:<ISO time>`. The browser keeps the two newest such copies of each store and drops older ones ([ADR-0025](docs/adr/0025-only-the-two-newest-copies-kept-aside.md)).
+
+Each store's first change of a day keeps the version from before it in the `snapshots` table, so you can undo a bad day from the file. This lists the newest snapshots:
 
 ```sh
 node -e 'const db = new (require("node:sqlite").DatabaseSync)(process.argv[1]); console.log(db.prepare("SELECT day, key, length(doc) FROM snapshots ORDER BY day DESC LIMIT 20").all())' "$WORKOUT_DB"
@@ -33,63 +47,80 @@ npm run serve:phone    # the same on all interfaces, printing the addresses for 
 PORT=8080 WORKOUT_DB=/path/to/workout.sqlite npm run serve
 ```
 
-It listens on this machine only. `HOST=0.0.0.0` would open it to your network, and it has no login: anyone who can reach it reads and changes everything. Put it behind authentication before that.
+The server listens on this machine only. `HOST=0.0.0.0` opens it to your network, and it has no login, so anyone who can reach it reads and changes everything. Put it behind authentication before you do that.
 
-Tests never open this file. `npm run e2e` and the verify-treino skill give each dev server they start a temp `WORKOUT_DB` and `WORKOUT_TEST=1`, through `scripts/testServer.mjs`. It runs vite with `scripts/testVite.config.ts`, which adds `DELETE /api/stores` to empty that temp database between flows and `GET /api/test-server` to name it, so the starter knows the server on the port is its own ([ADR-0035](docs/adr/0035-a-test-server-is-ready-when-it-names-its-database.md)). `npm run dev` and `npm run serve` have no such route ([ADR-0017](docs/adr/0017-the-test-server-owns-the-reset.md)).
+Tests never open your database. `npm run e2e` and the verify-treino skill start each dev server through `scripts/testServer.mjs`, which gives it a temp `WORKOUT_DB` and `WORKOUT_TEST=1`. It runs Vite with `scripts/testVite.config.ts`, which adds two routes. `DELETE /api/stores` empties the temp database between flows. `GET /api/test-server` names the database, so the starter knows the server on the port is its own ([ADR-0035](docs/adr/0035-a-test-server-is-ready-when-it-names-its-database.md)). `npm run dev` and `npm run serve` have neither route ([ADR-0017](docs/adr/0017-the-test-server-owns-the-reset.md)).
 
 ## On the iPhone
 
 The app installs on the iPhone home screen as a web app, with its own icon and no browser bars. There is no App Store step.
 
-1. Open the app in Safari on the iPhone (see below for the address).
+1. Open the app in Safari on the iPhone. The two ways to reach it are below.
 2. Tap `Partilhar`, then `Adicionar ao ecrã principal`.
 
-The phone must reach the server. `npm run dev` and `npm run serve` listen on this machine only, so:
+`npm run dev` and `npm run serve` listen on this machine only, so the phone needs one of these:
 
-- **Same Wi-Fi.** `npm run serve:phone` (the same as `HOST=0.0.0.0 npm run serve`) builds, serves on port 4173 and prints the addresses to open on the iPhone. Open the `http://<Mac name>.local:4173/` one: it stays the same when the Mac gets a new IP. The printed IPs skip VPN tunnels such as `utun`, which the phone cannot reach. The API has no login, so everyone on that Wi-Fi can read and change everything. Use a network you trust.
-- **Tailscale.** Install it on the Mac and the iPhone. `npm run serve:tailscale` runs `tailscale serve --bg 4173`, which prints an HTTPS address on your tailnet, then `npm run serve` under `caffeinate -is`, so the Mac stays awake while it runs. `caffeinate -s` holds off system sleep only on power, so closing the lid on battery still sleeps. The server keeps listening on `127.0.0.1` only. `tailscale serve --https=443 off` stops the forwarding.
+- **Same Wi-Fi.** `npm run serve:phone` runs `HOST=0.0.0.0 npm run serve`. It builds, serves on port 4173 and prints the addresses to open on the iPhone. Open the `http://<Mac name>.local:4173/` address, which stays the same when the Mac gets a new IP. The printed IPs skip VPN tunnels such as `utun`, which the phone cannot reach. The API has no login, so everyone on that Wi-Fi can read and change everything. Use a network you trust.
+- **Tailscale.** Install it on the Mac and the iPhone. `npm run serve:tailscale` runs `tailscale serve --bg 4173`, which prints an HTTPS address on your tailnet. It then runs `npm run serve` under `caffeinate -is` to keep the Mac awake. `caffeinate -s` holds off system sleep only on power, so closing the lid on battery still sleeps the Mac. The server still listens on `127.0.0.1` only. `tailscale serve --https=443 off` stops the forwarding.
 
 The microphone needs HTTPS, so dictation works on the phone only through the Tailscale address. Over plain `http://` on the Wi-Fi, the rest of the app works and the mic button does not.
 
-There is no service worker. The app needs the Mac's server for its data anyway, so it does not launch offline. The manifest and icons are static files in `public/`. `node scripts/build-icons.mjs` redraws the icons from `public/favicon.svg` on the light `--bg` in `src/design-system/plano/tokens.css`. The manifest colours, the light `theme-color` meta in `index.html` and the icons copy that `--bg`, and `npm run lint:docs` fails when one differs from it.
+There is no service worker. The app needs the Mac's server for its data, so it does not launch offline. The manifest and icons are static files in `public/`. `node scripts/build-icons.mjs` redraws the icons from `public/favicon.svg` on the light `--bg` in `src/design-system/plano/tokens.css`. The manifest colours, the light `theme-color` meta in `index.html` and the icons copy that `--bg`, and `npm run lint:docs` fails when one differs from it.
 
-**Untested on a device.** The manifest, the icons and the head tags are checked in `e2e/pwa.mjs`. Adding to the home screen has not been tried on an iPhone.
+**Untested on a device.** `e2e/pwa.mjs` checks the manifest, the icons and the head tags. Nobody has added the app to an iPhone home screen yet.
 
 ## Backup
 
-`Exportar dados`, at the bottom of `Treino`, downloads every store as one `treino-<date>.json`. `Importar dados` reads such a file. `Juntar aos meus dados` adds what you do not have yet, by id (an exercise named like one you have becomes that one), and keeps what you have. `Substituir tudo` replaces everything, after a confirm that says what you lose. A file with any damaged store changes nothing. The Apple Watch stores of a file from an older version are ignored.
+`Exportar dados`, at the bottom of `Treino`, downloads every store as one `treino-<date>.json`. `Importar dados` reads such a file and offers two choices:
+
+- `Juntar aos meus dados` adds what you do not have yet, by id, and keeps what you have. An imported exercise named like one of yours becomes yours.
+- `Substituir tudo` replaces everything, after a confirm that lists what you lose.
+
+A file with any damaged store changes nothing. The app ignores the Apple Watch stores in a file from an older version.
 
 ## Dictation
 
-Every note has a mic button: exercise, workout and after-workout notes. Speech is transcribed on the device with OpenAI's Whisper small model through Transformers.js, in a Web Worker. The first use downloads about 250 MB of model files (and the wasm runtime from jsdelivr), which the browser then caches. No audio leaves the device. `npm run e2e` caches the model under `e2e/.cache/` (gitignored) so only the first run downloads it.
+Every note has a mic button, on exercises, workouts and after-workout notes. The device transcribes speech with OpenAI's Whisper small model through Transformers.js, in a Web Worker. The first dictation downloads about 250 MB of model files and the wasm runtime from jsdelivr, and the browser caches them. No audio leaves the device. `npm run e2e` caches the model under `e2e/.cache/`, which git ignores, so only the first run downloads it.
+
+## Feedback
+
+Under `npm run dev` and `npm run serve`, a round `Enviar feedback` button floats in the bottom-right corner of every tab. It files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore` for the software factory. The button is hidden under `WORKOUT_TEST=1`.
 
 ## Checks
 
 ```sh
-npm test                 # vitest: domain logic
+npm test                 # vitest
 npm run typecheck
-npm run lint
+npm run lint             # oxlint, with the repo's own rules in lint/
 npm run lint:boundaries  # dependency-cruiser: deep-module and layer rules (src/modules/README.md)
-npm run lint:modules     # every src/modules/<name>/ has tests
+npm run lint:modules     # every src/modules/<name>/ and server/ file has tests
 npm run lint:e2e         # no e2e script or verify-treino session.mjs copies a flow e2e/_driver.mjs exports
-npm run lint:docs        # ADR numbers are unique, the glossaries keep one sentence per line, no tracked file is over 5000 tokens
-npm run e2e              # every e2e/*.mjs, spread over up to 4 dev servers, each with its own temp database and one shared Vite cache, prebundled before they start (`E2E_JOBS` sets the count; `E2E_PORT` runs one server on that port; `APP_URL` with `WORKOUT_DB` runs on that server instead); screenshots in e2e/shots/ (`SHOTS` moves them)
+npm run lint:docs        # ADR numbers are unique, glossaries keep one sentence per line, icons match --bg, no tracked file is over 5000 tokens
+npm run lint:dead-code   # fallow: no unreachable file, unused export or unused dependency
+npm run e2e              # every e2e/*.mjs against its own dev servers; screenshots in e2e/shots/
 npm run e2e -- workout   # one script
 npm run perf:smoke       # one perf run on two weeks of history against dist/; writes nothing
 npm run check            # all of the above plus vite build: run before every commit
 ```
 
-`git config core.hooksPath .githooks` makes every `git commit` refuse a staged file over 5000 tokens, a boundary violation or an untested module, and every `git push` run `npm run check` first.
+`npm run e2e` spreads the scripts over up to 4 dev servers. Each server has its own temp database, and they share one Vite cache, prebundled before they start. These variables change it:
+
+- `E2E_JOBS` sets the number of servers.
+- `E2E_PORT` runs one server on that port.
+- `APP_URL` with `WORKOUT_DB` runs every script on that server.
+- `SHOTS` moves the screenshots.
+
+`npm install` sets `core.hooksPath` to `.githooks`. The pre-commit hook refuses a staged file over 5000 tokens, a boundary violation, an untested module or dead code. It also refuses a commit on a branch that is missing commits from `origin/main`. The pre-push hook refuses a branch whose open pull request targets anything but `main`, then runs `npm run check`. It skips the check when the tree is clean and `npm run check` already passed on the same commits.
 
 `GLOSSARY.md` holds the domain vocabulary.
 
 ## Software factory
 
-The agents that explore, build, review and merge issues are described in [docs/software-factory.md](docs/software-factory.md).
+[docs/software-factory.md](docs/software-factory.md) describes the agents that explore, build, review and merge issues.
 
 ## Performance
 
-`npm run perf` builds the app, serves it with `server/serve.ts` on a free port and a temp database, and seeds a year of history: about 200 sessions on a 4-day plan. It then times load and the main interactions in headless Chromium at phone size with 4× CPU slowdown, as the median of 7 runs. It writes `perf/STATUS.md` (baseline, previous run and now for each metric), `perf/latest.json` and `perf/history.jsonl`. Commit those three with the change they measure.
+`npm run perf` builds the app and serves it with `server/serve.ts` on a free port and a temp database. It seeds a year of history, about 200 sessions on a 4-day plan. It then times load and the main interactions in headless Chromium at phone size with a 4× CPU slowdown, and keeps the median of 7 runs. It writes `perf/STATUS.md` with the baseline, previous run and current run for each metric, plus `perf/latest.json` and `perf/history.jsonl`. Commit those three files with the change they measure.
 
 ```sh
 npm run perf -- --label "after X"      # record a run

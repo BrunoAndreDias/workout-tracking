@@ -4,6 +4,8 @@ import type { Involvement } from '../domain/anatomy.ts'
 import type { Activation, Region } from '../domain/catalogMuscles.ts'
 import { BodyFigure } from './BodyMap.tsx'
 import { SIDE_LABEL } from './bodyShape.ts'
+import { MissingLine } from './MissingLine.tsx'
+import { ALREADY_ADDED } from './texts.ts'
 
 interface Props {
   activation: Activation
@@ -31,7 +33,7 @@ export function MuscleDetail({ activation, sub, missing, taken, onPick }: Props)
       <div className="panel-body muscle-detail">
         <div className="md-head">
           <p className="md-sub">{sub}</p>
-          {missing && <p className="missing-line">Falta: {missing}</p>}
+          {missing && <MissingLine as="p" material={missing} />}
         </div>
         <div className="md-map">
           <div className="md-figures">
@@ -92,7 +94,7 @@ export function MuscleDetail({ activation, sub, missing, taken, onPick }: Props)
       </div>
       <div className="panel-foot">
         <button type="button" className="primary md-pick" disabled={taken} onClick={onPick}>
-          {taken ? 'Já adicionado' : 'Escolher'}
+          {taken ? ALREADY_ADDED : 'Escolher'}
         </button>
       </div>
     </>

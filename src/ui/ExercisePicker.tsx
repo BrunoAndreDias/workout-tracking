@@ -7,7 +7,9 @@ import { MUSCLES } from '../domain/muscles.ts'
 import { nameKey, nameMatcher } from '../domain/names.ts'
 import type { Exercise } from '../domain/workouts.ts'
 import { useEquipment } from './equipmentContext.ts'
-import { materialText } from './format.ts'
+import { materialText, plural, quoted } from './format.ts'
+import { MissingLine } from './MissingLine.tsx'
+import { ALREADY_ADDED, CREATED_BY_YOU, nothingFound, YOURS } from './texts.ts'
 import { BodySprite, BodyThumb } from './BodyMap.tsx'
 import { ChevronIcon } from './icons.tsx'
 import { MuscleDetail } from './MuscleDetail.tsx'
@@ -144,8 +146,8 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
         <button type="button" className={missing.length > 0 ? 'result is-missing' : 'result'} disabled={isTaken} onClick={() => pick(name)}>
           <span className="result-main">
             <span className="result-name">{name}</span>
-            <span className="result-sub">{isTaken ? 'Já adicionado' : sub(name, group)}</span>
-            {!isTaken && missing.length > 0 && <span className="missing-line">Falta: {materialText(equipment, missing)}</span>}
+            <span className="result-sub">{isTaken ? ALREADY_ADDED : sub(name, group)}</span>
+            {!isTaken && missing.length > 0 && <MissingLine as="span" material={materialText(equipment, missing)} />}
           </span>
         </button>
       </li>
@@ -171,19 +173,19 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
           </section>
         )}
         {own.length > 0 && (
-          <section aria-label="Os teus">
-            <h3 className="results-count">Os teus</h3>
-            <ul className="results">{own.map((e) => row(e.name, 'Criado por ti'))}</ul>
+          <section aria-label={YOURS}>
+            <h3 className="results-count">{YOURS}</h3>
+            <ul className="results">{own.map((e) => row(e.name, CREATED_BY_YOU))}</ul>
           </section>
         )}
         <section aria-label="Catálogo">
-          <h3 className="results-count">{same.length > 0 ? 'Outros' : `${others.length} ${others.length === 1 ? 'exercício' : 'exercícios'}`}</h3>
+          <h3 className="results-count">{same.length > 0 ? 'Outros' : plural(others.length, 'exercício', 'exercícios')}</h3>
           <ul className="results">{others.map(catalogRow)}</ul>
         </section>
-        {q && same.length + others.length + own.length === 0 && <p className="results-hint">Nada encontrado para “{q}”.</p>}
+        {q && same.length + others.length + own.length === 0 && <p className="results-hint">{nothingFound(q)}</p>}
         {q && !exact && (
           <button type="button" className="create-btn" onClick={() => pick(q)}>
-            + Criar “{q}”
+            + Criar {quoted(q)}
           </button>
         )}
       </div>

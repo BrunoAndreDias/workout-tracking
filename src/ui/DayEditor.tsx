@@ -15,6 +15,7 @@ import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { materialText, plural } from './format.ts'
+import { MissingLine } from './MissingLine.tsx'
 import { CaretIcon, CloseIcon, PlusIcon, SwapIcon } from './icons.tsx'
 import { RangeField } from './RangeField.tsx'
 
@@ -105,7 +106,7 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                     {name}
                     {isNew && ' · novo'}
                   </span>
-                  {missing.length > 0 && <span className="missing-line">Falta: {materialText(equipment, missing)}</span>}
+                  {missing.length > 0 && <MissingLine as="span" material={materialText(equipment, missing)} />}
                   {runs && <RunLine weeks={p.weeks} done={weeksRun(p, runs.sessions, today)} week={runs.week} />}
                 </span>
                 <span className="planned-fields">

@@ -13,6 +13,7 @@ import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import { mapPlanDays } from '../../../domain/workoutReducer.ts'
 import type { Exercise } from '../../../domain/workouts.ts'
+import { APPLY_FAILED, clashError, COPY_FAILED, invalidStore, NO_STORES, NOT_A_BACKUP, RESTORE_FAILED, UNKNOWN_VERSION, UNREAD } from './messages.ts'
 
 const BACKUP_APP = 'workout-tracking'
 const BACKUP_VERSION = 1
@@ -61,9 +62,9 @@ export function exportBackupFrom(storage: StorageLike, now: Date): Exported {
 }
 
 export function parseBackup(raw: unknown): Outcome<AppData> {
-  if (!isRecord(raw) || raw.app !== BACKUP_APP) return fail('Este ficheiro não é uma cópia de segurança do Treino.')
-  if (raw.version !== BACKUP_VERSION) return fail('Esta cópia de segurança é de uma versão que a app não conhece.')
-  if (!isRecord(raw.stores)) return fail('A cópia de segurança está danificada: faltam os dados.')
+  if (!isRecord(raw) || raw.app !== BACKUP_APP) return fail(NOT_A_BACKUP)
+  if (raw.version !== BACKUP_VERSION) return fail(UNKNOWN_VERSION)
+  if (!isRecord(raw.stores)) return fail(NO_STORES)
   const stores = raw.stores
   let invalidLabel: string | undefined
   const data = mapStores((name, { label, parse, fresh }) => {
@@ -73,12 +74,9 @@ export function parseBackup(raw: unknown): Outcome<AppData> {
     invalidLabel ??= label
     return fresh()
   })
-  if (invalidLabel !== undefined) return fail(`A cópia de segurança está danificada: os dados de ${invalidLabel} não são válidos. Não foi alterado nada.`)
+  if (invalidLabel !== undefined) return fail(invalidStore(invalidLabel))
   return succeed(data)
 }
-
-const clashError = (first: Exercise, second: Exercise, mine: Exercise) =>
-  `Não foi possível juntar: os exercícios “${first.name}” e “${second.name}” do ficheiro são ambos o teu “${mine.name}”. Não foi alterado nada.`
 
 function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppData, 'exercises' | 'workoutPlans' | 'workoutSessions'>> {
   const exercises = [...current.exercises]
@@ -130,11 +128,6 @@ function mergeBackup(current: AppData, incoming: AppData): Outcome<AppData> {
   if (!workouts.ok) return workouts
   return succeed({ ...workouts.value, equipment: mergeEquipment(current.equipment, incoming.equipment) })
 }
-
-const APPLY_FAILED = 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.'
-const UNREAD = 'Não foi possível ler os dados deste navegador. Recarrega a página antes de importar. Não foi alterado nada.'
-const COPY_FAILED = 'Não foi possível guardar uma cópia dos dados atuais antes de os substituir: o armazenamento do navegador não tem espaço. Não foi alterado nada.'
-const RESTORE_FAILED = 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporta uma cópia antes de recarregar.'
 
 export type ApplyMode = 'merge' | 'replace'
 

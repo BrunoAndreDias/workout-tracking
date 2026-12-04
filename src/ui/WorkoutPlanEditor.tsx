@@ -7,7 +7,8 @@ import { currentBlock } from '../domain/blocks.ts'
 import type { WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { BlockEditor } from './BlockEditor.tsx'
-import { plural, splitDayNames } from './format.ts'
+import { plural, quoted, splitDayNames } from './format.ts'
+import { SESSIONS_STAY } from './texts.ts'
 import { NewPlan } from './NewPlan.tsx'
 import { PlanTitle } from './PlanTitle.tsx'
 
@@ -71,7 +72,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
               name={plan.name}
               onRename={(name) => dispatch({ type: 'renamePlan', planId, name })}
               onDelete={() => {
-                if (window.confirm(`Eliminar o plano de treino “${plan.name}”? Os treinos registados ficam.`)) dispatch({ type: 'deletePlan', planId })
+                if (window.confirm(`Eliminar o plano de treino ${quoted(plan.name)}? ${SESSIONS_STAY}`)) dispatch({ type: 'deletePlan', planId })
               }}
             />
             <p className="muted workout-plan-note">

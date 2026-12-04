@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { freshEquipment } from '../domain/equipment.ts'
 import type { AppData } from '../modules/storage/session.ts'
 import { CASA, created, date, material, P, session, trained, at } from '../domain/workoutFixtures.ts'
-import { describeBackup, formatAfterDay, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatWeekdayDay } from './format.ts'
+import { describeBackup, formatAfterDay, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay, quoted } from './format.ts'
 
 describe('pt-PT formatting', () => {
   it('writes a planned exercise', () => {
@@ -15,6 +15,16 @@ describe('pt-PT formatting', () => {
     expect(formatMonthName(date('2026-11-01'))).toBe('novembro')
     expect(formatWeekdayDay(date('2026-11-26'))).toBe('qui, 26')
     expect(formatWeekdayDay(date('2026-11-01'))).toBe('dom, 1')
+  })
+
+  it('counts the sets done against the total, singular for one', () => {
+    expect(formatSetsDone(1, 1)).toBe('1/1 série feita')
+    expect(formatSetsDone(0, 1)).toBe('0/1 série feita')
+    expect(formatSetsDone(3, 5)).toBe('3/5 séries feitas')
+  })
+
+  it('puts a name between curly quotes', () => {
+    expect(quoted('Casa')).toBe('“Casa”')
   })
 
   it('writes how a session felt at the end, or nothing without a feel', () => {

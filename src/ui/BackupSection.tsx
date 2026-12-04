@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import { parseBackup } from '../modules/storage/session.ts'
 import type { ApplyMode } from '../modules/storage/session.ts'
 import type { AppData } from '../modules/storage/session.ts'
+import { UNCHANGED } from '../modules/storage/storageMessages.ts'
 import { downloadBackup } from './exportFile.ts'
 import { describeBackup } from './format.ts'
 import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
+import { reloadPage } from './reloadPage.ts'
 import { useStorageSession } from './storageSessionContext.ts'
-
-const reloadApp = () => window.location.reload()
+import { EXPORT_DATA } from './texts.ts'
 
 export function BackupSection({ canImport }: { canImport: boolean }) {
   const session = useStorageSession()
@@ -23,7 +24,7 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
     try {
       raw = JSON.parse(await file.text())
     } catch {
-      setError('Não foi possível ler o ficheiro: não é um JSON válido. Não foi alterado nada.')
+      setError(`Não foi possível ler o ficheiro: não é um JSON válido. ${UNCHANGED}`)
       return
     }
     const result = parseBackup(raw)
@@ -41,14 +42,14 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
     if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(session.loadAll())}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
     const result = session.restore(incoming, mode)
     if (!result.ok) return setError(result.error)
-    reloadApp()
+    reloadPage()
   }
 
   return (
     <section className="backup" aria-label="Dados">
       <div className="backup-actions">
         <button type="button" className="secondary" onClick={exportData}>
-          Exportar dados
+          {EXPORT_DATA}
         </button>
         {canImport && (
           <>

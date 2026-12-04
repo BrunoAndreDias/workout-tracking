@@ -285,7 +285,7 @@ export const allowWrites = (page) =>
     if (window.e2eSetItem) Storage.prototype.setItem = window.e2eSetItem
   })
 
-export const storageFullLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível guardar neste navegador: o armazenamento está cheio. Exporta os dados.' })
+export const storageFullLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível guardar: o armazenamento do navegador não tem espaço. Exporta os dados.' })
 
 export const conflictLine = (page) => page.getByRole('alert').filter({ hasText: 'Os dados mudaram noutro dispositivo.' })
 

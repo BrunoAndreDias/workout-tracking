@@ -1,18 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { STORE_ADDRESSES } from '../modules/storage/addresses.ts'
+import { NO_SPACE } from '../modules/storage/storageMessages.ts'
 import type { Sync } from '../sync.ts'
 import { Notice } from './Notice.tsx'
+import { ReloadButton } from './ReloadButton.tsx'
+import { reloadPage } from './reloadPage.ts'
 import { useStorageSession } from './storageSessionContext.ts'
+import { NO_SERVER } from './texts.ts'
 
-const reload = () => window.location.reload()
-
-function ReloadButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" className="link-btn" onClick={onClick}>
-      Recarregar
-    </button>
-  )
-}
+const EXPORT = 'Exporta os dados'
 
 function SyncState({ sync }: { sync: Sync }) {
   const status = useSyncExternalStore(sync.subscribe, sync.status)
@@ -22,19 +18,19 @@ function SyncState({ sync }: { sync: Sync }) {
     case 'offline':
       return (
         <Notice tone="warning" className="sync-line">
-          Sem ligação ao servidor. As alterações ficam neste navegador até voltar.
+          {NO_SERVER} As alterações ficam neste navegador até voltar.
         </Notice>
       )
     case 'refused':
       return (
         <Notice tone="error" className="sync-line">
-          O servidor recusou uma alteração. Fica guardada neste navegador. Exporta os dados e recarrega. <ReloadButton onClick={reload} />
+          O servidor recusou uma alteração. Fica guardada neste navegador. {EXPORT} e recarrega. <ReloadButton className="link-btn" onClick={reloadPage} />
         </Notice>
       )
     case 'failed':
       return (
         <Notice tone="error" className="sync-line">
-          Um erro do Treino parou o envio das alterações para o servidor. Ficam guardadas neste navegador. Exporta os dados e recarrega. <ReloadButton onClick={reload} />
+          Um erro do Treino parou o envio das alterações para o servidor. Ficam guardadas neste navegador. {EXPORT} e recarrega. <ReloadButton className="link-btn" onClick={reloadPage} />
         </Notice>
       )
     case 'conflict':
@@ -42,9 +38,10 @@ function SyncState({ sync }: { sync: Sync }) {
         <Notice tone="error" className="sync-line">
           Os dados mudaram noutro dispositivo.{' '}
           <ReloadButton
+            className="link-btn"
             onClick={() => {
               sync.dropConflicts()
-              reload()
+              reloadPage()
             }}
           />
         </Notice>
@@ -61,12 +58,12 @@ export function SyncLine({ sync }: { sync: Sync | null }) {
     <div className="sync-lines">
       {sync && unreadLabels.length > 0 && (
         <Notice tone="error" className="sync-line">
-          Não foi possível ler os dados deste navegador: {unreadLabels.join(', ')}. Para não os apagar, o que mudares aí não fica guardado. <ReloadButton onClick={reload} />
+          Não foi possível ler os dados deste navegador: {unreadLabels.join(', ')}. Para não os apagar, o que mudares aí não fica guardado. <ReloadButton className="link-btn" onClick={reloadPage} />
         </Notice>
       )}
       {full && (
         <Notice tone="error" className="sync-line">
-          Não foi possível guardar neste navegador: o armazenamento está cheio. Exporta os dados.
+          Não foi possível guardar: {NO_SPACE}. {EXPORT}.
         </Notice>
       )}
       {sync && <SyncState sync={sync} />}

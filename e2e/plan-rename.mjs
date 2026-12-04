@@ -49,7 +49,7 @@ for (const width of [390, 320]) {
 }
 await page.setViewportSize({ width: 1280, height: 800 })
 
-const blockName = (name) => page.getByRole('button', { name: `Nome do bloco: ${name}. Clique para renomear` })
+const blockName = (name) => page.getByRole('button', { name: `Nome do bloco: ${name}. Clica para renomear` })
 const blockField = page.getByRole('textbox', { name: 'Nome do bloco' })
 await blockName('Bloco A').click()
 await blockField.fill('Base')

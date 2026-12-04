@@ -157,7 +157,7 @@ export function withLight(target: RirTarget, light: boolean): RirTarget {
 
 export const roleRir = (role: Role, light: boolean): RirTarget => withLight({ ...ROLE_RIR[role], light: false }, light)
 
-const DEFAULT_BLOCK_WEEKS = 6
+const DEFAULT_BLOCK_WEEKS = 8
 
 export function defaultRole(name: string): Role {
   const entry = catalogEntry(name)

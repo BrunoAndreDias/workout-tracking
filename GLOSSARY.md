@@ -51,7 +51,8 @@ How a Workout Plan spreads the body over its days, one of two: 3 days, Push, Pul
 _Avoid_: Program, template (that is how a split's days start)
 
 **Training Block** (Bloco):
-One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Days, a length in training weeks (1 to 52, 6 by default, inside the 4 to 8 weeks between deloads that `docs/research/block-length-and-progression.md` finds) and whether it is light ("Semana leve").
+One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Days, a length in training weeks (1 to 52, 8 by default, the top of the 4 to 8 weeks between deloads that `docs/research/block-length-and-progression.md` finds) and whether it is light ("Semana leve").
+At 8 weeks an accessory's Exercise Run ends with its block, so it comes up for review at a block change ([ADR-0034](docs/adr/0034-a-block-lasts-as-long-as-an-accessory-run.md)).
 A light block, such as a deload, moves every Role's RIR Target 2 further from failure.
 A training week is a calendar week, Monday to Sunday, holding a Workout Session with a done set, of any plan or none, so a week without training pauses the block instead of skipping it.
 The user starts the cycle on a block with "Começar aqui", which counts from the week it is tapped; until then the plan has no current week and sessions start from its first block.

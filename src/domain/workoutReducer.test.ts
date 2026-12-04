@@ -11,7 +11,7 @@ describe('Workout Plans', () => {
   it('a new plan is its split’s template in one Bloco A, and becomes the active plan', () => {
     const plan = created.plans[0]
     expect(plan).toMatchObject({ id: 'p1', name: 'Força', split: 'ppf', start: null })
-    expect(plan.blocks.map((b) => [b.id, b.name, b.weeks])).toEqual([['b1', 'Bloco A', 6]])
+    expect(plan.blocks.map((b) => [b.id, b.name, b.weeks])).toEqual([['b1', 'Bloco A', 8]])
     expect(plan.blocks[0].days.map((d) => [d.id, d.name])).toEqual([
       ['b1-d1', 'Push'],
       ['b1-d2', 'Pull'],

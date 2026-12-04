@@ -14,12 +14,13 @@ interface Props {
 
 export function RecentSessions({ date }: Props) {
   const { state } = useWorkouts()
+  const titleId = useId()
   const sessions = recentSessions(state.sessions, date)
   if (sessions.length === 0) return null
   const nameOf = nameLookup(state.exercises)
   return (
-    <section className="card session" aria-labelledby="treinos-anteriores">
-      <h2 id="treinos-anteriores" className="session-title">Treinos anteriores</h2>
+    <section className="card session" aria-labelledby={titleId}>
+      <h2 id={titleId} className="session-title">Treinos anteriores</h2>
       {sessions.map((s) => (
         <Recent key={`${s.id} ${date}`} session={s} title={sessionTitle(s, state.plans)} date={date} nameOf={nameOf} />
       ))}

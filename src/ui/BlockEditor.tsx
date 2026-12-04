@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { blockExercises } from '../domain/blocks.ts'
@@ -20,6 +20,7 @@ interface BlockProps {
 
 export function BlockEditor({ plan, block, currentWeek, today }: BlockProps) {
   const { state: { exercises, sessions }, dispatch } = useWorkouts()
+  const titleId = useId()
   const [dayIndex, setDayIndex] = useState(0)
   const readOnly = useReadOnly()
   const planId = plan.id
@@ -36,9 +37,9 @@ export function BlockEditor({ plan, block, currentWeek, today }: BlockProps) {
 
   return (
     <>
-      <section className="card workout-block" aria-labelledby="bloco-selecionado">
+      <section className="card workout-block" aria-labelledby={titleId}>
         <header className="session-head">
-          <h3 id="bloco-selecionado" className="session-title">
+          <h3 id={titleId} className="session-title">
             <InlineName name={block.name} label="Nome do bloco" onRename={(name) => dispatch({ type: 'renameBlock', planId, blockId, name })} />
           </h3>
           {blocks.length > 1 && (

@@ -1,4 +1,4 @@
-import { Component, useState } from 'react'
+import { Component, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { exportBackupFrom } from '../modules/storage/session.ts'
 import type { BrowserStorage } from '../modules/storage/storageText.ts'
@@ -9,6 +9,7 @@ import { reloadPage } from './reloadPage.ts'
 import { EXPORT_DATA } from './texts.ts'
 
 export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
+  const titleId = useId()
   const [problem, setProblem] = useState<string | null>(null)
 
   const exportData = () => {
@@ -18,8 +19,8 @@ export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
   }
 
   return (
-    <main className="crash" aria-labelledby="crash-title">
-      <h1 id="crash-title" className="crash-title">
+    <main className="crash" aria-labelledby={titleId}>
+      <h1 id={titleId} className="crash-title">
         Algo correu mal no Treino.
       </h1>
       <p>Os teus dados continuam neste navegador.</p>

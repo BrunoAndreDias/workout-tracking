@@ -14,7 +14,7 @@ import { StorageSessionContext } from './ui/storageSessionContext.ts'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutStoreContext } from './ui/workoutStoreContext.ts'
 import { WorkoutView } from './ui/WorkoutView.tsx'
-import type { Sync } from './sync.ts'
+import type { Sync } from './modules/sync/sync.ts'
 
 function dateFromHash(): IsoDate | null {
   const [id, arg] = window.location.hash.slice(1).split('/')

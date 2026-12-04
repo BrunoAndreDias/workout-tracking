@@ -1,11 +1,11 @@
 import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import type { DeviceRecord } from './deviceRecord.ts'
-import type { StorageLike } from './modules/storage/storageText.ts'
-import type { SaveReport } from './modules/storage/warning.ts'
-import { isRecord } from './domain/records.ts'
-import { isRev } from './storeProtocol.ts'
-import { DEVICE_ADDRESS, isStoreAddress } from './modules/storage/addresses.ts'
-import type { StoreAddress } from './modules/storage/addresses.ts'
+import type { StorageLike } from '../../storage/storageText.ts'
+import type { SaveReport } from '../../storage/warning.ts'
+import { isRecord } from '../../../domain/records.ts'
+import { isRev } from '../../../storeProtocol.ts'
+import { DEVICE_ADDRESS, isStoreAddress } from '../../storage/addresses.ts'
+import type { StoreAddress } from '../../storage/addresses.ts'
 
 type SyncedTexts = Partial<Record<StoreAddress, { readonly rev: number; readonly hash: string }>>
 

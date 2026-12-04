@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { transcribe, warmUp } from './transcriber.ts'
-import type { Progress } from './transcriber.ts'
+import { transcribe, warmUp } from '../modules/dictation/transcriber.ts'
+import type { Progress } from '../modules/dictation/transcriber.ts'
 
 type Dictation =
   | { kind: 'idle' }

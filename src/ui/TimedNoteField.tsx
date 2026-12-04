@@ -1,4 +1,4 @@
-import { DictateButton } from '../dictation/DictateButton.tsx'
+import { DictateButton } from './DictateButton.tsx'
 import { toLocalDateTime } from '../domain/notes.ts'
 import type { TimedNote } from '../domain/notes.ts'
 import type { LocalDateTime } from '../domain/types.ts'

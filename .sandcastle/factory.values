@@ -132,7 +132,7 @@ workout data
  `lint/comment-baseline.json` lists files that still carry old comments, and the comments there often explain a workaround.
 @@ hunt_areas
 - `src/domain`
-- the rest of `src`: `src/ui`, `src/design-system`, `src/dictation`, `src/styles` and the files directly in `src`
+- the rest of `src`: `src/ui`, `src/design-system`, `src/modules`, `src/styles` and the files directly in `src`
 - `server`, `scripts`, `lint` and `perf`
 - `e2e`, `.sandcastle`, `.githooks`, `.github`, `.claude`, `docs`, `public` and the config files at the root
 @@ user_data

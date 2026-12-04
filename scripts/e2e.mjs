@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
 import { cliArgs, failUsage } from './cliArgs.ts'
-import { startTestServer } from './testServer.mjs'
+import { prebundleTestDeps, startTestServer } from './testServer.mjs'
 
 const USAGE = 'node scripts/e2e.mjs [name ...]   (APP_URL and WORKOUT_DB run every script on that server instead of starting one; SHOTS sets the screenshot folder)'
 const { positionals: names } = cliArgs(USAGE, { options: {}, allowPositionals: true })
@@ -26,9 +26,8 @@ process.on('exit', stopServers)
 if (APP_URL) {
   servers.push({ url: APP_URL, env: { ...process.env, WORKOUT_TEST: '1' }, stop: () => {} })
 } else {
-  for (let i = 0; i < jobs; i++) {
-    servers.push(await startTestServer({ port: i === 0 ? E2E_PORT : undefined, viteCacheDir: i === 0 ? undefined : `node_modules/.vite-e2e-${i}` }))
-  }
+  prebundleTestDeps(process.cwd())
+  for (let i = 0; i < jobs; i++) servers.push(await startTestServer({ port: i === 0 ? E2E_PORT : undefined }))
 }
 
 function run(script, server) {

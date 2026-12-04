@@ -11,4 +11,4 @@ const testReset: Plugin = {
   configureServer: (server) => void server.middlewares.use(resetHandler(db)),
 }
 
-export default mergeConfig(base, { plugins: [testReset], cacheDir: process.env.E2E_VITE_CACHE_DIR })
+export default mergeConfig(base, { plugins: [testReset] })

@@ -31,8 +31,10 @@ export function MuscleDetail({ activation, sub, missing, taken, onPick }: Props)
   return (
     <>
       <div className="panel-body muscle-detail">
-        <p className="md-sub">{sub}</p>
-        {missing && <MissingLine as="p" material={missing} />}
+        <div className="md-head">
+          <p className="md-sub">{sub}</p>
+          {missing && <MissingLine as="p" material={missing} />}
+        </div>
         <div className="md-map">
           <div className="md-figures">
             {(['front', 'back'] as const).map((side) => (

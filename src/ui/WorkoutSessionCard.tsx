@@ -71,11 +71,13 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
 
       <div className="session-foot">
         {total > 0 && (
-          <p className="sets-done" aria-live="polite">
-            {formatSetsDone(done, total)}
-          </p>
+          <div className="session-tally">
+            <p className="sets-done" aria-live="polite">
+              {formatSetsDone(done, total)}
+            </p>
+            {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained.get(m)}`).join(' · ')}</p>}
+          </div>
         )}
-        {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained.get(m)}`).join(' · ')}</p>}
         <button type="button" className="text-btn add-exercise" onClick={() => setPicking(true)}>
           <PlusIcon />
           Exercício

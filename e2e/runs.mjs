@@ -36,6 +36,7 @@ assert(await row(push, 'Dumbbell Lateral Raises').locator('.missing-line').textC
 assert(await row(push, 'Flat Barbell Bench Press').locator('.run-line').textContent() === 'exercício na semana 9 · sem limite', 'and counts the main lift’s weeks with no limit')
 assert(await push.getByLabel('Semanas de Flat Barbell Bench Press').inputValue() === '', 'a main lift’s weeks field is empty for no limit')
 assert(await push.getByLabel('Semanas de Cable Press-Downs').inputValue() === '8', 'an accessory runs 8 weeks')
+assert(await row(push, 'Cable Press-Downs').locator('.planned-fields .unit').last().textContent() === 'semanas até trocar', 'the run field reads as weeks until a swap, not the block’s weeks')
 assert(await row(push, 'Cable Press-Downs').locator('.run-line').textContent() === 'exercício na semana 1 de 8', 'and one never done is in its first week')
 assert(await noHorizontalScroll(page), 'Plano de treino with weeks fields has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/runs-plan-mobile.png`, fullPage: true })

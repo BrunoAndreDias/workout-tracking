@@ -113,7 +113,7 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
                   <CountField value={p.weeks} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
-                  <span className="unit">semanas</span>
+                  <span className="unit">semanas até trocar</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} onClick={() => setPicking({ swapping: p.exerciseId })}>
                   <SwapIcon />

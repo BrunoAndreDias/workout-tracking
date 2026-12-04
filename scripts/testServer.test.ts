@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
 import { startTestServer } from './testServer.mjs'
 
@@ -12,7 +13,10 @@ const tempDir = () => {
   dirs.push(dir)
   return dir
 }
-afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+afterEach(() => {
+  vi.restoreAllMocks()
+  dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }))
+})
 
 const fakeVite = (script: string) => {
   const cwd = tempDir()
@@ -21,6 +25,32 @@ const fakeVite = (script: string) => {
   writeFileSync(bin, `#!/bin/sh\n${script}\n`)
   chmodSync(bin, 0o755)
   return cwd
+}
+
+const fakeNodeVite = (program: string) => {
+  const cwd = fakeVite('exec node "$(dirname "$0")/../../fake.cjs" "$@"')
+  writeFileSync(join(cwd, 'fake.cjs'), program)
+  return cwd
+}
+
+const PORT_ARG = "const port = Number(process.argv[process.argv.indexOf('--port') + 1])"
+const ANSWERS_AS = (db: string) => `require('node:http').createServer((req, res) => res.end(JSON.stringify({ db: ${db} }))).listen(port, '127.0.0.1')`
+
+const otherServer = async () => {
+  const other = createServer((_, res) => res.end(JSON.stringify({ db: '/somewhere/else.sqlite' })))
+  await new Promise<void>((resolve) => other.listen(0, '127.0.0.1', resolve))
+  const address = other.address()
+  if (typeof address !== 'object' || address === null) throw new Error('the other server has no TCP port')
+  return { port: String(address.port), close: () => other.close() }
+}
+
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
 }
 
 const cli = (...args: string[]) => spawnSync(process.execPath, ['scripts/testServer.mjs', ...args], { encoding: 'utf8' })
@@ -43,13 +73,74 @@ describe('startTestServer', () => {
     await expect(startTestServer({ cwd: fakeVite('echo "port is in use"; exit 1'), dir, detach: true })).rejects.toThrow(/port is in use/)
   })
 
-  it('resolves once vite prints its ready line, ANSI codes and all', async () => {
+  it('resolves once the server answers on its port with its own database', async () => {
     const dir = tempDir()
-    const server = await startTestServer({ cwd: fakeVite("printf '\\033[32mLocal:\\033[0m ready\\n'; sleep 30"), dir, detach: true })
+    const server = await startTestServer({ cwd: fakeNodeVite(`${PORT_ARG}; setTimeout(() => { ${ANSWERS_AS('process.env.WORKOUT_DB')} }, 300)`), dir, detach: true })
     expect(server.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/)
     expect(server.env.WORKOUT_DB).toBe(join(dir, 'workout.sqlite'))
     expect(server.env.WORKOUT_TEST).toBe('1')
+    expect(await (await fetch(`${server.url}api/test-server`)).json()).toEqual({ db: server.env.WORKOUT_DB })
     server.stop()
+  })
+
+  it('is not ready on a banner alone', async () => {
+    const dir = tempDir()
+    await expect(startTestServer({ cwd: fakeVite("printf 'Local: ready\\n'; sleep 30"), dir, detach: true, timeoutMs: 1000 })).rejects.toThrow(/did not answer .* within 1000 ms[^]*Local: ready/)
+  })
+
+  it('takes no other server on its port for its own', async () => {
+    const other = await otherServer()
+    try {
+      await expect(startTestServer({ port: other.port, cwd: fakeNodeVite(`console.log('port already in use'); setTimeout(() => process.exit(1), 500)`) })).rejects.toThrow(
+        new RegExp(`port ${other.port}[^]*port already in use`),
+      )
+    } finally {
+      other.close()
+    }
+  })
+
+  it('moves to a new port when another process takes the one it picked', async () => {
+    const program = `${PORT_ARG}
+const fs = require('node:fs')
+const marker = require('node:path').join(__dirname, 'first-port')
+if (!fs.existsSync(marker)) {
+  fs.writeFileSync(marker, String(port))
+  const thief = require('node:child_process').spawn(process.execPath, ['-e', \`require('node:http').createServer((req, res) => res.end('{}')).listen(\${port}, '127.0.0.1', () => console.log('bound'))\`], { stdio: ['ignore', 'pipe', 'inherit'] })
+  thief.stdout.once('data', () => process.exit(1))
+} else {
+  ${ANSWERS_AS('process.env.WORKOUT_DB')}
+}`
+    const cwd = fakeNodeVite(program)
+    const server = await startTestServer({ cwd })
+    try {
+      expect(new URL(server.url).port).not.toBe(readFileSync(join(cwd, 'first-port'), 'utf8'))
+    } finally {
+      server.stop()
+    }
+  })
+
+  it('stops once, however often it is told to', async () => {
+    const server = await startTestServer({ cwd: fakeNodeVite(`${PORT_ARG}; ${ANSWERS_AS('process.env.WORKOUT_DB')}`) })
+    const kill = vi.spyOn(process, 'kill')
+    server.stop()
+    expect(() => server.stop()).not.toThrow()
+    expect(kill.mock.calls.filter(([pid]) => pid === -server.pid)).toHaveLength(1)
+    await expect.poll(() => alive(server.pid)).toBe(false)
+  })
+
+  it('removes its database even when it cannot stop the server', async () => {
+    const server = await startTestServer({ cwd: fakeNodeVite(`${PORT_ARG}; ${ANSWERS_AS('process.env.WORKOUT_DB')}`) })
+    const dbDir = join(server.env.WORKOUT_DB, '..')
+    const kill = vi.spyOn(process, 'kill').mockImplementationOnce(() => {
+      throw Object.assign(new Error('operation not permitted'), { code: 'EPERM' })
+    })
+    try {
+      expect(() => server.stop()).toThrow('operation not permitted')
+      expect(existsSync(dbDir)).toBe(false)
+    } finally {
+      kill.mockRestore()
+      process.kill(-server.pid)
+    }
   })
 })
 

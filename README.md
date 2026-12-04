@@ -35,7 +35,7 @@ PORT=8080 WORKOUT_DB=/path/to/workout.sqlite npm run serve
 
 It listens on this machine only. `HOST=0.0.0.0` would open it to your network, and it has no login: anyone who can reach it reads and changes everything. Put it behind authentication before that.
 
-Tests never open this file. `npm run e2e` and the verify-treino skill give each dev server they start a temp `WORKOUT_DB` and `WORKOUT_TEST=1`, through `scripts/testServer.mjs`. It runs vite with `scripts/testVite.config.ts`, which adds `DELETE /api/stores` to empty that temp database between flows. `npm run dev` and `npm run serve` have no such route ([ADR-0017](docs/adr/0017-the-test-server-owns-the-reset.md)).
+Tests never open this file. `npm run e2e` and the verify-treino skill give each dev server they start a temp `WORKOUT_DB` and `WORKOUT_TEST=1`, through `scripts/testServer.mjs`. It runs vite with `scripts/testVite.config.ts`, which adds `DELETE /api/stores` to empty that temp database between flows and `GET /api/test-server` to name it, so the starter knows the server on the port is its own ([ADR-0035](docs/adr/0035-a-test-server-is-ready-when-it-names-its-database.md)). `npm run dev` and `npm run serve` have no such route ([ADR-0017](docs/adr/0017-the-test-server-owns-the-reset.md)).
 
 ## On the iPhone
 
@@ -73,7 +73,7 @@ npm run lint:boundaries  # dependency-cruiser: deep-module and layer rules (src/
 npm run lint:modules     # every src/modules/<name>/ has tests
 npm run lint:e2e         # no e2e script or verify-treino session.mjs copies a flow e2e/_driver.mjs exports
 npm run lint:docs        # ADR numbers are unique, the glossaries keep one sentence per line, no tracked file is over 5000 tokens
-npm run e2e              # every e2e/*.mjs, spread over up to 4 dev servers, each with its own temp database (`E2E_JOBS` sets the count; `E2E_PORT` runs one server on that port; `APP_URL` with `WORKOUT_DB` runs on that server instead); screenshots in e2e/shots/ (`SHOTS` moves them)
+npm run e2e              # every e2e/*.mjs, spread over up to 4 dev servers, each with its own temp database and one shared Vite cache, prebundled before they start (`E2E_JOBS` sets the count; `E2E_PORT` runs one server on that port; `APP_URL` with `WORKOUT_DB` runs on that server instead); screenshots in e2e/shots/ (`SHOTS` moves them)
 npm run e2e -- workout   # one script
 npm run perf:smoke       # one perf run on two weeks of history against dist/; writes nothing
 npm run check            # all of the above plus vite build: run before every commit

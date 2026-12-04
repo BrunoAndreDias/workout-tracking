@@ -70,6 +70,13 @@ describe('the test server reset', () => {
     expect(existsSync(api.file)).toBe(false)
   })
 
+  it('names its database on GET /api/test-server, so a starter knows the server is its own', async () => {
+    const api = await start()
+    const res = await fetch(api.base.replace('/api/stores', '/api/test-server'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ db: api.file })
+  })
+
   it('leaves every other request to the store API', async () => {
     const api = await start()
     await api.put('"mon"', null)

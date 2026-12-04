@@ -91,7 +91,9 @@ describe('startTestServer', () => {
   it('takes no other server on its port for its own', async () => {
     const other = await otherServer()
     try {
-      await expect(startTestServer({ port: other.port, cwd: fakeNodeVite(`setTimeout(() => process.exit(1), 500)`) })).rejects.toThrow(`port ${other.port}`)
+      await expect(startTestServer({ port: other.port, cwd: fakeNodeVite(`console.log('port already in use'); setTimeout(() => process.exit(1), 500)`) })).rejects.toThrow(
+        new RegExp(`port ${other.port}[^]*port already in use`),
+      )
     } finally {
       other.close()
     }

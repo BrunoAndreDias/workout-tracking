@@ -95,7 +95,7 @@ async function launch({ cwd, chosen, mode, env, dbDir, detach, timeoutMs }) {
     for (;;) {
       if (spawnError) throw new Error(`could not start ${command}: ${spawnError.message}`)
       if (exitCode !== undefined) {
-        if (await portTaken(chosen)) throw new PortTaken(`${mode} exited with ${exitCode}: another process took port ${chosen}`)
+        if (await portTaken(chosen)) throw new PortTaken(output.failure(`${mode} exited with ${exitCode}: another process took port ${chosen}`).message)
         throw output.failure(`${mode} exited with ${exitCode} before it answered on port ${chosen}`)
       }
       if (await answersWith(url, env.WORKOUT_DB)) break

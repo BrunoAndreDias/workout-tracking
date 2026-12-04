@@ -51,7 +51,7 @@ How a Workout Plan spreads the body over its days, one of two: 3 days, Push, Pul
 _Avoid_: Program, template (that is how a split's days start)
 
 **Training Block** (Bloco):
-One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Days, a length in training weeks (1 to 52, 8 by default, the top of the 4 to 8 weeks between deloads that `docs/research/block-length-and-progression.md` finds) and whether it is light ("Semana leve").
+One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Days, one Exercise Run for each Exercise planned in them, a length in training weeks (1 to 52, 8 by default, the top of the 4 to 8 weeks between deloads that `docs/research/block-length-and-progression.md` finds) and whether it is light ("Semana leve").
 At 8 weeks an accessory's Exercise Run ends with its block, so it comes up for review at a block change ([ADR-0034](docs/adr/0034-exercises-change-at-a-block-change.md)).
 A light block, such as a deload, moves every Role's RIR Target 2 further from failure.
 A training week is a calendar week, Monday to Sunday, holding a Workout Session with a done set, of any plan or none, so a week without training pauses the block instead of skipping it.
@@ -65,6 +65,11 @@ The plan shows the selected block's planned sets a week for each muscle group, c
 Each group is placed against the Reference Range, and notes point at untrained groups, groups outside it and uneven pairs (chest and back, quads and hamstrings, biceps and triceps), for information only.
 _Avoid_: Mesocycle, phase, cycle (that is the order of the blocks), program
 
+**Block State** (Estado do bloco):
+Where a Workout Plan stands on a date: its current Training Block and week of it, whether that week starts the block and which Exercises come in and go out, whether the block is light, the next Workout Day, and each Exercise Run's week and whether it is due or changes at the next block.
+It is worked out from the plan and the Workout Sessions each time, never stored, and every screen that shows any of it reads it from here, so they cannot disagree.
+_Avoid_: Cycle position, plan status; state alone (the app's stored workout state is something else)
+
 **Reference Range** (Intervalo de referência):
 10 to 20 sets a week for a muscle group, a common range for growth. The plan shows each group's weekly sets against it as below, within or above, and never holds the user to it: it only informs.
 _Avoid_: Target, goal, minimum (nothing is required)
@@ -77,15 +82,15 @@ Each day's id is unique across every block of every plan, so a session always fi
 _Avoid_: Workout template
 
 **Planned Exercise**:
-An Exercise in a Workout Day with its role, number of sets, a rep range, such as 3 × 8–12, and its Exercise Run's length. A single target is a range whose minimum and maximum are equal. Swapping it for another Exercise keeps its role, sets, reps, weeks and place, and starts a new run.
+An Exercise in a Workout Day with its role, number of sets, a rep range, such as 3 × 8–12, and the length of its Exercise's run in the block. A single target is a range whose minimum and maximum are equal. Swapping it for another Exercise keeps its role, sets, reps and place; the new Exercise joins its run in the block, or starts one as long as the old one's.
 
 **Exercise Run** (semanas do exercício):
 How long an Exercise stays in its place before the app asks to review it: a length in training weeks, 1 to 52, or no limit, counted from the date it was added or swapped in, or the plan was created.
 Main lifts (Principal) have no limit by default and every other role 8 weeks, since an accessory keeps giving gains for 8 to 10 weeks and then rotates; changing the role does not change it.
 The weeks count as a Training Block's do, calendar weeks holding a Workout Session with a done set, so a week without training pauses the run, and the week of a date is "exercício na semana N de M".
-A Planned Exercise from before runs counts from the week it was first done.
 A copied block carries its runs on.
-An Exercise on several days of a block is one run, as long as its longest there and due at its shortest limit.
+An Exercise on several days of a block is one run with one length: changing its weeks on one day changes them on every day of the block, and every day shows the same "exercício na semana N de M".
+Adding or swapping an Exercise into a day of a block where it is already planned joins that run, its length and its weeks done; only an Exercise new to the block starts a run.
 A run comes due only at a block change: once the weeks it ran before the current block's first week reach its length. A run that reaches its length mid-block reads "exercício na semana N · troca no próximo bloco" until then.
 Once a run of the active plan's current block is due, Treino → Registo lists it under "Exercícios a rever" with two ways out: "Trocar", for another Exercise (the same movement lists first, so the same muscle at another angle), on every day it is planned, or "Mais 4 semanas", four more weeks from now.
 The plan's row reads "Rever: N semanas feitas".

@@ -8,7 +8,7 @@ import { defaultRole, isRole, ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { nameLookup, ROLES } from '../domain/workouts.ts'
 import type { WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
-import type { ExerciseRun } from '../modules/block-state/index.ts'
+import type { RunState } from '../modules/block-state/index.ts'
 import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
@@ -44,11 +44,11 @@ interface DayProps {
   block: WorkoutBlock
   day: WorkoutDay
   before: ReadonlySet<ExerciseId> | null
-  runs: readonly ExerciseRun[] | null
+  runs: readonly RunState[] | null
   today: IsoDate
 }
 
-function RunLine({ run }: { run: ExerciseRun }) {
+function RunLine({ run }: { run: RunState }) {
   switch (run.status) {
     case 'due':
       return <span className="missing-line">Rever: {plural(run.done, 'semana feita', 'semanas feitas')}</span>

@@ -1,5 +1,5 @@
 import type { ExerciseId } from '../../../domain/types.ts'
-import { block, cycle as planOf, date, ids, planned, REMO, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
+import { block, date, ids, planned, REMO, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { BlockOf, PlanOf, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { blockState } from '../index.ts'
 
@@ -13,7 +13,7 @@ export const BLOCK_A = block('A', 2, day3('a', [SQUAT, SUPINO]))
 
 export const BLOCK_B = block('B', 1, day3('b', [SQUAT, REMO]))
 
-export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'] = [BLOCK_A, BLOCK_B], blockId = 'A'): WorkoutPlan => planOf(startOn, blocks, blockId)
+export const BLOCKS_AB: PlanOf<'ppf'>['blocks'] = [BLOCK_A, BLOCK_B]
 
 export const where = (plan: WorkoutPlan, sessions: WorkoutSession[], on: string) => {
   const s = blockState(plan, sessions, date(on))

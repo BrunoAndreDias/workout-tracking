@@ -94,7 +94,7 @@ export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): 
     days.flatMap((d) => d.exercises.map((p) => exerciseRun(p.exerciseId, null, RUNS_SINCE))),
   )
 
-export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], blockId = 'A'): WorkoutPlan => ({
+export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], blockId: string): WorkoutPlan => ({
   id: ids.plan('p'),
   name: 'Força',
   split: 'ppf',

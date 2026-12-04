@@ -16,7 +16,7 @@ interface RunFields {
 
 export type DueRun = RunFields & { readonly status: 'due'; readonly extended: number }
 
-export type ExerciseRun = (RunFields & { readonly status: 'running' | 'nextBlock' }) | DueRun
+export type RunState = (RunFields & { readonly status: 'running' | 'nextBlock' }) | DueRun
 
 export interface BlockState {
   readonly block: WorkoutBlock
@@ -25,5 +25,5 @@ export interface BlockState {
   readonly changes: BlockChange | null
   readonly light: boolean
   readonly nextDay: WorkoutDay
-  readonly runs: readonly ExerciseRun[]
+  readonly runs: readonly RunState[]
 }

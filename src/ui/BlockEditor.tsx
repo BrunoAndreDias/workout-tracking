@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
-import { blockExercises, blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
+import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
+import { blockExercises } from '../domain/exerciseRuns.ts'
 import type { IsoDate } from '../domain/types.ts'
 import type { WorkoutBlock, WorkoutPlan } from '../domain/workouts.ts'
-import type { ExerciseRun } from '../modules/block-state/index.ts'
+import type { RunState } from '../modules/block-state/index.ts'
 import { BlockMuscles } from './BlockMuscles.tsx'
 import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
@@ -14,7 +15,7 @@ import { useWorkouts } from './workoutStoreContext.ts'
 interface BlockProps {
   plan: WorkoutPlan
   block: WorkoutBlock
-  runs: readonly ExerciseRun[] | null
+  runs: readonly RunState[] | null
   today: IsoDate
 }
 

@@ -8,7 +8,7 @@ import type { BlockState } from './lib/state.ts'
 import { trainingWeeks } from './lib/trainingWeeks.ts'
 
 export { RUN_EXTENSION } from './lib/runs.ts'
-export type { BlockChange, DueRun, ExerciseRun } from './lib/state.ts'
+export type { BlockChange, DueRun, RunState } from './lib/state.ts'
 
 export function blockState(plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): BlockState {
   const trained = trainingWeeks(sessions, date)

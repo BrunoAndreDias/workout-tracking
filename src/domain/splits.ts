@@ -177,8 +177,6 @@ export const daysOf = (block: WorkoutBlock): readonly WorkoutDay[] => block.days
 
 export const blocksOf = (plan: WorkoutPlan): readonly WorkoutBlock[] => plan.blocks
 
-export const blockExercises = (block: WorkoutBlock): ExerciseId[] => [...new Set(daysOf(block).flatMap((d) => d.exercises.map((p) => p.exerciseId)))]
-
 export const withPlan = (plan: WorkoutPlan, fn: <S extends Split>(plan: PlanOf<S>) => PlanOf<S>): WorkoutPlan => (plan.split === 'ppf' ? fn(plan) : fn(plan))
 
 export const hasSplitDays = <S extends Split>(split: S, days: readonly WorkoutDay[]): days is DaysOf<S> => days.length === SPLITS[split].days.length

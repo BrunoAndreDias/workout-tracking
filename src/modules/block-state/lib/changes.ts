@@ -1,4 +1,4 @@
-import { blockExercises } from '../../../domain/splits.ts'
+import { blockExercises } from '../../../domain/exerciseRuns.ts'
 import type { WorkoutBlock } from '../../../domain/workouts.ts'
 import type { BlockChange } from './state.ts'
 

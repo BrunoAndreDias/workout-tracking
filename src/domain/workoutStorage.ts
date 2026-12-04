@@ -7,6 +7,7 @@ import { isRecord } from './records.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
 import { hasSplitDays, isRole, isSplit } from './splits.ts'
+import { blockExercises } from './exerciseRuns.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
 import type { AfterEffect, BlockOf, CycleStart, Exercise, ExerciseRun, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
@@ -94,8 +95,7 @@ function parseBlock(raw: unknown): ReadBlock | null {
   const days = parseList(raw.days, parseDay)
   const runs = parseList(raw.runs, parseRun, (r) => r.exerciseId)
   if (!days || !runs) return null
-  const planned = [...new Set(days.flatMap((d) => d.exercises.map((p) => p.exerciseId)))]
-  if (!sameIds(planned, runs.map((r) => r.exerciseId))) return null
+  if (!sameIds(blockExercises({ days }), runs.map((r) => r.exerciseId))) return null
   return { id: raw.id, name: trimmedName(raw.name) ?? '', weeks: raw.weeks, light: raw.light, days: withDefaultNames(days, defaultDayName), runs }
 }
 

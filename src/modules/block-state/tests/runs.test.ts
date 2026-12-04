@@ -5,8 +5,7 @@ import type { ExerciseRun, WorkoutSession, WorkoutState } from '../../../domain/
 import { blockState } from '../index.ts'
 import { MONDAY } from './blockFixtures.ts'
 
-const row = (exerciseId: ExerciseId, weeks: number | null, since: string): ExerciseRun => exerciseRun(exerciseId, weeks, since)
-const runPlan = (one: ExerciseRun[], two: ExerciseId[] = [], startOn: string | null = null) =>
+const runPlan = (one: ExerciseRun[], two: ExerciseId[], startOn: string | null) =>
   cycle(startOn, [
     {
       ...block('R', 6, [
@@ -22,48 +21,48 @@ const WEEKS = [MONDAY, '2026-10-12', '2026-10-19'].map((d) => trained(d))
 
 describe('Exercise Runs', () => {
   it('counts the training weeks from the week the Exercise came in, of any Exercise, before the week asked about; a week without training pauses it', () => {
-    const plan = runPlan([row(REMO, 2, '2026-10-07')])
+    const plan = runPlan([exerciseRun(REMO, 2, '2026-10-07')], [], null)
     const sessions = [trained(MONDAY), trained('2026-10-20')]
     expect(runs(plan, sessions, '2026-10-21')).toEqual([[REMO, 1, 'running']])
     expect(runs(plan, sessions, '2026-10-26')).toEqual([[REMO, 2, 'due']])
   })
 
   it('names the week the Exercise is in', () => {
-    const [remo] = blockState(runPlan([row(REMO, 4, MONDAY)]), WEEKS, date('2026-10-26')).runs
+    const [remo] = blockState(runPlan([exerciseRun(REMO, 4, MONDAY)], [], null), WEEKS, date('2026-10-26')).runs
     expect(remo.week).toBe(4)
   })
 
   it('comes due only at a block change: the weeks it ran before the block’s week 1 must reach its limit', () => {
-    expect(runs(runPlan([row(REMO, 2, MONDAY)], [], '2026-10-12'), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'nextBlock']])
-    expect(runs(runPlan([row(REMO, 2, MONDAY)], [], '2026-10-19'), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'due']])
-    expect(runs(runPlan([row(REMO, 2, '2026-10-12')], [], '2026-10-12'), WEEKS, '2026-10-26')).toEqual([[REMO, 2, 'nextBlock']])
+    expect(runs(runPlan([exerciseRun(REMO, 2, MONDAY)], [], '2026-10-12'), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'nextBlock']])
+    expect(runs(runPlan([exerciseRun(REMO, 2, MONDAY)], [], '2026-10-19'), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'due']])
+    expect(runs(runPlan([exerciseRun(REMO, 2, '2026-10-12')], [], '2026-10-12'), WEEKS, '2026-10-26')).toEqual([[REMO, 2, 'nextBlock']])
   })
 
   it('a run that reaches its length mid-block changes at the next block, and one short of it is still running', () => {
-    expect(runs(runPlan([row(REMO, 3, MONDAY)], [], MONDAY), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'nextBlock']])
-    expect(runs(runPlan([row(REMO, 4, MONDAY)], [], MONDAY), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'running']])
+    expect(runs(runPlan([exerciseRun(REMO, 3, MONDAY)], [], MONDAY), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'nextBlock']])
+    expect(runs(runPlan([exerciseRun(REMO, 4, MONDAY)], [], MONDAY), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'running']])
   })
 
   it('an Exercise never trained since its run started has run no weeks', () => {
-    expect(runs(runPlan([row(SUPINO, 1, '2026-10-26')]), WEEKS, '2026-10-26')).toEqual([[SUPINO, 0, 'running']])
+    expect(runs(runPlan([exerciseRun(SUPINO, 1, '2026-10-26')], [], null), WEEKS, '2026-10-26')).toEqual([[SUPINO, 0, 'running']])
   })
 
   it('an Exercise with no limit is never due', () => {
     const sessions = ['2026-09-07', '2026-09-14', '2026-09-21', MONDAY].map((d) => trained(d))
-    expect(runs(runPlan([row(SQUAT, null, '2026-09-01')]), sessions, '2026-10-12')).toEqual([[SQUAT, 4, 'running']])
+    expect(runs(runPlan([exerciseRun(SQUAT, null, '2026-09-01')], [], null), sessions, '2026-10-12')).toEqual([[SQUAT, 4, 'running']])
   })
 
   it('an Exercise on two days is the block’s one run, read the same on both days', () => {
-    const plan = runPlan([row(REMO, 2, MONDAY)], [REMO])
+    const plan = runPlan([exerciseRun(REMO, 2, MONDAY)], [REMO], null)
     const [remo] = blockState(plan, [trained(MONDAY), trained('2026-10-12')], date('2026-10-19')).runs
     expect(remo).toEqual({ exerciseId: REMO, dayIds: ['r1', 'r2'], weeks: 2, done: 2, week: 3, status: 'due', extended: 6 })
   })
 
   it('gives a due run the length “Mais 4 semanas” sets, four weeks past what it has run, at most 52', () => {
-    const [remo] = blockState(runPlan([row(REMO, 1, MONDAY)]), WEEKS, date('2026-10-26')).runs
+    const [remo] = blockState(runPlan([exerciseRun(REMO, 1, MONDAY)], [], null), WEEKS, date('2026-10-26')).runs
     expect(remo.status === 'due' && remo.extended).toBe(7)
     const many = Array.from({ length: 51 }, (_, i) => trained(new Date(Date.UTC(2025, 9, 6 + 7 * i)).toISOString().slice(0, 10)))
-    const [capped] = blockState(runPlan([row(REMO, 1, '2025-10-06')]), many, date('2026-10-05')).runs
+    const [capped] = blockState(runPlan([exerciseRun(REMO, 1, '2025-10-06')], [], null), many, date('2026-10-05')).runs
     expect(capped.status === 'due' && capped.extended).toBe(52)
   })
 

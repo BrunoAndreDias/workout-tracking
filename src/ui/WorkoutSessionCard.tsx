@@ -16,6 +16,7 @@ import { formatPlanned, formatSetsDone, plural, quoted } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
+import { useReadOnly } from './readOnlyContext.ts'
 
 interface Props {
   session: WorkoutSession
@@ -28,6 +29,7 @@ interface Props {
 
 export function WorkoutSessionCard({ session, before, day, title, exercises, dispatch }: Props) {
   const [picking, setPicking] = useState(false)
+  const readOnly = useReadOnly()
   const nameOf = nameLookup(exercises)
   const trained = doneMuscleSets([session], nameOf).muscles
   const muscles = MUSCLES.filter((m) => (trained.get(m) ?? 0) > 0)
@@ -43,6 +45,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
         <button
           type="button"
           className="link-btn danger"
+          disabled={readOnly}
           onClick={() => {
             if (window.confirm(`Eliminar o treino ${quoted(title)}?`)) dispatch({ type: 'deleteSession', sessionId })
           }}
@@ -78,7 +81,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
             {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained.get(m)}`).join(' · ')}</p>}
           </div>
         )}
-        <button type="button" className="text-btn add-exercise" onClick={() => setPicking(true)}>
+        <button type="button" className="text-btn add-exercise" disabled={readOnly} onClick={() => setPicking(true)}>
           <PlusIcon />
           Exercício
         </button>
@@ -131,6 +134,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
   const { exerciseId, sets, target } = exercise
   const [noteOpen, setNoteOpen] = useState(exercise.note !== undefined)
   const [reopened, setReopened] = useState(false)
+  const readOnly = useReadOnly()
   const noteId = useId()
   const done = doneSets(exercise)
   const complete = sets.length > 0 && done === sets.length
@@ -160,7 +164,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
             Fechar
           </button>
         )}
-        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} onClick={() => dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
+        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
           <CloseIcon />
         </button>
       </div>
@@ -187,12 +191,12 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
               className="set-tick"
               aria-pressed={set.done}
               aria-label={`Série ${index + 1} de ${name} feita`}
-              disabled={!set.done && set.reps === null}
+              disabled={readOnly || (!set.done && set.reps === null)}
               onClick={() => dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })}
             >
               <CheckIcon />
             </button>
-            <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} onClick={() => dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
+            <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
               <CloseIcon size={14} />
             </button>
           </li>
@@ -207,6 +211,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
               type="button"
               className={target && inTarget(r, aimedAt(target)) ? 'filter-chip rir-chip rir-target' : 'filter-chip rir-chip'}
               aria-pressed={sets[active].rir === r}
+              disabled={readOnly}
               aria-label={`RIR ${r === TOP_RIR ? `${TOP_RIR} ou mais` : r} na série ${active + 1} de ${name}`}
               onClick={() => edit(active, { kg: sets[active].kg, reps: sets[active].reps, rir: sets[active].rir === r ? null : r })}
             >
@@ -216,7 +221,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
         </div>
       )}
       <div className="lift-actions">
-        <button type="button" className="text-btn" aria-label={`Adicionar série a ${name}`} onClick={() => dispatch({ type: 'addSet', sessionId, exerciseId })}>
+        <button type="button" className="text-btn" aria-label={`Adicionar série a ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'addSet', sessionId, exerciseId })}>
           <PlusIcon />
           Série
         </button>

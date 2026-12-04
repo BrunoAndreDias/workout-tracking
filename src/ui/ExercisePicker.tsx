@@ -14,6 +14,7 @@ import { BodySprite, BodyThumb } from './BodyMap.tsx'
 import { ChevronIcon } from './icons.tsx'
 import { MuscleDetail } from './MuscleDetail.tsx'
 import { Panel } from './Panel.tsx'
+import { useReadOnly } from './readOnlyContext.ts'
 import { SearchField } from './SearchField.tsx'
 
 interface Props {
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onClose }: Props) {
+  const readOnly = useReadOnly()
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<Muscle | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
@@ -111,7 +113,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
             Local
           </span>
           {equipment.gyms.map((g) => (
-            <button key={g.id} type="button" className="filter-chip" aria-pressed={g.id === gym?.id} onClick={() => dispatchEquipment({ type: 'setActiveGym', gymId: g.id })}>
+            <button key={g.id} type="button" className="filter-chip" aria-pressed={g.id === gym?.id} disabled={readOnly} onClick={() => dispatchEquipment({ type: 'setActiveGym', gymId: g.id })}>
               {g.name}
             </button>
           ))}

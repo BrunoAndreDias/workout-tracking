@@ -10,6 +10,7 @@ import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
 import { InlineName } from './InlineName.tsx'
 import { SESSIONS_STAY } from './texts.ts'
+import { useReadOnly } from './readOnlyContext.ts'
 
 interface BlockProps {
   plan: WorkoutPlan
@@ -23,6 +24,7 @@ interface BlockProps {
 
 export function BlockEditor({ plan, block, currentWeek, today, exercises, sessions, dispatch }: BlockProps) {
   const [dayIndex, setDayIndex] = useState(0)
+  const readOnly = useReadOnly()
   const planId = plan.id
   const blockId = block.id
   const blocks = blocksOf(plan)
@@ -46,6 +48,7 @@ export function BlockEditor({ plan, block, currentWeek, today, exercises, sessio
             <button
               type="button"
               className="link-btn danger"
+              disabled={readOnly}
               onClick={() => {
                 if (window.confirm(`Remover o ${block.name} e os seus dias? ${SESSIONS_STAY}`)) dispatch({ type: 'removeBlock', planId, blockId })
               }}
@@ -65,12 +68,12 @@ export function BlockEditor({ plan, block, currentWeek, today, exercises, sessio
               onCommit={(weeks) => dispatch({ type: 'setBlockWeeks', planId, blockId, weeks })}
             />
           </label>
-          <button type="button" className="secondary" onClick={startHere}>
+          <button type="button" className="secondary" disabled={readOnly} onClick={startHere}>
             Começar aqui
           </button>
         </div>
         <label className="block-light">
-          <input type="checkbox" checked={block.light} onChange={(e) => dispatch({ type: 'setBlockLight', planId, blockId, light: e.target.checked })} />
+          <input type="checkbox" disabled={readOnly} checked={block.light} onChange={(e) => dispatch({ type: 'setBlockLight', planId, blockId, light: e.target.checked })} />
           <span>
             Semana leve <span className="hint">mais {LIGHT_RIR_EXTRA} RIR em cada exercício, para descarregar</span>
           </span>

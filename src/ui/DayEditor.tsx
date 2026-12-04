@@ -18,6 +18,7 @@ import { materialText, plural } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
 import { CaretIcon, CloseIcon, PlusIcon, SwapIcon } from './icons.tsx'
 import { RangeField } from './RangeField.tsx'
+import { useReadOnly } from './readOnlyContext.ts'
 
 function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle[] }) {
   const most = Math.max(...muscles.map((m) => m.sets))
@@ -59,6 +60,7 @@ function RunLine({ weeks, done, week }: { weeks: number | null; done: number; we
 export function DayEditor({ planId, blockId, day, before, exercises, runs, today, dispatch }: DayProps) {
   const [picking, setPicking] = useState<{ swapping: ExerciseId | null } | null>(null)
   const { state: equipment } = useEquipment()
+  const readOnly = useReadOnly()
   const dayId: WorkoutDayId = day.id
   const nameOf = nameLookup(exercises)
   const muscles = dayMuscleSets(day, nameOf)
@@ -89,6 +91,7 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                     </span>
                     <select
                       aria-label={`Função de ${name}`}
+                      disabled={readOnly}
                       value={p.role}
                       onChange={(e) => {
                         const role = e.target.value
@@ -117,17 +120,17 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                   <CountField value={p.weeks} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
                   <span className="unit">semanas até trocar</span>
                 </span>
-                <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} onClick={() => setPicking({ swapping: p.exerciseId })}>
+                <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>
                   <SwapIcon />
                 </button>
-                <button type="button" className="icon-btn" aria-label={`Remover ${name} de ${day.name}`} onClick={() => dispatch({ type: 'removePlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId })}>
+                <button type="button" className="icon-btn" aria-label={`Remover ${name} de ${day.name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removePlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId })}>
                   <CloseIcon />
                 </button>
               </li>
             )
           })}
         </ul>
-        <button type="button" className="text-btn add-exercise" onClick={() => setPicking({ swapping: null })}>
+        <button type="button" className="text-btn add-exercise" disabled={readOnly} onClick={() => setPicking({ swapping: null })}>
           <PlusIcon />
           Exercício
         </button>

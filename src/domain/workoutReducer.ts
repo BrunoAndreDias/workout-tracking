@@ -81,7 +81,7 @@ const mapBlocks = <S extends Split>(blocks: PlanOf<S>['blocks'], fn: (block: Blo
   return [fn(first), ...rest.map(fn)]
 }
 
-const withIdsMapped = <T extends { readonly exerciseId: ExerciseId }>(rows: readonly T[], mapId: (id: ExerciseId) => ExerciseId): T[] => rows.map((r) => ({ ...r, exerciseId: mapId(r.exerciseId) }))
+export const withIdsMapped = <T extends { readonly exerciseId: ExerciseId }>(rows: readonly T[], mapId: (id: ExerciseId) => ExerciseId): T[] => rows.map((r) => ({ ...r, exerciseId: mapId(r.exerciseId) }))
 
 export const mapPlanExercises = (plan: WorkoutPlan, mapId: (id: ExerciseId) => ExerciseId): WorkoutPlan =>
   withPlan(plan, (p) => ({
@@ -139,6 +139,9 @@ const onDay =
 
 const swapIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
   day.exercises.some((p) => p.exerciseId === newId) ? day : { ...day, exercises: day.exercises.map((p) => (p.exerciseId === exerciseId ? { ...p, exerciseId: newId } : p)) }
+
+const replaceIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
+  day.exercises.some((p) => p.exerciseId === newId) ? { ...day, exercises: day.exercises.filter((p) => p.exerciseId !== exerciseId) } : swapIn(exerciseId, newId)(day)
 
 const swappedRun =
   (exerciseId: ExerciseId, newId: ExerciseId, today: IsoDate): FreshRuns =>
@@ -226,7 +229,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'swapExerciseRun': {
       const resolved = resolveExercise(state.exercises, action.name, action.newExerciseId)
       if (!resolved) return state
-      return updateBlockDays({ ...state, exercises: resolved.exercises }, action.planId, action.blockId, swapIn(action.exerciseId, resolved.id), swappedRun(action.exerciseId, resolved.id, action.today))
+      return updateBlockDays({ ...state, exercises: resolved.exercises }, action.planId, action.blockId, replaceIn(action.exerciseId, resolved.id), swappedRun(action.exerciseId, resolved.id, action.today))
     }
     case 'setExerciseRunWeeks':
       if (!isRunWeeks(action.weeks)) return state

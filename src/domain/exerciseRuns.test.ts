@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseId } from './types.ts'
-import { blockExercises } from './splits.ts'
+import { blockExercises } from './exerciseRuns.ts'
 import type { WorkoutAction } from './workoutReducer.ts'
 import type { WorkoutState } from './workouts.ts'
 import { B, created, date, ids, P, PUSH, run, TODAY } from './workoutFixtures.ts'
@@ -19,10 +19,10 @@ const RAISES = idOf(created, 'Dumbbell Lateral Raises')
 const ROWS = idOf(created, 'Bent Over Barbell Rows')
 const PULL_UPS = idOf(created, 'Pull-Ups')
 const CURLS = idOf(created, 'Standing Barbell Curls')
-const runsOf = (s: WorkoutState, blockIndex = 0) => s.plans[0].blocks[blockIndex].runs
-const runOf = (s: WorkoutState, exerciseId: ExerciseId, blockIndex = 0) => runsOf(s, blockIndex).find((r) => r.exerciseId === exerciseId)
+const runsOf = (s: WorkoutState, blockIndex: number) => s.plans[0].blocks[blockIndex].runs
+const runOf = (s: WorkoutState, exerciseId: ExerciseId) => runsOf(s, 0).find((r) => r.exerciseId === exerciseId)
 const setWeeks = (exerciseId: ExerciseId, weeks: number | null): WorkoutAction => ({ type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId, weeks })
-const add = (dayId: typeof PUSH.id, name: string, today = LATER): WorkoutAction => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId, name, role: 'isolation', newExerciseId: ids.exercise('new'), today })
+const add = (dayId: typeof PUSH.id, name: string): WorkoutAction => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId, name, role: 'isolation', newExerciseId: ids.exercise('new'), today: LATER })
 const swap = (dayId: typeof PUSH.id, exerciseId: ExerciseId, name: string): WorkoutAction => ({ type: 'swapPlannedExercise', planId: P, blockId: B, dayId, exerciseId, name, newExerciseId: ids.exercise('new'), today: LATER })
 const remove = (dayId: typeof PUSH.id, exerciseId: ExerciseId): WorkoutAction => ({ type: 'removePlannedExercise', planId: P, blockId: B, dayId, exerciseId })
 const runIdsMatchPlanned = (s: WorkoutState) =>
@@ -30,7 +30,7 @@ const runIdsMatchPlanned = (s: WorkoutState) =>
 
 describe('one Exercise Run per Exercise per Training Block', () => {
   it('a new plan’s block starts a run for each Exercise from the day it was made, as long as its role on the first day it is planned', () => {
-    expect(runsOf(created).map((r) => r.exerciseId).toSorted()).toEqual(blockExercises(created.plans[0].blocks[0]).toSorted())
+    expect(runsOf(created, 0).map((r) => r.exerciseId).toSorted()).toEqual(blockExercises(created.plans[0].blocks[0]).toSorted())
     expect([BENCH, PRESS, ROWS, PULL_UPS].map((e) => runOf(created, e))).toEqual([
       { exerciseId: BENCH, weeks: null, since: TODAY },
       { exerciseId: PRESS, weeks: 8, since: TODAY },
@@ -75,6 +75,21 @@ describe('one Exercise Run per Exercise per Training Block', () => {
     expect([s.plans[0].blocks[0].days[1], s.plans[0].blocks[0].days[2]].map((d) => d.exercises.some((p) => p.exerciseId === lat))).toEqual([true, true])
     expect(runOf(s, lat)).toEqual({ exerciseId: lat, weeks: 10, since: LATER })
     expect(runOf(s, PULL_UPS)).toBeUndefined()
+  })
+
+  it('Trocar into an Exercise a day already plans removes the old one from that day too, so it is gone from every day with its run', () => {
+    const trocar: WorkoutAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PRESS, name: 'Standing Barbell Curls', newExerciseId: ids.exercise('x'), today: LATER }
+    const s = run([trocar], created)
+    const [push, , full] = s.plans[0].blocks[0].days
+    expect(push.exercises.map((p) => p.exerciseId)).toEqual([BENCH, CURLS, ...PUSH.exercises.slice(2).map((p) => p.exerciseId)])
+    expect(full.exercises.filter((p) => p.exerciseId === PRESS || p.exerciseId === CURLS).map((p) => p.exerciseId)).toEqual([CURLS])
+    expect(runOf(s, PRESS)).toBeUndefined()
+  })
+
+  it('Trocar into an Exercise the block already plans joins its run', () => {
+    const trocar: WorkoutAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PRESS, name: 'Hanging Leg Raises', newExerciseId: ids.exercise('x'), today: LATER }
+    const raises = idOf(created, 'Hanging Leg Raises')
+    expect(runOf(run([setWeeks(raises, 5), trocar], created), raises)).toEqual({ exerciseId: raises, weeks: 5, since: TODAY })
   })
 
   it('a copied block carries its runs on', () => {

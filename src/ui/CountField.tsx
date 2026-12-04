@@ -5,16 +5,16 @@ import { useDraftText } from './useDraftText.ts'
 
 type Props = {
   label: string
-  decimal?: boolean
-  min?: number
+  decimal: boolean
+  min: number
   placeholder?: string
   className?: string
-} & ({ required: true; value: number; onCommit: (value: number) => void } | { required?: false; value: number | null; onCommit: (value: number | null) => void })
+} & ({ required: true; value: number; onCommit: (value: number) => void } | { required: false; value: number | null; onCommit: (value: number | null) => void })
 
 const countText = (value: number | null) => (value === null ? '' : decimalText(value))
 
 export function CountField(props: Props) {
-  const { label, decimal = false, min = 0, placeholder, className = 'count-input' } = props
+  const { label, decimal, min, placeholder, className = 'count-input' } = props
   const parse = (text: string): Typed<number | null> => {
     const typed = parseTyped(text, decimal, min)
     switch (typed.kind) {
@@ -39,7 +39,6 @@ export function CountField(props: Props) {
       aria-label={label}
       placeholder={placeholder}
       disabled={readOnly}
-      onFocus={(e) => e.currentTarget.select()}
       {...draft}
     />
   )

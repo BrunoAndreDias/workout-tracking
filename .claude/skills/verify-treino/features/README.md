@@ -14,7 +14,8 @@ This directory is the maintained source for verifying what a user can do in Trei
 - Reach things by role and accessible name. Labels are in Portuguese and must match exactly, including accents and curly quotes.
 - Panels are `role=dialog`. Wait for `dialog.waitFor({ state: 'detached' })` after a confirm before asserting on the plan.
 - Name fields (the `<label>: <name>. Clica para renomear` buttons and the plan title) save on Enter and on blur, and Escape drops the draft. A blank or unchanged name saves nothing.
-- Gram fields commit on every keystroke. `fill('150')` is enough, and you don't need Enter or blur.
+- Number fields (sets, reps, kg, weeks) save each value that parses as you type. `fill('5')` is enough, and you don't need Enter or blur. Escape puts back the value the field had when it took focus, and saves it (`e2e/number-escape.mjs`). ADR-0036 lists which fields save how.
+- Fields that add or pick something (`Nome do novo local`, `Novo material`, `Pesquisar exercício`, `Nome` in `Novo plano de treino`) sit in a form, so Enter submits them.
 - Destructive actions use `window.confirm`. The harness accepts it and records the message in `app.confirms`, so assert on that text.
 - The app renders only after it has fetched the server's stores, after the page's `load` event. After a reload use `reloadApp(page)` from `e2e/_driver.mjs`, or a locator that waits, before `.count()`.
 - A raw `localStorage.setItem` from the page never reaches the server. It survives a reload while the server's copy is unchanged, because the app asks with the rev it holds and the server answers with the rev alone. The first change on the server replaces it. To plant a document, write it on the server with `putStore(page, APP_URL, '<store>', doc)` from `e2e/_driver.mjs` (`<store>` is a `STORE_ADDRESS` name such as `workoutPlans`), then reload.

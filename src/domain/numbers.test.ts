@@ -17,34 +17,34 @@ describe('kg text', () => {
 
 describe('typed numbers', () => {
   it('reads a comma or a point and rounds to two decimals', () => {
-    expect(parseTyped('61,25', true)).toEqual({ kind: 'value', value: 61.25 })
-    expect(parseTyped('61.25', true)).toEqual({ kind: 'value', value: 61.25 })
-    expect(parseTyped('61,257', true)).toEqual({ kind: 'value', value: 61.26 })
-    expect(parseTyped(' 60 ', true)).toEqual({ kind: 'value', value: 60 })
-    expect(parseTyped('62,', true)).toEqual({ kind: 'value', value: 62 })
-    expect(parseTyped(',5', true)).toEqual({ kind: 'value', value: 0.5 })
-    expect(parseTyped('9999', true)).toEqual({ kind: 'value', value: 9999 })
+    expect(parseTyped('61,25', true, 0)).toEqual({ kind: 'value', value: 61.25 })
+    expect(parseTyped('61.25', true, 0)).toEqual({ kind: 'value', value: 61.25 })
+    expect(parseTyped('61,257', true, 0)).toEqual({ kind: 'value', value: 61.26 })
+    expect(parseTyped(' 60 ', true, 0)).toEqual({ kind: 'value', value: 60 })
+    expect(parseTyped('62,', true, 0)).toEqual({ kind: 'value', value: 62 })
+    expect(parseTyped(',5', true, 0)).toEqual({ kind: 'value', value: 0.5 })
+    expect(parseTyped('9999', true, 0)).toEqual({ kind: 'value', value: 9999 })
   })
 
   it('reads an empty box as empty, not as invalid', () => {
-    expect(parseTyped('', true)).toEqual({ kind: 'empty' })
-    expect(parseTyped('  ', false)).toEqual({ kind: 'empty' })
+    expect(parseTyped('', true, 0)).toEqual({ kind: 'empty' })
+    expect(parseTyped('  ', false, 0)).toEqual({ kind: 'empty' })
   })
 
   it.each(['abc', '-5', '10000', '1,2,3', '1e3', '0x10', 'Infinity', ','])('refuses %s', (raw) => {
-    expect(parseTyped(raw, true)).toEqual({ kind: 'invalid' })
+    expect(parseTyped(raw, true, 0)).toEqual({ kind: 'invalid' })
   })
 
   it('keeps whole-number fields whole', () => {
-    expect(parseTyped('8', false)).toEqual({ kind: 'value', value: 8 })
-    expect(parseTyped('8,5', false)).toEqual({ kind: 'invalid' })
-    expect(parseTyped('8.0', false)).toEqual({ kind: 'invalid' })
+    expect(parseTyped('8', false, 0)).toEqual({ kind: 'value', value: 8 })
+    expect(parseTyped('8,5', false, 0)).toEqual({ kind: 'invalid' })
+    expect(parseTyped('8.0', false, 0)).toEqual({ kind: 'invalid' })
   })
 
   it('ignores a typed number under the minimum, such as 0 sets', () => {
     expect(parseTyped('0', false, 1)).toEqual({ kind: 'invalid' })
     expect(parseTyped('1', false, 1)).toEqual({ kind: 'value', value: 1 })
-    expect(parseTyped('0', false)).toEqual({ kind: 'value', value: 0 })
+    expect(parseTyped('0', false, 0)).toEqual({ kind: 'value', value: 0 })
     expect(parseTyped('', false, 1)).toEqual({ kind: 'empty' })
   })
 })

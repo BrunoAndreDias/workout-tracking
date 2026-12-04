@@ -4,14 +4,21 @@ import { SearchIcon } from './icons.tsx'
 interface Props {
   value: string
   onChange: (value: string) => void
-  autoFocus?: boolean
-  onEnter?: () => void
+  autoFocus: boolean
+  onEnter: (() => void) | null
 }
 
 export function SearchField({ value, onChange, autoFocus, onEnter }: Props) {
   const id = useId()
   return (
-    <div className="search-field">
+    <form
+      className="search-field"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault()
+        onEnter?.()
+      }}
+    >
       <label htmlFor={id} className="search-label">
         Pesquisar exercício
       </label>
@@ -26,16 +33,8 @@ export function SearchField({ value, onChange, autoFocus, onEnter }: Props) {
           autoFocus={autoFocus}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          onKeyDown={
-            onEnter &&
-            ((e) => {
-              if (e.key !== 'Enter') return
-              e.preventDefault()
-              onEnter()
-            })
-          }
         />
       </div>
-    </div>
+    </form>
   )
 }

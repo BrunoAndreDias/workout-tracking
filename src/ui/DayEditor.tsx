@@ -111,11 +111,11 @@ export function DayEditor({ planId, blockId, day, before, runs, today }: DayProp
                   {runs && <RunLine weeks={p.weeks} done={weeksRun(p, runs.sessions, today)} week={runs.week} />}
                 </span>
                 <span className="planned-fields">
-                  <CountField value={p.sets} required label={`Séries de ${name}`} min={1} onCommit={(sets) => set({ sets })} />
+                  <CountField value={p.sets} required decimal={false} label={`Séries de ${name}`} min={1} onCommit={(sets) => set({ sets })} />
                   <span className="unit">×</span>
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
-                  <CountField value={p.weeks} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
+                  <CountField value={p.weeks} required={false} decimal={false} min={1} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
                   <span className="unit">semanas até trocar</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>

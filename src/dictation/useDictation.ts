@@ -64,6 +64,7 @@ export function useDictation(onText: (text: string) => void) {
       show({ kind: 'error', message: 'Sem acesso ao microfone.' })
       return
     }
+    if (!mounted.current) return stream.getTracks().forEach((t) => t.stop())
     const chunks: Blob[] = []
     const r = new MediaRecorder(stream)
     recorder.current = r

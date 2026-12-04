@@ -14,6 +14,16 @@ await page.context().route('**/__fake-whisper', async (route) => {
   if (asked === 2) await held
   await route.fallback()
 })
+await page.addInitScript(() => {
+  const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  window.e2eStreams = []
+  navigator.mediaDevices.getUserMedia = async (constraints) => {
+    const stream = await ask(constraints)
+    window.e2eStreams.push(stream)
+    if (window.e2eHoldMic) await new Promise((ok) => { window.e2eReleaseMic = ok })
+    return stream
+  }
+})
 await openFresh(page, URL + '#treino')
 
 await page.getByRole('button', { name: 'Treino livre' }).click()
@@ -48,6 +58,14 @@ await openWorkoutTab(page, 'Registo')
 await mute().waitFor()
 assert(await notes.inputValue() === 'Bom treino. dois ovos', 'leaving the note while it transcribes drops the text')
 assert((await readStored(page)).workoutSessions.sessions[0].note.text === 'Bom treino. dois ovos', 'and the stored note keeps only the first dictation')
+
+await page.evaluate(() => { window.e2eHoldMic = true })
+await mute().click()
+await page.waitForFunction(() => typeof window.e2eReleaseMic === 'function')
+await openWorkoutTab(page, 'Material')
+await page.evaluate(() => window.e2eReleaseMic())
+await page.waitForTimeout(500)
+assert(await page.evaluate(() => window.e2eStreams.every((s) => s.getTracks().every((t) => t.readyState === 'ended'))), 'leaving the note while the microphone is still being asked for leaves no microphone open')
 
 noErrors()
 await browser.close()

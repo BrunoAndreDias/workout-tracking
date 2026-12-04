@@ -19,15 +19,20 @@ export function lightBackground(tokensCss: string): string {
 export function pngCornerColour(png: Buffer): string {
   const idat: Buffer[] = []
   let colourType = -1
+  let bitDepth = -1
   for (let at = 8; at < png.length; ) {
     const length = png.readUInt32BE(at)
     const type = png.toString('latin1', at + 4, at + 8)
     const data = png.subarray(at + 8, at + 8 + length)
-    if (type === 'IHDR') colourType = data[9] ?? -1
+    if (type === 'IHDR') {
+      bitDepth = data[8] ?? -1
+      colourType = data[9] ?? -1
+    }
     if (type === 'IDAT') idat.push(data)
     at += 12 + length
   }
   if (colourType !== 2 && colourType !== 6) throw new Error(`PNG colour type ${colourType} is not RGB or RGBA`)
+  if (bitDepth !== 8) throw new Error(`PNG bit depth ${bitDepth} is not 8`)
   const [, r = 0, g = 0, b = 0] = inflateSync(Buffer.concat(idat))
   return `#${[r, g, b].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`
 }

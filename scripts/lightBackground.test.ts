@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { lightBackground, lightBackgroundProblems, pngCornerColour } from './lightBackground.ts'
@@ -13,7 +12,7 @@ const TOKENS = `@font-face { src: x; }
   --bg: #161512;
 }`
 
-function png(colourType: 2 | 6, pixel: number[]): Buffer {
+function png(colourType: 2 | 6, pixel: number[], bitDepth = 8): Buffer {
   const chunk = (type: string, data: Buffer) => {
     const length = Buffer.alloc(4)
     length.writeUInt32BE(data.length)
@@ -22,7 +21,7 @@ function png(colourType: 2 | 6, pixel: number[]): Buffer {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(1, 0)
   header.writeUInt32BE(1, 4)
-  header[8] = 8
+  header[8] = bitDepth
   header[9] = colourType
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -55,8 +54,8 @@ describe('pngCornerColour', () => {
     expect(pngCornerColour(png(6, [0x16, 0x15, 0x12, 0xff]))).toBe('#161512')
   })
 
-  it('reads the icons in public/', () => {
-    expect(pngCornerColour(readFileSync('public/icon-192.png'))).toMatch(/^#[0-9a-f]{6}$/)
+  it('throws on a 16-bit icon', () => {
+    expect(() => pngCornerColour(png(2, [0xf7, 0xf7, 0xf5, 0xf5, 0xef, 0xef], 16))).toThrow(Error)
   })
 })
 

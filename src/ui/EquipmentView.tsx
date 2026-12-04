@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { activeGym, allEquipment, equipmentLabel, equipmentReducer, isChanged, isKnownEquipment, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
 import type { EquipmentAction, EquipmentId } from '../domain/equipment.ts'
 import { CATALOG } from '../domain/catalogEntries.ts'
@@ -66,13 +66,14 @@ function useApply(): (action: EquipmentAction) => boolean {
 }
 
 function Gyms() {
+  const titleId = useId()
   const { state, dispatch } = useEquipment()
   const readOnly = useReadOnly()
   const apply = useApply()
   const gym = activeGym(state)
   return (
-    <section className="card equipment-card" aria-labelledby="locais-treino">
-      <h2 id="locais-treino" className="blocks-title">
+    <section className="card equipment-card" aria-labelledby={titleId}>
+      <h2 id={titleId} className="blocks-title">
         Locais
       </h2>
       <p className="muted hint">Marca o material de cada sítio onde treinas. Ao escolher um exercício, o que dá para fazer no local ativo aparece primeiro.</p>
@@ -126,12 +127,13 @@ function Gyms() {
 }
 
 function OwnEquipment() {
+  const titleId = useId()
   const { state, dispatch } = useEquipment()
   const readOnly = useReadOnly()
   const apply = useApply()
   return (
-    <section className="card equipment-card" aria-labelledby="o-teu-material">
-      <h2 id="o-teu-material" className="blocks-title">
+    <section className="card equipment-card" aria-labelledby={titleId}>
+      <h2 id={titleId} className="blocks-title">
         O teu material
       </h2>
       <p className="muted hint">Material que não está na lista, como elásticos ou um TRX.</p>
@@ -227,6 +229,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
 type Shelf = Muscle | 'changed' | 'own'
 
 function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
+  const titleId = useId()
   const { state } = useEquipment()
   const [query, setQuery] = useState('')
   const [shelf, setShelf] = useState<Shelf>('chest')
@@ -242,8 +245,8 @@ function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
     </button>
   )
   return (
-    <section className="card equipment-card" aria-labelledby="material-exercicios">
-      <h2 id="material-exercicios" className="blocks-title">
+    <section className="card equipment-card" aria-labelledby={titleId}>
+      <h2 id={titleId} className="blocks-title">
         Exercícios
       </h2>
       <p className="muted hint">Cada exercício vem com o material que costuma pedir. Se não bate certo com o que fazes, tira ou junta material.</p>

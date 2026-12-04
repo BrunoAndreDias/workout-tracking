@@ -96,7 +96,7 @@ const PAINT_OBSERVER = () => {
   let shown
   window.__perf = { lcp: 0, shown: new Promise((resolve) => (shown = resolve)) }
   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__perf.lcp = e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true })
-  const seen = () => { if (!window.__perf.ready && document.getElementById('comecar-treino')) { void document.body.offsetHeight; window.__perf.ready = performance.now(); shown() } }
+  const seen = () => { if (!window.__perf.ready && document.querySelector('.day-empty')) { void document.body.offsetHeight; window.__perf.ready = performance.now(); shown() } }
   new MutationObserver(seen).observe(document, { childList: true, subtree: true })
 }
 
@@ -118,7 +118,7 @@ const timed = (page, act, ready, arg) =>
 
 const shown = async (cdp) => {
   let timer
-  const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('#comecar-treino did not appear within 60 s')), 60000)))
+  const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('the day-empty card did not appear within 60 s')), 60000)))
   try { await Promise.race([cdp.send('Runtime.evaluate', { expression: 'window.__perf.shown', awaitPromise: true }), late]) } finally { clearTimeout(timer) }
 }
 
@@ -148,7 +148,7 @@ async function measureOnce(browser, url, expected) {
   const stored = (await readStored(page)).workoutSessions.sessions.length
   if (stored !== expected.sessions) errors.push(`expected ${expected.sessions} sessions in the page, got ${stored}`)
 
-  const startSession = await timed(page, () => document.querySelector('#comecar-treino').closest('section').querySelector('button.primary, button').click(), () => document.querySelectorAll('.set-row').length > 0)
+  const startSession = await timed(page, () => document.querySelector('.day-empty').querySelector('button.primary, button').click(), () => document.querySelectorAll('.set-row').length > 0)
   const ticks = []
   for (let i = 0; i < 6; i++) {
     ticks.push(await timed(page,
@@ -204,7 +204,7 @@ async function profileRun(url) {
   await page.goto(url + '#treino')
   await shown(cdp)
   await profile(page, cdp, 'reopen', async () => { await page.reload(); await shown(cdp); await page.waitForTimeout(300) })
-  await page.locator('#comecar-treino').locator('xpath=ancestor::section').getByRole('button').first().click()
+  await page.getByRole('region', { name: 'Sem treino registado' }).getByRole('button').first().click()
   const kg = page.locator('input[aria-label^="Kg da série"]').first()
   await profile(page, cdp, '20 kg keystrokes', async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
   await browser.close()

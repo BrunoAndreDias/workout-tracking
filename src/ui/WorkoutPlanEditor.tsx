@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { isWorkoutBlockId, newId } from '../domain/ids.ts'
 import { blocksOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId } from '../domain/types.ts'
@@ -18,6 +18,7 @@ interface Props {
 
 export function WorkoutPlanEditor({ today }: Props) {
   const { state, dispatch } = useWorkouts()
+  const titleId = useId()
   const [selectedId, setSelectedId] = useState<WorkoutBlockId | null>(null)
   const [creating, setCreating] = useState(false)
   const readOnly = useReadOnly()
@@ -81,9 +82,9 @@ export function WorkoutPlanEditor({ today }: Props) {
             </p>
           </div>
 
-          <section className="card workout-blocks" aria-labelledby="blocos-treino">
+          <section className="card workout-blocks" aria-labelledby={titleId}>
             <header className="session-head">
-              <h3 id="blocos-treino" className="blocks-title">
+              <h3 id={titleId} className="blocks-title">
                 Blocos
               </h3>
               <button type="button" className="text-btn" disabled={readOnly} onClick={addBlock}>

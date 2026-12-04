@@ -27,7 +27,13 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
     if (added) setName('')
   }
   return (
-    <div className="equipment-add">
+    <form
+      className="equipment-add"
+      onSubmit={(e) => {
+        e.preventDefault()
+        add()
+      }}
+    >
       <input
         className="field-input"
         aria-label={label}
@@ -38,13 +44,8 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
           setName(e.target.value)
           setRefused(false)
         }}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter') return
-          e.preventDefault()
-          add()
-        }}
       />
-      <button type="button" className="secondary" disabled={readOnly || !name.trim()} onClick={add}>
+      <button type="submit" className="secondary" disabled={readOnly || !name.trim()}>
         {button}
       </button>
       {refused && (
@@ -52,7 +53,7 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
           Esse nome já existe.
         </p>
       )}
-    </div>
+    </form>
   )
 }
 
@@ -250,7 +251,7 @@ function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
         Exercícios
       </h2>
       <p className="muted hint">Cada exercício vem com o material que costuma pedir. Se não bate certo com o que fazes, tira ou junta material.</p>
-      <SearchField value={query} onChange={setQuery} />
+      <SearchField value={query} onChange={setQuery} autoFocus={false} onEnter={null} />
       <div className="filter-chips" role="group" aria-label="Mostrar">
         {chip('changed', 'Alterados')}
         {exercises.some((e) => !catalogEntry(e.name)) && chip('own', YOURS)}

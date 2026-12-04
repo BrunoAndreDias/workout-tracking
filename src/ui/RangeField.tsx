@@ -13,5 +13,5 @@ function parse(text: string): Typed<RepRange> {
 export function RangeField({ value, label, onCommit }: { value: RepRange; label: string; onCommit: (value: RepRange) => void }) {
   const draft = useDraftText(value, rangeText, parse, onCommit)
   const readOnly = useReadOnly()
-  return <input className="count-input reps-input" type="text" aria-label={label} disabled={readOnly} onFocus={(e) => e.currentTarget.select()} {...draft} />
+  return <input className="count-input reps-input" type="text" aria-label={label} disabled={readOnly} {...draft} />
 }

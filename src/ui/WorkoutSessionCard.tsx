@@ -178,11 +178,11 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
           <li key={index} className={set.done ? 'set-row set-done' : 'set-row'}>
             <span className="set-num">{index + 1}</span>
             <label className="set-field">
-              <CountField value={set.kg} decimal placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => edit(index, { kg, reps: set.reps, rir: set.rir })} />
+              <CountField value={set.kg} required={false} decimal min={0} placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => edit(index, { kg, reps: set.reps, rir: set.rir })} />
               <span className="unit">kg ×</span>
             </label>
             <label className="set-field">
-              <CountField value={set.reps} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => edit(index, { kg: set.kg, reps, rir: set.rir })} />
+              <CountField value={set.reps} required={false} decimal={false} min={0} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => edit(index, { kg: set.kg, reps, rir: set.rir })} />
             </label>
             <span className="set-rir">{set.rir !== null && `RIR ${set.rir}`}</span>
             <button

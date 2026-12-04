@@ -61,6 +61,7 @@ export function BlockEditor({ plan, block, currentWeek, today }: BlockProps) {
             <CountField
               value={block.weeks}
               required
+              decimal={false}
               min={1}
               label={`Semanas de ${block.name}`}
               onCommit={(weeks) => dispatch({ type: 'setBlockWeeks', planId, blockId, weeks })}

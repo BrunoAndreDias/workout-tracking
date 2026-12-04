@@ -1,5 +1,6 @@
-/* body map: regions lit by the custom properties BodyMap sets; the gap between them is the colour behind the figure */
-.bm, .md-swatch { --bm-gap: var(--surface); --bm-base: var(--track); --bm-idle: var(--border); --bm-target: var(--accent); --bm-assist: color-mix(in srgb, var(--accent) 34%, var(--bm-gap)); }
+/* body map: regions lit by the custom properties BodyMap sets; the gap between them is --surface-behind, which each container that paints its own background sets */
+:root { --surface-behind: var(--surface); }
+.bm, .md-swatch { --bm-gap: var(--surface-behind); --bm-base: var(--track); --bm-idle: var(--border); --bm-target: var(--accent); --bm-assist: color-mix(in srgb, var(--accent) 34%, var(--bm-gap)); }
 :root:is([data-theme='dark'], [data-theme='floresta']) :is(.bm, .md-swatch) { --bm-base: var(--border-soft); --bm-idle: var(--input-border); --bm-assist: color-mix(in srgb, var(--accent) 42%, var(--bm-gap)); }
 .bm { display: block; overflow: visible; }
 .bm-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -16,19 +17,20 @@
 .pick-row:has(> .result.is-missing) { border-left: 3px solid var(--under); }
 .pick-row .result { flex: 1 1 auto; min-width: 0; min-height: 72px; padding-left: 12px; border: 0; border-radius: 0 12px 12px 0; background: transparent; }
 .pick-row .result.is-missing { border-left: 0; }
-.muscles-btn { flex: none; width: 52px; margin: 6px 0 6px 6px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: var(--field); --bm-gap: var(--field); }
-span.muscles-btn { background: transparent; }
-button.muscles-btn:hover { background: var(--accent-tint); --bm-gap: var(--accent-tint); }
+.muscles-btn, .muscles-spacer { flex: none; width: 52px; margin: 6px 0 6px 6px; }
+.muscles-btn { --surface-behind: var(--field); padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: var(--surface-behind); }
+.muscles-btn:hover { --surface-behind: var(--accent-tint); }
 .muscles-btn:focus-visible { border-radius: 8px; }
 .bm-thumb { height: 62px; aspect-ratio: 120 / 256; --bm-gap-width: 2.2; }
 .pick-row:has(> .result:disabled) .bm-thumb { opacity: 0.5; }
 
 /* detail */
-.md-back { align-self: flex-start; margin: -4px 0 -6px -10px; padding-right: 12px; }
+.panel-top:has(> .md-back) { gap: 10px; padding-bottom: 10px; }
+.md-back { align-self: flex-start; padding: 0 12px 0 0; }
 .muscle-detail { display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 28px; }
+.md-head { display: flex; flex-direction: column; gap: 4px; }
 .md-sub { font-size: 14px; color: var(--ink-2); }
-.md-sub + .missing-line { margin-top: -12px; }
-.md-map { padding: 18px 12px 10px; border: 1px solid var(--border-soft); border-radius: 16px; background: var(--surface); }
+.md-map { --surface-behind: var(--surface); padding: 18px 12px 10px; border: 1px solid var(--border-soft); border-radius: 16px; background: var(--surface-behind); }
 .md-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .md-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
 .md-figure .bm { height: clamp(220px, 35vh, 330px); max-width: 100%; aspect-ratio: 120 / 256; }
@@ -42,8 +44,8 @@ button.muscles-btn:hover { background: var(--accent-tint); --bm-gap: var(--accen
 .md-group-title .md-swatch { align-self: center; }
 .md-group-hint { font: 400 13px/1.2 var(--font-sans); color: var(--muted); }
 .md-regions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.md-region { min-height: 40px; padding: 0 14px 0 12px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 14px; }
-.md-region:hover, .md-region[data-active] { border-color: var(--accent); background: var(--accent-tint); }
+.md-region { --surface-behind: var(--surface); min-height: 40px; padding: 0 14px 0 12px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-behind); font-size: 14px; }
+.md-region:hover, .md-region[data-active] { --surface-behind: var(--accent-tint); border-color: var(--accent); }
 .md-region[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--accent); }
 .md-region:focus-visible { border-radius: 999px; }
 .md-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
@@ -53,7 +55,9 @@ button.muscles-btn:hover { background: var(--accent-tint); --bm-gap: var(--accen
 
 @media (max-width: 640px) {
   .muscle-detail { padding: 14px 8px 20px; gap: 18px; }
-  .md-sub, .md-group { padding: 0 8px; }
+  .panel-top:has(> .md-back) { gap: 8px; padding-bottom: 6px; }
+  .md-head { gap: 6px; }
+  .md-head, .md-group { padding: 0 8px; }
   .md-map { padding: 16px 4px 12px; }
   .md-figure .bm { height: clamp(210px, 35vh, 290px); }
   .md-region { min-height: 44px; }

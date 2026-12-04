@@ -1,4 +1,6 @@
-export type Muscle = 'abs' | 'back' | 'biceps' | 'calves' | 'chest' | 'forearms' | 'glutes' | 'hamstrings' | 'quadriceps' | 'shoulders' | 'triceps'
+export const MUSCLES = ['chest', 'back', 'shoulders', 'quadriceps', 'hamstrings', 'biceps', 'triceps', 'forearms', 'abs', 'glutes', 'calves'] as const
+
+export type Muscle = (typeof MUSCLES)[number]
 
 type Pattern =
   | 'horizontal_push'

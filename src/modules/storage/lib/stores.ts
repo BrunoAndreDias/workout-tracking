@@ -27,6 +27,10 @@ const sessionJson = (session: WorkoutSession): string => {
   return text
 }
 
+export const STORE_NAMES = ['exercises', 'workoutPlans', 'workoutSessions', 'equipment'] as const
+
+export type StoreName = (typeof STORE_NAMES)[number]
+
 export const STORES = {
   exercises: store<readonly Exercise[]>({
     address: STORE_ADDRESS.exercises,
@@ -61,13 +65,7 @@ export const STORES = {
     toDoc: ({ custom, gyms, activeGymId, needs }) => ({ custom, gyms, activeGymId, needs }),
     fresh: freshEquipment,
   }),
-} satisfies Record<keyof typeof STORE_ADDRESS, unknown>
-
-export type StoreName = keyof typeof STORES
-
-const isStoreName = (name: string): name is StoreName => Object.hasOwn(STORES, name)
-
-export const STORE_NAMES: readonly StoreName[] = Object.keys(STORES).filter(isStoreName)
+} satisfies Record<StoreName | keyof typeof STORE_ADDRESS, unknown>
 
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 

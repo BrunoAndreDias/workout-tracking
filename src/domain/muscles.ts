@@ -1,10 +1,9 @@
-import { catalogEntry, MUSCLE_LABEL } from './exerciseCatalog.ts'
+import { catalogEntry } from './exerciseCatalog.ts'
+import { MUSCLES } from './catalogEntries.ts'
 import type { Muscle } from './catalogEntries.ts'
 import type { ExerciseId } from './types.ts'
 import { doneSets } from './workouts.ts'
 import type { WorkoutDay, WorkoutSession } from './workouts.ts'
-
-export const MUSCLES: readonly Muscle[] = Object.keys(MUSCLE_LABEL).filter((m): m is Muscle => Object.hasOwn(MUSCLE_LABEL, m))
 
 interface NamedSets {
   readonly name: string

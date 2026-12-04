@@ -1,25 +1,8 @@
 import type { CatalogId } from './catalogEntries.ts'
 
-export type Region =
-  | 'chest-upper'
-  | 'chest'
-  | 'delt-front'
-  | 'delt-side'
-  | 'delt-rear'
-  | 'traps'
-  | 'upper-back'
-  | 'lats'
-  | 'lower-back'
-  | 'biceps'
-  | 'triceps'
-  | 'forearms'
-  | 'abs'
-  | 'obliques'
-  | 'glutes'
-  | 'quads'
-  | 'adductors'
-  | 'hamstrings'
-  | 'calves'
+export const REGION_IDS = ['traps', 'delt-front', 'delt-side', 'delt-rear', 'chest-upper', 'chest', 'upper-back', 'lats', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'lower-back', 'glutes', 'quads', 'adductors', 'hamstrings', 'calves'] as const
+
+export type Region = (typeof REGION_IDS)[number]
 
 export interface Activation {
   readonly target: readonly Region[]

@@ -60,7 +60,7 @@ await blockField.fill('Base')
 await page.getByRole('heading', { name: 'Blocos' }).click()
 assert(await blockName('Base').count() === 1, 'leaving the block name field saves it')
 
-await page.getByRole('button', { name: '+ Novo plano' }).click()
+await page.getByRole('button', { name: 'Novo plano', exact: true }).click()
 await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('Verão')
 await page.keyboard.press('Enter')
 await page.getByRole('region', { name: 'Blocos' }).waitFor()

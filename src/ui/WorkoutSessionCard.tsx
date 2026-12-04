@@ -159,7 +159,7 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
           {done}/{sets.length}
         </span>
         {complete && (
-          <button type="button" className="text-btn quiet" aria-expanded="true" onClick={() => setReopened(false)}>
+          <button type="button" className="quiet-btn" aria-expanded="true" onClick={() => setReopened(false)}>
             Fechar
           </button>
         )}
@@ -224,7 +224,7 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
           <PlusIcon />
           Série
         </button>
-        <button type="button" className="text-btn quiet" aria-label={`Nota de ${name}`} aria-expanded={noteOpen} aria-controls={noteId} onClick={() => setNoteOpen(!noteOpen)}>
+        <button type="button" className="quiet-btn" aria-label={`Nota de ${name}`} aria-expanded={noteOpen} aria-controls={noteId} onClick={() => setNoteOpen(!noteOpen)}>
           Nota
           {!noteOpen && exercise.note && <span className="notes-dot" aria-hidden="true" />}
         </button>

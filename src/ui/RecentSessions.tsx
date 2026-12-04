@@ -82,7 +82,7 @@ function ExerciseAfter({ name, sets, effect, onEdit }: ExerciseAfterProps) {
       <div className="recent-lift-head">
         <span className="recent-lift-name">{name}</span>
         <span className="muted">{plural(sets, 'série', 'séries')}</span>
-        <button type="button" className="text-btn quiet" aria-label={`Nota de ${name}`} aria-expanded={open} aria-controls={noteId} onClick={() => setOpen(!open)}>
+        <button type="button" className="quiet-btn" aria-label={`Nota de ${name}`} aria-expanded={open} aria-controls={noteId} onClick={() => setOpen(!open)}>
           Nota
           {!open && effect && <span className="notes-dot" aria-hidden="true" />}
         </button>

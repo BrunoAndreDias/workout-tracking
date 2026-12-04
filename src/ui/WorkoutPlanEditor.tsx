@@ -11,6 +11,7 @@ import { NewPlan } from './NewPlan.tsx'
 import { PlanTitle } from './PlanTitle.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
+import { PlusIcon } from './icons.tsx'
 
 interface Props {
   today: IsoDate
@@ -60,7 +61,8 @@ export function WorkoutPlanEditor({ today }: Props) {
             </button>
           ))}
           <button type="button" className="tab tab-add" aria-current={creating ? 'page' : undefined} disabled={readOnly} onClick={() => setCreating(true)}>
-            + Novo plano
+            <PlusIcon />
+            Novo plano
           </button>
         </nav>
       </div>
@@ -88,7 +90,8 @@ export function WorkoutPlanEditor({ today }: Props) {
                 Blocos
               </h3>
               <button type="button" className="text-btn" disabled={readOnly} onClick={addBlock}>
-                + Novo bloco
+                <PlusIcon />
+                Novo bloco
               </button>
             </header>
             <ul className="block-strip">

@@ -15,6 +15,7 @@ import { CREATED_BY_YOU, nothingFound, YOURS } from './texts.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { CloseIcon, PlusIcon } from './icons.tsx'
 
 function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => boolean }) {
   const [name, setName] = useState('')
@@ -198,11 +199,12 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
               onClick={() => set(needs.filter((n) => n !== id))}
             >
               {equipmentLabel(state, id)}
-              <span aria-hidden="true">×</span>
+              <CloseIcon size={10} />
             </button>
           </li>
         ))}
-        <li>
+        <li className="need-add-item">
+          <PlusIcon size={12} />
           <select
             className="need-add"
             aria-label={`Juntar material a ${name}`}
@@ -213,7 +215,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
               if (isKnownEquipment(state.custom, id)) set([...needs, id])
             }}
           >
-            <option value="">+ Material</option>
+            <option value="">Material</option>
             {addable.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.label}

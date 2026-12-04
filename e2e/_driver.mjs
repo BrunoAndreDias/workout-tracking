@@ -124,7 +124,7 @@ export async function pickExercise(page, name) {
   const found = dialog.locator('.result:not([disabled])').filter({ has: page.locator('.result-name', { hasText: exactly(name) }) })
   if ((await found.count()) > 0) await found.first().click()
   else {
-    const create = dialog.getByRole('button', { name: `+ Criar “${name}”` })
+    const create = dialog.getByRole('button', { name: `Criar “${name}”`, exact: true })
     if ((await create.count()) === 0) {
       const names = await dialog.locator('.result:not([disabled]) .result-name').allTextContents()
       throw new FlowError(`cannot pick "${name}": it is already in the day or session`, `pickable: ${names.slice(0, 10).join(', ')}`)
@@ -158,7 +158,7 @@ export async function swapExercise(scope, from, to) {
 }
 
 export async function createWorkoutPlan(page, { name, days = 3 } = {}) {
-  if ((await page.getByRole('heading', { name: 'Novo plano de treino' }).count()) === 0) await page.getByRole('button', { name: '+ Novo plano' }).click()
+  if ((await page.getByRole('heading', { name: 'Novo plano de treino' }).count()) === 0) await page.getByRole('button', { name: 'Novo plano', exact: true }).click()
   if (name) await page.getByRole('textbox', { name: 'Nome', exact: true }).fill(name)
   await page.getByRole('button', { name: new RegExp(`^${days} dias`) }).click()
   await page.getByRole('button', { name: 'Criar plano' }).click()

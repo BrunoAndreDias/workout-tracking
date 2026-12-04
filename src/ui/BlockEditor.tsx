@@ -1,28 +1,25 @@
 import { useState } from 'react'
-import type { Dispatch } from 'react'
 import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { blockExercises } from '../domain/blocks.ts'
-import type { WorkoutBlock, WorkoutPlan, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
-import type { WorkoutAction } from '../domain/workoutReducer.ts'
+import type { WorkoutBlock, WorkoutPlan } from '../domain/workouts.ts'
 import { BlockMuscles } from './BlockMuscles.tsx'
 import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
 import { InlineName } from './InlineName.tsx'
 import { SESSIONS_STAY } from './texts.ts'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 interface BlockProps {
   plan: WorkoutPlan
   block: WorkoutBlock
   currentWeek: number | null
   today: IsoDate
-  exercises: WorkoutState['exercises']
-  sessions: readonly WorkoutSession[]
-  dispatch: Dispatch<WorkoutAction>
 }
 
-export function BlockEditor({ plan, block, currentWeek, today, exercises, sessions, dispatch }: BlockProps) {
+export function BlockEditor({ plan, block, currentWeek, today }: BlockProps) {
+  const { state: { exercises, sessions }, dispatch } = useWorkouts()
   const [dayIndex, setDayIndex] = useState(0)
   const readOnly = useReadOnly()
   const planId = plan.id
@@ -89,7 +86,7 @@ export function BlockEditor({ plan, block, currentWeek, today, exercises, sessio
           ))}
         </nav>
       </div>
-      <DayEditor key={day.id} planId={planId} blockId={blockId} day={day} before={before} exercises={exercises} runs={currentWeek === null ? null : { sessions, week: currentWeek }} today={today} dispatch={dispatch} />
+      <DayEditor key={day.id} planId={planId} blockId={blockId} day={day} before={before} runs={currentWeek === null ? null : { sessions, week: currentWeek }} today={today} />
       <BlockMuscles days={days} exercises={exercises} />
     </>
   )

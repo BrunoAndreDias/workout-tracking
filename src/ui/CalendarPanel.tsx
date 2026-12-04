@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { addMonths, monthOf, monthWeeks, sessionsInMonth } from '../domain/calendar.ts'
 import type { IsoDate } from '../domain/types.ts'
-import type { WorkoutPlan, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
+import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { formatDayNumber, formatEndFeel, formatLongDate, formatMonthName, formatMonthYear, formatWeekdayDay, sessionTitle, WEEKDAYS_SHORT } from './format.ts'
 import { ChevronIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
-  state: WorkoutState
   date: IsoDate
   today: IsoDate
   onPick: (date: IsoDate) => void
@@ -17,7 +17,8 @@ interface Props {
 const sessionLine = (session: WorkoutSession, plans: readonly WorkoutPlan[]) =>
   [sessionTitle(session, plans), formatEndFeel(session)].filter((part) => part !== null).join(' · ')
 
-export function CalendarPanel({ state, date, today, onPick, onClose }: Props) {
+export function CalendarPanel({ date, today, onPick, onClose }: Props) {
+  const { state } = useWorkouts()
   const [month, setMonth] = useState(() => monthOf(date))
   const byDate = sessionsInMonth(state.sessions, month)
   const title = formatMonthYear(month)

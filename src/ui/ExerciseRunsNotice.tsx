@@ -1,27 +1,25 @@
 import { useState } from 'react'
-import type { Dispatch } from 'react'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import type { IsoDate, WorkoutPlanId } from '../domain/types.ts'
 import { nameLookup } from '../domain/workouts.ts'
 import { RUN_EXTENSION, runExtended } from '../domain/blocks.ts'
 import { daysOf } from '../domain/splits.ts'
-import type { Exercise, WorkoutBlock } from '../domain/workouts.ts'
+import type { WorkoutBlock } from '../domain/workouts.ts'
 import type { ExerciseRun } from '../domain/blocks.ts'
-import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { plural } from './format.ts'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   planId: WorkoutPlanId
   block: WorkoutBlock
   due: readonly ExerciseRun[]
-  exercises: readonly Exercise[]
   today: IsoDate
-  dispatch: Dispatch<WorkoutAction>
 }
 
-export function ExerciseRunsNotice({ planId, block, due, exercises, today, dispatch }: Props) {
+export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
+  const { state: { exercises }, dispatch } = useWorkouts()
   const [swapping, setSwapping] = useState<ExerciseRun | null>(null)
   const readOnly = useReadOnly()
   if (due.length === 0) return null

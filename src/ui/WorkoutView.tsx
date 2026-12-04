@@ -1,6 +1,4 @@
-import { useMemo, useState } from 'react'
-import type { Dispatch } from 'react'
-import type { EquipmentAction, EquipmentState } from '../domain/equipment.ts'
+import { useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { blockChanges, currentBlock, exerciseRuns, findDay, nextDay } from '../domain/blocks.ts'
@@ -8,10 +6,8 @@ import { sessionsBefore, sessionsOn } from '../domain/sessions.ts'
 import { daysOf } from '../domain/splits.ts'
 import type { BlockPosition } from '../domain/blocks.ts'
 import { nameLookup } from '../domain/workouts.ts'
-import type { Exercise, WorkoutBlock, WorkoutDay, WorkoutState } from '../domain/workouts.ts'
-import type { WorkoutAction } from '../domain/workoutReducer.ts'
+import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
-import { EquipmentContext } from './equipmentContext.ts'
 import { EquipmentView } from './EquipmentView.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
@@ -21,15 +17,12 @@ import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
 import { WorkoutSessionCard } from './WorkoutSessionCard.tsx'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
-  state: WorkoutState
-  dispatch: Dispatch<WorkoutAction>
   date: IsoDate
   today: IsoDate
   onDate: (date: IsoDate) => void
-  equipment: EquipmentState
-  dispatchEquipment: Dispatch<EquipmentAction>
 }
 
 function blockLine(block: WorkoutBlock, position: BlockPosition | null): string {
@@ -54,8 +47,8 @@ const TABS = [
   { id: 'material', label: 'Material' },
 ] as const
 
-export function WorkoutView({ state, dispatch, date, today, onDate, equipment, dispatchEquipment }: Props) {
-  const equipmentStore = useMemo(() => ({ state: equipment, dispatch: dispatchEquipment }), [equipment, dispatchEquipment])
+export function WorkoutView({ date, today, onDate }: Props) {
+  const { state, dispatch } = useWorkouts()
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('registo')
   const [adding, setAdding] = useState(false)
   const readOnly = useReadOnly()
@@ -74,7 +67,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
   }
 
   return (
-    <EquipmentContext value={equipmentStore}>
+    <>
       <h1 className="sr-only">Treino</h1>
       <div className="plan-bar view-bar">
         <nav className="tabs" aria-label="Treino">
@@ -90,15 +83,15 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
       {tab === 'material' ? (
         <EquipmentView exercises={state.exercises} />
       ) : tab === 'plano' ? (
-        <WorkoutPlanEditor state={state} dispatch={dispatch} today={today} />
+        <WorkoutPlanEditor today={today} />
       ) : (
         <>
-          <DateStepper state={state} date={date} today={today} onDate={goTo} label="Data do treino" />
-          {date <= today && <RecentSessions state={state} date={date} dispatch={dispatch} />}
+          <DateStepper date={date} today={today} onDate={goTo} label="Data do treino" />
+          {date <= today && <RecentSessions date={date} />}
 
           {sessions.map((s) => {
             const day = s.workoutDayId === null ? undefined : findDay(state.plans, s.workoutDayId)
-            return <WorkoutSessionCard key={s.id} session={s} before={sessionsBefore(state.sessions, s)} day={day} title={sessionTitle(s, state.plans)} exercises={state.exercises} dispatch={dispatch} />
+            return <WorkoutSessionCard key={s.id} session={s} before={sessionsBefore(state.sessions, s)} day={day} title={sessionTitle(s, state.plans)} />
           })}
 
           {sessions.length > 0 && !adding ? (
@@ -113,9 +106,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
                   planId={activePlan.id}
                   block={block}
                   due={exerciseRuns(block, state.sessions, date, position?.week ?? 1).filter((r) => r.due)}
-                  exercises={state.exercises}
                   today={today}
-                  dispatch={dispatch}
                 />
               )}
               {date <= today && block && <p className="block-line">{blockLine(block, position)}</p>}
@@ -154,6 +145,6 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
           )}
         </>
       )}
-    </EquipmentContext>
+    </>
   )
 }

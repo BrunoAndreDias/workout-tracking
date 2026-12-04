@@ -7,7 +7,7 @@ import { reloadPage } from './reloadPage.ts'
 import { useStorageSession } from './storageSessionContext.ts'
 import { NO_SERVER } from './texts.ts'
 
-const EXPORT_AND_RELOAD = 'Exporta os dados e recarrega.'
+const EXPORT = 'Exporta os dados'
 
 function SyncState({ sync }: { sync: Sync }) {
   const status = useSyncExternalStore(sync.subscribe, sync.status)
@@ -23,13 +23,13 @@ function SyncState({ sync }: { sync: Sync }) {
     case 'refused':
       return (
         <Notice tone="error" className="sync-line">
-          O servidor recusou uma alteração. Fica guardada neste navegador. {EXPORT_AND_RELOAD} <ReloadButton className="link-btn" onClick={reloadPage} />
+          O servidor recusou uma alteração. Fica guardada neste navegador. {EXPORT} e recarrega. <ReloadButton className="link-btn" onClick={reloadPage} />
         </Notice>
       )
     case 'failed':
       return (
         <Notice tone="error" className="sync-line">
-          Um erro do Treino parou o envio das alterações para o servidor. Ficam guardadas neste navegador. {EXPORT_AND_RELOAD} <ReloadButton className="link-btn" onClick={reloadPage} />
+          Um erro do Treino parou o envio das alterações para o servidor. Ficam guardadas neste navegador. {EXPORT} e recarrega. <ReloadButton className="link-btn" onClick={reloadPage} />
         </Notice>
       )
     case 'conflict':
@@ -62,7 +62,7 @@ export function SyncLine({ sync }: { sync: Sync | null }) {
       )}
       {full && (
         <Notice tone="error" className="sync-line">
-          Não foi possível guardar: o armazenamento do navegador não tem espaço. Exporta os dados.
+          Não foi possível guardar: o armazenamento do navegador não tem espaço. {EXPORT}.
         </Notice>
       )}
       {sync && <SyncState sync={sync} />}

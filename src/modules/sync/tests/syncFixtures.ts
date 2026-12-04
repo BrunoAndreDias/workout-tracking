@@ -1,5 +1,5 @@
-import { answerList, currentReply, decidePut, parsePut } from './storeProtocol.ts'
-import type { Stored } from './storeProtocol.ts'
+import { answerList, currentReply, decidePut, parsePut } from '../../../storeProtocol.ts'
+import type { Stored } from '../../../storeProtocol.ts'
 
 export function fakeServer(initial: Record<string, Stored> = {}) {
   const stores = new Map(Object.entries(initial))

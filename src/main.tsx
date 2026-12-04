@@ -5,8 +5,8 @@ import type { BrowserStorage } from './modules/storage/storageText.ts'
 import { createStorageSession } from './modules/storage/session.ts'
 import { createStorageWarning } from './modules/storage/warning.ts'
 import type { StorageReport } from './modules/storage/warning.ts'
-import { readServerCopy, startSync } from './sync.ts'
-import type { Sync } from './sync.ts'
+import { readServerCopy, startSync } from './modules/sync/sync.ts'
+import type { Sync } from './modules/sync/sync.ts'
 import { CrashPage, RootErrorBoundary } from './ui/CrashPage.tsx'
 
 const container = document.getElementById('root')

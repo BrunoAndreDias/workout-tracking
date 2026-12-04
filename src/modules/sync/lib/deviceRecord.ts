@@ -1,7 +1,7 @@
-import { preserveCopy, saveItem, storedText } from './modules/storage/storageText.ts'
-import type { StorageLike } from './modules/storage/storageText.ts'
-import type { SaveReport } from './modules/storage/warning.ts'
-import type { DeviceAddress } from './modules/storage/addresses.ts'
+import { preserveCopy, saveItem, storedText } from '../../storage/storageText.ts'
+import type { StorageLike } from '../../storage/storageText.ts'
+import type { SaveReport } from '../../storage/warning.ts'
+import type { DeviceAddress } from '../../storage/addresses.ts'
 
 export const NEWER = Symbol('newer')
 

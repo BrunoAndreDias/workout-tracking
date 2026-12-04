@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { STORE_ADDRESSES } from '../modules/storage/addresses.ts'
 import { NO_SPACE } from '../modules/storage/storageMessages.ts'
-import type { Sync } from '../sync.ts'
+import type { Sync } from '../modules/sync/sync.ts'
 import { Notice } from './Notice.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
 import { reloadPage } from './reloadPage.ts'

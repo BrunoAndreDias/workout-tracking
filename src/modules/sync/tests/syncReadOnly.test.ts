@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createStorageSession } from './modules/storage/session.ts'
-import { createStorageWarning } from './modules/storage/warning.ts'
-import { DEVICE_ADDRESS, STORE_ADDRESS, STORE_ADDRESSES } from './modules/storage/addresses.ts'
-import { readServerCopy } from './sync.ts'
-import { hang } from './requestFixtures.ts'
+import { createStorageSession } from '../../storage/session.ts'
+import { createStorageWarning } from '../../storage/warning.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS, STORE_ADDRESSES } from '../../storage/addresses.ts'
+import { readServerCopy } from '../sync.ts'
+import { hang } from '../../../requestFixtures.ts'
 import { fakeServer } from './syncFixtures.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans

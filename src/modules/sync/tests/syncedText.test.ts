@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fullStorage, memoryStorage } from './modules/storage/memoryStorage.ts'
-import { startSync } from './sync.ts'
+import { fullStorage, memoryStorage } from '../../storage/memoryStorage.ts'
+import { startSync } from '../sync.ts'
 import { fakeServer } from './syncFixtures.ts'
-import { createStorageWarning } from './modules/storage/warning.ts'
-import type { StorageWarningReporter } from './modules/storage/warning.ts'
-import { DEVICE_ADDRESS, STORE_ADDRESS } from './modules/storage/addresses.ts'
+import { createStorageWarning } from '../../storage/warning.ts'
+import type { StorageWarningReporter } from '../../storage/warning.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../../storage/addresses.ts'
 
 let page: StorageWarningReporter
 beforeEach(() => {

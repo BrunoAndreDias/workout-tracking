@@ -17,6 +17,7 @@ import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 import { CheckIcon } from './icons.tsx'
+import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
 import { WorkoutSessionCard } from './WorkoutSessionCard.tsx'
@@ -57,6 +58,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
   const equipmentStore = useMemo(() => ({ state: equipment, dispatch: dispatchEquipment }), [equipment, dispatchEquipment])
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('registo')
   const [adding, setAdding] = useState(false)
+  const readOnly = useReadOnly()
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
   const { block, position } = activePlan ? currentBlock(activePlan, state.sessions, date) : { block: undefined, position: null }
@@ -100,7 +102,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
           })}
 
           {sessions.length > 0 && !adding ? (
-            <button type="button" className="add-session" onClick={() => setAdding(true)}>
+            <button type="button" className="add-session" disabled={readOnly} onClick={() => setAdding(true)}>
               + Outro treino neste dia
             </button>
           ) : (
@@ -131,18 +133,18 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
                   </p>
                   <div className="day-start">
                     {next && (
-                      <button type="button" className="primary" onClick={() => start(next)}>
+                      <button type="button" className="primary" disabled={readOnly} onClick={() => start(next)}>
                         Começar {next.name}
                       </button>
                     )}
                     {days
                       .filter((d) => d.id !== next?.id)
                       .map((d) => (
-                        <button key={d.id} type="button" className="secondary" onClick={() => start(d)}>
+                        <button key={d.id} type="button" className="secondary" disabled={readOnly} onClick={() => start(d)}>
                           {d.name}
                         </button>
                       ))}
-                    <button type="button" className="secondary" onClick={() => start(null)}>
+                    <button type="button" className="secondary" disabled={readOnly} onClick={() => start(null)}>
                       Treino livre
                     </button>
                   </div>

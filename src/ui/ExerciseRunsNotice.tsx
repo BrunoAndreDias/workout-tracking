@@ -10,6 +10,7 @@ import type { ExerciseRun } from '../domain/blocks.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { plural } from './format.ts'
+import { useReadOnly } from './readOnlyContext.ts'
 
 interface Props {
   planId: WorkoutPlanId
@@ -22,6 +23,7 @@ interface Props {
 
 export function ExerciseRunsNotice({ planId, block, due, exercises, today, dispatch }: Props) {
   const [swapping, setSwapping] = useState<ExerciseRun | null>(null)
+  const readOnly = useReadOnly()
   if (due.length === 0) return null
   const nameOf = nameLookup(exercises)
   const blockId = block.id
@@ -41,10 +43,10 @@ export function ExerciseRunsNotice({ planId, block, due, exercises, today, dispa
                 {name} · {plural(run.done, 'semana feita', 'semanas feitas')}
               </span>
               <span className="run-actions">
-                <button type="button" className="secondary" aria-label={`Trocar ${name}`} onClick={() => setSwapping(run)}>
+                <button type="button" className="secondary" aria-label={`Trocar ${name}`} disabled={readOnly} onClick={() => setSwapping(run)}>
                   Trocar
                 </button>
-                <button type="button" className="secondary" aria-label={`Mais ${RUN_EXTENSION} semanas de ${name}`} onClick={() => extend(run)}>
+                <button type="button" className="secondary" aria-label={`Mais ${RUN_EXTENSION} semanas de ${name}`} disabled={readOnly} onClick={() => extend(run)}>
                   Mais {RUN_EXTENSION} semanas
                 </button>
               </span>

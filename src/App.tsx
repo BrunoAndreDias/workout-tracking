@@ -7,6 +7,7 @@ import { workoutReducer } from './domain/workoutReducer.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
 import { FeedbackButton } from './ui/FeedbackButton.tsx'
 import { ReadOnlyLine } from './ui/ReadOnlyLine.tsx'
+import { ReadOnlyContext } from './ui/readOnlyContext.ts'
 import { StorageSessionContext } from './ui/storageSessionContext.ts'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutView } from './ui/WorkoutView.tsx'
@@ -86,7 +87,9 @@ export default function App({ sync, session }: { sync: Sync | null; session: Sto
           {readOnly && <ReadOnlyLine />}
 
           <main className="main">
-            <WorkoutView state={workouts} dispatch={readOnly ? dropChange : dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={readOnly ? dropChange : dispatchEquipment} />
+            <ReadOnlyContext value={readOnly}>
+              <WorkoutView state={workouts} dispatch={readOnly ? dropChange : dispatchWorkouts} date={date} today={today} onDate={onDate} equipment={equipment} dispatchEquipment={readOnly ? dropChange : dispatchEquipment} />
+            </ReadOnlyContext>
           </main>
           <BackupSection canImport={!readOnly} />
           <FeedbackButton />

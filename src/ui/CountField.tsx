@@ -1,5 +1,6 @@
 import { decimalText, parseTyped } from '../domain/numbers.ts'
 import type { Typed } from '../domain/numbers.ts'
+import { useReadOnly } from './readOnlyContext.ts'
 import { useDraftText } from './useDraftText.ts'
 
 type Props = {
@@ -29,6 +30,7 @@ export function CountField(props: Props) {
     else if (n !== null) props.onCommit(n)
   }
   const draft = useDraftText(props.value, countText, parse, commit)
+  const readOnly = useReadOnly()
   return (
     <input
       className={className}
@@ -36,6 +38,7 @@ export function CountField(props: Props) {
       inputMode={decimal ? 'decimal' : 'numeric'}
       aria-label={label}
       placeholder={placeholder}
+      disabled={readOnly}
       onFocus={(e) => e.currentTarget.select()}
       {...draft}
     />

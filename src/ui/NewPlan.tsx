@@ -7,11 +7,13 @@ import type { IsoDate } from '../domain/types.ts'
 import type { Split } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { splitDayNames } from './format.ts'
+import { useReadOnly } from './readOnlyContext.ts'
 
 export function NewPlan({ count, today, onCreate, onCancel }: { count: number; today: IsoDate; onCreate: Dispatch<WorkoutAction>; onCancel: (() => void) | null }) {
   const defaultName = defaultPlanName(count)
   const [name, setName] = useState(defaultName)
   const [split, setSplit] = useState<Split>('ppf')
+  const readOnly = useReadOnly()
   const create = () => onCreate({ type: 'createPlan', planId: newId(isWorkoutPlanId), blockId: newId(isWorkoutBlockId), name: name.trim() || defaultName, split, today })
   return (
     <form
@@ -27,11 +29,11 @@ export function NewPlan({ count, today, onCreate, onCancel }: { count: number; t
       </h2>
       <label className="field">
         <span className="field-label">Nome</span>
-        <input className="field-input" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="field-input" disabled={readOnly} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <div className="split-tiles" role="group" aria-label="Divisão">
         {SPLIT_IDS.map((s) => (
-          <button key={s} type="button" className="tile split-tile" aria-pressed={split === s} onClick={() => setSplit(s)}>
+          <button key={s} type="button" className="tile split-tile" aria-pressed={split === s} disabled={readOnly} onClick={() => setSplit(s)}>
             <span className="split-tile-label">{SPLITS[s].label}</span>
             <span className="tile-sub">{splitDayNames(s)}</span>
           </button>
@@ -39,7 +41,7 @@ export function NewPlan({ count, today, onCreate, onCancel }: { count: number; t
       </div>
       <p className="muted workout-empty">Cada dia vem com exercícios, séries e repetições. Troca o que quiseres depois.</p>
       <div className="day-start">
-        <button type="submit" className="primary">
+        <button type="submit" className="primary" disabled={readOnly}>
           Criar plano
         </button>
         {onCancel && (

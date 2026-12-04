@@ -14,10 +14,12 @@ import { MissingLine } from './MissingLine.tsx'
 import { CREATED_BY_YOU, nothingFound, YOURS } from './texts.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
+import { useReadOnly } from './readOnlyContext.ts'
 
 function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => boolean }) {
   const [name, setName] = useState('')
   const [refused, setRefused] = useState(false)
+  const readOnly = useReadOnly()
   const add = () => {
     if (!name.trim()) return
     const added = onAdd(name)
@@ -30,6 +32,7 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
         className="field-input"
         aria-label={label}
         placeholder={label}
+        disabled={readOnly}
         value={name}
         onChange={(e) => {
           setName(e.target.value)
@@ -41,7 +44,7 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
           add()
         }}
       />
-      <button type="button" className="secondary" disabled={!name.trim()} onClick={add}>
+      <button type="button" className="secondary" disabled={readOnly || !name.trim()} onClick={add}>
         {button}
       </button>
       {refused && (
@@ -64,6 +67,7 @@ function useApply(): (action: EquipmentAction) => boolean {
 
 function Gyms() {
   const { state, dispatch } = useEquipment()
+  const readOnly = useReadOnly()
   const apply = useApply()
   const gym = activeGym(state)
   return (
@@ -75,7 +79,7 @@ function Gyms() {
       {state.gyms.length > 0 && (
         <div className="filter-chips" role="group" aria-label="Local ativo">
           {state.gyms.map((g) => (
-            <button key={g.id} type="button" className="filter-chip" aria-pressed={g.id === gym?.id} onClick={() => dispatch({ type: 'setActiveGym', gymId: g.id })}>
+            <button key={g.id} type="button" className="filter-chip" aria-pressed={g.id === gym?.id} disabled={readOnly} onClick={() => dispatch({ type: 'setActiveGym', gymId: g.id })}>
               {g.name}
             </button>
           ))}
@@ -83,7 +87,7 @@ function Gyms() {
       )}
       <AddName label="Nome do novo local" button="Adicionar local" onAdd={(name) => apply({ type: 'addGym', gymId: newId(isGymId), name })} />
       {gym && (
-        <fieldset className="equipment-has">
+        <fieldset className="equipment-has" disabled={readOnly}>
           <legend className="equipment-has-head">
             <InlineName name={gym.name} label="Nome do local" onRename={(name) => dispatch({ type: 'renameGym', gymId: gym.id, name })} />
           </legend>
@@ -123,6 +127,7 @@ function Gyms() {
 
 function OwnEquipment() {
   const { state, dispatch } = useEquipment()
+  const readOnly = useReadOnly()
   const apply = useApply()
   return (
     <section className="card equipment-card" aria-labelledby="o-teu-material">
@@ -141,6 +146,7 @@ function OwnEquipment() {
                 type="button"
                 className="link-btn danger"
                 aria-label={`Remover ${c.name}`}
+                disabled={readOnly}
                 onClick={() => window.confirm(`Remover ${quoted(c.name)}? Sai dos locais e dos exercícios que o pedem.`) && dispatch({ type: 'removeCustom', id: c.id })}
               >
                 Remover
@@ -156,6 +162,7 @@ function OwnEquipment() {
 
 function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
   const { state, dispatch } = useEquipment()
+  const readOnly = useReadOnly()
   const needs = needsOf(state, name)
   const missing = missingAt(state, name)
   const set = (next: readonly EquipmentId[]) => dispatch({ type: 'setNeeds', name, needs: next })
@@ -170,7 +177,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
         {isChanged(state, name) && (
           <>
             <span className="changed-tag">Alterado</span>
-            <button type="button" className="link-btn" aria-label={`Repor o material de ${name}`} onClick={() => dispatch({ type: 'resetNeeds', name })}>
+            <button type="button" className="link-btn" aria-label={`Repor o material de ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'resetNeeds', name })}>
               Repor
             </button>
           </>
@@ -184,6 +191,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
               type="button"
               className={missing.includes(id) ? 'need-chip lacking' : 'need-chip'}
               aria-label={`Tirar ${equipmentLabel(state, id)} de ${name}`}
+              disabled={readOnly}
               onClick={() => set(needs.filter((n) => n !== id))}
             >
               {equipmentLabel(state, id)}
@@ -195,6 +203,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
           <select
             className="need-add"
             aria-label={`Juntar material a ${name}`}
+            disabled={readOnly}
             value=""
             onChange={(e) => {
               const id = e.target.value

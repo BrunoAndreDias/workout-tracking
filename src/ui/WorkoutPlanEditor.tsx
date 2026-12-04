@@ -11,6 +11,7 @@ import { plural, quoted, splitDayNames } from './format.ts'
 import { SESSIONS_STAY } from './texts.ts'
 import { NewPlan } from './NewPlan.tsx'
 import { PlanTitle } from './PlanTitle.tsx'
+import { useReadOnly } from './readOnlyContext.ts'
 
 interface Props {
   state: WorkoutState
@@ -21,6 +22,7 @@ interface Props {
 export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
   const [selectedId, setSelectedId] = useState<WorkoutBlockId | null>(null)
   const [creating, setCreating] = useState(false)
+  const readOnly = useReadOnly()
   const plan = state.plans.find((p) => p.id === state.activePlanId)
   const create = (action: WorkoutAction) => {
     dispatch(action)
@@ -49,6 +51,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
               type="button"
               className="tab"
               aria-current={p.id === planId && !creating ? 'page' : undefined}
+              disabled={readOnly && p.id !== planId}
               onClick={() => {
                 setCreating(false)
                 dispatch({ type: 'activatePlan', planId: p.id })
@@ -57,7 +60,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
               {p.name}
             </button>
           ))}
-          <button type="button" className="tab tab-add" aria-current={creating ? 'page' : undefined} onClick={() => setCreating(true)}>
+          <button type="button" className="tab tab-add" aria-current={creating ? 'page' : undefined} disabled={readOnly} onClick={() => setCreating(true)}>
             + Novo plano
           </button>
         </nav>
@@ -85,7 +88,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
               <h3 id="blocos-treino" className="blocks-title">
                 Blocos
               </h3>
-              <button type="button" className="text-btn" onClick={addBlock}>
+              <button type="button" className="text-btn" disabled={readOnly} onClick={addBlock}>
                 + Novo bloco
               </button>
             </header>

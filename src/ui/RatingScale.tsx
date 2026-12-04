@@ -1,5 +1,6 @@
 import { RATINGS } from '../domain/rating.ts'
 import type { Rating } from '../domain/rating.ts'
+import { useReadOnly } from './readOnlyContext.ts'
 
 interface Props {
   label: string
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function RatingScale({ label, value, onPick }: Props) {
+  const readOnly = useReadOnly()
   return (
     <div className="rating-scale">
       {RATINGS.map((r) => (
@@ -17,6 +19,7 @@ export function RatingScale({ label, value, onPick }: Props) {
           className="rating-pick"
           aria-pressed={value === r.value}
           aria-label={`${label}: ${r.label}`}
+          disabled={readOnly}
           onClick={() => onPick(value === r.value ? null : r.value)}
         >
           {r.label}

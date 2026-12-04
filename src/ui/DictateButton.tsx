@@ -1,6 +1,6 @@
-import { MicIcon, StopIcon } from '../ui/icons.tsx'
-import { Notice } from '../ui/Notice.tsx'
-import { appendDictation } from './appendDictation.ts'
+import { MicIcon, StopIcon } from './icons.tsx'
+import { Notice } from './Notice.tsx'
+import { appendDictation } from '../modules/dictation/appendDictation.ts'
 import { useDictation } from './useDictation.ts'
 
 export function DictateButton({ value, onChange }: { value: string; onChange: (value: string) => void }) {

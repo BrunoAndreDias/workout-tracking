@@ -7,7 +7,7 @@ Read `AGENTS.md`, `CODING_STANDARDS.md` and `GLOSSARY.md` first.
 
 1. **SURVEY.** Split the tracked files into exactly four areas of similar size, and run four subagents, one per area, in parallel. That is the whole subagent budget for the run: four, each spawned once, and each one reads its area itself. A good split:
    - `src/domain`
-   - the rest of `src`: `src/ui`, `src/design-system`, `src/dictation`, `src/styles` and the files directly in `src`
+   - the rest of `src`: `src/ui`, `src/design-system`, `src/modules`, `src/styles` and the files directly in `src`
    - `server`, `scripts`, `lint` and `perf`
    - `e2e`, `.sandcastle`, `.githooks`, `.github`, `.claude`, `docs`, `public` and the config files at the root
 

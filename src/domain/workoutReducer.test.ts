@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseId } from './types.ts'
-import { findDay } from './blocks.ts'
-import { emptyWorkouts } from './workouts.ts'
+import { emptyWorkouts, findDay } from './workouts.ts'
 import type { WorkoutState } from './workouts.ts'
 import type { WorkoutAction } from './workoutReducer.ts'
 import { SUPINO, REMO, date, done, pending, session, run, P, B, S1, TODAY, created, PUSH, BENCH, day, at, ids } from './workoutFixtures.ts'

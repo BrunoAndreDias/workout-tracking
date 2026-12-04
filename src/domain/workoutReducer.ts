@@ -5,9 +5,8 @@ import { mint } from './brands.ts'
 import { editNote } from './notes.ts'
 import { blockDayId, DEFAULT_SETS, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
-import { isRunWeeks } from './blocks.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
-import { afterEffectFits, EMPTY_SET, isBlockWeeks, isRepRange, isSetCount, isSetValues } from './workouts.ts'
+import { afterEffectFits, EMPTY_SET, isBlockWeeks, isRepRange, isRunWeeks, isSetCount, isSetValues } from './workouts.ts'
 import type { BlockOf, Exercise, LoggedSet, PendingSet, PlannedExercise, PlanOf, Role, SessionExercise, Split, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
 
 export interface SetValues {

@@ -50,6 +50,17 @@ await openWorkoutTab(page, 'Plano de treino')
 assert(await row(await workoutDay(page, 'Push'), 'Dumbbell Lateral Raises').locator('.run-line').textContent() === 'exercício na semana 9 · troca no próximo bloco', 'a run done in the middle of a block waits for the block change')
 await openWorkoutTab(page, 'Registo')
 assert(await notice.count() === 0, 'and nothing is up for review until then')
+
+const longerOnOneDay = structuredClone(backdated)
+for (const day of longerOnOneDay.plans[0].blocks[0].days) for (const p of day.exercises) if (p.exerciseId === curls && day.name === 'Full body') p.weeks = 12
+await putStore(page, URL, 'workoutPlans', longerOnOneDay)
+await reloadApp(page)
+assert((await noticeRows()).includes('Standing Barbell Curls · 8 semanas feitas'), 'an Exercise on two days with 8 and 12 weeks is up for review at its shortest')
+await openWorkoutTab(page, 'Plano de treino')
+const curlLines = []
+for (const name of ['Pull', 'Full body']) curlLines.push(await row(await workoutDay(page, name), 'Standing Barbell Curls').locator('.missing-line').textContent())
+assert(curlLines.join('|') === 'Rever: 8 semanas feitas|Rever: 8 semanas feitas', 'and both of its days show the same run line as Exercícios a rever')
+
 await putStore(page, URL, 'workoutPlans', backdated)
 await reloadApp(page)
 
@@ -69,7 +80,10 @@ await openWorkoutTab(page, 'Plano de treino')
 const pull = await workoutDay(page, 'Pull')
 assert(await row(pull, 'Standing Dumbbell Curls').locator('.run-line').textContent() === 'exercício na semana 1 de 8', 'the plan shows the new exercise in its first week')
 await pull.getByLabel('Semanas de Standing Dumbbell Curls').fill('')
-assert(await row(pull, 'Standing Dumbbell Curls').locator('.run-line').textContent() === 'exercício na semana 1 · sem limite', 'emptying its weeks runs it with no limit')
+assert(await row(pull, 'Standing Dumbbell Curls').locator('.run-line').textContent() === 'exercício na semana 1 de 8', 'emptying its weeks on one day keeps the 8 weeks it has on the other, one run for the block')
+const fullBody = await workoutDay(page, 'Full body')
+await fullBody.getByLabel('Semanas de Standing Dumbbell Curls').fill('')
+assert(await row(fullBody, 'Standing Dumbbell Curls').locator('.run-line').textContent() === 'exercício na semana 1 · sem limite', 'emptying them on every day runs it with no limit')
 
 noErrors()
 await browser.close()

@@ -3,7 +3,6 @@ import { mint } from './brands.ts'
 import { parseIsoDate } from './dates.ts'
 import { isExerciseId, isGymId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWorkoutSessionId } from './ids.ts'
 import { isLocalDateTime } from './notes.ts'
-import { blockPosition } from './blocks.ts'
 import { equipmentReducer, freshEquipment, isCustomEquipmentId } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import type { TimedNote } from './notes.ts'
@@ -84,12 +83,6 @@ export const BENCH = PUSH.exercises[0].exerciseId
 
 export const day = (state: WorkoutState, i = 0) => state.plans[0].blocks[0].days[i]
 
-const day3 = (prefix: string, exercises: ExerciseId[]): BlockOf<'ppf'>['days'] => [
-  { id: ids.day(`${prefix}1`), name: `${prefix}1`, exercises: exercises.map((e) => planned(e, 'main')) },
-  { id: ids.day(`${prefix}2`), name: `${prefix}2`, exercises: [] },
-  { id: ids.day(`${prefix}3`), name: `${prefix}3`, exercises: [] },
-]
-
 export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): BlockOf<'ppf'> => ({
   id: ids.block(id),
   name: `Bloco ${id}`,
@@ -98,11 +91,7 @@ export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): 
   days,
 })
 
-export const BLOCK_A = block('A', 2, day3('a', [SQUAT, SUPINO]))
-
-export const BLOCK_B = block('B', 1, day3('b', [SQUAT, REMO]))
-
-export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'] = [BLOCK_A, BLOCK_B], blockId = 'A'): WorkoutPlan => ({
+export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], blockId = 'A'): WorkoutPlan => ({
   id: ids.plan('p'),
   name: 'Força',
   split: 'ppf',
@@ -111,10 +100,3 @@ export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'] = 
 })
 
 export const trained = (on: string, dayId: string | null = null) => session(`s-${on}`, on, [{ exerciseId: SQUAT, sets: [done(5, 100)] }], dayId)
-
-export const where = (plan: WorkoutPlan, sessions: WorkoutSession[], on: string) => {
-  const p = blockPosition(plan, sessions, date(on))
-  return p && { block: p.block.name, week: p.week, movedFrom: p.movedFrom?.name ?? null }
-}
-
-export const MONDAY = '2026-10-05'

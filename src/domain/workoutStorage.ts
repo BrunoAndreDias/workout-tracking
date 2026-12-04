@@ -7,8 +7,7 @@ import { isRecord } from './records.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
 import { hasSplitDays, isRole, isSplit, ROLE_WEEKS, splitForDayCount } from './splits.ts'
-import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isSetCount } from './workouts.ts'
-import { isRunWeeks } from './blocks.ts'
+import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
 import type { AfterEffect, BlockOf, CycleStart, Exercise, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
 export const EXERCISES_SCHEMA_VERSION = 1

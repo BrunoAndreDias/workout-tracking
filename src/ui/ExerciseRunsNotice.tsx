@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import type { IsoDate, WorkoutPlanId } from '../domain/types.ts'
 import { nameLookup } from '../domain/workouts.ts'
-import { RUN_EXTENSION, runExtended } from '../domain/blocks.ts'
 import { daysOf } from '../domain/splits.ts'
 import type { WorkoutBlock } from '../domain/workouts.ts'
-import type { ExerciseRun } from '../domain/blocks.ts'
+import { RUN_EXTENSION } from '../modules/block-state/index.ts'
+import type { DueRun } from '../modules/block-state/index.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { plural } from './format.ts'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -14,20 +14,20 @@ import { useWorkouts } from './workoutStoreContext.ts'
 interface Props {
   planId: WorkoutPlanId
   block: WorkoutBlock
-  due: readonly ExerciseRun[]
+  due: readonly DueRun[]
   today: IsoDate
 }
 
 export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
-  const [swapping, setSwapping] = useState<ExerciseRun | null>(null)
+  const [swapping, setSwapping] = useState<DueRun | null>(null)
   const readOnly = useReadOnly()
   if (due.length === 0) return null
   const nameOf = nameLookup(exercises)
   const blockId = block.id
-  const runDays = (run: ExerciseRun) => daysOf(block).filter((d) => run.dayIds.includes(d.id))
-  const extend = (run: ExerciseRun) => dispatch({ type: 'extendExerciseRun', planId, blockId, exerciseId: run.exerciseId, weeks: runExtended(run) })
-  const swap = (run: ExerciseRun, name: string) => dispatch({ type: 'swapExerciseRun', planId, blockId, exerciseId: run.exerciseId, name, newExerciseId: newId(isExerciseId), today })
+  const runDays = (run: DueRun) => daysOf(block).filter((d) => run.dayIds.includes(d.id))
+  const extend = (run: DueRun) => dispatch({ type: 'extendExerciseRun', planId, blockId, exerciseId: run.exerciseId, weeks: run.extended })
+  const swap = (run: DueRun, name: string) => dispatch({ type: 'swapExerciseRun', planId, blockId, exerciseId: run.exerciseId, name, newExerciseId: newId(isExerciseId), today })
 
   return (
     <section className="block-notice" aria-label="Exercícios a rever">

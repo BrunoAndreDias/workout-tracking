@@ -2,8 +2,8 @@ import { useId, useState } from 'react'
 import { isWorkoutBlockId, newId } from '../domain/ids.ts'
 import { blocksOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId } from '../domain/types.ts'
-import { currentBlock } from '../domain/blocks.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
+import { blockState } from '../modules/block-state/index.ts'
 import { BlockEditor } from './BlockEditor.tsx'
 import { plural, quoted, splitDayNames } from './format.ts'
 import { SESSIONS_STAY } from './texts.ts'
@@ -32,7 +32,7 @@ export function WorkoutPlanEditor({ today }: Props) {
   if (!plan) return <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={null} />
 
   const planId = plan.id
-  const { block: current, position } = currentBlock(plan, state.sessions, today)
+  const { block: current, week, runs } = blockState(plan, state.sessions, today)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const addBlock = () => {
@@ -96,19 +96,19 @@ export function WorkoutPlanEditor({ today }: Props) {
             </header>
             <ul className="block-strip">
               {blocks.map((b) => {
-                const isCurrent = position?.block.id === b.id
+                const currentWeek = week !== null && current.id === b.id ? week : null
                 return (
                   <li key={b.id}>
-                    <button type="button" className="block-card" aria-pressed={b.id === block.id} aria-current={isCurrent ? 'true' : undefined} onClick={() => setSelectedId(b.id)}>
+                    <button type="button" className="block-card" aria-pressed={b.id === block.id} aria-current={currentWeek !== null ? 'true' : undefined} onClick={() => setSelectedId(b.id)}>
                       <span className="block-card-name">{b.name}</span>
                       <span className="block-card-meta">{plural(b.weeks, 'semana', 'semanas')}</span>
-                      {isCurrent && (
+                      {currentWeek !== null && (
                         <>
                           <span className="track" aria-hidden="true">
-                            <span className="block-progress" style={{ width: `${(position.week / b.weeks) * 100}%` }} />
+                            <span className="block-progress" style={{ width: `${(currentWeek / b.weeks) * 100}%` }} />
                           </span>
                           <span className="block-card-meta">
-                            Semana {position.week} de {b.weeks}
+                            Semana {currentWeek} de {b.weeks}
                           </span>
                         </>
                       )}
@@ -121,7 +121,7 @@ export function WorkoutPlanEditor({ today }: Props) {
             {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa “Começar aqui” no primeiro bloco.</p>}
           </section>
 
-          <BlockEditor key={block.id} plan={plan} block={block} currentWeek={block.id === current.id ? (position?.week ?? 1) : null} today={today} />
+          <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} today={today} />
         </>
       )}
     </>

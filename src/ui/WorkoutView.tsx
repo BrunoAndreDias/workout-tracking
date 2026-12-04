@@ -110,7 +110,7 @@ export function WorkoutView({ state, dispatch, date, today, onDate, equipment, d
                 <ExerciseRunsNotice
                   planId={activePlan.id}
                   block={block}
-                  due={exerciseRuns(block, state.sessions, date).filter((r) => r.due)}
+                  due={exerciseRuns(block, state.sessions, date, position?.week ?? 1).filter((r) => r.due)}
                   exercises={state.exercises}
                   today={today}
                   dispatch={dispatch}

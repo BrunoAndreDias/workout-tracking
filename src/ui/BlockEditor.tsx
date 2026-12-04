@@ -13,14 +13,14 @@ import { InlineName } from './InlineName.tsx'
 interface BlockProps {
   plan: WorkoutPlan
   block: WorkoutBlock
-  isCurrent: boolean
+  currentWeek: number | null
   today: IsoDate
   exercises: WorkoutState['exercises']
   sessions: readonly WorkoutSession[]
   dispatch: Dispatch<WorkoutAction>
 }
 
-export function BlockEditor({ plan, block, isCurrent, today, exercises, sessions, dispatch }: BlockProps) {
+export function BlockEditor({ plan, block, currentWeek, today, exercises, sessions, dispatch }: BlockProps) {
   const [dayIndex, setDayIndex] = useState(0)
   const planId = plan.id
   const blockId = block.id
@@ -85,7 +85,7 @@ export function BlockEditor({ plan, block, isCurrent, today, exercises, sessions
           ))}
         </nav>
       </div>
-      <DayEditor key={day.id} planId={planId} blockId={blockId} day={day} before={before} exercises={exercises} runs={isCurrent ? sessions : null} today={today} dispatch={dispatch} />
+      <DayEditor key={day.id} planId={planId} blockId={blockId} day={day} before={before} exercises={exercises} runs={currentWeek === null ? null : { sessions, week: currentWeek }} today={today} dispatch={dispatch} />
       <BlockMuscles days={days} exercises={exercises} />
     </>
   )

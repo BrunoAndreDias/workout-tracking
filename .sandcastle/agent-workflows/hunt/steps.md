@@ -19,11 +19,11 @@ Read `AGENTS.md`, `CODING_STANDARDS.md` and `GLOSSARY.md` first.
 
 4. **RECOMMEND.** For each new pattern, write two or three ways to fix it, and pick one. For each way, say what it changes, its blast radius, and whether it is a one-way or two-way door. A change to stored data, to the database schema, or to one of AGENTS.md's settled product decisions is a one-way door. Say so first, and loudly.
 
-5. **RANK.** Order the new patterns by harm × occurrences. The top ten, or fewer when `room.txt` says less, become issues. The rest stay in the report.
+5. **RANK.** Order the new patterns by harm × occurrences. The top five, or fewer when `room.txt` says less, become issues. The rest stay in the report.
 
 Your output is the structured plan you will be asked for:
 - `report`: Markdown for the run's summary page. Every pattern, new and known, as one table row with its rank, its count, and its issue number and status, or "new". Below the table, one line for each of the four areas saying how many files it read.
-- `issues`: at most ten and at most the number in `room.txt`, one per new pattern, in rank order. Each has a `title` (imperative, under 80 characters, naming the cause, not the symptom) and a `body` in this order:
+- `issues`: at most five and at most the number in `room.txt`, one per new pattern, in rank order. Each has a `title` (imperative, under 80 characters, naming the cause, not the symptom) and a `body` in this order:
   - what the pattern is, and its cause;
   - the occurrences, as file:line, with the count;
   - the recommended fix, then the alternatives;

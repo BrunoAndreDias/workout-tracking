@@ -1,10 +1,8 @@
-import { useState } from 'react'
-import type { Dispatch } from 'react'
+import { useId, useState } from 'react'
 import { isWorkoutBlockId, newId } from '../domain/ids.ts'
 import { blocksOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId } from '../domain/types.ts'
 import { currentBlock } from '../domain/blocks.ts'
-import type { WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { BlockEditor } from './BlockEditor.tsx'
 import { plural, quoted, splitDayNames } from './format.ts'
@@ -12,14 +10,16 @@ import { SESSIONS_STAY } from './texts.ts'
 import { NewPlan } from './NewPlan.tsx'
 import { PlanTitle } from './PlanTitle.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useWorkouts } from './workoutStoreContext.ts'
+import { PlusIcon } from './icons.tsx'
 
 interface Props {
-  state: WorkoutState
-  dispatch: Dispatch<WorkoutAction>
   today: IsoDate
 }
 
-export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
+export function WorkoutPlanEditor({ today }: Props) {
+  const { state, dispatch } = useWorkouts()
+  const titleId = useId()
   const [selectedId, setSelectedId] = useState<WorkoutBlockId | null>(null)
   const [creating, setCreating] = useState(false)
   const readOnly = useReadOnly()
@@ -61,7 +61,8 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
             </button>
           ))}
           <button type="button" className="tab tab-add" aria-current={creating ? 'page' : undefined} disabled={readOnly} onClick={() => setCreating(true)}>
-            + Novo plano
+            <PlusIcon />
+            Novo plano
           </button>
         </nav>
       </div>
@@ -83,13 +84,14 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
             </p>
           </div>
 
-          <section className="card workout-blocks" aria-labelledby="blocos-treino">
+          <section className="card workout-blocks" aria-labelledby={titleId}>
             <header className="session-head">
-              <h3 id="blocos-treino" className="blocks-title">
+              <h3 id={titleId} className="blocks-title">
                 Blocos
               </h3>
               <button type="button" className="text-btn" disabled={readOnly} onClick={addBlock}>
-                + Novo bloco
+                <PlusIcon />
+                Novo bloco
               </button>
             </header>
             <ul className="block-strip">
@@ -119,7 +121,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
             {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa “Começar aqui” no primeiro bloco.</p>}
           </section>
 
-          <BlockEditor key={block.id} plan={plan} block={block} currentWeek={block.id === current.id ? (position?.week ?? 1) : null} today={today} exercises={state.exercises} sessions={state.sessions} dispatch={dispatch} />
+          <BlockEditor key={block.id} plan={plan} block={block} currentWeek={block.id === current.id ? (position?.week ?? 1) : null} today={today} />
         </>
       )}
     </>

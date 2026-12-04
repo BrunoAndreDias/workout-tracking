@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { Dispatch } from 'react'
 import { missingAt } from '../domain/equipment.ts'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { dayMuscleSets } from '../domain/muscles.ts'
@@ -9,8 +8,7 @@ import { defaultRole, isRole, ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { isRunDue, weeksRun } from '../domain/blocks.ts'
 import { nameLookup, ROLES } from '../domain/workouts.ts'
-import type { WorkoutDay, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
-import type { WorkoutAction } from '../domain/workoutReducer.ts'
+import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
@@ -19,6 +17,7 @@ import { MissingLine } from './MissingLine.tsx'
 import { CaretIcon, CloseIcon, PlusIcon, SwapIcon } from './icons.tsx'
 import { RangeField } from './RangeField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle[] }) {
   const most = Math.max(...muscles.map((m) => m.sets))
@@ -45,10 +44,8 @@ interface DayProps {
   blockId: WorkoutBlockId
   day: WorkoutDay
   before: ReadonlySet<ExerciseId> | null
-  exercises: WorkoutState['exercises']
   runs: { sessions: readonly WorkoutSession[]; week: number } | null
   today: IsoDate
-  dispatch: Dispatch<WorkoutAction>
 }
 
 function RunLine({ weeks, done, week }: { weeks: number | null; done: number; week: number }) {
@@ -57,7 +54,8 @@ function RunLine({ weeks, done, week }: { weeks: number | null; done: number; we
   return <span className="run-line">{weeks === null ? `exercício na semana ${done + 1} · sem limite` : `exercício na semana ${done + 1} de ${weeks}`}</span>
 }
 
-export function DayEditor({ planId, blockId, day, before, exercises, runs, today, dispatch }: DayProps) {
+export function DayEditor({ planId, blockId, day, before, runs, today }: DayProps) {
+  const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState<{ swapping: ExerciseId | null } | null>(null)
   const { state: equipment } = useEquipment()
   const readOnly = useReadOnly()
@@ -113,11 +111,11 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                   {runs && <RunLine weeks={p.weeks} done={weeksRun(p, runs.sessions, today)} week={runs.week} />}
                 </span>
                 <span className="planned-fields">
-                  <CountField value={p.sets} required label={`Séries de ${name}`} min={1} onCommit={(sets) => set({ sets })} />
+                  <CountField value={p.sets} required decimal={false} label={`Séries de ${name}`} min={1} onCommit={(sets) => set({ sets })} />
                   <span className="unit">×</span>
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
-                  <CountField value={p.weeks} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
+                  <CountField value={p.weeks} required={false} decimal={false} min={1} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
                   <span className="unit">semanas até trocar</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>

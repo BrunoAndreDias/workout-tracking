@@ -21,7 +21,7 @@ export type Typed<T> = { readonly kind: 'empty' } | { readonly kind: 'invalid' }
 const EMPTY = { kind: 'empty' } as const satisfies Typed<never>
 export const INVALID = { kind: 'invalid' } as const satisfies Typed<never>
 
-export function parseTyped(raw: string, allowDecimals: boolean, min = 0): Typed<number> {
+export function parseTyped(raw: string, allowDecimals: boolean, min: number): Typed<number> {
   const text = raw.trim()
   if (text === '') return EMPTY
   if (!(allowDecimals ? DECIMAL : INTEGER).test(text)) return INVALID

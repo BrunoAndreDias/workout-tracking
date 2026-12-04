@@ -12,15 +12,15 @@
 .bm-ring { fill: none; stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; pointer-events: none; }
 
 /* picker rows: the figure opens the detail, the rest picks */
-.pick-row { display: flex; align-items: stretch; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface); }
+.pick-row { display: flex; align-items: stretch; border: 1px solid var(--border-soft); border-radius: var(--radius-lg); background: var(--surface); }
 .pick-row:has(> .result:hover:not(:disabled)) { border-color: var(--input-border); }
 .pick-row:has(> .result.is-missing) { border-left: 3px solid var(--under); }
-.pick-row .result { flex: 1 1 auto; min-width: 0; min-height: 72px; padding-left: 12px; border: 0; border-radius: 0 12px 12px 0; background: transparent; }
+.pick-row .result { flex: 1 1 auto; min-width: 0; min-height: 72px; padding-left: 12px; border: 0; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; background: transparent; }
 .pick-row .result.is-missing { border-left: 0; }
 .muscles-btn, .muscles-spacer { flex: none; width: 52px; margin: 6px 0 6px 6px; }
-.muscles-btn { --surface-behind: var(--field); padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: var(--surface-behind); }
+.muscles-btn { --surface-behind: var(--field); padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--radius-md); background: var(--surface-behind); }
 .muscles-btn:hover { --surface-behind: var(--accent-tint); }
-.muscles-btn:focus-visible { border-radius: 8px; }
+.muscles-btn:focus-visible { border-radius: var(--radius-md); }
 .bm-thumb { height: 62px; aspect-ratio: 120 / 256; --bm-gap-width: 2.2; }
 .pick-row:has(> .result:disabled) .bm-thumb { opacity: 0.5; }
 
@@ -30,7 +30,7 @@
 .muscle-detail { display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 28px; }
 .md-head { display: flex; flex-direction: column; gap: 4px; }
 .md-sub { font-size: 14px; color: var(--ink-2); }
-.md-map { --surface-behind: var(--surface); padding: 18px 12px 10px; border: 1px solid var(--border-soft); border-radius: 16px; background: var(--surface-behind); }
+.md-map { --surface-behind: var(--surface); padding: 18px 12px 10px; border: 1px solid var(--border-soft); border-radius: var(--radius-xl); background: var(--surface-behind); }
 .md-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .md-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
 .md-figure .bm { height: clamp(220px, 35vh, 330px); max-width: 100%; aspect-ratio: 120 / 256; }
@@ -44,11 +44,11 @@
 .md-group-title .md-swatch { align-self: center; }
 .md-group-hint { font: 400 13px/1.2 var(--font-sans); color: var(--muted); }
 .md-regions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.md-region { --surface-behind: var(--surface); min-height: 40px; padding: 0 14px 0 12px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-behind); font-size: 14px; }
+.md-region { --surface-behind: var(--surface); min-height: 40px; padding: 0 14px 0 12px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-behind); font-size: 14px; }
 .md-region:hover, .md-region[data-active] { --surface-behind: var(--accent-tint); border-color: var(--accent); }
 .md-region[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--accent); }
-.md-region:focus-visible { border-radius: 999px; }
-.md-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.md-region:focus-visible { border-radius: var(--radius-pill); }
+.md-swatch { flex: none; width: 10px; height: 10px; border-radius: var(--radius-sm); }
 .md-swatch[data-inv='target'] { background: var(--accent); }
 .md-swatch[data-inv='assist'] { background: var(--bm-assist); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
 .md-pick { width: 100%; min-height: 48px; font-size: 15px; }

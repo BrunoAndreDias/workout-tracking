@@ -59,7 +59,7 @@ module.exports = {
       from: { path: "^src/domain/" },
       to: {
         path: [
-          "^src/(ui|dictation|design-system)/",
+          "^src/(ui|design-system)/",
           "^src/(App|main)\\.tsx$",
           "(^|/)node_modules/(react|react-dom)/",
         ],
@@ -81,7 +81,7 @@ module.exports = {
       from: { path: `^${R}/` },
       to: {
         path: [
-          "^src/(ui|dictation|design-system)/",
+          "^src/(ui|design-system)/",
           "^src/(App|main)\\.tsx$",
           "(^|/)node_modules/(react|react-dom)/",
         ],

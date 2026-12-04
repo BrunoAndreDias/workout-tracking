@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { activeGym, allEquipment, equipmentLabel, equipmentReducer, isChanged, isKnownEquipment, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
 import type { EquipmentAction, EquipmentId } from '../domain/equipment.ts'
 import { CATALOG } from '../domain/catalogEntries.ts'
@@ -15,6 +15,7 @@ import { CREATED_BY_YOU, nothingFound, YOURS } from './texts.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { CloseIcon, PlusIcon } from './icons.tsx'
 
 function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => boolean }) {
   const [name, setName] = useState('')
@@ -27,7 +28,13 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
     if (added) setName('')
   }
   return (
-    <div className="equipment-add">
+    <form
+      className="equipment-add"
+      onSubmit={(e) => {
+        e.preventDefault()
+        add()
+      }}
+    >
       <input
         className="field-input"
         aria-label={label}
@@ -38,13 +45,8 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
           setName(e.target.value)
           setRefused(false)
         }}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter') return
-          e.preventDefault()
-          add()
-        }}
       />
-      <button type="button" className="secondary" disabled={readOnly || !name.trim()} onClick={add}>
+      <button type="submit" className="secondary" disabled={readOnly || !name.trim()}>
         {button}
       </button>
       {refused && (
@@ -52,7 +54,7 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
           Esse nome já existe.
         </p>
       )}
-    </div>
+    </form>
   )
 }
 
@@ -66,13 +68,14 @@ function useApply(): (action: EquipmentAction) => boolean {
 }
 
 function Gyms() {
+  const titleId = useId()
   const { state, dispatch } = useEquipment()
   const readOnly = useReadOnly()
   const apply = useApply()
   const gym = activeGym(state)
   return (
-    <section className="card equipment-card" aria-labelledby="locais-treino">
-      <h2 id="locais-treino" className="blocks-title">
+    <section className="card equipment-card" aria-labelledby={titleId}>
+      <h2 id={titleId} className="blocks-title">
         Locais
       </h2>
       <p className="muted hint">Marca o material de cada sítio onde treinas. Ao escolher um exercício, o que dá para fazer no local ativo aparece primeiro.</p>
@@ -126,12 +129,13 @@ function Gyms() {
 }
 
 function OwnEquipment() {
+  const titleId = useId()
   const { state, dispatch } = useEquipment()
   const readOnly = useReadOnly()
   const apply = useApply()
   return (
-    <section className="card equipment-card" aria-labelledby="o-teu-material">
-      <h2 id="o-teu-material" className="blocks-title">
+    <section className="card equipment-card" aria-labelledby={titleId}>
+      <h2 id={titleId} className="blocks-title">
         O teu material
       </h2>
       <p className="muted hint">Material que não está na lista, como elásticos ou um TRX.</p>
@@ -195,11 +199,12 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
               onClick={() => set(needs.filter((n) => n !== id))}
             >
               {equipmentLabel(state, id)}
-              <span aria-hidden="true">×</span>
+              <CloseIcon size={10} />
             </button>
           </li>
         ))}
-        <li>
+        <li className="need-add-item">
+          <PlusIcon size={12} />
           <select
             className="need-add"
             aria-label={`Juntar material a ${name}`}
@@ -210,7 +215,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
               if (isKnownEquipment(state.custom, id)) set([...needs, id])
             }}
           >
-            <option value="">+ Material</option>
+            <option value="">Material</option>
             {addable.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.label}
@@ -227,6 +232,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
 type Shelf = Muscle | 'changed' | 'own'
 
 function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
+  const titleId = useId()
   const { state } = useEquipment()
   const [query, setQuery] = useState('')
   const [shelf, setShelf] = useState<Shelf>('chest')
@@ -242,12 +248,12 @@ function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
     </button>
   )
   return (
-    <section className="card equipment-card" aria-labelledby="material-exercicios">
-      <h2 id="material-exercicios" className="blocks-title">
+    <section className="card equipment-card" aria-labelledby={titleId}>
+      <h2 id={titleId} className="blocks-title">
         Exercícios
       </h2>
       <p className="muted hint">Cada exercício vem com o material que costuma pedir. Se não bate certo com o que fazes, tira ou junta material.</p>
-      <SearchField value={query} onChange={setQuery} />
+      <SearchField value={query} onChange={setQuery} autoFocus={false} onEnter={null} />
       <div className="filter-chips" role="group" aria-label="Mostrar">
         {chip('changed', 'Alterados')}
         {exercises.some((e) => !catalogEntry(e.name)) && chip('own', YOURS)}

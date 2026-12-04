@@ -19,7 +19,7 @@ export function PlanTitle({ name, onRename, onDelete }: Props) {
         <button type="button" className="icon-btn" aria-label="Mudar o nome do plano" title="Mudar nome" disabled={readOnly} onClick={rename.start}>
           <PencilIcon />
         </button>
-        <button type="button" className="quiet-btn danger plan-delete" disabled={readOnly} onClick={onDelete}>
+        <button type="button" className="link-btn danger plan-delete" disabled={readOnly} onClick={onDelete}>
           Eliminar
         </button>
       </div>

@@ -1,20 +1,18 @@
 import { useState } from 'react'
 import { addDays } from '../domain/dates.ts'
 import type { IsoDate } from '../domain/types.ts'
-import type { WorkoutState } from '../domain/workouts.ts'
 import { CalendarPanel } from './CalendarPanel.tsx'
 import { formatLongDate } from './format.ts'
 import { CalendarIcon, ChevronIcon } from './icons.tsx'
 
 interface Props {
-  state: WorkoutState
   date: IsoDate
   today: IsoDate
   onDate: (date: IsoDate) => void
   label: string
 }
 
-export function DateStepper({ state, date, today, onDate, label }: Props) {
+export function DateStepper({ date, today, onDate, label }: Props) {
   const [calendarOpen, setCalendarOpen] = useState(false)
   return (
     <section className="card date-stepper" aria-label={label}>
@@ -39,7 +37,6 @@ export function DateStepper({ state, date, today, onDate, label }: Props) {
       </button>
       {calendarOpen && (
         <CalendarPanel
-          state={state}
           date={date}
           today={today}
           onClose={() => setCalendarOpen(false)}

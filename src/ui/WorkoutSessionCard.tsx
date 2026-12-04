@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-import type { Dispatch } from 'react'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { MUSCLES } from '../domain/catalogEntries.ts'
 import { doneMuscleSets } from '../domain/muscles.ts'
@@ -8,8 +7,8 @@ import { ROLE_REPS } from '../domain/splits.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { aimedAt, doneSets, inTarget, loggedCounts, nameLookup } from '../domain/workouts.ts'
 import { suggestion } from '../domain/sessions.ts'
-import type { Exercise, PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
-import type { SetValues, WorkoutAction } from '../domain/workoutReducer.ts'
+import type { PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
+import type { SetValues } from '../domain/workoutReducer.ts'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
@@ -18,17 +17,17 @@ import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   session: WorkoutSession
   before: readonly WorkoutSession[]
   day: WorkoutDay | undefined
   title: string
-  exercises: readonly Exercise[]
-  dispatch: Dispatch<WorkoutAction>
 }
 
-export function WorkoutSessionCard({ session, before, day, title, exercises, dispatch }: Props) {
+export function WorkoutSessionCard({ session, before, day, title }: Props) {
+  const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const readOnly = useReadOnly()
   const nameOf = nameLookup(exercises)
@@ -68,7 +67,6 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
             plan={plan}
             note={note ?? null}
             current={exercise.exerciseId === current}
-            dispatch={dispatch}
           />
         )
       })}
@@ -128,10 +126,10 @@ interface LiftProps {
   plan: PlannedExercise | undefined
   note: string | null
   current: boolean
-  dispatch: Dispatch<WorkoutAction>
 }
 
-function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: LiftProps) {
+function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
+  const { dispatch } = useWorkouts()
   const { exerciseId, sets, target } = exercise
   const [noteOpen, setNoteOpen] = useState(exercise.note !== undefined)
   const [reopened, setReopened] = useState(false)
@@ -161,7 +159,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
           {done}/{sets.length}
         </span>
         {complete && (
-          <button type="button" className="text-btn quiet" aria-expanded="true" onClick={() => setReopened(false)}>
+          <button type="button" className="quiet-btn" aria-expanded="true" onClick={() => setReopened(false)}>
             Fechar
           </button>
         )}
@@ -180,11 +178,11 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
           <li key={index} className={set.done ? 'set-row set-done' : 'set-row'}>
             <span className="set-num">{index + 1}</span>
             <label className="set-field">
-              <CountField value={set.kg} decimal placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => edit(index, { kg, reps: set.reps, rir: set.rir })} />
+              <CountField value={set.kg} required={false} decimal min={0} placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => edit(index, { kg, reps: set.reps, rir: set.rir })} />
               <span className="unit">kg ×</span>
             </label>
             <label className="set-field">
-              <CountField value={set.reps} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => edit(index, { kg: set.kg, reps, rir: set.rir })} />
+              <CountField value={set.reps} required={false} decimal={false} min={0} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => edit(index, { kg: set.kg, reps, rir: set.rir })} />
             </label>
             <span className="set-rir">{set.rir !== null && `RIR ${set.rir}`}</span>
             <button
@@ -226,7 +224,7 @@ function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: Lift
           <PlusIcon />
           Série
         </button>
-        <button type="button" className="text-btn quiet" aria-label={`Nota de ${name}`} aria-expanded={noteOpen} aria-controls={noteId} onClick={() => setNoteOpen(!noteOpen)}>
+        <button type="button" className="quiet-btn" aria-label={`Nota de ${name}`} aria-expanded={noteOpen} aria-controls={noteId} onClick={() => setNoteOpen(!noteOpen)}>
           Nota
           {!noteOpen && exercise.note && <span className="notes-dot" aria-hidden="true" />}
         </button>

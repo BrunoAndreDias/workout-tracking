@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { Dispatch } from 'react'
 import { isWorkoutBlockId, isWorkoutPlanId, newId } from '../domain/ids.ts'
 import { defaultPlanName } from '../domain/names.ts'
@@ -11,6 +11,7 @@ import { splitDayNames } from './format.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 
 export function NewPlan({ count, today, onCreate, onCancel }: { count: number; today: IsoDate; onCreate: Dispatch<WorkoutAction>; onCancel: (() => void) | null }) {
+  const titleId = useId()
   const defaultName = defaultPlanName(count)
   const [name, setName] = useState(defaultName)
   const [split, setSplit] = useState<Split>('ppf')
@@ -19,13 +20,13 @@ export function NewPlan({ count, today, onCreate, onCancel }: { count: number; t
   return (
     <form
       className="card new-plan"
-      aria-labelledby="novo-plano-treino"
+      aria-labelledby={titleId}
       onSubmit={(e) => {
         e.preventDefault()
         create()
       }}
     >
-      <h2 id="novo-plano-treino" className="session-title">
+      <h2 id={titleId} className="session-title">
         Novo plano de treino
       </h2>
       <label className="field">

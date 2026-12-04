@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isWorkerRequest, isWorkerResponse } from './protocol.ts'
+import { isWorkerRequest, isWorkerResponse } from '../protocol.ts'
 
 test('a worker request is a warm-up or a transcription with an id and audio', () => {
   expect(isWorkerRequest({ type: 'warmUp' })).toBe(true)

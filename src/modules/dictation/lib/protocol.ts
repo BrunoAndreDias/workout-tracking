@@ -1,4 +1,4 @@
-import { isRecord } from '../domain/records.ts'
+import { isRecord } from '../../../domain/records.ts'
 
 export type WorkerRequest =
   | { type: 'warmUp' }

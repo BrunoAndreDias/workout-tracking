@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { REGIONS } from '../domain/anatomy.ts'
 import type { Side } from '../domain/anatomy.ts'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
@@ -120,6 +120,7 @@ function noteText(note: VolumeNote): string {
 }
 
 export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[]; exercises: WorkoutState['exercises'] }) {
+  const titleId = useId()
   const [selected, setSelected] = useState<Muscle | null>(null)
   const { muscles, ungrouped } = blockMuscles(days, nameLookup(exercises))
   const ranked = rankedVolumes(muscles)
@@ -132,8 +133,8 @@ export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[];
   const pick = { selected, onSelect: setSelected }
   const row = (m: MuscleVolume) => <VolumeRow key={m.muscle} volume={m} top={m.sets > 0 && m.sets === most} total={total} scale={scale} {...pick} />
   return (
-    <section className="card block-muscles" aria-labelledby="musculos-semana" onClick={(e) => e.target === e.currentTarget && setSelected(null)}>
-      <h3 id="musculos-semana" className="blocks-title">
+    <section className="card block-muscles" aria-labelledby={titleId} onClick={(e) => e.target === e.currentTarget && setSelected(null)}>
+      <h3 id={titleId} className="blocks-title">
         Músculos por semana
       </h3>
       <div className="volume-layout">

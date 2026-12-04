@@ -2,12 +2,12 @@ import { preserveCopy, saveItem } from './persistence.ts'
 import type { CopyReason, RemovableStorage } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import type { StorageWarning, StorageWarningReporter } from './warning.ts'
-import type { DeviceAddress, StoreAddress, StoreName } from '../addresses.ts'
+import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 import { exportBackupFrom, restoreBackup } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import { mapStores, readStoreDocument, serializeStore, storeDef, STORES } from './stores.ts'
-import type { AppData, OpenedStores, StoreDef, StoreRead } from './stores.ts'
+import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 
 export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'unreadStores' | 'subscribe'> {
   readonly openAll: () => OpenedStores

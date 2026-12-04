@@ -1,7 +1,7 @@
 import type { Exercise } from '../../../domain/workouts.ts'
 
-const UNCHANGED = 'Não foi alterado nada.'
-const NO_SPACE = 'o armazenamento do navegador não tem espaço'
+export const UNCHANGED = 'Não foi alterado nada.'
+export const NO_SPACE = 'o armazenamento do navegador não tem espaço'
 
 export const NOT_A_BACKUP = 'Este ficheiro não é uma cópia de segurança do Treino.'
 export const UNKNOWN_VERSION = 'Esta cópia de segurança é de uma versão que a app não conhece.'

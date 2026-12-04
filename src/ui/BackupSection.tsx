@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { parseBackup } from '../modules/storage/session.ts'
 import type { ApplyMode } from '../modules/storage/session.ts'
 import type { AppData } from '../modules/storage/session.ts'
+import { UNCHANGED } from '../modules/storage/storageMessages.ts'
 import { downloadBackup } from './exportFile.ts'
 import { describeBackup } from './format.ts'
 import { Notice } from './Notice.tsx'
@@ -23,7 +24,7 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
     try {
       raw = JSON.parse(await file.text())
     } catch {
-      setError('Não foi possível ler o ficheiro: não é um JSON válido. Não foi alterado nada.')
+      setError(`Não foi possível ler o ficheiro: não é um JSON válido. ${UNCHANGED}`)
       return
     }
     const result = parseBackup(raw)

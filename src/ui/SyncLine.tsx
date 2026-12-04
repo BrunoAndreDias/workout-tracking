@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { STORE_ADDRESSES } from '../modules/storage/addresses.ts'
+import { NO_SPACE } from '../modules/storage/storageMessages.ts'
 import type { Sync } from '../sync.ts'
 import { Notice } from './Notice.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
@@ -62,7 +63,7 @@ export function SyncLine({ sync }: { sync: Sync | null }) {
       )}
       {full && (
         <Notice tone="error" className="sync-line">
-          Não foi possível guardar: o armazenamento do navegador não tem espaço. {EXPORT}.
+          Não foi possível guardar: {NO_SPACE}. {EXPORT}.
         </Notice>
       )}
       {sync && <SyncState sync={sync} />}

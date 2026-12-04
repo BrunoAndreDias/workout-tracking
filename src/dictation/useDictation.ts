@@ -65,24 +65,25 @@ export function useDictation(onText: (text: string) => void) {
       return
     }
     if (!mounted.current) return stream.getTracks().forEach((t) => t.stop())
-    const chunks: Blob[] = []
-    const r = new MediaRecorder(stream)
-    recorder.current = r
-    r.ondataavailable = (e) => chunks.push(e.data)
-    const stopped = new Promise<void>((resolve) => { r.onstop = () => resolve() })
-
     let progress: Progress = { loaded: 0, total: 0 }
     let loading = false
     const warmed = settle(warmUp((p) => {
       progress = p
       if (loading) show({ kind: 'loading', ...p })
     }))
-    r.start()
-    show({ kind: 'recording' })
-
-    await stopped
-    stream.getTracks().forEach((t) => t.stop())
-    recorder.current = null
+    const chunks: Blob[] = []
+    try {
+      const r = new MediaRecorder(stream)
+      recorder.current = r
+      r.ondataavailable = (e) => chunks.push(e.data)
+      const stopped = new Promise<void>((resolve) => { r.onstop = () => resolve() })
+      r.start()
+      show({ kind: 'recording' })
+      await stopped
+    } finally {
+      stream.getTracks().forEach((t) => t.stop())
+      recorder.current = null
+    }
     loading = true
     show({ kind: 'loading', ...progress })
     const fail = (label: string, error: unknown, message: string) => {

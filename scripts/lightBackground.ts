@@ -47,15 +47,15 @@ function lightThemeColourMeta(indexHtml: string): string | undefined {
 export function lightBackgroundProblems(copies: LightBackgroundCopies): string[] {
   const bg = lightBackground(copies.tokensCss)
   const manifest: unknown = JSON.parse(copies.manifest)
-  const field = (key: string) =>
+  const manifestField = (key: string) =>
     typeof manifest === 'object' && manifest !== null && key in manifest ? String(Reflect.get(manifest, key)) : undefined
-  const found: [string, string | undefined][] = [
-    ['public/manifest.webmanifest background_color', field('background_color')],
-    ['public/manifest.webmanifest theme_color', field('theme_color')],
+  const copiesFound: [string, string | undefined][] = [
+    ['public/manifest.webmanifest background_color', manifestField('background_color')],
+    ['public/manifest.webmanifest theme_color', manifestField('theme_color')],
     ['index.html light theme-color meta', lightThemeColourMeta(copies.indexHtml)],
     ...Object.entries(copies.icons).map(([file, png]): [string, string] => [`${file} corner pixel`, pngCornerColour(png)]),
   ]
-  return found
+  return copiesFound
     .filter(([, colour]) => colour?.toLowerCase() !== bg)
     .map(([where, colour]) => `${where} is ${colour ?? 'missing'}, not the light --bg ${bg} in ${TOKENS_CSS}.
   Copy --bg there; for the icons, run node scripts/build-icons.mjs.`)

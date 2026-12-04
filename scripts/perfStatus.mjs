@@ -1,4 +1,3 @@
-// What scripts/perf.mjs measures, and how it writes perf/STATUS.md from perf/history.jsonl.
 import { writeFileSync } from 'node:fs'
 
 export const METRICS = [

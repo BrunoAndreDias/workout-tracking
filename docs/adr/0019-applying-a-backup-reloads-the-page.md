@@ -13,4 +13,4 @@ An import is rare, and the reload is instant, on the iPhone too.
 
 ## Consequences
 
-Any new in-memory state about the Stores is reset by the reload with no extra code. Code that runs after `writeAll` in `BackupSection` must not expect the page to stay; `e2e/backup.mjs` checks the imported data after the reload.
+Any new in-memory state about the Stores is reset by the reload with no extra code. Code that runs after the Storage Session's `restore` in `BackupSection` must not expect the page to stay; `e2e/backup.mjs` checks the imported data after the reload.

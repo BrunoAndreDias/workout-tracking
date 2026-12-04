@@ -1,17 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { parseWorkoutPlans, parseWorkoutSessions } from './workoutStorage.ts'
-import { STORES } from './stores.ts'
-import { memoryStorage } from './memoryStorage.ts'
-import { createStorageSession } from './storageSession.ts'
-import type { StorageSession } from './storageSession.ts'
-import { STORE_KEY } from './storeKeys.ts'
-import { ids } from './workoutFixtures.ts'
-import { expectPresent } from './expectPresent.ts'
-
-let page: StorageSession
-beforeEach(() => {
-  page = createStorageSession()
-})
+import { describe, expect, it } from 'vitest'
+import { STORE_ADDRESS } from '../addresses.ts'
+import { parseWorkoutPlans, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
+import { memoryStorage } from '../memoryStorage.ts'
+import { ids } from '../../../domain/workoutFixtures.ts'
+import { expectPresent } from '../../../domain/expectPresent.ts'
+import { openOn } from './pages.ts'
 
 const SET = { done: true, kg: 62.5, reps: 8, rir: 2 }
 const SESSION = {
@@ -47,10 +40,11 @@ const AFTER = [
 describe('workout storage', () => {
   it('reads back what it saved', () => {
     const storage = memoryStorage()
-    page.saveStore(STORES.exercises, [{ id: ids.exercise('e1'), name: 'Supino' }], storage)
-    page.saveStore(STORES.workoutPlans, expectPresent(parseWorkoutPlans(plans(PLAN))), storage)
-    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(SESSION))), storage)
-    const { exercises, workoutPlans, workoutSessions } = page.loadAll(storage)
+    const page = openOn(storage)
+    page.saveStore('exercises', [{ id: ids.exercise('e1'), name: 'Supino' }])
+    page.saveStore('workoutPlans', expectPresent(parseWorkoutPlans(plans(PLAN))))
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(SESSION))))
+    const { exercises, workoutPlans, workoutSessions } = page.loadAll()
     expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [{ id: 'e1', name: 'Supino' }], workoutPlans: { plans: [PLAN], activePlanId: 'p1' }, workoutSessions: [SESSION] })
   })
 
@@ -62,8 +56,9 @@ describe('workout storage', () => {
 
   it('reads back a session’s end feel and After-effects', () => {
     const storage = memoryStorage()
-    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions({ ...SESSION, feel: 4, after: AFTER }))), storage)
-    expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([{ ...SESSION, feel: 4, after: AFTER }])
+    const page = openOn(storage)
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions({ ...SESSION, feel: 4, after: AFTER }))))
+    expect(page.loadAll().workoutSessions).toEqual([{ ...SESSION, feel: 4, after: AFTER }])
   })
 
   it('reads a session stored before end feel and After-effects with neither key', () => {
@@ -74,17 +69,19 @@ describe('workout storage', () => {
   it('reads back a kept target that aimed at a RIR range, and one without `rirMax` as a single RIR', () => {
     const ranged = { ...SESSION, exercises: [{ ...SESSION.exercises[0], target: { kg: 10, reps: 12, rir: 1, rirMax: 3 } }] }
     const storage = memoryStorage()
-    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))), storage)
-    expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([ranged, { ...SESSION, id: 's2' }])
-    expect(storage.data[STORE_KEY.workoutSessions]).toContain('"version":4')
+    const page = openOn(storage)
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))))
+    expect(page.loadAll().workoutSessions).toEqual([ranged, { ...SESSION, id: 's2' }])
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":4')
   })
 
   it('reads back a kept light target', () => {
     const light = { ...SESSION, exercises: [{ ...SESSION.exercises[0], target: { kg: 10, reps: 12, rir: 3, rirMax: 5, light: true } }] }
     const storage = memoryStorage()
-    page.saveStore(STORES.workoutSessions, expectPresent(parseWorkoutSessions(sessions(light))), storage)
-    expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([light])
-    expect(storage.data[STORE_KEY.workoutSessions]).toContain('"version":4')
+    const page = openOn(storage)
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(light))))
+    expect(page.loadAll().workoutSessions).toEqual([light])
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":4')
   })
 
   it('reads an empty After-effects list as none', () => {
@@ -93,7 +90,7 @@ describe('workout storage', () => {
   })
 
   it('starts empty when nothing was saved', () => {
-    const { exercises, workoutPlans, workoutSessions } = page.loadAll(memoryStorage())
+    const { exercises, workoutPlans, workoutSessions } = openOn(memoryStorage()).loadAll()
     expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [] })
   })
 
@@ -214,9 +211,10 @@ describe('workout storage', () => {
 
   it('keeps an unreadable sessions document aside before starting empty', () => {
     const text = JSON.stringify({ version: 1, sessions: [{ ...SESSION, notes: 3 }] })
-    const storage = memoryStorage({ [STORES.workoutSessions.key]: text })
-    expect(page.loadStore(STORES.workoutSessions, storage)).toEqual([])
-    const copies = Object.entries(storage.data).filter(([k]) => k.startsWith(`${STORES.workoutSessions.key}:unreadable:`))
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: text })
+    const page = openOn(storage)
+    expect(page.loadAll().workoutSessions).toEqual([])
+    const copies = Object.entries(storage.data).filter(([k]) => k.startsWith(`${STORE_ADDRESS.workoutSessions}:unreadable:`))
     expect(copies.map(([, v]) => v)).toEqual([text])
   })
 })

@@ -15,7 +15,6 @@ interface Props {
   dispatch: Dispatch<WorkoutAction>
 }
 
-/** The morning after: each session of the last few days, to write how it feels on `date`. Absent when there is none. */
 export function RecentSessions({ state, date, dispatch }: Props) {
   const sessions = recentSessions(state.sessions, date)
   if (sessions.length === 0) return null

@@ -1,18 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { equipmentLabel, equipmentReducer, freshEquipment, isChanged, missingAt, needsOf, readyFirst } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import { CATALOG } from './catalogEntries.ts'
-import { STORES } from './stores.ts'
-import { memoryStorage } from './memoryStorage.ts'
+import { parseEquipment } from './equipmentStorage.ts'
 import { CASA, ELASTICOS, material, ids } from './workoutFixtures.ts'
-import { createStorageSession } from './storageSession.ts'
-import type { StorageSession } from './storageSession.ts'
-import { STORE_KEY } from './storeKeys.ts'
-
-let page: StorageSession
-beforeEach(() => {
-  page = createStorageSession()
-})
 
 const GINASIO = ids.gym('gym-ginasio')
 const casa = (...actions: EquipmentAction[]) =>
@@ -115,21 +106,7 @@ describe('the user’s own material', () => {
   })
 })
 
-describe('material store', () => {
-  it('saves and reads back Gyms, own material and corrections', () => {
-    const storage = memoryStorage()
-    const state = casa({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, { type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] })
-    page.saveStore(STORES.equipment, state, storage)
-    expect(JSON.parse(storage.data[STORE_KEY.equipment])).toEqual({
-      version: 1,
-      custom: [{ id: ELASTICOS, name: 'Elásticos' }],
-      gyms: [{ id: CASA, name: 'Casa', has: ['dumbbells', 'bench'] }],
-      activeGymId: CASA,
-      needs: { planks: [ELASTICOS] },
-    })
-    expect(page.loadStore(STORES.equipment, storage)).toEqual(state)
-  })
-
+describe('the material document', () => {
   it.each([
     ['material no list holds', { gyms: [{ id: CASA, name: 'Casa', has: ['trampoline'] }] }],
     ['an active Gym that is not there', { activeGymId: GINASIO }],
@@ -137,7 +114,7 @@ describe('material store', () => {
     ['a correction naming unknown material', { needs: { planks: ['mat:gone'] } }],
   ])('rejects a document with %s', (_, change) => {
     const doc = { version: 1, custom: [], gyms: [{ id: CASA, name: 'Casa', has: [] }], activeGymId: CASA, needs: {} }
-    expect(STORES.equipment.parse(doc)).not.toBeNull()
-    expect(STORES.equipment.parse({ ...doc, ...change })).toBeNull()
+    expect(parseEquipment(doc)).not.toBeNull()
+    expect(parseEquipment({ ...doc, ...change })).toBeNull()
   })
 })

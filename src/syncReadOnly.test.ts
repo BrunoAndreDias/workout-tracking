@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { exportBackup } from './domain/backup.ts'
-import { createStorageSession } from './domain/storageSession.ts'
-import { DEVICE_KEY, STORE_KEY, STORE_KEYS } from './domain/storeKeys.ts'
-import { STORE_NAMES, STORES } from './domain/stores.ts'
+import { createStorageSession } from './modules/storage/session.ts'
+import { createStorageWarning } from './modules/storage/warning.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS, STORE_ADDRESSES } from './modules/storage/addresses.ts'
 import { readServerCopy } from './sync.ts'
 import { hang } from './requestFixtures.ts'
 import { fakeServer } from './syncFixtures.ts'
 
-const PLANS = STORE_KEY.workoutPlans
-const SESSIONS = STORE_KEY.workoutSessions
+const PLANS = STORE_ADDRESS.workoutPlans
+const SESSIONS = STORE_ADDRESS.workoutSessions
 
 describe('readServerCopy', () => {
   it('holds every store the server has, and sends nothing back', async () => {
@@ -25,14 +24,13 @@ describe('readServerCopy', () => {
     const server = fakeServer({ [PLANS]: { doc: '{"v":"plans"}', rev: 3 } })
     server.up = false
     for (const storage of [await readServerCopy(server.fetch, 1000), await readServerCopy(hang, 10)]) {
-      for (const key of STORE_KEYS) expect(() => storage.getItem(key)).toThrow()
-      storage.setItem(DEVICE_KEY.theme, 'dark')
-      expect(storage.getItem(DEVICE_KEY.theme)).toBe('dark')
+      for (const key of STORE_ADDRESSES) expect(() => storage.getItem(key)).toThrow()
+      storage.setItem(DEVICE_ADDRESS.theme, 'dark')
+      expect(storage.getItem(DEVICE_ADDRESS.theme)).toBe('dark')
     }
-    const page = createStorageSession()
-    const storage = await readServerCopy(hang, 10)
-    page.loadAll(storage)
-    expect([...page.unreadStores()].sort()).toEqual([...STORE_KEYS].sort())
-    expect(exportBackup(storage, STORES)).toMatchObject({ file: { stores: {} }, skipped: STORE_NAMES })
+    const page = createStorageSession(await readServerCopy(hang, 10), createStorageWarning())
+    page.loadAll()
+    expect([...page.unreadStores()].sort()).toEqual([...STORE_ADDRESSES].sort())
+    expect(page.exportBackup(new Date())).toMatchObject({ file: { stores: {} }, skipped: ['exercícios', 'planos de treino', 'treinos', 'material'] })
   })
 })

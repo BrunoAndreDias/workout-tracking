@@ -70,13 +70,20 @@ describe('exerciseRuns', () => {
       { id: ids.day('r2'), name: 'r2', exercises: two },
       { id: ids.day('r3'), name: 'r3', exercises: [] },
     ])
-  const runs = (b: BlockOf<'ppf'>, sessions: WorkoutSession[], on: string) => exerciseRuns(b, sessions, date(on)).map((r) => [r.exerciseId, r.done, r.due])
+  const runs = (b: BlockOf<'ppf'>, sessions: WorkoutSession[], on: string, week = 1) => exerciseRuns(b, sessions, date(on), week).map((r) => [r.exerciseId, r.done, r.due])
 
   it('counts the training weeks from the week the Exercise came in, of any Exercise, before the week asked about; a week without training pauses it', () => {
     const b = runBlock([row(REMO, 2, '2026-10-07')])
     const sessions = [trained(MONDAY), trained('2026-10-20')]
     expect(runs(b, sessions, '2026-10-21')).toEqual([[REMO, 1, false]])
     expect(runs(b, sessions, '2026-10-26')).toEqual([[REMO, 2, true]])
+  })
+
+  it('comes due only at a block change: the weeks it ran before the block’s week 1 must reach its limit', () => {
+    const sessions = [MONDAY, '2026-10-12', '2026-10-19'].map((d) => trained(d))
+    expect(runs(runBlock([row(REMO, 2, MONDAY)]), sessions, '2026-10-26', 3)).toEqual([[REMO, 3, false]])
+    expect(runs(runBlock([row(REMO, 2, MONDAY)]), sessions, '2026-10-26', 2)).toEqual([[REMO, 3, true]])
+    expect(runs(runBlock([row(REMO, 2, '2026-10-12')]), sessions, '2026-10-26', 3)).toEqual([[REMO, 2, false]])
   })
 
   it('an Exercise from before runs started the week it was first done, and one never done has run no weeks', () => {
@@ -95,7 +102,7 @@ describe('exerciseRuns', () => {
 
   it('an Exercise on two days is one run, as long as its longest there and due at its shortest limit', () => {
     const b = runBlock([row(REMO, 3, '2026-10-12')], [row(REMO, 1, MONDAY)])
-    const [remo] = exerciseRuns(b, [trained(MONDAY), trained('2026-10-12')], date('2026-10-19'))
+    const [remo] = exerciseRuns(b, [trained(MONDAY), trained('2026-10-12')], date('2026-10-19'), 1)
     expect(remo).toEqual({ exerciseId: REMO, dayIds: ['r1', 'r2'], weeks: 1, done: 2, due: true })
   })
 
@@ -103,7 +110,7 @@ describe('exerciseRuns', () => {
     const raises = PUSH.exercises[2].exerciseId
     const sessions = ['2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', MONDAY, '2026-10-12', '2026-10-19', '2026-10-26'].map((d, i) => session(`w${i}`, d, [{ exerciseId: raises, sets: [done(12, 8)] }]))
     const history = { ...run([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: date('2026-09-01') }]), sessions }
-    const dueOn = (s: WorkoutState, blockIndex = 0) => exerciseRuns(s.plans[0].blocks[blockIndex], s.sessions, TODAY).filter((r) => r.due && r.exerciseId === raises).map((r) => r.exerciseId)
+    const dueOn = (s: WorkoutState, blockIndex = 0) => exerciseRuns(s.plans[0].blocks[blockIndex], s.sessions, TODAY, 1).filter((r) => r.due && r.exerciseId === raises).map((r) => r.exerciseId)
     expect(dueOn({ ...created, sessions })).toEqual([])
     expect(dueOn(history)).toEqual([raises])
     expect(dueOn(run([{ type: 'addBlock', planId: P, blockId: ids.block('b2'), copyOf: B }], history), 1)).toEqual([raises])

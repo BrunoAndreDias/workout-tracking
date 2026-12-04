@@ -8,7 +8,6 @@ interface Props {
   nameOf: (id: ExerciseId) => string
 }
 
-/** After-effects read only, by date, the whole session before its Exercises in the session's order. */
 export function AfterEffects({ session, effects, nameOf }: Props) {
   const order = (a: AfterEffect) => (a.exerciseId === null ? -1 : session.exercises.findIndex((e) => e.exerciseId === a.exerciseId))
   const sorted = [...effects].sort((a, b) => a.date.localeCompare(b.date) || order(a) - order(b))

@@ -1,15 +1,15 @@
-import { freshEquipment } from './equipment.ts'
-import type { EquipmentState } from './equipment.ts'
-import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
+import { freshEquipment } from '../../../domain/equipment.ts'
+import type { EquipmentState } from '../../../domain/equipment.ts'
+import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../../../domain/equipmentStorage.ts'
 import { readJson } from './persistence.ts'
 import type { StorageLike } from './persistence.ts'
-import { STORE_KEY } from './storeKeys.ts'
-import type { StoreKey } from './storeKeys.ts'
-import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
-import type { Exercise, WorkoutPlanState, WorkoutSession } from './workouts.ts'
+import { STORE_ADDRESS } from '../addresses.ts'
+import type { StoreAddress } from '../addresses.ts'
+import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 
 export interface StoreDef<T> {
-  readonly key: StoreKey
+  readonly address: StoreAddress
   readonly label: string
   readonly version: number
   parse(raw: unknown): T | null
@@ -29,7 +29,7 @@ const sessionJson = (session: WorkoutSession): string => {
 
 export const STORES = {
   exercises: store<readonly Exercise[]>({
-    key: STORE_KEY.exercises,
+    address: STORE_ADDRESS.exercises,
     label: 'exercícios',
     version: EXERCISES_SCHEMA_VERSION,
     parse: parseExercises,
@@ -37,7 +37,7 @@ export const STORES = {
     fresh: () => [],
   }),
   workoutPlans: store<WorkoutPlanState>({
-    key: STORE_KEY.workoutPlans,
+    address: STORE_ADDRESS.workoutPlans,
     label: 'planos de treino',
     version: WORKOUT_PLANS_SCHEMA_VERSION,
     parse: parseWorkoutPlans,
@@ -45,7 +45,7 @@ export const STORES = {
     fresh: () => ({ plans: [], activePlanId: null }),
   }),
   workoutSessions: store<readonly WorkoutSession[]>({
-    key: STORE_KEY.workoutSessions,
+    address: STORE_ADDRESS.workoutSessions,
     label: 'treinos',
     version: WORKOUT_SESSIONS_SCHEMA_VERSION,
     parse: parseWorkoutSessions,
@@ -54,22 +54,24 @@ export const STORES = {
     serialize: (sessions) => `{"version":${WORKOUT_SESSIONS_SCHEMA_VERSION},"sessions":[${sessions.map(sessionJson).join(',')}]}`,
   }),
   equipment: store<EquipmentState>({
-    key: STORE_KEY.equipment,
+    address: STORE_ADDRESS.equipment,
     label: 'material',
     version: EQUIPMENT_SCHEMA_VERSION,
     parse: parseEquipment,
     toDoc: ({ custom, gyms, activeGymId, needs }) => ({ custom, gyms, activeGymId, needs }),
     fresh: freshEquipment,
   }),
-} satisfies Record<keyof typeof STORE_KEY, unknown>
+} satisfies Record<keyof typeof STORE_ADDRESS, unknown>
 
 export type StoreName = keyof typeof STORES
 
-export const STORE_NAMES = Object.keys(STORES) as StoreName[]
+const isStoreName = (name: string): name is StoreName => Object.hasOwn(STORES, name)
+
+export const STORE_NAMES: readonly StoreName[] = Object.keys(STORES).filter(isStoreName)
 
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 
-export type StoreDefs = { readonly [N in StoreName]: StoreDef<AppData[N]> }
+type StoreDefs = { readonly [N in StoreName]: StoreDef<AppData[N]> }
 
 const STORE_DEFS: StoreDefs = STORES
 
@@ -77,8 +79,10 @@ export const storeDef = <N extends StoreName>(name: N): StoreDef<AppData[N]> => 
 
 export const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
 
-export const mapStores = (fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData =>
-  Object.fromEntries(STORE_NAMES.map(<N extends StoreName>(name: N) => [name, fn(name, storeDef(name))])) as AppData
+export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData {
+  const at = <N extends StoreName>(name: N): AppData[N] => fn(name, storeDef(name))
+  return { exercises: at('exercises'), workoutPlans: at('workoutPlans'), workoutSessions: at('workoutSessions'), equipment: at('equipment') }
+}
 
 export type StoreRead<T> =
   | { readonly kind: 'failed' }
@@ -87,7 +91,7 @@ export type StoreRead<T> =
   | { readonly kind: 'read'; readonly doc: unknown; readonly value: T; readonly text: string }
 
 export function readStoreDocument<T>(storage: StorageLike, def: StoreDef<T>): StoreRead<T> {
-  const read = readJson(storage, def.key)
+  const read = readJson(storage, def.address)
   if (read.kind !== 'parsed') return read
   const value = def.parse(read.doc)
   return value === null ? { kind: 'unreadable', text: read.text } : { kind: 'read', doc: read.doc, value, text: read.text }

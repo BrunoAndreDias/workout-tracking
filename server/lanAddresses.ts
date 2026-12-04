@@ -6,7 +6,7 @@ const isPrivateIPv4 = (address: string): boolean => {
 }
 
 export const phoneUrls = (
-  interfaces: Record<string, NetworkInterfaceInfo[] | undefined>,
+  interfaces: Record<string, Pick<NetworkInterfaceInfo, 'address' | 'family' | 'internal'>[] | undefined>,
   localHostName: string | undefined,
   port: number,
 ): string[] => {

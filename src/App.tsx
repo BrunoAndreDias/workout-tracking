@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
-import { defaultStorage } from './domain/persistence.ts'
 import { equipmentReducer } from './domain/equipment.ts'
-import type { StorageSession } from './domain/storageSession.ts'
-import { STORES } from './domain/stores.ts'
-import type { StoreDef } from './domain/stores.ts'
+import type { AppData, StorageSession } from './modules/storage/session.ts'
 import type { IsoDate } from './domain/types.ts'
 import { workoutReducer } from './domain/workoutReducer.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
@@ -15,16 +12,11 @@ import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutView } from './ui/WorkoutView.tsx'
 import type { Sync } from './sync.ts'
 
-/**
- * `#treino/2026-10-06` opens Treino on that date; any other hash opens on today and follows it past midnight. A
- * malformed date reads as none.
- */
 function dateFromHash(): IsoDate | null {
   const [id, arg] = window.location.hash.slice(1).split('/')
   return id === 'treino' && arg ? parseIsoDate(arg) : null
 }
 
-/** The local date, kept current past midnight and when the tab comes back after sleeping. */
 function useToday(): IsoDate {
   const [today, setToday] = useState(() => toIsoDate(new Date()))
   useEffect(() => {
@@ -50,17 +42,17 @@ function useToday(): IsoDate {
 
 const dropChange = () => {}
 
-function useSaveAfterChange<T>(session: StorageSession, def: StoreDef<T>, value: T, asOpened: boolean): void {
+function useSaveAfterChange<N extends keyof AppData>(session: StorageSession, name: N, value: AppData[N], asOpened: boolean): void {
   const changed = useRef(false)
   useEffect(() => {
     changed.current ||= !asOpened
-    if (changed.current) void session.saveStore(def, value, defaultStorage())
-  }, [session, def, value, asOpened])
+    if (changed.current) void session.saveStore(name, value)
+  }, [session, name, value, asOpened])
 }
 
 export default function App({ sync, session }: { sync: Sync | null; session: StorageSession }) {
   const readOnly = sync === null
-  const [opened] = useState(() => session.openAll(defaultStorage()))
+  const [opened] = useState(() => session.openAll())
   const stored = opened.data
   const [workouts, dispatchWorkouts] = useReducer(workoutReducer, { exercises: stored.exercises, ...stored.workoutPlans, sessions: stored.workoutSessions })
   const [equipment, dispatchEquipment] = useReducer(equipmentReducer, stored.equipment)
@@ -69,15 +61,14 @@ export default function App({ sync, session }: { sync: Sync | null; session: Sto
   const date = routeDate ?? today
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
 
-  useEffect(() => session.saveMigrated(opened, defaultStorage()), [session, opened])
-  useSaveAfterChange(session, STORES.exercises, workouts.exercises, workouts.exercises === stored.exercises)
+  useEffect(() => session.saveMigrated(opened), [session, opened])
+  useSaveAfterChange(session, 'exercises', workouts.exercises, workouts.exercises === stored.exercises)
   const { plans, activePlanId } = workouts
   const workoutPlans = useMemo(() => ({ plans, activePlanId }), [plans, activePlanId])
-  useSaveAfterChange(session, STORES.workoutPlans, workoutPlans, plans === stored.workoutPlans.plans && activePlanId === stored.workoutPlans.activePlanId)
-  useSaveAfterChange(session, STORES.workoutSessions, workouts.sessions, workouts.sessions === stored.workoutSessions)
-  useSaveAfterChange(session, STORES.equipment, equipment, equipment === stored.equipment)
+  useSaveAfterChange(session, 'workoutPlans', workoutPlans, plans === stored.workoutPlans.plans && activePlanId === stored.workoutPlans.activePlanId)
+  useSaveAfterChange(session, 'workoutSessions', workouts.sessions, workouts.sessions === stored.workoutSessions)
+  useSaveAfterChange(session, 'equipment', equipment, equipment === stored.equipment)
   useEffect(() => {
-    // popstate fires with the navigation itself and hashchange only after the next frame, so whichever comes first routes.
     const onNavigate = () => setRouteDate(dateFromHash())
     window.addEventListener('popstate', onNavigate)
     window.addEventListener('hashchange', onNavigate)

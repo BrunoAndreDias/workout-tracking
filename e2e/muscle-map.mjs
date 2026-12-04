@@ -15,7 +15,6 @@ const openDetail = async (name) => {
   await figureOf(name).click()
   await page.getByRole('dialog', { name, exact: true }).waitFor()
 }
-/** The detail fades in and its regions light up; a screenshot waits for that to end. */
 const settled = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
 
 await openWorkoutTab(page, 'Plano de treino')
@@ -31,6 +30,8 @@ assert(names.length > 100 && JSON.stringify(figures) === JSON.stringify(names.ma
 const own = dialog.getByRole('region', { name: 'Os teus' })
 assert((await own.locator('.result-name').allTextContents()).join('|') === 'Supino', 'the user’s own Supino lists under Os teus')
 assert(await own.getByRole('button', { name: /^Ver músculos de/ }).count() === 0, 'and has no Ver músculos button')
+const nameLeft = (region) => region.locator('.result-name').first().evaluate((el) => el.getBoundingClientRect().left)
+assert(await nameLeft(own) === await nameLeft(catalog), 'its name lines up with the catalog names beside an empty spacer')
 await page.screenshot({ path: `${SHOTS}/muscle-map-picker.png` })
 
 await search.fill('incline')

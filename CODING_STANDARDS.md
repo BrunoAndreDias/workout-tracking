@@ -4,7 +4,7 @@ What a reviewer checks in a diff, beyond what `npm run check` already enforces. 
 
 ## Stored user data
 
-Code that replaces stored user data (load fallbacks, sync, import, migration) keeps the old copy first with `preserveCopy` (`src/domain/persistence.ts`), and a test covers the order in which browsers or devices start. A new key in a stored document bumps its version, so code that predates the key refuses the document instead of saving it back without the key ([ADR-0006](docs/adr/0006-a-new-stored-key-bumps-the-version.md)).
+Code that replaces stored user data (load fallbacks, sync, import, migration) keeps the old copy first with `preserveCopy` (the storage module's `storageText.ts` entry point), and a test covers the order in which browsers or devices start. A new key in a stored document bumps its version, so code that predates the key refuses the document instead of saving it back without the key ([ADR-0006](docs/adr/0006-a-new-stored-key-bumps-the-version.md)).
 
 ## Function signatures
 
@@ -16,7 +16,7 @@ Scrutinise every optional parameter. A caller that leaves one out gets the defau
 
 An `any` turns the type checker off for every value that flows through it. Write the type you mean. A known shape gets a named `interface`. An unknown one gets `unknown`, and you narrow it before use. One that varies by caller gets a generic constrained to the real thing (`DaysOf<S extends Split>`, not `<S>`).
 
-An assertion (`as`, `<T>x`, `x!`) is a hidden `any`, so narrow instead. `as const` and `satisfies` are fine. Narrow a third-party `any` once, at the edge, and keep it out of exported signatures. A new `any` or assertion needs a reason in the PR, and a touched file should leave review with fewer than it had.
+An assertion (`as`, `<T>x`, `x!`) is a hidden `any`, so narrow instead. Oxlint refuses every assertion but `as const`. `satisfies` is fine. Narrow a third-party `any` once, at the edge, and keep it out of exported signatures. A new `any` needs a reason in the PR, and a touched file should leave review with fewer than it had.
 
 ## Control flow
 

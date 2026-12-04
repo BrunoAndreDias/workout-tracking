@@ -1,6 +1,5 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer, request } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -8,10 +7,10 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dbPath, openStores, storeHandler } from './storeApi.ts'
 import type { Stores } from './storeApi.ts'
-import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 
-const PLANS = STORE_KEY.workoutPlans
-const EXERCISES = STORE_KEY.exercises
+const PLANS = STORE_ADDRESS.workoutPlans
+const EXERCISES = STORE_ADDRESS.exercises
 
 let close = () => {}
 const dirs: string[] = []
@@ -34,10 +33,11 @@ async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}): 
     server.close()
     stores.close()
   }
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stores`
+  const address = server.address()
+  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
+  return `http://127.0.0.1:${address.port}/api/stores`
 }
 
-/** A real HTTP server on a temp database; `clock.now` is the time each write sees. */
 async function start(options: { maxBodyBytes?: number } = {}) {
   const file = join(tempDir(), 'workout.sqlite')
   const clock = { now: new Date(2026, 9, 6, 9, 0) }
@@ -127,7 +127,7 @@ describe('store API', () => {
 
   it('rejects an unknown key with 404 and a body that is not { doc: JSON text, baseRev } with 400', async () => {
     const api = await start()
-    expect((await api.put(DEVICE_KEY.theme, '"dark"', null)).status).toBe(404)
+    expect((await api.put(DEVICE_ADDRESS.theme, '"dark"', null)).status).toBe(404)
     expect((await api.put(PLANS, '{not json', null)).status).toBe(400)
     const raw = await fetch(`${api.base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: '{"doc":{"version":3},"baseRev":null}' })
     expect(raw.status).toBe(400)
@@ -145,7 +145,7 @@ describe('store API', () => {
     const api = await start()
     const res = await fetch(`${api.base}/%E0`)
     expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'bad store key' })
+    expect(await res.json()).toEqual({ error: 'bad store address' })
   })
 
   it('leaves out a row the database still holds under a key the app no longer keeps, before checking it', async () => {

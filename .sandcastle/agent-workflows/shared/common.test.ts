@@ -27,9 +27,9 @@ describe('failure reasons', () => {
   })
 
   it('names what failed and why before exiting non-zero', async () => {
-    const exit = vi.spyOn(process, 'exit').mockImplementation(((code: number) => {
+    const exit = vi.spyOn(process, 'exit').mockImplementation((code?: number | string | null): never => {
       throw new Error(`exit ${code}`)
-    }) as typeof process.exit)
+    })
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
     await expect(

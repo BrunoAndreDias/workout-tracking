@@ -6,7 +6,7 @@ The factory's agents ([ADR-0009](0009-software-factory-security-model.md)) used 
 
 `.github/actions/agent-setup` and `.sandcastle/Dockerfile` install the skills `MATT_SKILLS` lists into `~/.claude/skills` with the `skills` CLI. They are not copied into `.claude/skills`:
 
-- They are someone else's general skills. A copy in the repo would drift from upstream with nobody noticing, and would sit beside Treino's own `verify-treino` and `delete-comment` as if Treino owned it.
+- They are someone else's general skills. A copy in the repo would drift from upstream with nobody noticing, and would sit beside Treino's own `verify-treino`, and the factory's `delete-comment`, as if Treino owned it.
 - Outside the work tree, an agent's `git add` can never sweep them into a pull request, and the rule that agents leave `.sandcastle/` and `.github/` alone does not have to stretch to cover them.
 
 Sandcastle starts Claude Code with no `--setting-sources`, so it loads user skills from `~/.claude/skills` and project skills from the checkout alike.

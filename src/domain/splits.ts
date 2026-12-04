@@ -109,7 +109,9 @@ export const SPLITS: { readonly [S in Split]: { readonly label: string; readonly
   ul: { label: '4 dias', days: UL_DAYS },
 }
 
-export const SPLIT_IDS = Object.keys(SPLITS) as Split[]
+export const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
+
+export const SPLIT_IDS: readonly Split[] = Object.keys(SPLITS).filter(isSplit)
 
 export const ROLE_REPS: { readonly [R in Role]: RepRange } = {
   main: { min: 6, max: 8 },
@@ -155,7 +157,7 @@ export function withLight(target: RirTarget, light: boolean): RirTarget {
 
 export const roleRir = (role: Role, light: boolean): RirTarget => withLight({ ...ROLE_RIR[role], light: false }, light)
 
-const DEFAULT_BLOCK_WEEKS = 6
+const DEFAULT_BLOCK_WEEKS = 8
 
 export function defaultRole(name: string): Role {
   const entry = catalogEntry(name)
@@ -165,9 +167,13 @@ export function defaultRole(name: string): Role {
 
 export const splitForDayCount = (n: number): Split | null => SPLIT_IDS.find((s) => SPLITS[s].days.length === n) ?? null
 
-const mapToDays = <S extends Split, T>(items: readonly T[], fn: (item: T, index: number) => WorkoutDay): DaysOf<S> => items.map(fn) as unknown as DaysOf<S>
+const sameDayCount = <S extends Split>(days: readonly WorkoutDay[], like: DaysOf<S>): days is DaysOf<S> => days.length === like.length
 
-export const mapDays = <S extends Split>(block: BlockOf<S>, fn: (day: WorkoutDay, index: number) => WorkoutDay): DaysOf<S> => mapToDays<S, WorkoutDay>(block.days, fn)
+export function mapDays<S extends Split>(block: BlockOf<S>, fn: (day: WorkoutDay, index: number) => WorkoutDay): DaysOf<S> {
+  const days = block.days.map(fn)
+  if (!sameDayCount(days, block.days)) throw new Error('Mapping the days of a block changed their count')
+  return days
+}
 
 export const daysOf = (block: WorkoutBlock): readonly WorkoutDay[] => block.days
 
@@ -199,10 +205,12 @@ export function templateBlock<S extends Split>(
     known = resolved.exercises
     return resolved.id
   }
-  const days = mapToDays<S, DaySpec>(SPLITS[split].days, (spec, i) => ({
+  const specs: readonly DaySpec[] = SPLITS[split].days
+  const days = specs.map((spec, i) => ({
     id: blockDayId(blockId, i),
     name: spec.name,
     exercises: spec.slots.map((slot) => ({ exerciseId: idOf(slot.exercise), role: slot.role, sets: DEFAULT_SETS, reps: ROLE_REPS[slot.role], weeks: ROLE_WEEKS[slot.role], since })),
   }))
+  if (!hasSplitDays(split, days)) throw new Error(`The ${split} template does not have its split's days`)
   return { block: { id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, light: false, days }, exercises: known }
 }

@@ -7,23 +7,20 @@ const send = (message: WorkerResponse) => self.postMessage(message)
 let loading: Promise<AutomaticSpeechRecognitionPipeline> | undefined
 
 function load() {
-  // Progress arrives per file, so keep each file's latest figures and report the sum.
   const files = new Map<string, { loaded: number; total: number }>()
-  loading ??= (
-    pipeline('automatic-speech-recognition', 'onnx-community/whisper-small', {
-      dtype: 'q8',
-      device: 'wasm',
-      progress_callback: (p) => {
-        if (p.status !== 'progress' || !p.total) return
-        files.set(p.file, { loaded: p.loaded, total: p.total })
-        let loaded = 0
-        let total = 0
-        for (const f of files.values()) { loaded += f.loaded; total += f.total }
-        send({ type: 'progress', loaded, total })
-      },
-    }) as Promise<AutomaticSpeechRecognitionPipeline>
-  ).catch((e) => {
-    loading = undefined // a failed download must be retryable
+  loading ??= pipeline('automatic-speech-recognition', 'onnx-community/whisper-small', {
+    dtype: 'q8',
+    device: 'wasm',
+    progress_callback: (p) => {
+      if (p.status !== 'progress' || !p.total) return
+      files.set(p.file, { loaded: p.loaded, total: p.total })
+      let loaded = 0
+      let total = 0
+      for (const f of files.values()) { loaded += f.loaded; total += f.total }
+      send({ type: 'progress', loaded, total })
+    },
+  }).catch((e) => {
+    loading = undefined
     throw e
   })
   return loading

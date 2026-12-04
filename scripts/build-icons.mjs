@@ -1,12 +1,9 @@
-// Renders public/favicon.svg onto an opaque square at each home screen icon size (iOS fills transparency with black).
-// Usage: node scripts/build-icons.mjs
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { lightBackground, TOKENS_CSS } from './lightBackground.ts'
 
 const BG = lightBackground(readFileSync(TOKENS_CSS, 'utf8'))
 const svg = readFileSync('public/favicon.svg').toString('base64')
-// `fill` is the share of the square the logo takes. The maskable icon keeps it inside the 80 % safe circle.
 const icons = [
   { file: 'apple-touch-icon.png', size: 180, fill: 0.62 },
   { file: 'icon-192.png', size: 192, fill: 0.62 },

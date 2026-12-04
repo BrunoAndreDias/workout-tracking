@@ -8,12 +8,16 @@ type Comment = { readonly authorAssociation: string; readonly body: string }
 
 export const isTrustedComment = (comment: Comment): boolean => isCollaborator(comment.authorAssociation) && !comment.body.includes(STATUS_MARKER)
 
-type WithComments = { readonly comments: readonly Comment[] }
+const isComment = (value: unknown): value is Comment =>
+  value instanceof Object &&
+  'authorAssociation' in value &&
+  typeof value.authorAssociation === 'string' &&
+  'body' in value &&
+  typeof value.body === 'string'
 
-const withTrustedComments = <T extends WithComments>(issue: T): T => {
-  if (!Array.isArray(issue.comments)) throw new Error('Each issue needs a comments array.')
-  return { ...issue, comments: issue.comments.filter(isTrustedComment) }
+const withTrustedComments = (issue: unknown): object => {
+  if (!(issue instanceof Object) || !('comments' in issue) || !Array.isArray(issue.comments)) throw new Error('Each issue needs a comments array.')
+  return { ...issue, comments: issue.comments.filter((c) => isComment(c) && isTrustedComment(c)) }
 }
 
-export const keepTrustedComments = <T extends WithComments>(input: T | readonly T[]): T | T[] =>
-  Array.isArray(input) ? input.map(withTrustedComments) : withTrustedComments(input as T)
+export const keepTrustedComments = (input: unknown): object => (Array.isArray(input) ? input.map(withTrustedComments) : withTrustedComments(input))

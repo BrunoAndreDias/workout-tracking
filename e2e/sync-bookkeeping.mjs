@@ -1,12 +1,12 @@
 import { chromium } from 'playwright'
-import { DEVICE_KEY, STORE_KEY } from '../src/domain/storeKeys.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, failStoreRequests, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, serverGyms, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
 const a = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD] })
 const page = a.page
-await refuseWritesOnNextLoad(page, { keys: [STORE_KEY.equipment] })
+await refuseWritesOnNextLoad(page, { keys: [STORE_ADDRESS.equipment] })
 await openFresh(page, URL + '#treino')
 assert(Object.values(await readStored(page)).every((doc) => doc === null), 'a fresh browser holds no store until the user changes one')
 await allowWrites(page)
@@ -17,13 +17,13 @@ const localGyms = async () => ((await readStored(page)).equipment?.gyms ?? []).m
 assert(await serverGyms(page, URL) === 'Casa', 'the first change reaches the server, even after the storage refused that store as the app opened')
 
 const unreachable = await failStoreRequests(page, { method: 'PUT' })
-await refuseWrites(page, { keys: [DEVICE_KEY.sync] })
+await refuseWrites(page, { keys: [DEVICE_ADDRESS.sync] })
 await addGym(page, 'Ginásio')
 await storageFullLine(page).waitFor()
 await offlineLine(page).waitFor()
 await page.screenshot({ path: `${SHOTS}/sync-bookkeeping-full-390.png` })
 assert(await noHorizontalScroll(page), 'the storage-full and offline lines fit a 390 px phone')
-assert(JSON.parse(await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY.sync)).pending.length === 0, 'the bookkeeping did not record the change')
+assert(JSON.parse(await page.evaluate((key) => localStorage.getItem(key), DEVICE_ADDRESS.sync)).pending.length === 0, 'the bookkeeping did not record the change')
 assert(await localGyms() === 'Casa|Ginásio' && (await serverGyms(page, URL)) === 'Casa', 'the change is kept in the browser and has not reached the server')
 
 await reloadApp(page)
@@ -38,7 +38,7 @@ await openWorkoutTab(other.page, 'Material')
 await addGym(other.page, 'Rua')
 await synced(other.page)
 
-await refuseWritesOnNextLoad(page, { keys: [STORE_KEY.equipment] })
+await refuseWritesOnNextLoad(page, { keys: [STORE_ADDRESS.equipment] })
 await reloadApp(page)
 const conflict = conflictLine(page)
 await conflict.waitFor()
@@ -49,7 +49,7 @@ await clickAndReload(page, conflict.getByRole('button', { name: 'Recarregar' }))
 await openWorkoutTab(page, 'Material')
 assert(await localGyms() === 'Casa|Ginásio|Rua', 'Recarregar with room takes the server’s copy')
 assert(await conflict.count() === 0 && (await storageFullLine(page).count()) === 0, 'both lines are gone')
-assert(await page.evaluate((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), `${STORE_KEY.equipment}:unsynced:`), 'the browser’s own copy is kept aside before the server’s replaces it')
+assert(await page.evaluate((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), `${STORE_ADDRESS.equipment}:unsynced:`), 'the browser’s own copy is kept aside before the server’s replaces it')
 
 await openWorkoutTab(other.page, 'Material')
 await addGym(other.page, 'Parque')
@@ -57,19 +57,19 @@ await synced(other.page)
 const lostRecord = await page.evaluate(({ store, record }) => {
   localStorage.removeItem(record)
   return JSON.stringify(JSON.parse(localStorage.getItem(store)), null, 1)
-}, { store: STORE_KEY.equipment, record: DEVICE_KEY.syncedText })
-await writeOnNextLoad(page, STORE_KEY.equipment, lostRecord)
+}, { store: STORE_ADDRESS.equipment, record: DEVICE_ADDRESS.syncedText })
+await writeOnNextLoad(page, STORE_ADDRESS.equipment, lostRecord)
 await reloadApp(page)
 await openWorkoutTab(page, 'Material')
 assert(await localGyms() === 'Casa|Ginásio|Rua|Parque' && (await conflict.count()) === 0, 'a start with no record of the text last synced takes the server’s copy')
-assert(await page.evaluate(({ prefix, text }) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === text), { prefix: `${STORE_KEY.equipment}:unsynced:`, text: lostRecord }), 'and first keeps the local text aside, since nothing shows it was sent')
+assert(await page.evaluate(({ prefix, text }) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === text), { prefix: `${STORE_ADDRESS.equipment}:unsynced:`, text: lostRecord }), 'and first keeps the local text aside, since nothing shows it was sent')
 
-await writeOnNextLoad(page, DEVICE_KEY.sync, '{corrupt')
+await writeOnNextLoad(page, DEVICE_ADDRESS.sync, '{corrupt')
 await reloadApp(page)
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Praia')
 await synced(page)
-assert(await page.evaluate((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === '{corrupt'), `${DEVICE_KEY.sync}:unreadable:`), 'sync bookkeeping the app cannot read is kept aside before the app writes its own')
+assert(await page.evaluate((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix) && localStorage.getItem(k) === '{corrupt'), `${DEVICE_ADDRESS.sync}:unreadable:`), 'sync bookkeeping the app cannot read is kept aside before the app writes its own')
 assert(await serverGyms(page, URL) === 'Casa|Ginásio|Rua|Parque|Praia', 'and a later change still reaches the server')
 
 a.noErrors()

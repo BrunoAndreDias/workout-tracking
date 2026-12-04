@@ -19,9 +19,7 @@ import { TimedNoteField } from './TimedNoteField.tsx'
 
 interface Props {
   session: WorkoutSession
-  /** The sessions logged before this one, which its suggestions come from. */
   before: readonly WorkoutSession[]
-  /** The Workout Day it started from, as the plan has it now; undefined when blank or since deleted. */
   day: WorkoutDay | undefined
   title: string
   exercises: readonly Exercise[]
@@ -32,7 +30,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
   const [picking, setPicking] = useState(false)
   const nameOf = nameLookup(exercises)
   const trained = doneMuscleSets([session], nameOf).muscles
-  const muscles = MUSCLES.filter((m) => trained[m] > 0)
+  const muscles = MUSCLES.filter((m) => (trained.get(m) ?? 0) > 0)
   const planned = new Map<ExerciseId, PlannedExercise>(day?.exercises.map((p) => [p.exerciseId, p]))
   const sessionId = session.id
   const total = session.exercises.reduce((n, e) => n + e.sets.length, 0)
@@ -73,11 +71,13 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
 
       <div className="session-foot">
         {total > 0 && (
-          <p className="sets-done" aria-live="polite">
-            {done}/{total} séries feitas
-          </p>
+          <div className="session-tally">
+            <p className="sets-done" aria-live="polite">
+              {done}/{total} séries feitas
+            </p>
+            {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained.get(m)}`).join(' · ')}</p>}
+          </div>
         )}
-        {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained[m]}`).join(' · ')}</p>}
         <button type="button" className="text-btn add-exercise" onClick={() => setPicking(true)}>
           <PlusIcon />
           Exercício
@@ -122,9 +122,7 @@ interface LiftProps {
   exercise: SessionExercise
   name: string
   plan: PlannedExercise | undefined
-  /** Why the sets were prefilled as they are; null when there was no history. */
   note: string | null
-  /** The first Exercise with a set to do, which shows the RIR chips. */
   current: boolean
   dispatch: Dispatch<WorkoutAction>
 }

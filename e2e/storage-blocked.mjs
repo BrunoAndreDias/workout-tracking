@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
-import { STORE_KEY } from '../src/domain/storeKeys.ts'
+import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, loadApp, longDate, noHorizontalScroll, openPage, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SHOTS, synced, unreadLine } from './_driver.mjs'
 const URL = appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
@@ -58,13 +58,13 @@ offline.noErrors()
 
 const unread = await openPage(browser, { mobile: true })
 await seedStored(unread.page, URL, fixture.stores)
-await failReadOnNextLoad(unread.page, STORE_KEY.workoutSessions)
+await failReadOnNextLoad(unread.page, STORE_ADDRESS.workoutSessions)
 await loadApp(unread.page, URL + DAY)
 await unreadLine(unread.page).waitFor()
 assert((await unreadLine(unread.page).textContent()).includes(': treinos.'), 'a store whose read throws at start is named in the line')
 await unread.page.getByRole('button', { name: 'Treino livre' }).click()
 await addGymAndSync(unread.page)
-const local = await unread.page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORE_KEY.workoutSessions)
+const local = await unread.page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORE_ADDRESS.workoutSessions)
 assert(local.sessions.map((s) => s.id).join() === 'ws-1', 'a session logged after the failed read does not replace the stored sessions')
 assert((await readServerStore(unread.page, URL, 'workoutSessions')).sessions.map((s) => s.id).join() === 'ws-1', 'nor reaches the server')
 await clickAndReload(unread.page, unreadLine(unread.page).getByRole('button', { name: 'Recarregar' }))
@@ -74,7 +74,7 @@ unread.noErrors()
 
 const atStart = await openPage(browser, { mobile: true })
 await seedStored(atStart.page, URL, fixture.stores)
-await failFirstReadOnNextLoad(atStart.page, STORE_KEY.workoutSessions)
+await failFirstReadOnNextLoad(atStart.page, STORE_ADDRESS.workoutSessions)
 await loadApp(atStart.page, URL + DAY)
 await unreadLine(atStart.page).waitFor()
 assert((await unreadLine(atStart.page).textContent()).includes(': treinos.'), 'a store whose read throws as the sync starts is named in the same line, not the crash page')

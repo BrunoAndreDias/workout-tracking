@@ -51,7 +51,8 @@ How a Workout Plan spreads the body over its days, one of two: 3 days, Push, Pul
 _Avoid_: Program, template (that is how a split's days start)
 
 **Training Block** (Bloco):
-One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Days, a length in training weeks (1 to 52, 6 by default, inside the 4 to 8 weeks between deloads that `docs/research/block-length-and-progression.md` finds) and whether it is light ("Semana leve").
+One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Days, a length in training weeks (1 to 52, 8 by default, the top of the 4 to 8 weeks between deloads that `docs/research/block-length-and-progression.md` finds) and whether it is light ("Semana leve").
+At 8 weeks an accessory's Exercise Run ends with its block, so it comes up for review at a block change ([ADR-0034](docs/adr/0034-exercises-change-at-a-block-change.md)).
 A light block, such as a deload, moves every Role's RIR Target 2 further from failure.
 A training week is a calendar week, Monday to Sunday, holding a Workout Session with a done set, of any plan or none, so a week without training pauses the block instead of skipping it.
 The user starts the cycle on a block with "Começar aqui", which counts from the week it is tapped; until then the plan has no current week and sessions start from its first block.
@@ -85,7 +86,8 @@ The weeks count as a Training Block's do, calendar weeks holding a Workout Sessi
 A Planned Exercise from before runs counts from the week it was first done.
 A copied block carries its runs on.
 An Exercise on several days of a block is one run, as long as its longest there and due at its shortest limit.
-Once a run of the active plan's current block is done, Treino → Registo lists it under "Exercícios a rever" with two ways out: "Trocar", for another Exercise (the same movement lists first, so the same muscle at another angle), on every day it is planned, or "Mais 4 semanas", four more weeks from now.
+A run comes due only at a block change: once the weeks it ran before the current block's first week reach its length. A run that reaches its length mid-block reads "exercício na semana N · troca no próximo bloco" until then.
+Once a run of the active plan's current block is due, Treino → Registo lists it under "Exercícios a rever" with two ways out: "Trocar", for another Exercise (the same movement lists first, so the same muscle at another angle), on every day it is planned, or "Mais 4 semanas", four more weeks from now.
 The plan's row reads "Rever: N semanas feitas".
 _Avoid_: Rotation, expiry
 
@@ -151,4 +153,4 @@ The app shows the times under the note, as "Escrito a 6 out, 18:50 · editado 19
 Exercise Notes, After-effects and a Workout Session's note are Timed Notes.
 A session note from before Timed Notes counts as written at midday of the session's date.
 
-**Store**, **Backup** and **Storage Session**: see [docs/glossary-storage.md](docs/glossary-storage.md), the terms for how the app keeps, syncs and backs up the data.
+**Store**, **Backup**, **Storage address** and **Storage Session**: see [docs/glossary-storage.md](docs/glossary-storage.md), the terms for how the app keeps, syncs and backs up the data.

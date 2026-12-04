@@ -1,26 +1,11 @@
-import type { SaveReport, SaveTarget } from './storageHealth.ts'
-import { DEVICE_KEY, STORE_KEYS } from './storeKeys.ts'
-import type { DeviceKey, StoreKey } from './storeKeys.ts'
+import type { SaveReport, SaveTarget } from './warning.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
+import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'key' | 'length' | 'removeItem'>>
 export type RemovableStorage = StorageLike & Pick<Storage, 'removeItem'>
 
 export type BrowserStorage = RemovableStorage & Pick<Storage, 'key' | 'length'>
-
-let installed: BrowserStorage | null = null
-
-export function installStorage(storage: BrowserStorage): void {
-  installed = storage
-}
-
-export function defaultStorage(): BrowserStorage | null {
-  if (installed) return installed
-  try {
-    return globalThis.localStorage ?? null
-  } catch {
-    return null
-  }
-}
 
 const COPY_REASONS = ['unreadable', 'unsynced', 'migrated', 'replaced'] as const
 export type CopyReason = (typeof COPY_REASONS)[number]
@@ -47,7 +32,7 @@ export function readJson(storage: Pick<Storage, 'getItem'>, key: string): JsonRe
 }
 
 const KEPT_COPIES = 2
-const OWN_KEYS: readonly string[] = [...STORE_KEYS, ...Object.values(DEVICE_KEY)]
+const OWN_ADDRESSES: readonly string[] = [...STORE_ADDRESSES, ...Object.values(DEVICE_ADDRESS)]
 
 interface Copy {
   readonly key: string
@@ -80,7 +65,7 @@ function storedKeys(storage: StorageLike): string[] {
 
 function pruneCopies(storage: StorageLike, key: string, roomFor: string | null): void {
   if (!storage.removeItem) return
-  const own = OWN_KEYS.includes(key) ? OWN_KEYS : [...OWN_KEYS, key]
+  const own = OWN_ADDRESSES.includes(key) ? OWN_ADDRESSES : [...OWN_ADDRESSES, key]
   const groups = new Map<string, Copy[]>()
   for (const copy of storedKeys(storage).map((stored) => parseCopy(stored, own))) if (copy) groups.set(copy.group, [...(groups.get(copy.group) ?? []), copy])
   for (const [group, copies] of groups) for (const copy of copies.sort(newestFirst).slice(group === roomFor ? KEPT_COPIES - 1 : KEPT_COPIES)) storage.removeItem(copy.key)
@@ -120,25 +105,25 @@ export function preserveCopy(storage: StorageLike, key: string, text: string, re
   }
 }
 
-function reportWrite(health: SaveReport, reportAs: SaveTarget, write: () => void): boolean {
+function reportWrite(warning: SaveReport, reportAs: SaveTarget, write: () => void): boolean {
   try {
     write()
-    health.reportSave(reportAs, true)
+    warning.reportSave(reportAs, true)
     return true
   } catch {
-    health.reportSave(reportAs, false)
+    warning.reportSave(reportAs, false)
     return false
   }
 }
 
-export function saveItem(health: SaveReport, storage: StorageLike | null, key: StoreKey | DeviceKey, text: string, reportAs: SaveTarget = key): boolean {
+export function saveItem(warning: SaveReport, storage: StorageLike | null, address: StoreAddress | DeviceAddress, text: string, reportAs: SaveTarget): boolean {
   if (!storage) {
-    health.reportSave(reportAs, false)
+    warning.reportSave(reportAs, false)
     return false
   }
-  return reportWrite(health, reportAs, () => storage.setItem(key, text))
+  return reportWrite(warning, reportAs, () => storage.setItem(address, text))
 }
 
-export function removeItem(health: SaveReport, storage: RemovableStorage, key: StoreKey | DeviceKey): boolean {
-  return reportWrite(health, key, () => storage.removeItem(key))
+export function removeItem(warning: SaveReport, storage: RemovableStorage, address: StoreAddress | DeviceAddress): boolean {
+  return reportWrite(warning, address, () => storage.removeItem(address))
 }

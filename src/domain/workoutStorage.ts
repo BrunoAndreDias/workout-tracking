@@ -6,7 +6,7 @@ import { isExerciseId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWork
 import { isRecord } from './records.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
-import { hasSplitDays, isRole, ROLE_WEEKS, splitForDayCount, SPLITS } from './splits.ts'
+import { hasSplitDays, isRole, isSplit, ROLE_WEEKS, splitForDayCount } from './splits.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isSetCount } from './workouts.ts'
 import { isRunWeeks } from './blocks.ts'
 import type { AfterEffect, BlockOf, CycleStart, Exercise, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
@@ -56,8 +56,6 @@ export function parseExercises(raw: unknown): Exercise[] | null {
 }
 
 const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isExerciseId(v)
-
-const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
 function parseSince(raw: unknown): IsoDate | null | undefined {
   if (raw === undefined || raw === null) return undefined

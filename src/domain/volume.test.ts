@@ -4,11 +4,9 @@ import { MUSCLES } from './muscles.ts'
 import type { MuscleVolume } from './muscles.ts'
 import { rankedVolumes, volumeNotes, volumeZone } from './volume.ts'
 
-/** Every group, with the sets given and 0 for the rest. */
 const week = (sets: Partial<Record<Muscle, number>>): MuscleVolume[] => MUSCLES.map((muscle) => ({ muscle, sets: sets[muscle] ?? 0, days: [] }))
 const names = (ms: readonly MuscleVolume[]) => ms.map((m) => m.muscle)
 
-/** The 3-day template's week (muscles.test.ts). */
 const TEMPLATE = { chest: 6, back: 12, shoulders: 12, quadriceps: 3, hamstrings: 3, biceps: 6, triceps: 6, abs: 6, glutes: 3, calves: 3 }
 
 describe('weekly volume against the reference range', () => {

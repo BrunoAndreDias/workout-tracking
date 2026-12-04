@@ -16,21 +16,13 @@ import { SearchField } from './SearchField.tsx'
 
 interface Props {
   eyebrow: string
-  /** The Exercise being swapped; its movement's other Exercises list first. Null when adding. */
   current: string | null
-  /** The user's Exercises; those not in the catalog list under "Os teus". */
   exercises: readonly Exercise[]
-  /** Names already in the day or session, which cannot be picked again. */
   taken: readonly string[]
   onPick: (name: string) => void
   onClose: () => void
 }
 
-/**
- * One tap picks a catalog Exercise, one of the user's own, or a new name. With an active Gym, what it has the material
- * for lists first in each section, and the rest is flagged with what it lacks but stays pickable. A catalog Exercise's
- * figure opens where it should be felt, inside the panel; going back keeps the search, the filter and the scroll.
- */
 export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<Muscle | null>(null)
@@ -147,7 +139,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
             <BodyThumb activation={worked} />
           </button>
         ) : (
-          <span className="muscles-btn" aria-hidden="true" />
+          <span className="muscles-spacer" aria-hidden="true" />
         )}
         <button type="button" className={missing.length > 0 ? 'result is-missing' : 'result'} disabled={isTaken} onClick={() => pick(name)}>
           <span className="result-main">

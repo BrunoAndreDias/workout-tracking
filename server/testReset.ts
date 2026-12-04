@@ -37,7 +37,9 @@ export function withTestReset(api: Handler, env: NodeJS.ProcessEnv): Handler {
 
 export function resetHandler(path: string) {
   return (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
-    if (req.method !== 'DELETE' || new URL(req.url ?? '/', 'http://localhost').pathname !== '/api/stores') return next()
+    const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
+    if (req.method === 'GET' && pathname === '/api/test-server') return send(res, 200, { db: path })
+    if (req.method !== 'DELETE' || pathname !== '/api/stores') return next()
     emptyDatabase(path)
     send(res, 200, {})
   }

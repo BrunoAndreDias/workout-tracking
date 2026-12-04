@@ -17,7 +17,7 @@ Run from the repo root. Never use or stop port 5180: that is the user's own `npm
 .claude/skills/verify-treino/scripts/launch.sh          # port 5190; pass another port if busy
 ```
 
-It runs `node scripts/testServer.mjs --port <port> --dir "$RUN_DIR" --detach`, the same code that starts the `npm run check` servers: `vite --config scripts/testVite.config.ts --port <port> --strictPort --host 127.0.0.1` with `WORKOUT_TEST=1` and `WORKOUT_DB=$RUN_DIR/workout.sqlite`, refusing port 5180. It creates `$RUN_DIR`, waits until vite is ready, leaves it running, writes `server.pid`, `server.port` and `vite.log` into `$RUN_DIR`, and prints (a vite that fails to start exits 1 and prints `vite.log` instead):
+It runs `node scripts/testServer.mjs --port <port> --dir "$RUN_DIR" --detach`, the same code that starts the `npm run check` servers: `vite --config scripts/testVite.config.ts --port <port> --strictPort --host 127.0.0.1` with `WORKOUT_TEST=1` and `WORKOUT_DB=$RUN_DIR/workout.sqlite`, refusing port 5180. It creates `$RUN_DIR`, waits until `GET /api/test-server` answers with that `WORKOUT_DB` (a server another process holds on the port never counts), leaves it running, writes `server.pid`, `server.port` and `vite.log` into `$RUN_DIR`, and prints (a vite that fails to start exits 1 and prints `vite.log` instead):
 
 ```
 RUN_DIR=<repo>/e2e/shots/verify/<timestamp>-<port>

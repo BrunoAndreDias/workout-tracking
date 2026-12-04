@@ -64,14 +64,16 @@ function killGroup(pid) {
   }
 }
 
+const testEnv = (dbDir) => ({ ...process.env, WORKOUT_TEST: '1', WORKOUT_DB: join(dbDir, 'workout.sqlite') })
+
+const viteBin = (cwd) => join(cwd, 'node_modules/.bin/vite')
+
+const TEST_CONFIG = ['--config', 'scripts/testVite.config.ts']
+
 export function prebundleTestDeps(cwd) {
   const dbDir = mkdtempSync(join(tmpdir(), 'workout-test-'))
   try {
-    execFileSync(join(cwd, 'node_modules/.bin/vite'), ['optimize', '--config', 'scripts/testVite.config.ts', '--logLevel', 'error'], {
-      cwd,
-      stdio: ['ignore', 'ignore', 'inherit'],
-      env: { ...process.env, WORKOUT_TEST: '1', WORKOUT_DB: join(dbDir, 'workout.sqlite') },
-    })
+    execFileSync(viteBin(cwd), ['optimize', ...TEST_CONFIG, '--logLevel', 'error'], { cwd, stdio: ['ignore', 'ignore', 'inherit'], env: testEnv(dbDir) })
   } finally {
     rmSync(dbDir, { recursive: true, force: true })
   }
@@ -82,7 +84,7 @@ async function launch({ cwd, chosen, mode, env, dbDir, detach, timeoutMs }) {
   const url = `http://127.0.0.1:${chosen}/`
   const [command, args] = serve
     ? ['node', ['server/serve.ts']]
-    : [join(cwd, 'node_modules/.bin/vite'), ['--config', 'scripts/testVite.config.ts', '--port', chosen, '--strictPort', '--host', '127.0.0.1']]
+    : [viteBin(cwd), [...TEST_CONFIG, '--port', chosen, '--strictPort', '--host', '127.0.0.1']]
   const output = detach ? logFile(join(dbDir, `${mode}.log`)) : piped()
   const server = spawn(command, args, { cwd, stdio: ['ignore', ...output.stdio], detached: true, env: serve ? { ...env, PORT: chosen, HOST: '127.0.0.1', NODE_NO_WARNINGS: '1' } : env })
   output.attach(server)
@@ -120,7 +122,7 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
   if (dir) mkdirSync(dir, { recursive: true })
   const dbDir = dir ?? mkdtempSync(join(tmpdir(), 'workout-test-'))
   const removeDb = () => !dir && rmSync(dbDir, { recursive: true, force: true })
-  const env = { ...process.env, WORKOUT_TEST: '1', WORKOUT_DB: join(dbDir, 'workout.sqlite') }
+  const env = testEnv(dbDir)
   for (let attempt = 0; ; attempt++) {
     const chosen = String(port ?? (await freePort()))
     try {

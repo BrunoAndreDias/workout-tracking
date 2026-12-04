@@ -1,5 +1,6 @@
 import { pipeline } from '@huggingface/transformers'
 import type { AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers'
+import { isWorkerRequest } from './protocol.ts'
 import type { WorkerRequest, WorkerResponse } from './protocol.ts'
 
 const send = (message: WorkerResponse) => self.postMessage(message)
@@ -26,8 +27,7 @@ function load() {
   return loading
 }
 
-self.addEventListener('message', async (e: MessageEvent<WorkerRequest>) => {
-  const request = e.data
+async function handle(request: WorkerRequest) {
   try {
     const asr = await load()
     if (request.type === 'warmUp') return send({ type: 'ready' })
@@ -37,4 +37,10 @@ self.addEventListener('message', async (e: MessageEvent<WorkerRequest>) => {
   } catch (err) {
     send({ type: 'error', id: request.type === 'transcribe' ? request.id : undefined, message: err instanceof Error ? err.message : String(err) })
   }
+}
+
+self.addEventListener('message', (e: MessageEvent<unknown>) => {
+  const request = e.data
+  if (!isWorkerRequest(request)) return console.error('Speech worker got a message it does not know', request)
+  void handle(request).catch((error: unknown) => console.error('Speech worker could not answer', error))
 })

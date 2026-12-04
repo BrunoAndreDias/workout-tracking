@@ -1,4 +1,5 @@
-import type { WorkerRequest, WorkerResponse } from './protocol.ts'
+import { isWorkerResponse } from './protocol.ts'
+import type { WorkerRequest } from './protocol.ts'
 
 export type Progress = { loaded: number; total: number }
 
@@ -14,8 +15,9 @@ const progressListeners = new Set<(p: Progress) => void>()
 function start(): Worker {
   if (worker) return worker
   worker = new Worker(new URL('./whisper.worker.ts', import.meta.url), { type: 'module' })
-  worker.addEventListener('message', (e: MessageEvent<WorkerResponse>) => {
+  worker.addEventListener('message', (e: MessageEvent<unknown>) => {
     const m = e.data
+    if (!isWorkerResponse(m)) return console.error('Speech model worker sent a message the app does not know', m)
     if (m.type === 'progress') progressListeners.forEach((l) => l(m))
     else if (m.type === 'ready') settleReady?.resolve()
     else if (m.type === 'result') { pending.get(m.id)?.resolve(m.text); pending.delete(m.id) }

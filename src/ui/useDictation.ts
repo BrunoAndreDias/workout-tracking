@@ -30,67 +30,81 @@ async function decode(blob: Blob): Promise<Float32Array> {
   try {
     return (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0)
   } finally {
-    void ctx.close()
+    void ctx.close().catch((error: unknown) => console.error('Dictation could not close the audio context', error))
   }
 }
+
+const settle = <T>(work: Promise<T>): Promise<PromiseSettledResult<T>> =>
+  work.then((value) => ({ status: 'fulfilled', value }), (reason: unknown) => ({ status: 'rejected', reason }))
 
 export function useDictation(onText: (text: string) => void) {
   const [state, setState] = useState<Dictation>({ kind: 'idle' })
   const latest = useRef(onText)
   useEffect(() => { latest.current = onText })
   const recorder = useRef<MediaRecorder | null>(null)
+  const mounted = useRef(false)
 
-  useEffect(() => () => {
-    const r = recorder.current
-    if (r && r.state !== 'inactive') { r.onstop = null; r.stop() }
-    r?.stream.getTracks().forEach((t) => t.stop())
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      const r = recorder.current
+      if (r && r.state !== 'inactive') r.stop()
+      r?.stream.getTracks().forEach((t) => t.stop())
+    }
   }, [])
 
-  async function start() {
+  const show = (next: Dictation) => { if (mounted.current) setState(next) }
+
+  async function dictate() {
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      setState({ kind: 'error', message: 'Sem acesso ao microfone.' })
+      show({ kind: 'error', message: 'Sem acesso ao microfone.' })
       return
     }
-    const chunks: Blob[] = []
-    const r = new MediaRecorder(stream)
-    recorder.current = r
-    r.ondataavailable = (e) => chunks.push(e.data)
-
+    if (!mounted.current) return stream.getTracks().forEach((t) => t.stop())
     let progress: Progress = { loaded: 0, total: 0 }
-    let stopped = false
-    const warm = warmUp((p) => {
+    let loading = false
+    const warmed = settle(warmUp((p) => {
       progress = p
-      if (stopped) setState({ kind: 'loading', ...p })
-    })
-    warm.catch(() => {})
-
-    r.onstop = async () => {
+      if (loading) show({ kind: 'loading', ...p })
+    }))
+    const chunks: Blob[] = []
+    try {
+      const r = new MediaRecorder(stream)
+      recorder.current = r
+      r.ondataavailable = (e) => chunks.push(e.data)
+      const stopped = new Promise<void>((resolve) => { r.onstop = () => resolve() })
+      r.start()
+      show({ kind: 'recording' })
+      await stopped
+    } finally {
       stream.getTracks().forEach((t) => t.stop())
       recorder.current = null
-      stopped = true
-      setState({ kind: 'loading', ...progress })
-      const fail = (label: string, error: unknown, message: string) => {
-        console.error(label, error)
-        setState({ kind: 'error', message })
-      }
-      const [audio, model] = await Promise.allSettled([decode(new Blob(chunks, { type: chunks[0]?.type })), warm])
-      if (model.status === 'rejected') return fail('Dictation could not load the speech model', model.reason, MODEL_FAILED)
-      if (audio.status === 'rejected') return fail('Dictation could not decode the recording', audio.reason, TRANSCRIBE_FAILED)
-      let text: string
-      try {
-        setState({ kind: 'transcribing' })
-        text = await transcribe(audio.value)
-      } catch (error) {
-        return fail('Dictation could not transcribe the recording', error, TRANSCRIBE_FAILED)
-      }
-      setState({ kind: 'idle' })
-      latest.current(text)
     }
-    r.start()
-    setState({ kind: 'recording' })
+    loading = true
+    show({ kind: 'loading', ...progress })
+    const fail = (label: string, error: unknown, message: string) => {
+      console.error(label, error)
+      show({ kind: 'error', message })
+    }
+    const audio = await settle(decode(new Blob(chunks, { type: chunks[0]?.type })))
+    const model = await warmed
+    if (model.status === 'rejected') return fail('Dictation could not load the speech model', model.reason, MODEL_FAILED)
+    if (audio.status === 'rejected') return fail('Dictation could not decode the recording', audio.reason, TRANSCRIBE_FAILED)
+    if (!mounted.current) return
+    show({ kind: 'transcribing' })
+    let text: string
+    try {
+      text = await transcribe(audio.value)
+    } catch (error) {
+      return fail('Dictation could not transcribe the recording', error, TRANSCRIBE_FAILED)
+    }
+    if (!mounted.current) return
+    setState({ kind: 'idle' })
+    latest.current(text)
   }
 
   return {
@@ -99,6 +113,9 @@ export function useDictation(onText: (text: string) => void) {
     busy: state.kind === 'loading' || state.kind === 'transcribing',
     failed: state.kind === 'error',
     status: statusText(state),
-    toggle: () => (state.kind === 'recording' ? recorder.current?.stop() : void start()),
+    toggle: () => {
+      if (state.kind === 'recording') recorder.current?.stop()
+      else void dictate().catch((error: unknown) => console.error('Dictation failed', error))
+    },
   }
 }

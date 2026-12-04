@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
 import { startTestServer } from './testServer.mjs'
 
@@ -13,7 +13,10 @@ const tempDir = () => {
   dirs.push(dir)
   return dir
 }
-afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+afterEach(() => {
+  vi.restoreAllMocks()
+  dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }))
+})
 
 const fakeVite = (script: string) => {
   const cwd = tempDir()
@@ -116,9 +119,26 @@ if (!fs.existsSync(marker)) {
 
   it('stops once, however often it is told to', async () => {
     const server = await startTestServer({ cwd: fakeNodeVite(`${PORT_ARG}; ${ANSWERS_AS('process.env.WORKOUT_DB')}`) })
+    const kill = vi.spyOn(process, 'kill')
     server.stop()
     expect(() => server.stop()).not.toThrow()
+    expect(kill.mock.calls.filter(([pid]) => pid === -server.pid)).toHaveLength(1)
     await expect.poll(() => alive(server.pid)).toBe(false)
+  })
+
+  it('removes its database even when it cannot stop the server', async () => {
+    const server = await startTestServer({ cwd: fakeNodeVite(`${PORT_ARG}; ${ANSWERS_AS('process.env.WORKOUT_DB')}`) })
+    const dbDir = join(server.env.WORKOUT_DB, '..')
+    const kill = vi.spyOn(process, 'kill').mockImplementationOnce(() => {
+      throw Object.assign(new Error('operation not permitted'), { code: 'EPERM' })
+    })
+    try {
+      expect(() => server.stop()).toThrow('operation not permitted')
+      expect(existsSync(dbDir)).toBe(false)
+    } finally {
+      kill.mockRestore()
+      process.kill(-server.pid)
+    }
   })
 })
 

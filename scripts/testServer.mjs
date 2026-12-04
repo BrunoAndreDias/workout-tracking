@@ -103,7 +103,11 @@ async function launch({ cwd, chosen, mode, env, dbDir, detach, timeoutMs }) {
       await delay(100)
     }
   } catch (e) {
-    killGroup(server.pid)
+    try {
+      killGroup(server.pid)
+    } catch (killError) {
+      throw new AggregateError([e, killError], `${e.message}; and could not stop it: ${killError.message}`)
+    }
     throw e
   }
   if (detach) server.unref()
@@ -126,8 +130,11 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
       const stop = () => {
         if (stopped) return
         stopped = true
-        killGroup(server.pid)
-        removeDb()
+        try {
+          killGroup(server.pid)
+        } finally {
+          removeDb()
+        }
       }
       return { url, env, pid: server.pid, stop }
     } catch (e) {

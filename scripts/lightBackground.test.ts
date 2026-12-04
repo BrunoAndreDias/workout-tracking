@@ -71,6 +71,12 @@ describe('lightBackgroundProblems', () => {
     expect(problems.join('\n')).toMatch(/background_color[\s\S]*theme_color[\s\S]*index\.html[\s\S]*public\/icon-192\.png/)
   })
 
+  it('reads the light theme-color meta whatever its attribute order', () => {
+    const indexHtml = `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161512" />
+<meta content="#f7f5ef" media="(prefers-color-scheme: light)" name="theme-color" />`
+    expect(lightBackgroundProblems({ ...copies('#f7f5ef', png(2, [0xf7, 0xf5, 0xef])), indexHtml })).toEqual([])
+  })
+
   it('names a missing light theme-color meta', () => {
     expect(lightBackgroundProblems({ ...copies('#f7f5ef', png(2, [0xf7, 0xf5, 0xef])), indexHtml: '<head></head>' })).toHaveLength(1)
   })

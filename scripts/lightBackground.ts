@@ -32,8 +32,10 @@ export function pngCornerColour(png: Buffer): string {
   return `#${[r, g, b].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`
 }
 
-function themeColourMeta(indexHtml: string): string | undefined {
-  const meta = /<meta[^>]*name="theme-color"[^>]*media="\(prefers-color-scheme: light\)"[^>]*>/.exec(indexHtml)?.[0]
+function lightThemeColourMeta(indexHtml: string): string | undefined {
+  const meta = (indexHtml.match(/<meta\b[^>]*>/g) ?? []).find(
+    (tag) => tag.includes('name="theme-color"') && tag.includes('media="(prefers-color-scheme: light)"'),
+  )
   return meta ? /content="([^"]*)"/.exec(meta)?.[1] : undefined
 }
 
@@ -45,7 +47,7 @@ export function lightBackgroundProblems(copies: LightBackgroundCopies): string[]
   const found: [string, string | undefined][] = [
     ['public/manifest.webmanifest background_color', field('background_color')],
     ['public/manifest.webmanifest theme_color', field('theme_color')],
-    ['index.html light theme-color meta', themeColourMeta(copies.indexHtml)],
+    ['index.html light theme-color meta', lightThemeColourMeta(copies.indexHtml)],
     ...Object.entries(copies.icons).map(([file, png]): [string, string] => [`${file} corner pixel`, pngCornerColour(png)]),
   ]
   return found

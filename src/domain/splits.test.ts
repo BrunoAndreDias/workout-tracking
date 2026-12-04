@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { CatalogId } from './catalogEntries.ts'
-import { blocksOf, daysOf, defaultRole, hasSplitDays, isRole, mapDays, ROLES, splitForDayCount, SPLITS, templateBlock, templateDayNames, withPlan } from './splits.ts'
+import { blocksOf, daysOf, defaultRole, hasSplitDays, isRole, mapDays, splitForDayCount, SPLITS, templateBlock, templateDayNames, withPlan } from './splits.ts'
 import { ids, date } from './workoutFixtures.ts'
+import { ROLES } from './workouts.ts'
 
 const newId = (id: CatalogId) => ids.exercise(`x-${id}`)
 

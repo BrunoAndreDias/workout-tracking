@@ -1,13 +1,17 @@
+export const STORE_NAMES = ['exercises', 'workoutPlans', 'workoutSessions', 'equipment'] as const
+
+export type StoreName = (typeof STORE_NAMES)[number]
+
 export const STORE_ADDRESS = {
   exercises: 'workout-tracking:exercises',
   workoutPlans: 'workout-tracking:workout-plans',
   workoutSessions: 'workout-tracking:workout-sessions',
   equipment: 'workout-tracking:equipment',
-} as const
+} as const satisfies Record<StoreName, string>
 
 export type StoreAddress = (typeof STORE_ADDRESS)[keyof typeof STORE_ADDRESS]
 
-export const STORE_ADDRESSES: readonly StoreAddress[] = Object.values(STORE_ADDRESS)
+export const STORE_ADDRESSES: readonly StoreAddress[] = STORE_NAMES.map((name) => STORE_ADDRESS[name])
 
 export const isStoreAddress = (address: string): address is StoreAddress => STORE_ADDRESSES.some((known) => known === address)
 

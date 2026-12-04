@@ -1,5 +1,5 @@
 import type { Muscle } from './catalogEntries.ts'
-import { CATALOG_MUSCLES } from './catalogMuscles.ts'
+import { CATALOG_MUSCLES, REGION_IDS } from './catalogMuscles.ts'
 import type { Activation, Region } from './catalogMuscles.ts'
 import { catalogEntry } from './exerciseCatalog.ts'
 
@@ -35,8 +35,6 @@ export const REGIONS: Readonly<Record<Region, RegionInfo>> = {
 
 export const isRegion = (v: unknown): v is Region => typeof v === 'string' && Object.hasOwn(REGIONS, v)
 
-const REGION_ORDER: readonly Region[] = Object.keys(REGIONS).filter(isRegion)
-
 export type Involvement = 'target' | 'assist'
 
 export function activationByName(name: string): Activation | undefined {
@@ -55,6 +53,6 @@ export function mainSide(activation: Activation): Side {
 }
 
 export const workedRegions = (activation: Activation): { region: Region; involvement: Involvement }[] =>
-  (['target', 'assist'] as const).flatMap((inv) => REGION_ORDER.filter((r) => activation[inv].includes(r)).map((region) => ({ region, involvement: inv })))
+  (['target', 'assist'] as const).flatMap((inv) => REGION_IDS.filter((r) => activation[inv].includes(r)).map((region) => ({ region, involvement: inv })))
 
 export const workedOn = (activation: Activation, side: Side) => workedRegions(activation).filter(({ region }) => REGIONS[region].sides.includes(side))

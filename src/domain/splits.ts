@@ -4,6 +4,7 @@ import { mint } from './brands.ts'
 import { isWorkoutDayId } from './ids.ts'
 import type { CatalogId } from './catalogEntries.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId } from './types.ts'
+import { SPLIT_IDS } from './workouts.ts'
 import type { BlockOf, DaysOf, Exercise, PlanOf, RepRange, RirRange, RirTarget, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
 
 interface SlotSpec {
@@ -111,8 +112,6 @@ export const SPLITS: { readonly [S in Split]: { readonly label: string; readonly
 
 export const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
-export const SPLIT_IDS: readonly Split[] = Object.keys(SPLITS).filter(isSplit)
-
 export const ROLE_REPS: { readonly [R in Role]: RepRange } = {
   main: { min: 6, max: 8 },
   secondary: { min: 8, max: 10 },
@@ -135,8 +134,6 @@ export const ROLE_LABEL: { readonly [R in Role]: string } = {
 }
 
 export const isRole = (v: unknown): v is Role => typeof v === 'string' && Object.hasOwn(ROLE_LABEL, v)
-
-export const ROLES: readonly Role[] = Object.keys(ROLE_LABEL).filter(isRole)
 
 export const DEFAULT_SETS = 3
 

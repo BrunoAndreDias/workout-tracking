@@ -4,7 +4,7 @@ import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../../../domain/equipm
 import { readJson } from './persistence.ts'
 import type { StorageLike } from './persistence.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
-import type { StoreAddress } from '../addresses.ts'
+import type { StoreAddress, StoreName } from '../addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 
@@ -61,13 +61,7 @@ export const STORES = {
     toDoc: ({ custom, gyms, activeGymId, needs }) => ({ custom, gyms, activeGymId, needs }),
     fresh: freshEquipment,
   }),
-} satisfies Record<keyof typeof STORE_ADDRESS, unknown>
-
-export type StoreName = keyof typeof STORES
-
-const isStoreName = (name: string): name is StoreName => Object.hasOwn(STORES, name)
-
-export const STORE_NAMES: readonly StoreName[] = Object.keys(STORES).filter(isStoreName)
+} satisfies Record<StoreName, unknown>
 
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
 

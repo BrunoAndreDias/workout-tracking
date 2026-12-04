@@ -19,9 +19,13 @@ export interface RepRange {
   readonly max: number
 }
 
-export type Split = 'ppf' | 'ul'
+export const SPLIT_IDS = ['ppf', 'ul'] as const
 
-export type Role = 'main' | 'secondary' | 'isolation' | 'abs'
+export type Split = (typeof SPLIT_IDS)[number]
+
+export const ROLES = ['main', 'secondary', 'isolation', 'abs'] as const
+
+export type Role = (typeof ROLES)[number]
 
 export interface PlannedExercise {
   readonly exerciseId: ExerciseId

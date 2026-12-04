@@ -4,6 +4,7 @@ import type { FeedbackReply } from '../storeProtocol.ts'
 import { parseFeedbackEnabled, parseFeedbackReply } from '../storeProtocol.ts'
 import { requestJson } from '../requestJson.ts'
 import type { Answer } from '../requestJson.ts'
+import { NO_SERVER } from './texts.ts'
 
 const FEEDBACK_PATH = '/api/feedback'
 
@@ -14,7 +15,7 @@ interface Feedback {
 }
 
 function filed(answer: Answer<FeedbackReply>): Outcome<void> {
-  if (answer.status === 'unreachable') return fail('Sem ligação ao servidor.')
+  if (answer.status === 'unreachable') return fail(NO_SERVER)
   if (answer.status === 'timeout') return fail('O servidor não respondeu a tempo. Vê no GitHub se a issue foi criada antes de tentar de novo.')
   if (answer.body === null) return fail(`O servidor respondeu ${answer.status} com uma resposta inválida.`)
   if (answer.kind === 'ok' && answer.body.issueUrl !== null) return DONE

@@ -21,6 +21,10 @@ export const splitDayNames = (split: Split) => templateDayNames(split).join(' ·
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
+export const formatSetsDone = (done: number, total: number) => `${done}/${plural(total, 'série feita', 'séries feitas')}`
+
+export const quoted = (name: string) => `“${name}”`
+
 export const describeBackup = ({ workoutPlans, workoutSessions, equipment }: AppData): string =>
   [
     plural(workoutPlans.plans.length, 'plano de treino', 'planos de treino'),

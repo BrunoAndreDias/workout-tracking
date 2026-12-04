@@ -9,6 +9,7 @@ import { BlockMuscles } from './BlockMuscles.tsx'
 import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
 import { InlineName } from './InlineName.tsx'
+import { SESSIONS_STAY } from './texts.ts'
 
 interface BlockProps {
   plan: WorkoutPlan
@@ -46,7 +47,7 @@ export function BlockEditor({ plan, block, currentWeek, today, exercises, sessio
               type="button"
               className="link-btn danger"
               onClick={() => {
-                if (window.confirm(`Remover o ${block.name} e os seus dias? Os treinos registados ficam.`)) dispatch({ type: 'removeBlock', planId, blockId })
+                if (window.confirm(`Remover o ${block.name} e os seus dias? ${SESSIONS_STAY}`)) dispatch({ type: 'removeBlock', planId, blockId })
               }}
             >
               Remover bloco

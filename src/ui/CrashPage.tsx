@@ -4,6 +4,9 @@ import { exportBackupFrom } from '../modules/storage/session.ts'
 import type { BrowserStorage } from '../modules/storage/storageText.ts'
 import { downloadBackup, STORAGE_UNAVAILABLE } from './exportFile.ts'
 import { Notice } from './Notice.tsx'
+import { ReloadButton } from './ReloadButton.tsx'
+import { reloadPage } from './reloadPage.ts'
+import { EXPORT_DATA } from './texts.ts'
 
 export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
   const [problem, setProblem] = useState<string | null>(null)
@@ -22,11 +25,9 @@ export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
       <p>Os teus dados continuam neste navegador.</p>
       <div className="crash-actions">
         <button type="button" className="secondary" onClick={exportData}>
-          Exportar dados
+          {EXPORT_DATA}
         </button>
-        <button type="button" className="primary" onClick={() => window.location.reload()}>
-          Recarregar
-        </button>
+        <ReloadButton className="primary" onClick={reloadPage} />
       </div>
       {problem && <Notice tone="error">{problem}</Notice>}
     </main>

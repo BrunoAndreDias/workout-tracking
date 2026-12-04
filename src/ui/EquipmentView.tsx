@@ -9,7 +9,9 @@ import { isGymId, newId } from '../domain/ids.ts'
 import { nameMatcher } from '../domain/names.ts'
 import type { Exercise } from '../domain/workouts.ts'
 import { useEquipment } from './equipmentContext.ts'
-import { materialText } from './format.ts'
+import { materialText, quoted } from './format.ts'
+import { MissingLine } from './MissingLine.tsx'
+import { CREATED_BY_YOU, nothingFound, YOURS } from './texts.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 
@@ -98,7 +100,7 @@ function Gyms() {
             <button
               type="button"
               className="link-btn danger"
-              onClick={() => window.confirm(`Remover o local "${gym.name}"?`) && dispatch({ type: 'removeGym', gymId: gym.id })}
+              onClick={() => window.confirm(`Remover o local ${quoted(gym.name)}?`) && dispatch({ type: 'removeGym', gymId: gym.id })}
             >
               Remover local
             </button>
@@ -139,7 +141,7 @@ function OwnEquipment() {
                 type="button"
                 className="link-btn danger"
                 aria-label={`Remover ${c.name}`}
-                onClick={() => window.confirm(`Remover "${c.name}"? Sai dos locais e dos exercícios que o pedem.`) && dispatch({ type: 'removeCustom', id: c.id })}
+                onClick={() => window.confirm(`Remover ${quoted(c.name)}? Sai dos locais e dos exercícios que o pedem.`) && dispatch({ type: 'removeCustom', id: c.id })}
               >
                 Remover
               </button>
@@ -208,7 +210,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
           </select>
         </li>
       </ul>
-      {missing.length > 0 && <p className="missing-line">Falta: {materialText(state, missing)}</p>}
+      {missing.length > 0 && <MissingLine as="p" material={materialText(state, missing)} />}
     </li>
   )
 }
@@ -239,19 +241,19 @@ function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
       <SearchField value={query} onChange={setQuery} />
       <div className="filter-chips" role="group" aria-label="Mostrar">
         {chip('changed', 'Alterados')}
-        {exercises.some((e) => !catalogEntry(e.name)) && chip('own', 'Os teus')}
+        {exercises.some((e) => !catalogEntry(e.name)) && chip('own', YOURS)}
         {MUSCLES.map((m) => chip(m, MUSCLE_LABEL[m]))}
       </div>
       <ul className="equipment-exercises">
         {own.map((e) => (
-          <ExerciseNeeds key={e.id} name={e.name} sub="Criado por ti" />
+          <ExerciseNeeds key={e.id} name={e.name} sub={CREATED_BY_YOU} />
         ))}
         {catalog.map((e) => (
           <ExerciseNeeds key={e.id} name={e.name} sub={MUSCLE_LABEL[e.muscle]} />
         ))}
       </ul>
       {own.length + catalog.length === 0 && (
-        <p className="results-hint">{searching ? `Nada encontrado para “${query.trim()}”.` : shelf === 'changed' ? 'Ainda não corrigiste o material de nenhum exercício.' : 'Nenhum exercício aqui.'}</p>
+        <p className="results-hint">{searching ? nothingFound(query.trim()) : shelf === 'changed' ? 'Ainda não corrigiste o material de nenhum exercício.' : 'Nenhum exercício aqui.'}</p>
       )}
     </section>
   )

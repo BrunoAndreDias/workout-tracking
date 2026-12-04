@@ -12,7 +12,7 @@ import type { SetValues, WorkoutAction } from '../domain/workoutReducer.ts'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { formatPlanned, plural } from './format.ts'
+import { formatPlanned, formatSetsDone, plural } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
@@ -72,7 +72,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
       <div className="session-foot">
         {total > 0 && (
           <p className="sets-done" aria-live="polite">
-            {done}/{total} séries feitas
+            {formatSetsDone(done, total)}
           </p>
         )}
         {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained.get(m)}`).join(' · ')}</p>}

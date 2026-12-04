@@ -6,9 +6,9 @@ import { downloadBackup } from './exportFile.ts'
 import { describeBackup } from './format.ts'
 import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
+import { reloadPage } from './reloadPage.ts'
 import { useStorageSession } from './storageSessionContext.ts'
-
-const reloadApp = () => window.location.reload()
+import { EXPORT_DATA } from './texts.ts'
 
 export function BackupSection({ canImport }: { canImport: boolean }) {
   const session = useStorageSession()
@@ -41,14 +41,14 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
     if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(session.loadAll())}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
     const result = session.restore(incoming, mode)
     if (!result.ok) return setError(result.error)
-    reloadApp()
+    reloadPage()
   }
 
   return (
     <section className="backup" aria-label="Dados">
       <div className="backup-actions">
         <button type="button" className="secondary" onClick={exportData}>
-          Exportar dados
+          {EXPORT_DATA}
         </button>
         {canImport && (
           <>

@@ -16,7 +16,7 @@ export function InlineName({ name, onRename, label, className }: Props) {
         type="button"
         className={`inline-name ${className ?? ''}`}
         onClick={rename.start}
-        aria-label={`${label}: ${name}. Clique para renomear`}
+        aria-label={`${label}: ${name}. Clica para renomear`}
         title="Renomear"
       >
         {name}

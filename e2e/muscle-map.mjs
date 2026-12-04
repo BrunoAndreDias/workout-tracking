@@ -30,7 +30,7 @@ assert(names.length > 100 && JSON.stringify(figures) === JSON.stringify(names.ma
 const own = dialog.getByRole('region', { name: 'Os teus' })
 assert((await own.locator('.result-name').allTextContents()).join('|') === 'Supino', 'the user’s own Supino lists under Os teus')
 assert(await own.getByRole('button', { name: /^Ver músculos de/ }).count() === 0, 'and has no Ver músculos button')
-const nameLeft = (row) => row.locator('.result-name').first().evaluate((el) => el.getBoundingClientRect().left)
+const nameLeft = (region) => region.locator('.result-name').first().evaluate((el) => el.getBoundingClientRect().left)
 assert(await nameLeft(own) === await nameLeft(catalog), 'its name lines up with the catalog names beside an empty spacer')
 await page.screenshot({ path: `${SHOTS}/muscle-map-picker.png` })
 

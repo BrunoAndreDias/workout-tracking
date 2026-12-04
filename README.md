@@ -51,7 +51,7 @@ The phone must reach the server. `npm run dev` and `npm run serve` listen on thi
 
 The microphone needs HTTPS, so dictation works on the phone only through the Tailscale address. Over plain `http://` on the Wi-Fi, the rest of the app works and the mic button does not.
 
-There is no service worker. The app needs the Mac's server for its data anyway, so it does not launch offline. The manifest and icons are static files in `public/`. `node scripts/build-icons.mjs` redraws the icons from `public/favicon.svg`.
+There is no service worker. The app needs the Mac's server for its data anyway, so it does not launch offline. The manifest and icons are static files in `public/`. `node scripts/build-icons.mjs` redraws the icons from `public/favicon.svg` on the light `--bg` in `src/design-system/plano/tokens.css`. The manifest colours, the light `theme-color` meta in `index.html` and the icons copy that `--bg`, and `npm run lint:docs` fails when one differs from it.
 
 **Untested on a device.** The manifest, the icons and the head tags are checked in `e2e/pwa.mjs`. Adding to the home screen has not been tried on an iPhone.
 

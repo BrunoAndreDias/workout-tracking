@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { lightBackground, TOKENS_CSS } from './lightBackground.ts'
 
-const BG = '#f7f5ef'
+const BG = lightBackground(readFileSync(TOKENS_CSS, 'utf8'))
 const svg = readFileSync('public/favicon.svg').toString('base64')
 const icons = [
   { file: 'apple-touch-icon.png', size: 180, fill: 0.62 },

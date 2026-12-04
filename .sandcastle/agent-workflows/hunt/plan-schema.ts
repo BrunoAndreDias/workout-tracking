@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const MAX_ISSUES = 10
+const MAX_ISSUES = 5
 
 const MAX_TITLE_CHARS = 80
 
@@ -16,7 +16,7 @@ export const huntPlanSchema = z
         }),
       )
       .max(MAX_ISSUES)
-      .describe('At most ten new patterns, in rank order. Known patterns stay in the report.'),
+      .describe('At most five new patterns, in rank order. Known patterns stay in the report.'),
   })
   .describe("A daily hunter's plan.")
 

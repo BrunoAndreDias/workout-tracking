@@ -5,18 +5,18 @@ const issue = { title: 'Resolve the revision conflict in the store', body: 'Thre
 const plan = (issues: unknown[]) => ({ report: '| Rank | Pattern |', issues })
 
 describe('huntPlanSchema', () => {
-  it('takes ten issues', () => {
-    const ten = plan(Array.from({ length: 10 }, () => issue))
+  it('takes five issues', () => {
+    const five = plan(Array.from({ length: 5 }, () => issue))
 
-    expect(huntPlanSchema.parse(ten)).toEqual(ten)
+    expect(huntPlanSchema.parse(five)).toEqual(five)
   })
 
   it('takes a report with no new issues', () => {
     expect(huntPlanSchema.safeParse(plan([])).success).toBe(true)
   })
 
-  it('refuses eleven issues', () => {
-    expect(huntPlanSchema.safeParse(plan(Array.from({ length: 11 }, () => issue))).success).toBe(false)
+  it('refuses six issues', () => {
+    expect(huntPlanSchema.safeParse(plan(Array.from({ length: 6 }, () => issue))).success).toBe(false)
   })
 
   it('refuses a title over 80 characters and takes one of exactly 80', () => {

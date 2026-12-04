@@ -139,7 +139,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
             <BodyThumb activation={worked} />
           </button>
         ) : (
-          <span className="muscles-btn" aria-hidden="true" />
+          <span className="muscles-spacer" aria-hidden="true" />
         )}
         <button type="button" className={missing.length > 0 ? 'result is-missing' : 'result'} disabled={isTaken} onClick={() => pick(name)}>
           <span className="result-main">

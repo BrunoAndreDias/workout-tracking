@@ -66,16 +66,18 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
         <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={() => setCreating(false)} />
       ) : (
         <>
-          <PlanTitle
-            name={plan.name}
-            onRename={(name) => dispatch({ type: 'renamePlan', planId, name })}
-            onDelete={() => {
-              if (window.confirm(`Eliminar o plano de treino “${plan.name}”? Os treinos registados ficam.`)) dispatch({ type: 'deletePlan', planId })
-            }}
-          />
-          <p className="muted workout-plan-note">
-            {SPLITS[plan.split].label}: {splitDayNames(plan.split)}. O plano ativo é o que aparece ao começar um treino.
-          </p>
+          <div className="plan-head">
+            <PlanTitle
+              name={plan.name}
+              onRename={(name) => dispatch({ type: 'renamePlan', planId, name })}
+              onDelete={() => {
+                if (window.confirm(`Eliminar o plano de treino “${plan.name}”? Os treinos registados ficam.`)) dispatch({ type: 'deletePlan', planId })
+              }}
+            />
+            <p className="muted workout-plan-note">
+              {SPLITS[plan.split].label}: {splitDayNames(plan.split)}. O plano ativo é o que aparece ao começar um treino.
+            </p>
+          </div>
 
           <section className="card workout-blocks" aria-labelledby="blocos-treino">
             <header className="session-head">

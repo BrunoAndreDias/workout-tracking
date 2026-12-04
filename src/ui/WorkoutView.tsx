@@ -12,7 +12,7 @@ import { EquipmentView } from './EquipmentView.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
-import { CheckIcon } from './icons.tsx'
+import { CheckIcon, PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
@@ -88,7 +88,8 @@ export function WorkoutView({ date, today, onDate }: Props) {
 
             {sessions.length > 0 && !adding ? (
               <button type="button" className="add-session" disabled={readOnly} onClick={() => setAdding(true)}>
-                + Outro treino neste dia
+                <PlusIcon />
+                Outro treino neste dia
               </button>
             ) : (
               <section className="card day-empty" aria-labelledby={titleId}>

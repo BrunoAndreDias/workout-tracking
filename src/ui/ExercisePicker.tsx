@@ -11,7 +11,7 @@ import { materialText, plural, quoted } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
 import { ALREADY_ADDED, CREATED_BY_YOU, nothingFound, YOURS } from './texts.ts'
 import { BodySprite, BodyThumb } from './BodyMap.tsx'
-import { ChevronIcon } from './icons.tsx'
+import { ChevronIcon, PlusIcon } from './icons.tsx'
 import { MuscleDetail } from './MuscleDetail.tsx'
 import { Panel } from './Panel.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -187,7 +187,8 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
         {q && same.length + others.length + own.length === 0 && <p className="results-hint">{nothingFound(q)}</p>}
         {q && !exact && (
           <button type="button" className="create-btn" onClick={() => pick(q)}>
-            + Criar {quoted(q)}
+            <PlusIcon />
+            Criar {quoted(q)}
           </button>
         )}
       </div>

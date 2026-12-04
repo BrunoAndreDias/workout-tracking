@@ -44,9 +44,9 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 
 ## Features
 
-- [Workouts](./workouts.md): the `Treino` view, with Workout Plans made of a Training Split and Training Blocks, the exercise catalog, the session logger per date with suggested sets ticked with ✓, the end-of-session feel, and After-effects on the sessions of the last three days.
+- [Workouts](./workouts.md): the `Treino` view, with Workout Plans made of a Training Split and Training Blocks, the exercise catalog, the session logger per date with suggested sets ticked with a check button, the end-of-session feel, and After-effects on the sessions of the last three days.
 - [Training Blocks](./blocks.md): the blocks of a Workout Plan, with their weeks and the light switch `Semana leve`, `Começar aqui`, the week count, the new-block notice and the Exercise Runs to review.
-- [Exercise picker](./picker.md): `Adicionar exercício` and `Trocar exercício`, with the search, the muscle-group filter, `+ Criar`, and each catalog Exercise's body map of where it is felt (`Alvo`, `Apoio`).
+- [Exercise picker](./picker.md): `Adicionar exercício` and `Trocar exercício`, with the search, the muscle-group filter, `Criar`, and each catalog Exercise's body map of where it is felt (`Alvo`, `Apoio`).
 - [Material](./equipment.md): `Treino` → `Material`, with the Locais and their material, the user's own material, each Exercise's material with `Alterado` and `Repor`, and the picker's `Falta:` flags and order.
 - [Backup](./backup.md): export all data to a JSON file, import it with merge or replace, and reject corrupt files.
 - [Server store](./sync.md): the stores on disk, a second browser on the same server, the offline line, the conflict line with `Recarregar`, the refused line, the storage-full line, the unread line, the read-only app of a browser that blocks its storage, and the upload of a browser's data to an empty server.

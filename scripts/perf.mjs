@@ -39,7 +39,7 @@ async function seed(browser, url) {
   await page.goto(url + '#treino')
   await openWorkoutTab(page, 'Plano de treino')
   await createWorkoutPlan(page, { name: 'Upper/Lower', days: 4 })
-  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '+ Novo bloco' }).click()
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Novo bloco', exact: true }).click()
   await page.locator('.block-card').first().click()
   await page.getByRole('button', { name: 'Começar aqui' }).click()
   await synced(page)

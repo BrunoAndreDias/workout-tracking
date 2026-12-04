@@ -12,7 +12,7 @@ import type { SetValues, WorkoutAction } from '../domain/workoutReducer.ts'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { formatPlanned, formatSetsDone, plural } from './format.ts'
+import { formatPlanned, formatSetsDone, plural, quoted } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
@@ -44,7 +44,7 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
           type="button"
           className="link-btn danger"
           onClick={() => {
-            if (window.confirm(`Eliminar o treino “${title}”?`)) dispatch({ type: 'deleteSession', sessionId })
+            if (window.confirm(`Eliminar o treino ${quoted(title)}?`)) dispatch({ type: 'deleteSession', sessionId })
           }}
         >
           Eliminar treino

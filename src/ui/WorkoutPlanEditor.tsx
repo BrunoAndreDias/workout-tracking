@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import type { Dispatch } from 'react'
 import { isWorkoutBlockId, newId } from '../domain/ids.ts'
 import { blocksOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId } from '../domain/types.ts'
 import { currentBlock } from '../domain/blocks.ts'
-import type { WorkoutState } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { BlockEditor } from './BlockEditor.tsx'
 import { plural, quoted, splitDayNames } from './format.ts'
@@ -12,14 +10,14 @@ import { SESSIONS_STAY } from './texts.ts'
 import { NewPlan } from './NewPlan.tsx'
 import { PlanTitle } from './PlanTitle.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
-  state: WorkoutState
-  dispatch: Dispatch<WorkoutAction>
   today: IsoDate
 }
 
-export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
+export function WorkoutPlanEditor({ today }: Props) {
+  const { state, dispatch } = useWorkouts()
   const [selectedId, setSelectedId] = useState<WorkoutBlockId | null>(null)
   const [creating, setCreating] = useState(false)
   const readOnly = useReadOnly()
@@ -119,7 +117,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
             {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa “Começar aqui” no primeiro bloco.</p>}
           </section>
 
-          <BlockEditor key={block.id} plan={plan} block={block} currentWeek={block.id === current.id ? (position?.week ?? 1) : null} today={today} exercises={state.exercises} sessions={state.sessions} dispatch={dispatch} />
+          <BlockEditor key={block.id} plan={plan} block={block} currentWeek={block.id === current.id ? (position?.week ?? 1) : null} today={today} />
         </>
       )}
     </>

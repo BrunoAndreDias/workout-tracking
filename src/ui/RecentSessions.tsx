@@ -1,21 +1,19 @@
 import { useId, useState } from 'react'
-import type { Dispatch } from 'react'
 import type { ExerciseId, IsoDate, LocalDateTime } from '../domain/types.ts'
 import { doneSets, nameLookup } from '../domain/workouts.ts'
 import { recentSessions } from '../domain/sessions.ts'
-import type { AfterEffect, WorkoutSession, WorkoutState } from '../domain/workouts.ts'
-import type { WorkoutAction } from '../domain/workoutReducer.ts'
+import type { AfterEffect, WorkoutSession } from '../domain/workouts.ts'
 import { AfterEffects } from './AfterEffects.tsx'
 import { formatDaysAgo, formatEndFeel, plural, sessionTitle } from './format.ts'
 import { TimedNoteField } from './TimedNoteField.tsx'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
-  state: WorkoutState
   date: IsoDate
-  dispatch: Dispatch<WorkoutAction>
 }
 
-export function RecentSessions({ state, date, dispatch }: Props) {
+export function RecentSessions({ date }: Props) {
+  const { state } = useWorkouts()
   const sessions = recentSessions(state.sessions, date)
   if (sessions.length === 0) return null
   const nameOf = nameLookup(state.exercises)
@@ -23,7 +21,7 @@ export function RecentSessions({ state, date, dispatch }: Props) {
     <section className="card session" aria-labelledby="treinos-anteriores">
       <h2 id="treinos-anteriores" className="session-title">Treinos anteriores</h2>
       {sessions.map((s) => (
-        <Recent key={`${s.id} ${date}`} session={s} title={sessionTitle(s, state.plans)} date={date} nameOf={nameOf} dispatch={dispatch} />
+        <Recent key={`${s.id} ${date}`} session={s} title={sessionTitle(s, state.plans)} date={date} nameOf={nameOf} />
       ))}
     </section>
   )
@@ -34,10 +32,10 @@ interface RecentProps {
   title: string
   date: IsoDate
   nameOf: (id: ExerciseId) => string
-  dispatch: Dispatch<WorkoutAction>
 }
 
-function Recent({ session, title, date, nameOf, dispatch }: RecentProps) {
+function Recent({ session, title, date, nameOf }: RecentProps) {
+  const { dispatch } = useWorkouts()
   const forDate = new Map((session.after ?? []).filter((a) => a.date === date).map((a) => [a.exerciseId, a]))
   const earlier = (session.after ?? []).filter((a) => a.date !== date)
   const edit = (exerciseId: ExerciseId | null) => (text: string, now: LocalDateTime) =>

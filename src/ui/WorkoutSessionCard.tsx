@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-import type { Dispatch } from 'react'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { MUSCLES } from '../domain/catalogEntries.ts'
 import { doneMuscleSets } from '../domain/muscles.ts'
@@ -8,8 +7,8 @@ import { ROLE_REPS } from '../domain/splits.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { aimedAt, doneSets, inTarget, loggedCounts, nameLookup } from '../domain/workouts.ts'
 import { suggestion } from '../domain/sessions.ts'
-import type { Exercise, PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
-import type { SetValues, WorkoutAction } from '../domain/workoutReducer.ts'
+import type { PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
+import type { SetValues } from '../domain/workoutReducer.ts'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
@@ -18,17 +17,17 @@ import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   session: WorkoutSession
   before: readonly WorkoutSession[]
   day: WorkoutDay | undefined
   title: string
-  exercises: readonly Exercise[]
-  dispatch: Dispatch<WorkoutAction>
 }
 
-export function WorkoutSessionCard({ session, before, day, title, exercises, dispatch }: Props) {
+export function WorkoutSessionCard({ session, before, day, title }: Props) {
+  const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const readOnly = useReadOnly()
   const nameOf = nameLookup(exercises)
@@ -68,7 +67,6 @@ export function WorkoutSessionCard({ session, before, day, title, exercises, dis
             plan={plan}
             note={note ?? null}
             current={exercise.exerciseId === current}
-            dispatch={dispatch}
           />
         )
       })}
@@ -128,10 +126,10 @@ interface LiftProps {
   plan: PlannedExercise | undefined
   note: string | null
   current: boolean
-  dispatch: Dispatch<WorkoutAction>
 }
 
-function Lift({ sessionId, exercise, name, plan, note, current, dispatch }: LiftProps) {
+function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
+  const { dispatch } = useWorkouts()
   const { exerciseId, sets, target } = exercise
   const [noteOpen, setNoteOpen] = useState(exercise.note !== undefined)
   const [reopened, setReopened] = useState(false)

@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addExercise, appUrl, assert, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
@@ -59,7 +60,7 @@ assert(await page.getByRole('region', { name: 'Novo bloco' }).count() === 0, 'th
 
 const stored = await readStored(page)
 const plans = stored.workoutPlans
-assert(plans.version === 4 && plans.plans[0].blocks.map((b) => b.light).join() === 'false,true' && !('rir' in plans.plans[0].blocks[0]), `Bloco B is stored light (got ${JSON.stringify(plans.plans[0].blocks.map((b) => b.light))})`)
+assert(plans.version === 5 && plans.plans[0].blocks.map((b) => b.light).join() === 'false,true' && !('rir' in plans.plans[0].blocks[0]), `Bloco B is stored light (got ${JSON.stringify(plans.plans[0].blocks.map((b) => b.light))})`)
 assert(plans.plans[0].split === 'ul' && plans.plans[0].start.since === todayIso(), `the start is stored as today (got ${JSON.stringify(plans.plans[0].start)})`)
 const bench = stored.exercises.exercises.find((e) => e.name === 'Flat Barbell Bench Press').id
 const pressDowns = stored.exercises.exercises.find((e) => e.name === 'Cable Press-Downs').id
@@ -109,29 +110,24 @@ assert(await page.getByRole('button', { name: 'Remover bloco' }).count() === 0, 
 await synced(page)
 await page.close()
 const { page: fresh, noErrors: freshNoErrors } = await openPage(browser)
-const v2Day = (id, name, rows) => ({ id, name, exercises: rows.map((exerciseId) => ({ exerciseId, sets: 3, reps: { min: 8, max: 12 } })) })
-const v2Block = (id, days) => ({ id, name: 'Bloco A', weeks: 6, rir: Array(6).fill(null), days })
+const v4Plans = {
+  version: 4,
+  plans: [{ id: 'tres', name: 'Antigo', split: 'ppf', blocks: [{ id: 'b3', name: 'Bloco A', weeks: 6, light: false, days: ['p', 'q', 'r'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', role: 'main', sets: 3, reps: { min: 8, max: 12 }, weeks: null, since: null }] })) }], start: null }],
+  activePlanId: 'tres',
+}
 await seedStored(fresh, URL, {
-  exercises: { version: 1, exercises: [{ id: 'x1', name: 'Agachamento' }, { id: 'x2', name: 'Prensa' }] },
-  workoutPlans: {
-    version: 2,
-    plans: [
-      { id: 'cinco', name: 'Cinco dias', blocks: [v2Block('b5', ['a', 'b', 'c', 'd', 'e'].map((d) => v2Day(`b5${d}`, d, ['x1'])))], start: null },
-      { id: 'tres', name: 'Antigo', blocks: [v2Block('b3', [v2Day('p', 'Pernas', ['x1', 'x2']), v2Day('q', 'Peito', []), v2Day('r', 'Costas', [])])], start: null },
-    ],
-    activePlanId: 'cinco',
-  },
-  workoutSessions: { version: 2, sessions: [{ id: 'old', date: mondayWeeksAgo(1), workoutDayId: 'b5a', exercises: [{ exerciseId: 'x1', sets: [{ reps: 5, kg: 100 }, { reps: null, kg: 100 }] }] }] },
+  exercises: { version: 1, exercises: [{ id: 'x1', name: 'Agachamento' }] },
+  workoutPlans: v4Plans,
+  workoutSessions: { version: 2, sessions: [{ id: 'old', date: mondayWeeksAgo(1), workoutDayId: 'p', exercises: [{ exerciseId: 'x1', sets: [{ reps: 5, kg: 100 }, { reps: null, kg: 100 }] }] }] },
 })
 await loadApp(fresh, URL + '#treino')
 await openWorkoutTab(fresh, 'Plano de treino')
-assert((await planTabs(fresh)).join('|') === 'Antigo|Novo plano', 'a version 2 plan of 3 days is kept and one of 5 days is dropped')
-assert((await fresh.getByRole('navigation', { name: 'Dias de Bloco A' }).getByRole('button').allTextContents()).join('|') === 'Pernas|Peito|Costas', 'keeping its own day names')
-const pernas = fresh.getByRole('region', { name: 'Pernas', exact: true })
-assert((await pernas.locator('.role-label').allTextContents()).join('|') === 'Principal|Isolamento', 'the first exercise of a day is guessed as the main lift')
+assert(await fresh.getByRole('button', { name: 'Criar plano' }).count() === 1 && (await planTabs(fresh)).length === 0, 'a version 4 plan, from before one run per Exercise per block, is not read: the app starts with no plan')
+const keys = await fresh.evaluate(() => Object.keys(localStorage))
+const aside = keys.filter((k) => k.startsWith(`${STORE_ADDRESS.workoutPlans}:unreadable:`))
+assert(aside.length === 1 && (await fresh.evaluate((key) => localStorage.getItem(key), aside[0])) === JSON.stringify(v4Plans), 'its text is kept aside')
 const migrated = await readStored(fresh)
-assert(migrated.workoutPlans.version === 4 && migrated.workoutSessions.version === 4, 'the plans and the sessions are saved as version 4')
-assert(migrated.workoutPlans.plans[0].blocks[0].light === false, 'an older block reads as not light')
+assert(migrated.workoutPlans.version === 4 && migrated.workoutSessions.version === 4, 'the plans stay as they were until changed, and the sessions are saved as version 4')
 assert(JSON.stringify(migrated.workoutSessions.sessions[0].exercises[0].sets.map((s) => s.done)) === '[true,false]', 'a set with reps reads as done, one without as pending')
 await loadApp(fresh, `${URL}#treino/${mondayWeeksAgo(1)}`)
 await openWorkoutTab(fresh, 'Registo')

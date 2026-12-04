@@ -27,8 +27,8 @@ describe('Training Splits', () => {
   it('a template block fills every day, with 3 sets at the role’s rep range, the role’s run of weeks, not light, over 8 weeks', () => {
     const { block, exercises } = templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [], newId)
     expect(block.days.map((d) => d.id)).toEqual(['b1-d1', 'b1-d2', 'b1-d3'])
-    expect(block.days[0].exercises[0]).toEqual({ exerciseId: 'x-flat-barbell-bench-press', role: 'main', sets: 3, reps: { min: 6, max: 8 }, weeks: null, since: '2026-01-05' })
-    expect(block.days[0].exercises.map((p) => [p.role, p.weeks])).toEqual([
+    expect(block.days[0].exercises[0]).toEqual({ exerciseId: 'x-flat-barbell-bench-press', role: 'main', sets: 3, reps: { min: 6, max: 8 } })
+    expect(block.days[0].exercises.map((p) => [p.role, block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks])).toEqual([
       ['main', null],
       ['secondary', 8],
       ['isolation', 8],

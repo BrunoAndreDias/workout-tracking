@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseId } from '../../../domain/types.ts'
-import { B, block, cycle, date, done, ids, P, pending, planned, PUSH, REMO, run, session, SQUAT, SUPINO, TODAY, trained } from '../../../domain/workoutFixtures.ts'
-import type { PlannedExercise, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
+import { B, block, cycle, date, done, exerciseRun, ids, P, planned, PUSH, REMO, run, session, SQUAT, SUPINO, TODAY, trained } from '../../../domain/workoutFixtures.ts'
+import type { ExerciseRun, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
 import { blockState } from '../index.ts'
 import { MONDAY } from './blockFixtures.ts'
 
-const row = (exerciseId: ExerciseId, weeks: number | null, since: string | null): PlannedExercise => ({ ...planned(exerciseId, 'isolation'), weeks, since: since === null ? null : date(since) })
-const runPlan = (one: PlannedExercise[], two: PlannedExercise[] = [], startOn: string | null = null) =>
+const row = (exerciseId: ExerciseId, weeks: number | null, since: string): ExerciseRun => exerciseRun(exerciseId, weeks, since)
+const runPlan = (one: ExerciseRun[], two: ExerciseId[] = [], startOn: string | null = null) =>
   cycle(startOn, [
-    block('R', 6, [
-      { id: ids.day('r1'), name: 'r1', exercises: one },
-      { id: ids.day('r2'), name: 'r2', exercises: two },
-      { id: ids.day('r3'), name: 'r3', exercises: [] },
-    ]),
+    {
+      ...block('R', 6, [
+        { id: ids.day('r1'), name: 'r1', exercises: one.map((r) => planned(r.exerciseId, 'isolation')) },
+        { id: ids.day('r2'), name: 'r2', exercises: two.map((e) => planned(e, 'isolation')) },
+        { id: ids.day('r3'), name: 'r3', exercises: [] },
+      ]),
+      runs: one,
+    },
   ], 'R')
 const runs = (plan: ReturnType<typeof runPlan>, sessions: WorkoutSession[], on: string) => blockState(plan, sessions, date(on)).runs.map((r) => [r.exerciseId, r.done, r.status])
 const WEEKS = [MONDAY, '2026-10-12', '2026-10-19'].map((d) => trained(d))
@@ -41,13 +44,8 @@ describe('Exercise Runs', () => {
     expect(runs(runPlan([row(REMO, 4, MONDAY)], [], MONDAY), WEEKS, '2026-10-26')).toEqual([[REMO, 3, 'running']])
   })
 
-  it('an Exercise from before runs started the week it was first done, and one never done has run no weeks', () => {
-    const plan = runPlan([row(REMO, 1, null), row(SUPINO, 1, null)])
-    const sessions = [session('pending-remo', '2026-10-06', [{ exerciseId: REMO, sets: [pending(8, 40)] }]), trained(MONDAY), session('remo', '2026-10-14', [{ exerciseId: REMO, sets: [done(8, 40)] }]), trained('2026-10-19')]
-    expect(runs(plan, sessions, '2026-10-26')).toEqual([
-      [REMO, 2, 'due'],
-      [SUPINO, 0, 'running'],
-    ])
+  it('an Exercise never trained since its run started has run no weeks', () => {
+    expect(runs(runPlan([row(SUPINO, 1, '2026-10-26')]), WEEKS, '2026-10-26')).toEqual([[SUPINO, 0, 'running']])
   })
 
   it('an Exercise with no limit is never due', () => {
@@ -55,10 +53,10 @@ describe('Exercise Runs', () => {
     expect(runs(runPlan([row(SQUAT, null, '2026-09-01')]), sessions, '2026-10-12')).toEqual([[SQUAT, 4, 'running']])
   })
 
-  it('an Exercise on two days is one run, as long as its longest there and due at its shortest limit', () => {
-    const plan = runPlan([row(REMO, 3, '2026-10-12')], [row(REMO, 1, MONDAY)])
+  it('an Exercise on two days is the block’s one run, read the same on both days', () => {
+    const plan = runPlan([row(REMO, 2, MONDAY)], [REMO])
     const [remo] = blockState(plan, [trained(MONDAY), trained('2026-10-12')], date('2026-10-19')).runs
-    expect(remo).toEqual({ exerciseId: REMO, dayIds: ['r1', 'r2'], weeks: 1, done: 2, week: 3, status: 'due', extended: 6 })
+    expect(remo).toEqual({ exerciseId: REMO, dayIds: ['r1', 'r2'], weeks: 2, done: 2, week: 3, status: 'due', extended: 6 })
   })
 
   it('gives a due run the length “Mais 4 semanas” sets, four weeks past what it has run, at most 52', () => {

@@ -32,8 +32,12 @@ export interface PlannedExercise {
   readonly role: Role
   readonly sets: number
   readonly reps: RepRange
+}
+
+export interface ExerciseRun {
+  readonly exerciseId: ExerciseId
   readonly weeks: number | null
-  readonly since: IsoDate | null
+  readonly since: IsoDate
 }
 
 export interface WorkoutDay {
@@ -61,6 +65,7 @@ export interface BlockOf<S extends Split> {
   readonly weeks: number
   readonly light: boolean
   readonly days: DaysOf<S>
+  readonly runs: readonly ExerciseRun[]
 }
 
 export interface CycleStart {

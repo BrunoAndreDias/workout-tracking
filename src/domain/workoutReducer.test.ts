@@ -39,7 +39,7 @@ describe('Workout Plans', () => {
     expect(new Set(two.exercises.map((e) => e.name)).size).toBe(two.exercises.length)
   })
 
-  it('adds an Exercise with a role, its rep range and its run of weeks from today, reusing one named the same ignoring case', () => {
+  it('adds an Exercise with a role and its rep range, reusing one named the same ignoring case', () => {
     const s = run(
       [
         { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: ' Supino ', role: 'secondary', newExerciseId: ids.exercise('e1'), today: TODAY },
@@ -48,23 +48,18 @@ describe('Workout Plans', () => {
       ],
       created,
     )
-    expect(day(s).exercises.slice(PUSH.exercises.length)).toEqual([{ exerciseId: 'e1', role: 'secondary', sets: 3, reps: { min: 8, max: 10 }, weeks: 8, since: TODAY }])
+    expect(day(s).exercises.slice(PUSH.exercises.length)).toEqual([{ exerciseId: 'e1', role: 'secondary', sets: 3, reps: { min: 8, max: 10 } }])
     expect(s.exercises.at(-1)).toEqual({ id: 'e1', name: 'Supino' })
   })
 
-  it('swapping keeps the role, sets, reps, weeks and place, starts the run today, and does nothing when the new Exercise is already in the day', () => {
-    const edited = run([{ type: 'setPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, planned: { ...PUSH.exercises[0], sets: 5, weeks: 12 } }], created)
+  it('swapping keeps the role, sets, reps and place, and does nothing when the new Exercise is already in the day', () => {
+    const edited = run([{ type: 'setPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, planned: { ...PUSH.exercises[0], sets: 5 } }], created)
     const swapped = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: 'Flat Dumbbell Bench Press', newExerciseId: ids.exercise('db'), today: TODAY }], edited)
-    expect(day(swapped).exercises[0]).toEqual({ exerciseId: 'db', role: 'main', sets: 5, reps: { min: 6, max: 8 }, weeks: 12, since: TODAY })
+    expect(day(swapped).exercises[0]).toEqual({ exerciseId: 'db', role: 'main', sets: 5, reps: { min: 6, max: 8 } })
     expect(day(swapped).exercises.slice(1)).toEqual(PUSH.exercises.slice(1))
     const into = PUSH.exercises[1].exerciseId
     const same = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: expectPresent(created.exercises.find((e) => e.id === into)).name, newExerciseId: ids.exercise('x'), today: TODAY }], created)
     expect(day(same)).toEqual(PUSH)
-  })
-
-  it('an Exercise Run lasts 1 to 52 weeks or has no limit', () => {
-    const weeks = (n: number | null) => day(run([{ type: 'setPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, planned: { ...PUSH.exercises[1], weeks: n } }], created)).exercises[1].weeks
-    expect([weeks(1), weeks(52), weeks(null), weeks(0), weeks(53), weeks(2.5)]).toEqual([1, 52, null, 8, 8, 8])
   })
 
   it('deleting the active plan activates the next one, and the last leaves none', () => {

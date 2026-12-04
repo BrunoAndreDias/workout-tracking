@@ -26,7 +26,7 @@ export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
   const nameOf = nameLookup(exercises)
   const blockId = block.id
   const runDays = (run: DueRun) => daysOf(block).filter((d) => run.dayIds.includes(d.id))
-  const extend = (run: DueRun) => dispatch({ type: 'extendExerciseRun', planId, blockId, exerciseId: run.exerciseId, weeks: run.extended })
+  const extend = (run: DueRun) => dispatch({ type: 'setExerciseRunWeeks', planId, blockId, exerciseId: run.exerciseId, weeks: run.extended })
   const swap = (run: DueRun, name: string) => dispatch({ type: 'swapExerciseRun', planId, blockId, exerciseId: run.exerciseId, name, newExerciseId: newId(isExerciseId), today })
 
   return (

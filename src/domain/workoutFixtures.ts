@@ -7,8 +7,9 @@ import { equipmentReducer, freshEquipment, isCustomEquipmentId } from './equipme
 import type { EquipmentAction } from './equipment.ts'
 import type { TimedNote } from './notes.ts'
 import { emptyWorkouts } from './workouts.ts'
+import { syncRuns } from './exerciseRuns.ts'
 import { workoutReducer } from './workoutReducer.ts'
-import type { BlockOf, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
+import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
 import type { WorkoutAction } from './workoutReducer.ts'
 
 export const date = (s: string) => {
@@ -54,7 +55,7 @@ export const session = (id: string, on: string, exercises: WorkoutSession['exerc
   exercises,
 })
 
-export const planned = (exerciseId: ExerciseId, role: PlannedExercise['role'], sets = 3, reps = { min: 6, max: 8 }): PlannedExercise => ({ exerciseId, role, sets, reps, weeks: null, since: null })
+export const planned = (exerciseId: ExerciseId, role: PlannedExercise['role'], sets = 3, reps = { min: 6, max: 8 }): PlannedExercise => ({ exerciseId, role, sets, reps })
 
 export const PEITO: WorkoutDay = { id: ids.day('d-peito'), name: 'Peito', exercises: [planned(SUPINO, 'main', 4), planned(REMO, 'isolation', 2, { min: 10, max: 15 })] }
 
@@ -83,13 +84,15 @@ export const BENCH = PUSH.exercises[0].exerciseId
 
 export const day = (state: WorkoutState, i = 0) => state.plans[0].blocks[0].days[i]
 
-export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): BlockOf<'ppf'> => ({
-  id: ids.block(id),
-  name: `Bloco ${id}`,
-  weeks,
-  light: false,
-  days,
-})
+export const exerciseRun = (exerciseId: ExerciseId, weeks: number | null, since: string): ExerciseRun => ({ exerciseId, weeks, since: date(since) })
+
+const RUNS_SINCE = '2026-01-05'
+
+export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): BlockOf<'ppf'> =>
+  syncRuns(
+    { id: ids.block(id), name: `Bloco ${id}`, weeks, light: false, days, runs: [] },
+    days.flatMap((d) => d.exercises.map((p) => exerciseRun(p.exerciseId, null, RUNS_SINCE))),
+  )
 
 export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], blockId = 'A'): WorkoutPlan => ({
   id: ids.plan('p'),

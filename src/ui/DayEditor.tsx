@@ -7,7 +7,7 @@ import { isExerciseId, newId } from '../domain/ids.ts'
 import { defaultRole, isRole, ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { nameLookup, ROLES } from '../domain/workouts.ts'
-import type { WorkoutDay } from '../domain/workouts.ts'
+import type { WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import type { ExerciseRun } from '../modules/block-state/index.ts'
 import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
@@ -41,7 +41,7 @@ function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle
 
 interface DayProps {
   planId: WorkoutPlanId
-  blockId: WorkoutBlockId
+  block: WorkoutBlock
   day: WorkoutDay
   before: ReadonlySet<ExerciseId> | null
   runs: readonly ExerciseRun[] | null
@@ -59,12 +59,13 @@ function RunLine({ run }: { run: ExerciseRun }) {
   }
 }
 
-export function DayEditor({ planId, blockId, day, before, runs, today }: DayProps) {
+export function DayEditor({ planId, block, day, before, runs, today }: DayProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState<{ swapping: ExerciseId | null } | null>(null)
   const { state: equipment } = useEquipment()
   const readOnly = useReadOnly()
   const dayId: WorkoutDayId = day.id
+  const blockId: WorkoutBlockId = block.id
   const nameOf = nameLookup(exercises)
   const muscles = dayMuscleSets(day, nameOf)
   const onPick = (name: string) => {
@@ -82,6 +83,7 @@ export function DayEditor({ planId, blockId, day, before, runs, today }: DayProp
           {day.exercises.map((p) => {
             const name = nameOf(p.exerciseId)
             const run = runs?.find((r) => r.exerciseId === p.exerciseId)
+            const weeks = block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks ?? null
             const isNew = before !== null && !before.has(p.exerciseId)
             const missing = missingAt(equipment, name)
             const set = (change: Partial<typeof p>) => dispatch({ type: 'setPlannedExercise', planId, blockId, dayId, planned: { ...p, ...change } })
@@ -121,7 +123,15 @@ export function DayEditor({ planId, blockId, day, before, runs, today }: DayProp
                   <span className="unit">×</span>
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
-                  <CountField value={p.weeks} required={false} decimal={false} min={1} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
+                  <CountField
+                    value={weeks}
+                    required={false}
+                    decimal={false}
+                    min={1}
+                    placeholder="∞"
+                    label={`Semanas de ${name}`}
+                    onCommit={(next) => dispatch({ type: 'setExerciseRunWeeks', planId, blockId, exerciseId: p.exerciseId, weeks: next })}
+                  />
                   <span className="unit">semanas até trocar</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>

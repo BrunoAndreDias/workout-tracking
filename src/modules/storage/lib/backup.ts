@@ -11,7 +11,7 @@ import { mergeEquipment } from '../../../domain/equipment.ts'
 import { findExercise } from '../../../domain/names.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import { mapPlanDays } from '../../../domain/workoutReducer.ts'
+import { mapPlanExercises } from '../../../domain/workoutReducer.ts'
 import type { Exercise } from '../../../domain/workouts.ts'
 import { APPLY_FAILED, clashError, COPY_FAILED, invalidStore, NO_STORES, NOT_A_BACKUP, RESTORE_FAILED, UNKNOWN_VERSION, UNREAD } from './messages.ts'
 
@@ -109,7 +109,7 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
   const mapId = (id: ExerciseId) => same.get(id) ?? id
   const map = <T extends { exerciseId: ExerciseId }>(rows: readonly T[]): T[] => rows.map((r) => ({ ...r, exerciseId: mapId(r.exerciseId) }))
 
-  const addedPlans = newPlans.map((p) => mapPlanDays(p, (d) => ({ ...d, exercises: map(d.exercises) })))
+  const addedPlans = newPlans.map((p) => mapPlanExercises(p, mapId))
   const plans = [...current.workoutPlans.plans, ...addedPlans]
   const addedSessions = newSessions.map((s) => {
     const session = { ...s, exercises: map(s.exercises) }

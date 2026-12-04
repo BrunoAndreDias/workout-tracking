@@ -88,7 +88,7 @@ export function BlockEditor({ plan, block, runs, today }: BlockProps) {
           ))}
         </nav>
       </div>
-      <DayEditor key={day.id} planId={planId} blockId={blockId} day={day} before={before} runs={runs} today={today} />
+      <DayEditor key={day.id} planId={planId} block={block} day={day} before={before} runs={runs} today={today} />
       <BlockMuscles days={days} exercises={exercises} />
     </>
   )

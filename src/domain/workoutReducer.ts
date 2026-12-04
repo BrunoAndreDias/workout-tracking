@@ -3,11 +3,12 @@ import { defaultBlockName, resolveExercise, trimmedName } from './names.ts'
 import { isExerciseId } from './ids.ts'
 import { mint } from './brands.ts'
 import { editNote } from './notes.ts'
+import { syncRuns } from './exerciseRuns.ts'
 import { blockDayId, DEFAULT_SETS, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
 import { afterEffectFits, EMPTY_SET, isBlockWeeks, isRepRange, isRunWeeks, isSetCount, isSetValues } from './workouts.ts'
-import type { BlockOf, Exercise, LoggedSet, PendingSet, PlannedExercise, PlanOf, Role, SessionExercise, Split, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
+import type { BlockOf, Exercise, ExerciseRun, LoggedSet, PendingSet, PlannedExercise, PlanOf, Role, SessionExercise, Split, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
 
 export interface SetValues {
   readonly kg: number | null
@@ -29,7 +30,7 @@ export type WorkoutAction =
   | { type: 'addPlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; name: string; role: Role; newExerciseId: ExerciseId; today: IsoDate }
   | { type: 'swapPlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | { type: 'setPlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; planned: PlannedExercise }
-  | { type: 'extendExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number }
+  | { type: 'setExerciseRunWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number | null }
   | { type: 'swapExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | { type: 'removePlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; exerciseId: ExerciseId }
   | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; day: WorkoutDay | null; light: boolean }
@@ -80,8 +81,13 @@ const mapBlocks = <S extends Split>(blocks: PlanOf<S>['blocks'], fn: (block: Blo
   return [fn(first), ...rest.map(fn)]
 }
 
-export const mapPlanDays = (plan: WorkoutPlan, fn: (day: WorkoutDay) => WorkoutDay): WorkoutPlan =>
-  withPlan(plan, (p) => ({ ...p, blocks: mapBlocks(p.blocks, (b) => ({ ...b, days: mapDays(b, fn) })) }))
+const withIdsMapped = <T extends { readonly exerciseId: ExerciseId }>(rows: readonly T[], mapId: (id: ExerciseId) => ExerciseId): T[] => rows.map((r) => ({ ...r, exerciseId: mapId(r.exerciseId) }))
+
+export const mapPlanExercises = (plan: WorkoutPlan, mapId: (id: ExerciseId) => ExerciseId): WorkoutPlan =>
+  withPlan(plan, (p) => ({
+    ...p,
+    blocks: mapBlocks(p.blocks, (b) => ({ ...b, days: mapDays(b, (d) => ({ ...d, exercises: withIdsMapped(d.exercises, mapId) })), runs: withIdsMapped(b.runs, mapId) })),
+  }))
 
 const addBlock =
   (blockId: WorkoutBlockId, copyOf: WorkoutBlockId): PlanFn =>
@@ -119,18 +125,28 @@ function updateBlock(state: WorkoutState, planId: WorkoutPlanId, blockId: Workou
   return updatePlan(state, planId, (p) => ({ ...p, blocks: mapBlocks(p.blocks, (b) => (b.id === blockId ? fn(b) : b)) }))
 }
 
-function updateBlockDays(state: WorkoutState, planId: WorkoutPlanId, blockId: WorkoutBlockId, fn: (day: WorkoutDay) => WorkoutDay): WorkoutState {
-  return updateBlock(state, planId, blockId, (b) => ({ ...b, days: mapDays(b, fn) }))
+type DayFn = (day: WorkoutDay) => WorkoutDay
+type FreshRuns = (runs: readonly ExerciseRun[]) => readonly ExerciseRun[]
+
+function updateBlockDays(state: WorkoutState, planId: WorkoutPlanId, blockId: WorkoutBlockId, fn: DayFn, fresh: FreshRuns): WorkoutState {
+  return updateBlock(state, planId, blockId, (b) => syncRuns({ ...b, days: mapDays(b, fn) }, fresh(b.runs)))
 }
 
-function updateDay(state: WorkoutState, planId: WorkoutPlanId, blockId: WorkoutBlockId, dayId: WorkoutDayId, fn: (day: WorkoutDay) => WorkoutDay): WorkoutState {
-  return updateBlockDays(state, planId, blockId, (d) => (d.id === dayId ? fn(d) : d))
-}
+const onDay =
+  (dayId: WorkoutDayId, fn: DayFn): DayFn =>
+  (d) =>
+    d.id === dayId ? fn(d) : d
 
-const swapIn = (day: WorkoutDay, exerciseId: ExerciseId, newId: ExerciseId, today: IsoDate): WorkoutDay =>
-  day.exercises.some((p) => p.exerciseId === newId) ? day : { ...day, exercises: day.exercises.map((p) => (p.exerciseId === exerciseId ? { ...p, exerciseId: newId, since: today } : p)) }
+const swapIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
+  day.exercises.some((p) => p.exerciseId === newId) ? day : { ...day, exercises: day.exercises.map((p) => (p.exerciseId === exerciseId ? { ...p, exerciseId: newId } : p)) }
 
-const plannedFits = (p: PlannedExercise): boolean => isSetCount(p.sets) && isRepRange(p.reps) && isRunWeeks(p.weeks)
+const swappedRun =
+  (exerciseId: ExerciseId, newId: ExerciseId, today: IsoDate): FreshRuns =>
+  (runs) => [{ exerciseId: newId, weeks: runs.find((r) => r.exerciseId === exerciseId)?.weeks ?? null, since: today }]
+
+const noFreshRuns: FreshRuns = () => []
+
+const plannedFits = (p: PlannedExercise): boolean => isSetCount(p.sets) && isRepRange(p.reps)
 
 function updateSession(state: WorkoutState, sessionId: WorkoutSessionId, fn: (session: WorkoutSession) => WorkoutSession): WorkoutState {
   return { ...state, sessions: state.sessions.map((s) => (s.id === sessionId ? fn(s) : s)) }
@@ -197,35 +213,35 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'addPlannedExercise': {
       const resolved = resolveExercise(state.exercises, action.name, action.newExerciseId)
       if (!resolved) return state
-      const planned: PlannedExercise = { exerciseId: resolved.id, role: action.role, sets: DEFAULT_SETS, reps: ROLE_REPS[action.role], weeks: ROLE_WEEKS[action.role], since: action.today }
-      return updateDay({ ...state, exercises: resolved.exercises }, action.planId, action.blockId, action.dayId, (d) =>
-        d.exercises.some((p) => p.exerciseId === resolved.id) ? d : { ...d, exercises: [...d.exercises, planned] },
-      )
+      const planned: PlannedExercise = { exerciseId: resolved.id, role: action.role, sets: DEFAULT_SETS, reps: ROLE_REPS[action.role] }
+      const add = onDay(action.dayId, (d) => (d.exercises.some((p) => p.exerciseId === resolved.id) ? d : { ...d, exercises: [...d.exercises, planned] }))
+      return updateBlockDays({ ...state, exercises: resolved.exercises }, action.planId, action.blockId, add, () => [{ exerciseId: resolved.id, weeks: ROLE_WEEKS[action.role], since: action.today }])
     }
     case 'swapPlannedExercise': {
       const resolved = resolveExercise(state.exercises, action.name, action.newExerciseId)
       if (!resolved) return state
-      return updateDay({ ...state, exercises: resolved.exercises }, action.planId, action.blockId, action.dayId, (d) => swapIn(d, action.exerciseId, resolved.id, action.today))
+      const swap = onDay(action.dayId, swapIn(action.exerciseId, resolved.id))
+      return updateBlockDays({ ...state, exercises: resolved.exercises }, action.planId, action.blockId, swap, swappedRun(action.exerciseId, resolved.id, action.today))
     }
     case 'swapExerciseRun': {
       const resolved = resolveExercise(state.exercises, action.name, action.newExerciseId)
       if (!resolved) return state
-      return updateBlockDays({ ...state, exercises: resolved.exercises }, action.planId, action.blockId, (d) => swapIn(d, action.exerciseId, resolved.id, action.today))
+      return updateBlockDays({ ...state, exercises: resolved.exercises }, action.planId, action.blockId, swapIn(action.exerciseId, resolved.id), swappedRun(action.exerciseId, resolved.id, action.today))
     }
-    case 'extendExerciseRun':
+    case 'setExerciseRunWeeks':
       if (!isRunWeeks(action.weeks)) return state
-      return updateBlockDays(state, action.planId, action.blockId, (d) => ({
-        ...d,
-        exercises: d.exercises.map((p) => (p.exerciseId === action.exerciseId ? { ...p, weeks: action.weeks } : p)),
-      }))
+      return updateBlock(state, action.planId, action.blockId, (b) => ({ ...b, runs: b.runs.map((r) => (r.exerciseId === action.exerciseId ? { ...r, weeks: action.weeks } : r)) }))
     case 'setPlannedExercise':
       if (!plannedFits(action.planned)) return state
-      return updateDay(state, action.planId, action.blockId, action.dayId, (d) => ({
-        ...d,
-        exercises: d.exercises.map((p) => (p.exerciseId === action.planned.exerciseId ? action.planned : p)),
-      }))
+      return updateBlockDays(
+        state,
+        action.planId,
+        action.blockId,
+        onDay(action.dayId, (d) => ({ ...d, exercises: d.exercises.map((p) => (p.exerciseId === action.planned.exerciseId ? action.planned : p)) })),
+        noFreshRuns,
+      )
     case 'removePlannedExercise':
-      return updateDay(state, action.planId, action.blockId, action.dayId, (d) => ({ ...d, exercises: d.exercises.filter((p) => p.exerciseId !== action.exerciseId) }))
+      return updateBlockDays(state, action.planId, action.blockId, onDay(action.dayId, (d) => ({ ...d, exercises: d.exercises.filter((p) => p.exerciseId !== action.exerciseId) })), noFreshRuns)
     case 'startSession':
       return { ...state, sessions: [...state.sessions, startSession(action.sessionId, action.date, action.day, action.light, state.sessions)] }
     case 'addSessionExercise': {

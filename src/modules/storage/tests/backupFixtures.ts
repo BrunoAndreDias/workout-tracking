@@ -21,13 +21,13 @@ export function quotaStorage(initial: Record<string, string>, failOn: number) {
 }
 
 export const SUPINO_EXERCISE = { id: SUPINO, name: 'Supino' }
-export const PEITO_DAY = { id: ids.day('wd-1'), name: 'Peito', exercises: [{ exerciseId: SUPINO, role: 'main' as const, sets: 3, reps: { min: 8, max: 12 }, weeks: null, since: null }] }
+export const PEITO_DAY = { id: ids.day('wd-1'), name: 'Peito', exercises: [{ exerciseId: SUPINO, role: 'main' as const, sets: 3, reps: { min: 8, max: 12 } }] }
 export const restDay = (id: string) => ({ id: ids.day(id), name: id, exercises: [] })
 export const PEITO = {
   id: ids.plan('wp-1'),
   name: 'Força',
   split: 'ppf',
-  blocks: [{ id: ids.block('wb-1'), name: 'Bloco A', weeks: 1, light: false, days: [PEITO_DAY, restDay('wd-1b'), restDay('wd-1c')] }],
+  blocks: [{ id: ids.block('wb-1'), name: 'Bloco A', weeks: 1, light: false, days: [PEITO_DAY, restDay('wd-1b'), restDay('wd-1c')], runs: [{ exerciseId: SUPINO, weeks: null, since: date('2026-05-04') }] }],
   start: { blockId: ids.block('wb-1'), since: date('2026-05-04') },
 } satisfies WorkoutPlan
 export const workout = (id: string, exerciseId: ExerciseId): WorkoutSession => ({

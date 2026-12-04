@@ -6,16 +6,13 @@ import { isExerciseId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWork
 import { isRecord } from './records.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
-import { hasSplitDays, isRole, isSplit, ROLE_WEEKS, splitForDayCount } from './splits.ts'
+import { hasSplitDays, isRole, isSplit } from './splits.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
-import type { AfterEffect, BlockOf, CycleStart, Exercise, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
+import type { AfterEffect, BlockOf, CycleStart, Exercise, ExerciseRun, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
 export const EXERCISES_SCHEMA_VERSION = 1
-export const WORKOUT_PLANS_SCHEMA_VERSION = 4
+export const WORKOUT_PLANS_SCHEMA_VERSION = 5
 export const WORKOUT_SESSIONS_SCHEMA_VERSION = 4
-
-const V1_BLOCK_NAME = 'Bloco A'
-const V1_BLOCK_WEEKS = 6
 
 function withDefaultNames<T extends { readonly name: string }>(items: readonly T[], defaultName: (index: number) => string): T[] {
   const taken = new Set(items.map((item) => item.name))
@@ -56,24 +53,20 @@ export function parseExercises(raw: unknown): Exercise[] | null {
 
 const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isExerciseId(v)
 
-function parseSince(raw: unknown): IsoDate | null | undefined {
-  if (raw === undefined || raw === null) return undefined
-  return typeof raw === 'string' ? parseIsoDate(raw) : null
+function parsePlanned(raw: unknown): PlannedExercise | null {
+  if (!isRecord(raw) || !isExerciseId(raw.exerciseId) || !isRole(raw.role) || !isSetCount(raw.sets) || !isRepRange(raw.reps)) return null
+  return { exerciseId: raw.exerciseId, role: raw.role, sets: raw.sets, reps: { min: raw.reps.min, max: raw.reps.max } }
 }
 
-function parsePlanned(raw: unknown, legacyIndex: number | null): PlannedExercise | null {
-  if (!isRecord(raw) || !isExerciseId(raw.exerciseId) || !isSetCount(raw.sets) || !isRepRange(raw.reps)) return null
-  const role = legacyIndex === null ? raw.role : legacyIndex === 0 ? 'main' : 'isolation'
-  if (!isRole(role)) return null
-  const weeks = raw.weeks === undefined ? ROLE_WEEKS[role] : raw.weeks
-  const since = parseSince(raw.since)
-  if (!isRunWeeks(weeks) || since === null) return null
-  return { exerciseId: raw.exerciseId, role, sets: raw.sets, reps: { min: raw.reps.min, max: raw.reps.max }, weeks, since: since ?? null }
+function parseRun(raw: unknown): ExerciseRun | null {
+  if (!isRecord(raw) || !isExerciseId(raw.exerciseId) || !isRunWeeks(raw.weeks) || typeof raw.since !== 'string') return null
+  const since = parseIsoDate(raw.since)
+  return since && { exerciseId: raw.exerciseId, weeks: raw.weeks, since }
 }
 
-function parseDay(raw: unknown, legacy: boolean): WorkoutDay | null {
+function parseDay(raw: unknown): WorkoutDay | null {
   if (!isRecord(raw) || !isWorkoutDayId(raw.id) || typeof raw.name !== 'string') return null
-  const exercises = parseList(raw.exercises, (r, i) => parsePlanned(r, legacy ? i : null), (p) => p.exerciseId)
+  const exercises = parseList(raw.exercises, parsePlanned, (p) => p.exerciseId)
   return exercises && { id: raw.id, name: trimmedName(raw.name) ?? '', exercises }
 }
 
@@ -83,21 +76,27 @@ interface ReadBlock {
   readonly weeks: number
   readonly light: boolean
   readonly days: readonly WorkoutDay[]
+  readonly runs: readonly ExerciseRun[]
 }
 
 interface ReadPlan {
   readonly id: WorkoutPlanId
   readonly name: string
-  readonly split: Split | null
+  readonly split: Split
   readonly blocks: readonly ReadBlock[]
   readonly start: CycleStart | null
 }
 
-function parseBlock(raw: unknown, version: 2 | 3 | 4): ReadBlock | null {
-  if (!isRecord(raw) || !isWorkoutBlockId(raw.id) || typeof raw.name !== 'string' || !isBlockWeeks(raw.weeks)) return null
-  if (version === 4 && typeof raw.light !== 'boolean') return null
-  const days = parseList(raw.days, (r) => parseDay(r, version === 2))
-  return days && { id: raw.id, name: trimmedName(raw.name) ?? '', weeks: raw.weeks, light: raw.light === true && version === 4, days: withDefaultNames(days, defaultDayName) }
+const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id) => b.includes(id))
+
+function parseBlock(raw: unknown): ReadBlock | null {
+  if (!isRecord(raw) || !isWorkoutBlockId(raw.id) || typeof raw.name !== 'string' || !isBlockWeeks(raw.weeks) || typeof raw.light !== 'boolean') return null
+  const days = parseList(raw.days, parseDay)
+  const runs = parseList(raw.runs, parseRun, (r) => r.exerciseId)
+  if (!days || !runs) return null
+  const planned = [...new Set(days.flatMap((d) => d.exercises.map((p) => p.exerciseId)))]
+  if (!sameIds(planned, runs.map((r) => r.exerciseId))) return null
+  return { id: raw.id, name: trimmedName(raw.name) ?? '', weeks: raw.weeks, light: raw.light, days: withDefaultNames(days, defaultDayName), runs }
 }
 
 function parseStart(raw: unknown, blocks: readonly ReadBlock[]): CycleStart | null | undefined {
@@ -108,24 +107,12 @@ function parseStart(raw: unknown, blocks: readonly ReadBlock[]): CycleStart | nu
   return blockId && since ? { blockId, since } : null
 }
 
-function parsePlan(raw: unknown, version: 2 | 3 | 4): ReadPlan | null {
-  const legacy = version === 2
-  if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string') return null
-  const split = legacy ? null : isSplit(raw.split) ? raw.split : undefined
-  if (split === undefined) return null
-  const blocks = parseList(raw.blocks, (r) => parseBlock(r, version))
+function parsePlan(raw: unknown): ReadPlan | null {
+  if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string' || !isSplit(raw.split)) return null
+  const blocks = parseList(raw.blocks, parseBlock)
   if (!blocks || blocks.length === 0) return null
   const start = parseStart(raw.start, blocks)
-  return start === null ? null : { id: raw.id, name: trimmedName(raw.name) ?? '', split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null }
-}
-
-function parsePlanV1(raw: unknown): ReadPlan | null {
-  if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string') return null
-  const days = parseList(raw.days, (r) => parseDay(r, true))
-  const blockId = `${raw.id}-b1`
-  if (!days || !isWorkoutBlockId(blockId)) return null
-  const block = { id: blockId, name: V1_BLOCK_NAME, weeks: V1_BLOCK_WEEKS, light: false, days: withDefaultNames(days, defaultDayName) }
-  return { id: raw.id, name: trimmedName(raw.name) ?? '', split: null, blocks: [block], start: null }
+  return start === null ? null : { id: raw.id, name: trimmedName(raw.name) ?? '', split: raw.split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null }
 }
 
 function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {
@@ -138,31 +125,22 @@ function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | nul
   return first ? { ...plan, split, blocks: [first, ...rest] } : null
 }
 
-function asSplit(plan: ReadPlan): WorkoutPlan | null {
-  const split = plan.split ?? splitForDayCount(plan.blocks[0].days.length)
-  if (!split) return null
-  return split === 'ppf' ? checkedPlan(plan, 'ppf') : checkedPlan(plan, 'ul')
-}
+const asSplit = (plan: ReadPlan): WorkoutPlan | null => (plan.split === 'ppf' ? checkedPlan(plan, 'ppf') : checkedPlan(plan, 'ul'))
 
 const isUnique = (ids: readonly string[]) => new Set(ids).size === ids.length
 
-const PLAN_VERSIONS = [1, 2, 3, 4] as const
-
 export function parseWorkoutPlans(raw: unknown): WorkoutPlanState | null {
-  const version = isRecord(raw) ? PLAN_VERSIONS.find((v) => v === raw.version) : undefined
-  if (!isRecord(raw) || version === undefined) return null
-  const legacy = version < 3
-  const parsed = parseList(raw.plans, version === 1 ? parsePlanV1 : (r) => parsePlan(r, version), (p) => p.id)
+  if (!isRecord(raw) || raw.version !== WORKOUT_PLANS_SCHEMA_VERSION) return null
+  const parsed = parseList(raw.plans, parsePlan, (p) => p.id)
   if (!parsed) return null
   const read = withDefaultNames(parsed, defaultPlanName)
   if (!isUnique(read.flatMap((p) => p.blocks.map((b) => b.id)))) return null
   if (!read.every((p) => isUnique(p.blocks.flatMap((b) => b.days.map((d) => d.id))))) return null
   if (read.length > 0 ? !read.some((p) => p.id === raw.activePlanId) : raw.activePlanId !== null) return null
-  const fitting = read.map(asSplit)
-  if (!legacy && fitting.includes(null)) return null
-  const plans = fitting.filter((p) => p !== null)
-  const active = plans.find((p) => p.id === raw.activePlanId) ?? plans[0]
-  return { plans, activePlanId: active?.id ?? null }
+  const plans = read.map(asSplit)
+  if (plans.includes(null)) return null
+  const kept = plans.filter((p) => p !== null)
+  return { plans: kept, activePlanId: kept.find((p) => p.id === raw.activePlanId)?.id ?? null }
 }
 
 function parseSet(raw: unknown, legacy: boolean): LoggedSet | null {

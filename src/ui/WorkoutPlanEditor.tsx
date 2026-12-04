@@ -113,7 +113,7 @@ export function WorkoutPlanEditor({ state, dispatch, today }: Props) {
             {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa “Começar aqui” no primeiro bloco.</p>}
           </section>
 
-          <BlockEditor key={block.id} plan={plan} block={block} isCurrent={block.id === current.id} today={today} exercises={state.exercises} sessions={state.sessions} dispatch={dispatch} />
+          <BlockEditor key={block.id} plan={plan} block={block} currentWeek={block.id === current.id ? (position?.week ?? 1) : null} today={today} exercises={state.exercises} sessions={state.sessions} dispatch={dispatch} />
         </>
       )}
     </>

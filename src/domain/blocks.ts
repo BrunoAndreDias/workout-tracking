@@ -44,7 +44,7 @@ export function weeksRun(planned: PlannedExercise, sessions: readonly WorkoutSes
   return from === null ? 0 : trainedWeeks(sessions, from, mondayOf(date)).size
 }
 
-export const isRunDue = (weeks: number | null, done: number): boolean => weeks !== null && done >= weeks
+export const isRunDue = (weeks: number | null, done: number, week: number): boolean => weeks !== null && done - (week - 1) >= weeks
 
 export const isRunWeeks = (weeks: unknown): weeks is number | null => weeks === null || isBlockWeeks(weeks)
 
@@ -60,7 +60,7 @@ export const RUN_EXTENSION = 4
 
 export const runExtended = (run: ExerciseRun): number => Math.min(MAX_BLOCK_WEEKS, run.done + RUN_EXTENSION)
 
-export function exerciseRuns(block: WorkoutBlock, sessions: readonly WorkoutSession[], date: IsoDate): ExerciseRun[] {
+export function exerciseRuns(block: WorkoutBlock, sessions: readonly WorkoutSession[], date: IsoDate, week: number): ExerciseRun[] {
   const runs = new Map<ExerciseId, Omit<ExerciseRun, 'due'>>()
   for (const day of blockDays(block)) {
     for (const p of day.exercises) {
@@ -70,7 +70,7 @@ export function exerciseRuns(block: WorkoutBlock, sessions: readonly WorkoutSess
       runs.set(p.exerciseId, { exerciseId: p.exerciseId, dayIds: [...(run?.dayIds ?? []), day.id], weeks, done: Math.max(run?.done ?? 0, done) })
     }
   }
-  return [...runs.values()].map((r) => ({ ...r, due: isRunDue(r.weeks, r.done) }))
+  return [...runs.values()].map((r) => ({ ...r, due: isRunDue(r.weeks, r.done, week) }))
 }
 
 export function blockPosition(plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): BlockPosition | null {

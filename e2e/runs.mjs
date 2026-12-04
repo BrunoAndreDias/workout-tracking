@@ -36,10 +36,22 @@ assert(await row(push, 'Dumbbell Lateral Raises').locator('.missing-line').textC
 assert(await row(push, 'Flat Barbell Bench Press').locator('.run-line').textContent() === 'exercício na semana 9 · sem limite', 'and counts the main lift’s weeks with no limit')
 assert(await push.getByLabel('Semanas de Flat Barbell Bench Press').inputValue() === '', 'a main lift’s weeks field is empty for no limit')
 assert(await push.getByLabel('Semanas de Cable Press-Downs').inputValue() === '8', 'an accessory runs 8 weeks')
+assert(await row(push, 'Cable Press-Downs').locator('.planned-fields .unit').last().textContent() === 'semanas até trocar', 'the run field reads as weeks until a swap, not the block’s weeks')
 assert(await row(push, 'Cable Press-Downs').locator('.run-line').textContent() === 'exercício na semana 1 de 8', 'and one never done is in its first week')
 assert(await noHorizontalScroll(page), 'Plano de treino with weeks fields has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/runs-plan-mobile.png`, fullPage: true })
 await page.setViewportSize({ width: 1280, height: 900 })
+
+const midBlock = structuredClone(backdated)
+midBlock.plans[0].start = { blockId: midBlock.plans[0].blocks[0].id, since: mondayWeeksAgo(2) }
+await putStore(page, URL, 'workoutPlans', midBlock)
+await reloadApp(page)
+await openWorkoutTab(page, 'Plano de treino')
+assert(await row(await workoutDay(page, 'Push'), 'Dumbbell Lateral Raises').locator('.run-line').textContent() === 'exercício na semana 9 · troca no próximo bloco', 'a run done in the middle of a block waits for the block change')
+await openWorkoutTab(page, 'Registo')
+assert(await notice.count() === 0, 'and nothing is up for review until then')
+await putStore(page, URL, 'workoutPlans', backdated)
+await reloadApp(page)
 
 await openWorkoutTab(page, 'Registo')
 await notice.getByRole('button', { name: 'Mais 4 semanas de Dumbbell Lateral Raises' }).click()

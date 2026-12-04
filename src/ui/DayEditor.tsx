@@ -44,13 +44,14 @@ interface DayProps {
   day: WorkoutDay
   before: ReadonlySet<ExerciseId> | null
   exercises: WorkoutState['exercises']
-  runs: readonly WorkoutSession[] | null
+  runs: { sessions: readonly WorkoutSession[]; week: number } | null
   today: IsoDate
   dispatch: Dispatch<WorkoutAction>
 }
 
-function RunLine({ weeks, done }: { weeks: number | null; done: number }) {
-  if (isRunDue(weeks, done)) return <span className="missing-line">Rever: {plural(done, 'semana feita', 'semanas feitas')}</span>
+function RunLine({ weeks, done, week }: { weeks: number | null; done: number; week: number }) {
+  if (isRunDue(weeks, done, week)) return <span className="missing-line">Rever: {plural(done, 'semana feita', 'semanas feitas')}</span>
+  if (weeks !== null && done >= weeks) return <span className="run-line">{`exercício na semana ${done + 1} · troca no próximo bloco`}</span>
   return <span className="run-line">{weeks === null ? `exercício na semana ${done + 1} · sem limite` : `exercício na semana ${done + 1} de ${weeks}`}</span>
 }
 
@@ -105,7 +106,7 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                     {isNew && ' · novo'}
                   </span>
                   {missing.length > 0 && <span className="missing-line">Falta: {materialText(equipment, missing)}</span>}
-                  {runs && <RunLine weeks={p.weeks} done={weeksRun(p, runs, today)} />}
+                  {runs && <RunLine weeks={p.weeks} done={weeksRun(p, runs.sessions, today)} week={runs.week} />}
                 </span>
                 <span className="planned-fields">
                   <CountField value={p.sets} required label={`Séries de ${name}`} min={1} onCommit={(sets) => set({ sets })} />
@@ -113,7 +114,7 @@ export function DayEditor({ planId, blockId, day, before, exercises, runs, today
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
                   <CountField value={p.weeks} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
-                  <span className="unit">semanas</span>
+                  <span className="unit">semanas até trocar</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} onClick={() => setPicking({ swapping: p.exerciseId })}>
                   <SwapIcon />

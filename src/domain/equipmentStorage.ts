@@ -2,16 +2,16 @@ import { isCustomEquipmentId, isEquipmentList } from './equipment.ts'
 import type { CustomEquipment, EquipmentId, EquipmentState, Gym } from './equipment.ts'
 import { isGymId } from './ids.ts'
 import { isRecord } from './records.ts'
-
-export const EQUIPMENT_SCHEMA_VERSION = 1
-
-const isName = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+import { acceptedVersion, latestVersion } from './schemaVersions.ts'
 
 const EQUIPMENT_VERSIONS = [1] as const
 
+export const EQUIPMENT_SCHEMA_VERSION = latestVersion(EQUIPMENT_VERSIONS)
+
+const isName = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+
 export function parseEquipment(raw: unknown): EquipmentState | null {
-  const version = isRecord(raw) ? EQUIPMENT_VERSIONS.find((v) => v === raw.version) : undefined
-  if (!isRecord(raw) || version === undefined) return null
+  if (!isRecord(raw) || acceptedVersion(raw, EQUIPMENT_VERSIONS) === undefined) return null
   const { custom: rawCustom, gyms: rawGyms, activeGymId, needs: rawNeeds } = raw
   if (!Array.isArray(rawCustom) || !Array.isArray(rawGyms) || !isRecord(rawNeeds)) return null
 

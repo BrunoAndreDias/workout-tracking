@@ -4,6 +4,7 @@ import { atTime, MIDDAY, parseOptionalNote, parseTimedNote } from './notes.ts'
 import type { TimedNote } from './notes.ts'
 import { isExerciseId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWorkoutSessionId } from './ids.ts'
 import { isRecord } from './records.ts'
+import { acceptedVersion, latestVersion } from './schemaVersions.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
 import { hasSplitDays, isRole, isSplit } from './splits.ts'
@@ -11,9 +12,13 @@ import { blockExercises } from './exerciseRuns.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
 import type { AfterEffect, BlockOf, CycleStart, Exercise, ExerciseRun, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
-export const EXERCISES_SCHEMA_VERSION = 1
-export const WORKOUT_PLANS_SCHEMA_VERSION = 5
-export const WORKOUT_SESSIONS_SCHEMA_VERSION = 4
+const EXERCISE_VERSIONS = [1] as const
+const PLAN_VERSIONS = [5] as const
+const SESSION_VERSIONS = [1, 2, 3, 4] as const
+
+export const EXERCISES_SCHEMA_VERSION = latestVersion(EXERCISE_VERSIONS)
+export const WORKOUT_PLANS_SCHEMA_VERSION = latestVersion(PLAN_VERSIONS)
+export const WORKOUT_SESSIONS_SCHEMA_VERSION = latestVersion(SESSION_VERSIONS)
 
 function withDefaultNames<T extends { readonly name: string }>(items: readonly T[], defaultName: (index: number) => string): T[] {
   const taken = new Set(items.map((item) => item.name))
@@ -43,11 +48,8 @@ function parseExercise(raw: unknown): Exercise | null {
   return { id: raw.id, name: raw.name }
 }
 
-const EXERCISE_VERSIONS = [1] as const
-
 export function parseExercises(raw: unknown): Exercise[] | null {
-  const version = isRecord(raw) ? EXERCISE_VERSIONS.find((v) => v === raw.version) : undefined
-  if (!isRecord(raw) || version === undefined) return null
+  if (!isRecord(raw) || acceptedVersion(raw, EXERCISE_VERSIONS) === undefined) return null
   const exercises = parseList(raw.exercises, parseExercise, (e) => e.id)
   return exercises && new Set(exercises.map((e) => nameKey(e.name))).size === exercises.length ? exercises : null
 }
@@ -130,7 +132,7 @@ const asSplit = (plan: ReadPlan): WorkoutPlan | null => (plan.split === 'ppf' ? 
 const isUnique = (ids: readonly string[]) => new Set(ids).size === ids.length
 
 export function parseWorkoutPlans(raw: unknown): WorkoutPlanState | null {
-  if (!isRecord(raw) || raw.version !== WORKOUT_PLANS_SCHEMA_VERSION) return null
+  if (!isRecord(raw) || acceptedVersion(raw, PLAN_VERSIONS) === undefined) return null
   const parsed = parseList(raw.plans, parsePlan, (p) => p.id)
   if (!parsed) return null
   const read = withDefaultNames(parsed, defaultPlanName)
@@ -181,8 +183,6 @@ function parseAfterEffect(raw: unknown, session: { date: IsoDate; exercises: rea
   return { date, exerciseId: raw.exerciseId, note }
 }
 
-const SESSION_VERSIONS = [1, 2, 3, 4] as const
-
 function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]): WorkoutSession | null {
   if (!isRecord(raw) || !isWorkoutSessionId(raw.id) || typeof raw.date !== 'string') return null
   const date = parseIsoDate(raw.date)
@@ -206,7 +206,8 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
 }
 
 export function parseWorkoutSessions(raw: unknown): WorkoutSession[] | null {
-  const version = isRecord(raw) ? SESSION_VERSIONS.find((v) => v === raw.version) : undefined
-  if (!isRecord(raw) || version === undefined) return null
+  if (!isRecord(raw)) return null
+  const version = acceptedVersion(raw, SESSION_VERSIONS)
+  if (version === undefined) return null
   return parseList(raw.sessions, (r) => parseSession(r, version), (s) => s.id)
 }

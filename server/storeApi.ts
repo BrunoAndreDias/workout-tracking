@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync } from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { readBody, send, sendFailure } from './json.ts'
+import { decodePath, endpoint, readBody, send } from './json.ts'
+import type { Endpoint } from './json.ts'
 import { toIsoDate } from '../src/domain/dates.ts'
 import { isStoreAddress, STORE_ADDRESSES } from '../src/modules/storage/addresses.ts'
 import type { StoreAddress } from '../src/modules/storage/addresses.ts'
@@ -97,9 +97,8 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
 
 const MAX_BODY_BYTES = 64 * 1024 * 1024
 
-export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYTES } = {}) {
-  const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    const url = new URL(req.url ?? '/', 'http://localhost')
+export function storeEndpoint(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYTES } = {}): Endpoint {
+  return endpoint({ error: 'internal' }, async (req, res, url) => {
     const path = url.pathname
     if (path === '/api/stores') {
       if (req.method === 'GET') return send(res, 200, answerList(stores().all(), url.searchParams.get('have')))
@@ -107,7 +106,7 @@ export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYT
     }
     const match = /^\/api\/stores\/([^/]+)$/.exec(path)
     if (!match) return send(res, 404, { error: 'not found' })
-    const address = decodeAddress(match[1])
+    const address = decodePath(match[1])
     if (address === null) return send(res, 400, { error: 'bad store address' })
     if (!isStoreAddress(address)) return send(res, 404, { error: `unknown store ${address}`, stores: STORE_ADDRESSES })
     if (req.method === 'GET') return send(res, 200, currentReply(stores().get(address)))
@@ -119,20 +118,5 @@ export function storeHandler(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYT
     const result = stores().put(address, body.doc, body.baseRev)
     if (result.ok) return send(res, 200, { rev: result.rev } satisfies PutReply)
     return send(res, 409, currentReply(result.current))
-  }
-  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    try {
-      await handle(req, res)
-    } catch (e) {
-      sendFailure(res, e, { error: 'internal' })
-    }
-  }
-}
-
-function decodeAddress(raw: string): string | null {
-  try {
-    return decodeURIComponent(raw)
-  } catch {
-    return null
-  }
+  })
 }

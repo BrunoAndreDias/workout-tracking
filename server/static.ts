@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { endCompressed } from './compress.ts'
-import type { Handler } from './json.ts'
+import { decodePath, requestUrl } from './json.ts'
+import type { Endpoint } from './json.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -16,24 +17,17 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
 }
 
-const decodePath = (url: string | undefined): string | null => {
-  try {
-    return decodeURIComponent(new URL(url ?? '/', 'http://localhost').pathname)
-  } catch {
-    return null
-  }
-}
-
 const isMissing = (e: unknown) => e instanceof Error && 'code' in e && typeof e.code === 'string' && ['ENOENT', 'EISDIR', 'ENOTDIR'].includes(e.code)
 
-export function staticHandler(distDir: string, api: Handler) {
+export function staticHandler(distDir: string, api: Endpoint) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    const pathname = decodePath(req.url)
+    const url = requestUrl(req)
+    const pathname = decodePath(url.pathname)
     if (pathname === null) {
       res.writeHead(400).end()
       return
     }
-    if (pathname.startsWith('/api/')) return api(req, res)
+    if (pathname.startsWith('/api/')) return api(req, res, url)
     const path = normalize(join(distDir, pathname === '/' ? 'index.html' : pathname))
     if (!path.startsWith(distDir)) {
       res.writeHead(404).end()

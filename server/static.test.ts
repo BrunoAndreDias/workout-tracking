@@ -21,7 +21,7 @@ async function serve() {
   writeFileSync(join(root, 'package.json'), '{"secret":true}')
   writeFileSync(join(dist, 'index.html'), '<p>Treino</p>')
   writeFileSync(join(dist, 'assets', 'index-abc123.js'), 'export {}')
-  const server = createServer(staticHandler(dist, (_req, res) => void res.writeHead(204).end()))
+  const server = createServer(staticHandler(dist, async (_req, res) => void res.writeHead(204).end()))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   close = () => server.close()
   const address = server.address()

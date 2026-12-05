@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readBody, send, sendFailure } from './json.ts'
+import { asHandler, decodePath, endpoint, readBody, send } from './json.ts'
 
 let close = () => {}
 afterEach(() => {
@@ -45,28 +45,51 @@ describe('server replies', () => {
     expect(await large.json()).toEqual({ text: null })
   })
 
-  it('logs a failure and answers 500 when no reply has started', async () => {
+  it('hands an endpoint its parsed URL', async () => {
+    const url = await listen(asHandler(endpoint({ error: 'internal' }, (_req, res, at) => send(res, 200, { path: at.pathname, have: at.searchParams.get('have') }))))
+
+    expect(await (await fetch(`${url}api/stores?have=3`)).json()).toEqual({ path: '/api/stores', have: '3' })
+  })
+
+  it("logs an endpoint's throw and answers 500 with the endpoint's failure body", async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const url = await listen((_req, res) => sendFailure(res, new Error('boom'), { error: 'internal' }))
+    const url = await listen(
+      asHandler(
+        endpoint({ error: 'O servidor falhou.' }, async () => {
+          throw new Error('boom')
+        }),
+      ),
+    )
 
     const reply = await fetch(url)
 
     expect(reply.status).toBe(500)
-    expect(await reply.json()).toEqual({ error: 'internal' })
+    expect(await reply.json()).toEqual({ error: 'O servidor falhou.' })
     expect(logged).toHaveBeenCalledWith('GET / failed', new Error('boom'))
   })
 
   it('ends a reply that had already started instead of leaving the browser waiting', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const url = await listen((_req, res) => {
-      res.writeHead(200, { 'content-type': 'text/plain' })
-      res.write('partial')
-      sendFailure(res, new Error('boom'), { error: 'internal' })
-    })
+    const url = await listen(
+      asHandler(
+        endpoint({ error: 'internal' }, (_req, res) => {
+          res.writeHead(200, { 'content-type': 'text/plain' })
+          res.write('partial')
+          throw new Error('boom')
+        }),
+      ),
+    )
 
     const reply = await fetch(url)
 
     expect(reply.status).toBe(200)
     expect(await reply.text()).toBe('partial')
+  })
+})
+
+describe('decodePath', () => {
+  it('decodes a path and gives null for a bad % escape', () => {
+    expect(decodePath('/a%20b')).toBe('/a b')
+    expect(decodePath('/%E0')).toBeNull()
   })
 })

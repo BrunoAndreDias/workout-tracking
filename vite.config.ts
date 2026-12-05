@@ -1,18 +1,19 @@
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
-import { feedbackDeps, withFeedback } from './server/feedback.ts'
-import type { FeedbackDeps } from './server/feedback.ts'
-import { dbPath, openStores, storeHandler } from './server/storeApi.ts'
+import { apiHandler } from './server/api.ts'
+import { feedbackDeps } from './server/feedback.ts'
+import { asHandler } from './server/json.ts'
+import { dbPath, openStores } from './server/storeApi.ts'
 import { themeKeyHtml } from './server/themeKeyHtml.ts'
 import type { Stores } from './server/storeApi.ts'
 import { USER_DEV_PORT } from './server/userDevPort.ts'
 
-function storeApi(feedback: FeedbackDeps): Plugin {
+function storeApi(env: NodeJS.ProcessEnv): Plugin {
   let stores: Stores | undefined
-  const handle = withFeedback(storeHandler(() => (stores ??= openStores(dbPath()))), feedback)
+  const handle = asHandler(apiHandler(env, { stores: () => (stores ??= openStores(dbPath(env))), feedback: feedbackDeps(env) }))
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
-    if (req.url?.startsWith('/api/')) void handle(req, res).catch(next)
+    if (req.url?.startsWith('/api/')) void handle(req, res)
     else next()
   }
   return {
@@ -23,7 +24,7 @@ function storeApi(feedback: FeedbackDeps): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), themeKeyHtml(), storeApi(feedbackDeps(process.env))],
+  plugins: [react(), themeKeyHtml(), storeApi(process.env)],
   server: { port: USER_DEV_PORT, strictPort: true },
   optimizeDeps: { include: ['@huggingface/transformers'] },
   test: { exclude: [...configDefaults.exclude, '.claude/**', '.sandcastle/worktrees/**'], restoreMocks: true },

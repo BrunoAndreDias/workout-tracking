@@ -1,9 +1,8 @@
 import { existsSync } from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { send } from './json.ts'
-import type { Handler } from './json.ts'
+import { endpoint, send } from './json.ts'
+import type { Endpoint } from './json.ts'
 import { BUSY_TIMEOUT_PRAGMA, dbPath } from './storeApi.ts'
 
 function emptyDatabase(path: string) {
@@ -23,24 +22,13 @@ export function resetDbPath(env: NodeJS.ProcessEnv): string {
   return path
 }
 
-export function withTestReset(api: Handler, env: NodeJS.ProcessEnv): Handler {
-  if (env.WORKOUT_TEST !== '1') return api
-  const reset = resetHandler(resetDbPath(env))
-  return (req, res) => {
-    let handled: Promise<void> | void = undefined
-    reset(req, res, () => {
-      handled = api(req, res)
-    })
-    return handled
-  }
-}
+export const isResetRequest = (method: string | undefined, path: string): boolean =>
+  (method === 'GET' && path === '/api/test-server') || (method === 'DELETE' && path === '/api/stores')
 
-export function resetHandler(path: string) {
-  return (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
-    const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
-    if (req.method === 'GET' && pathname === '/api/test-server') return send(res, 200, { db: path })
-    if (req.method !== 'DELETE' || pathname !== '/api/stores') return next()
+export function resetEndpoint(path: string): Endpoint {
+  return endpoint({ error: 'internal' }, (_req, res, url) => {
+    if (url.pathname === '/api/test-server') return send(res, 200, { db: path })
     emptyDatabase(path)
     send(res, 200, {})
-  }
+  })
 }

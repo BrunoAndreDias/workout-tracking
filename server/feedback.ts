@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage } from 'node:http'
 import { promisify } from 'node:util'
 import { fail, succeed } from '../src/domain/outcome.ts'
 import type { Outcome } from '../src/domain/outcome.ts'
 import { isRecord } from '../src/domain/records.ts'
-import { readBody, send, sendFailure } from './json.ts'
+import { endpoint, readBody, send } from './json.ts'
+import type { Endpoint } from './json.ts'
 
 export type RunCommand = (command: string, args: readonly string[]) => Promise<string>
 
@@ -97,29 +98,16 @@ function sameOrigin(req: IncomingMessage): boolean {
   }
 }
 
-function feedbackHandler(deps: FeedbackDeps) {
-  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+export function feedbackEndpoint(deps: FeedbackDeps): Endpoint {
+  return endpoint({ error: 'O servidor falhou a criar a issue. Vê os logs no Mac.' }, async (req, res) => {
     if (req.method === 'GET') return send(res, 200, { enabled: deps.enabled })
     if (!deps.enabled) return send(res, 404, { error: FEEDBACK_OFF })
     if (req.method !== 'POST') return send(res, 405, { error: 'O feedback só aceita GET e POST.' })
     if (mediaType(req.headers['content-type']) !== 'application/json') return send(res, 415, { error: 'O pedido tem de ser JSON.' })
     if (!sameOrigin(req)) return send(res, 403, { error: 'Só a própria app pode enviar feedback.' })
-    try {
-      const text = await readBody(req, MAX_BODY_BYTES)
-      if (text === null) return send(res, 413, { error: 'O feedback é demasiado longo.' })
-      const { status, body } = await fileFeedback(deps, parseJson(text))
-      send(res, status, body)
-    } catch (e) {
-      sendFailure(res, e, { error: 'O servidor falhou a criar a issue. Vê os logs no Mac.' })
-    }
-  }
-}
-
-type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>
-
-const isFeedbackPath = (url: string | undefined): boolean => new URL(url ?? '/', 'http://localhost').pathname === '/api/feedback'
-
-export function withFeedback(api: Handler, deps: FeedbackDeps): Handler {
-  const feedback = feedbackHandler(deps)
-  return (req, res) => (isFeedbackPath(req.url) ? feedback(req, res) : api(req, res))
+    const text = await readBody(req, MAX_BODY_BYTES)
+    if (text === null) return send(res, 413, { error: 'O feedback é demasiado longo.' })
+    const { status, body } = await fileFeedback(deps, parseJson(text))
+    send(res, status, body)
+  })
 }

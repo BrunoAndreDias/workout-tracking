@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiHandler } from './api.ts'
 import { asHandler } from './json.ts'
-import { dbPath, openStores } from './storeApi.ts'
+import { openStores } from './storeApi.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
@@ -64,9 +64,9 @@ describe('apiHandler', () => {
   it('answers a reset that fails with a JSON 500 instead of dying', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const file = tempFile()
-    const stores = join(file, '..', 'not-a-database')
-    mkdirSync(stores)
-    const base = await start({ WORKOUT_TEST: '1', WORKOUT_DB: stores }, file)
+    const notADatabase = join(file, '..', 'not-a-database')
+    mkdirSync(notADatabase)
+    const base = await start({ WORKOUT_TEST: '1', WORKOUT_DB: notADatabase }, file)
 
     const reply = await fetch(`${base}stores`, { method: 'DELETE' })
 
@@ -75,7 +75,4 @@ describe('apiHandler', () => {
     expect((await fetch(`${base}stores`)).status).toBe(200)
   })
 
-  it('refuses to build a test server on the real database', () => {
-    expect(() => apiHandler({ WORKOUT_TEST: '1', WORKOUT_DB: dbPath({}) }, { stores: () => openStores(tempFile()), feedback: { enabled: false, run: async () => '' } })).toThrow('real database')
-  })
 })

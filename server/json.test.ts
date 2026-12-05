@@ -1,4 +1,4 @@
-import { createServer } from 'node:http'
+import { createServer, request } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { asHandler, decodePath, endpoint, readBody, send } from './json.ts'
@@ -84,6 +84,17 @@ describe('server replies', () => {
 
     expect(reply.status).toBe(200)
     expect(await reply.text()).toBe('partial')
+  })
+})
+
+describe('asHandler', () => {
+  it('answers 400 to a URL that cannot be parsed', async () => {
+    const url = await listen(asHandler(endpoint({ error: 'internal' }, (_req, res) => send(res, 200, {}))))
+    const { port } = new URL(url)
+
+    const status = await new Promise<number>((resolve, reject) => request({ host: '127.0.0.1', port, path: '//[' }, (res) => resolve(res.statusCode ?? 0)).on('error', reject).end())
+
+    expect(status).toBe(400)
   })
 })
 

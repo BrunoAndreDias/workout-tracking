@@ -22,13 +22,12 @@ export function resetDbPath(env: NodeJS.ProcessEnv): string {
   return path
 }
 
-export const isResetRequest = (method: string | undefined, path: string): boolean =>
-  (method === 'GET' && path === '/api/test-server') || (method === 'DELETE' && path === '/api/stores')
-
-export function resetEndpoint(path: string): Endpoint {
-  return endpoint({ error: 'internal' }, (_req, res, url) => {
-    if (url.pathname === '/api/test-server') return send(res, 200, { db: path })
-    emptyDatabase(path)
-    send(res, 200, {})
-  })
+export function resetEndpoints(path: string): Readonly<Record<string, Endpoint>> {
+  return {
+    'GET /api/test-server': endpoint({ error: 'internal' }, (_req, res) => send(res, 200, { db: path })),
+    'DELETE /api/stores': endpoint({ error: 'internal' }, (_req, res) => {
+      emptyDatabase(path)
+      send(res, 200, {})
+    }),
+  }
 }

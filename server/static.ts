@@ -22,8 +22,8 @@ const isMissing = (e: unknown) => e instanceof Error && 'code' in e && typeof e.
 export function staticHandler(distDir: string, api: Endpoint) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const url = requestUrl(req)
-    const pathname = decodePath(url.pathname)
-    if (pathname === null) {
+    const pathname = url && decodePath(url.pathname)
+    if (!url || pathname === null) {
       res.writeHead(400).end()
       return
     }

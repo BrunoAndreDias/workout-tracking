@@ -5,12 +5,14 @@ type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | vo
 
 export type Endpoint = (req: IncomingMessage, res: ServerResponse, url: URL) => Promise<void>
 
-export const requestUrl = (req: IncomingMessage): URL => new URL(req.url ?? '/', 'http://localhost')
+export const requestUrl = (req: IncomingMessage): URL | null => URL.parse(req.url ?? '/', 'http://localhost')
 
 export const asHandler =
   (api: Endpoint): Handler =>
-  (req, res) =>
-    api(req, res, requestUrl(req))
+  (req, res) => {
+    const url = requestUrl(req)
+    return url ? api(req, res, url) : send(res, 400, { error: 'bad url' })
+  }
 
 export function decodePath(raw: string): string | null {
   try {

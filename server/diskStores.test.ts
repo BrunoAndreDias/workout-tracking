@@ -36,7 +36,7 @@ describe('readDiskStores', () => {
     })
   })
 
-  it('reads a database the server has emptied as no Store and no snapshot', () => {
+  it('reads a database whose tables are empty as no Store and no snapshot', () => {
     const file = databaseFile()
     const stores = openStores(file)
     stores.put(STORE_ADDRESS.exercises, '{}', null)
@@ -50,7 +50,7 @@ describe('readDiskStores', () => {
 
   it('refuses a path with no database instead of creating one', () => {
     const file = databaseFile()
-    expect(() => readDiskStores(file)).toThrow()
+    expect(() => readDiskStores(file)).toThrow('unable to open database file')
     expect(() => statSync(file)).toThrow()
   })
 })

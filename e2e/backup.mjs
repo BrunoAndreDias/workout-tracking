@@ -97,7 +97,7 @@ assert(await page.getByRole('heading', { name: 'Push' }).count() > 0, 'a dated h
 await page.screenshot({ path: `${SHOTS}/backup-import-session.png`, fullPage: true })
 
 await loadApp(page, URL)
-await page.evaluate(() => localStorage.setItem('workout-tracking:workout-plans', JSON.stringify({ version: 99, plans: [] })))
+await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ version: 99, plans: [] })), STORE_ADDRESS.workoutPlans)
 const { file: exported } = await exportBackupFile(page, data)
 const skipped = data.getByRole('alert')
 await skipped.waitFor()

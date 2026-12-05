@@ -1,11 +1,11 @@
 import { useId, useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
-import { blockChanges, currentBlock, exerciseRuns, findDay, nextDay } from '../domain/blocks.ts'
 import { sessionsBefore, sessionsOn } from '../domain/sessions.ts'
 import { daysOf } from '../domain/splits.ts'
-import type { BlockPosition } from '../domain/blocks.ts'
-import { nameLookup } from '../domain/workouts.ts'
+import { findDay, nameLookup } from '../domain/workouts.ts'
+import { blockState } from '../modules/block-state/index.ts'
+import type { BlockChange } from '../modules/block-state/index.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
@@ -25,12 +25,11 @@ interface Props {
   onDate: (date: IsoDate) => void
 }
 
-function blockLine(block: WorkoutBlock, position: BlockPosition | null): string {
-  return [block.name, ...(position ? [`semana ${position.week} de ${block.weeks}`] : []), ...(block.light ? ['leve'] : [])].join(' · ')
+function blockLine(block: WorkoutBlock, week: number | null, light: boolean): string {
+  return [block.name, ...(week === null ? [] : [`semana ${week} de ${block.weeks}`]), ...(light ? ['leve'] : [])].join(' · ')
 }
 
-function BlockNotice({ block, previous, exercises }: { block: WorkoutBlock; previous: WorkoutBlock; exercises: readonly Exercise[] }) {
-  const { entering, leaving } = blockChanges(previous, block)
+function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
   const nameOf = nameLookup(exercises)
   return (
     <section className="block-notice" aria-label="Novo bloco">
@@ -57,15 +56,15 @@ export function WorkoutView({ date, today, onDate }: Props) {
   const readOnly = useReadOnly()
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
-  const { block, position } = activePlan ? currentBlock(activePlan, state.sessions, date) : { block: undefined, position: null }
-  const next = activePlan && nextDay(activePlan, state.sessions, date)
-  const days = block ? daysOf(block) : []
+  const now = activePlan && blockState(activePlan, state.sessions, date)
+  const next = now?.nextDay
+  const days = now ? daysOf(now.block) : []
   const goTo = (to: IsoDate) => {
     setAdding(false)
     onDate(to)
   }
   const start = (day: WorkoutDay | null) => {
-    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, day, light: block?.light ?? false })
+    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, day, light: now?.light ?? false })
     setAdding(false)
   }
 
@@ -93,16 +92,11 @@ export function WorkoutView({ date, today, onDate }: Props) {
               </button>
             ) : (
               <section className="card day-empty" aria-labelledby={titleId}>
-                {date <= today && position?.movedFrom && <BlockNotice block={position.block} previous={position.movedFrom} exercises={state.exercises} />}
-                {date <= today && activePlan && block && (
-                  <ExerciseRunsNotice
-                    planId={activePlan.id}
-                    block={block}
-                    due={exerciseRuns(block, state.sessions, date, position?.week ?? 1).filter((r) => r.due)}
-                    today={today}
-                  />
+                {date <= today && now?.changes && <BlockNotice block={now.block} changes={now.changes} exercises={state.exercises} />}
+                {date <= today && activePlan && now && (
+                  <ExerciseRunsNotice planId={activePlan.id} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} today={today} />
                 )}
-                {date <= today && block && <p className="block-line">{blockLine(block, position)}</p>}
+                {date <= today && now && <p className="block-line">{blockLine(now.block, now.week, now.light)}</p>}
                 <h2 id={titleId} className="session-title">
                   {sessions.length > 0 ? 'Outro treino' : 'Sem treino registado'}
                 </h2>

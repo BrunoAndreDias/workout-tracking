@@ -7,7 +7,8 @@
     ".claude/skills/verify-treino/scripts/*.mjs"
   ],
   "ignoreBinaries": [
-    "scutil"
+    "scutil",
+    "tailscale"
   ],
   "rules": {
     "duplicate-exports": "off"

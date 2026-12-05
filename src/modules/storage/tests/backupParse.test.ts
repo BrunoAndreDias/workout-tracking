@@ -49,7 +49,7 @@ describe('exporting and parsing a Backup', () => {
     ],
     [
       'an active plan that is not there',
-      { app: 'workout-tracking', version: 1, stores: { workoutPlans: { version: 3, plans: [PEITO], activePlanId: 'gone' } } },
+      { app: 'workout-tracking', version: 1, stores: { workoutPlans: { version: 5, plans: [PEITO], activePlanId: 'gone' } } },
       'A cópia de segurança está danificada: os dados de planos de treino não são válidos. Não foi alterado nada.',
     ],
     [
@@ -66,15 +66,6 @@ describe('exporting and parsing a Backup', () => {
     ],
   ])('rejects %s', (_, raw, error) => {
     expect(parseBackup(raw)).toEqual({ ok: false, error })
-  })
-
-  it('imports workout plans saved before Training Splits as their split, and drops a plan that fits none instead of rejecting the file', () => {
-    const v2Day = (id: string) => ({ id, name: id, exercises: [{ exerciseId: SUPINO, sets: 3, reps: { min: 8, max: 12 } }] })
-    const v2Plan = (id: string, n: number) => ({ id, name: id, blocks: [{ id: `${id}-b`, name: 'Bloco A', weeks: 1, rir: [null], days: Array.from({ length: n }, (_, i) => v2Day(`${id}-${i}`)) }], start: null })
-    const v2 = { version: 2, plans: [v2Plan('cinco', 5), v2Plan('quatro', 4)], activePlanId: 'cinco' }
-    const data = parsed({ app: 'workout-tracking', version: 1, stores: { workoutPlans: v2 } })
-    expect(data.workoutPlans.plans.map((p) => [p.id, p.split, p.blocks[0].days[0].exercises[0].role])).toEqual([['quatro', 'ul', 'main']])
-    expect(data.workoutPlans.activePlanId).toBe('quatro')
   })
 
   describe('export reports what it left out', () => {

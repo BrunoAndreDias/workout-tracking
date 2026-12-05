@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, conflictLine, createWorkoutPlan, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Plans, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
@@ -72,15 +72,15 @@ await synced(empty.page)
 await reloadApp(empty.page)
 assert(emptyPuts === 0 && row('workoutPlans') === undefined, `an empty browser on an empty server does not upload its empty stores, before or at its next start (got ${emptyPuts} PUTs)`)
 const old = await device()
-await seedV1Plans(old.page)
+await seedV1Sessions(old.page)
 const oldExercises = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 await old.page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.exercises, oldExercises])
 await old.open()
-await openWorkoutTab(old.page, 'Plano de treino')
-assert((await planTabs(old.page)).includes('Plano antigo'), 'a browser holding a version 1 workout plans doc opens it')
+await openWorkoutTab(old.page, 'Registo')
+assert(await earlierSessions(old.page).count() === 1, 'a browser holding a version 1 sessions doc opens it')
 await synced(old.page)
-const uploaded = JSON.parse(row('workoutPlans').doc)
-assert(uploaded.version === 4 && uploaded.plans[0].name === 'Plano antigo', 'the browser’s plans reach an empty server, saved as version 4')
+const uploaded = JSON.parse(row('workoutSessions').doc)
+assert(uploaded.version === 4 && uploaded.sessions[0].id === 'ws-old', 'the browser’s sessions reach an empty server, saved as version 4')
 assert(row('exercises')?.doc === oldExercises, 'a store from before the server that the app never saves reaches an empty server as it was')
 
 const { download } = await exportBackupFile(old.page)
@@ -93,8 +93,8 @@ await clickAndReload(restorer.page, restorer.page.getByRole('button', { name: 'S
 await synced(restorer.page)
 const afterImport = await device()
 await afterImport.open()
-await openWorkoutTab(afterImport.page, 'Plano de treino')
-assert((await planTabs(afterImport.page)).includes('Plano antigo'), 'a backup replaced in one browser reaches the server: a fresh browser opens on Plano antigo')
+await openWorkoutTab(afterImport.page, 'Registo')
+assert(await earlierSessions(afterImport.page).count() === 1, 'a backup replaced in one browser reaches the server: a fresh browser opens with its sessions')
 
 for (const d of devices) d.noErrors()
 await browser.close()

@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
 import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
+import { blockExercises } from '../domain/exerciseRuns.ts'
 import type { IsoDate } from '../domain/types.ts'
-import { blockExercises } from '../domain/blocks.ts'
 import type { WorkoutBlock, WorkoutPlan } from '../domain/workouts.ts'
+import type { RunState } from '../modules/block-state/index.ts'
 import { BlockMuscles } from './BlockMuscles.tsx'
 import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
@@ -14,12 +15,12 @@ import { useWorkouts } from './workoutStoreContext.ts'
 interface BlockProps {
   plan: WorkoutPlan
   block: WorkoutBlock
-  currentWeek: number | null
+  runs: readonly RunState[] | null
   today: IsoDate
 }
 
-export function BlockEditor({ plan, block, currentWeek, today }: BlockProps) {
-  const { state: { exercises, sessions }, dispatch } = useWorkouts()
+export function BlockEditor({ plan, block, runs, today }: BlockProps) {
+  const { state: { exercises }, dispatch } = useWorkouts()
   const titleId = useId()
   const [dayIndex, setDayIndex] = useState(0)
   const readOnly = useReadOnly()
@@ -88,7 +89,7 @@ export function BlockEditor({ plan, block, currentWeek, today }: BlockProps) {
           ))}
         </nav>
       </div>
-      <DayEditor key={day.id} planId={planId} blockId={blockId} day={day} before={before} runs={currentWeek === null ? null : { sessions, week: currentWeek }} today={today} />
+      <DayEditor key={day.id} planId={planId} block={block} day={day} before={before} runs={runs} today={today} />
       <BlockMuscles days={days} exercises={exercises} />
     </>
   )

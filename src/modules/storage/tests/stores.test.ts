@@ -24,12 +24,12 @@ describe('the text each store writes', () => {
 
   it('workout plans', () => {
     const day = (id: string, exercises: PlannedExercise[] = []) => ({ id: ids.day(id), name: id, exercises })
-    const days = [day('Push', [{ exerciseId: ids.exercise('x1'), role: 'main', sets: 3, reps: { min: 6, max: 8 }, weeks: null, since: null }]), day('Pull'), day('Full body')] as const
-    const blocks = [{ id: ids.block('wb1'), name: 'Bloco A', weeks: 2, light: true, days }] as const
+    const days = [day('Push', [{ exerciseId: ids.exercise('x1'), role: 'main', sets: 3, reps: { min: 6, max: 8 } }]), day('Pull'), day('Full body')] as const
+    const blocks = [{ id: ids.block('wb1'), name: 'Bloco A', weeks: 2, light: true, days, runs: [{ exerciseId: ids.exercise('x1'), weeks: null, since: date('2026-10-05') }] }] as const
     const plans: WorkoutPlan[] = [{ id: ids.plan('wp1'), name: 'Força', split: 'ppf', blocks, start: { blockId: ids.block('wb1'), since: date('2026-10-05') } }]
     expect(written((page) => page.saveStore('workoutPlans', { plans, activePlanId: ids.plan('wp1') }))).toMatchInlineSnapshot(`
       {
-        "workout-tracking:workout-plans": "{"version":4,"plans":[{"id":"wp1","name":"Força","split":"ppf","blocks":[{"id":"wb1","name":"Bloco A","weeks":2,"light":true,"days":[{"id":"Push","name":"Push","exercises":[{"exerciseId":"x1","role":"main","sets":3,"reps":{"min":6,"max":8},"weeks":null,"since":null}]},{"id":"Pull","name":"Pull","exercises":[]},{"id":"Full body","name":"Full body","exercises":[]}]}],"start":{"blockId":"wb1","since":"2026-10-05"}}],"activePlanId":"wp1"}",
+        "workout-tracking:workout-plans": "{"version":5,"plans":[{"id":"wp1","name":"Força","split":"ppf","blocks":[{"id":"wb1","name":"Bloco A","weeks":2,"light":true,"days":[{"id":"Push","name":"Push","exercises":[{"exerciseId":"x1","role":"main","sets":3,"reps":{"min":6,"max":8}}]},{"id":"Pull","name":"Pull","exercises":[]},{"id":"Full body","name":"Full body","exercises":[]}],"runs":[{"exerciseId":"x1","weeks":null,"since":"2026-10-05"}]}],"start":{"blockId":"wb1","since":"2026-10-05"}}],"activePlanId":"wp1"}",
       }
     `)
   })
@@ -107,29 +107,29 @@ describe('saving a store', () => {
 })
 
 describe('opening the stores as the app starts', () => {
-  const PLANS_V3 = JSON.stringify({ version: 3, plans: [], activePlanId: null })
+  const SESSIONS_V3 = JSON.stringify({ version: 3, sessions: [] })
   const EXERCISES_TEXT = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
 
   it('reports the stores read from an older version, and only those', () => {
-    const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: PLANS_V3, [STORE_ADDRESS.exercises]: EXERCISES_TEXT, [STORE_ADDRESS.equipment]: '{' })
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V3, [STORE_ADDRESS.exercises]: EXERCISES_TEXT, [STORE_ADDRESS.equipment]: '{' })
     const page = openOn(storage)
     const opened = page.openAll()
-    expect(opened.migrated).toEqual(['workoutPlans'])
+    expect(opened.migrated).toEqual(['workoutSessions'])
     expect(opened.data).toEqual({ ...openOn(memoryStorage()).loadAll(), exercises: [{ id: 'x1', name: 'Supino' }], equipment: freshEquipment() })
   })
 
   it('writes each migrated store at the current version and leaves every other store as it was', () => {
-    const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: PLANS_V3, [STORE_ADDRESS.exercises]: EXERCISES_TEXT })
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V3, [STORE_ADDRESS.exercises]: EXERCISES_TEXT })
     const page = openOn(storage)
     page.saveMigrated(page.openAll())
-    expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe('{"version":4,"plans":[],"activePlanId":null}')
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe('{"version":4,"sessions":[]}')
     expect(storage.data[STORE_ADDRESS.exercises]).toBe(EXERCISES_TEXT)
     expect(Object.keys(storage.data).filter((key) => key.includes(':migrated:'))).toHaveLength(1)
   })
 
   it('writes a migrated store once when the app runs its start twice, as React StrictMode does', () => {
     const writes: string[] = []
-    const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: PLANS_V3 })
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V3 })
     const write = storage.setItem
     storage.setItem = (key: string, text: string) => void (writes.push(key), write(key, text))
     const page = openOn(storage)
@@ -137,7 +137,7 @@ describe('opening the stores as the app starts', () => {
     writes.length = 0
     page.saveMigrated(opened)
     page.saveMigrated(opened)
-    expect(writes).toEqual([STORE_ADDRESS.workoutPlans])
+    expect(writes).toEqual([STORE_ADDRESS.workoutSessions])
   })
 
   it('writes nothing to a storage that holds no store', () => {

@@ -1,48 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { suggestTarget } from './progression.ts'
 import { emptyWorkouts, parseRepRange } from './workouts.ts'
-import type { BlockOf, PlannedExercise, WorkoutState } from './workouts.ts'
-import type { SetValues, WorkoutAction } from './workoutReducer.ts'
+import type { PlannedExercise, WorkoutState } from './workouts.ts'
+import type { SetValues } from './workoutReducer.ts'
 import { parseWorkoutSessions } from './workoutStorage.ts'
-import { B, P, PUSH, REMO, S1, SUPINO, TODAY, block, created, cycle, day, done, pending, planned, run, session, ids } from './workoutFixtures.ts'
-
-const PLAN = ids.plan('p')
-const BLOCK = ids.block('A')
-const twoDays: BlockOf<'ppf'>['days'] = [
-  { id: ids.day('a1'), name: 'Push', exercises: [planned(SUPINO, 'main')] },
-  { id: ids.day('a2'), name: 'Pull', exercises: [planned(REMO, 'secondary'), planned(SUPINO, 'secondary')] },
-  { id: ids.day('a3'), name: 'Full body', exercises: [planned(REMO, 'main')] },
-]
-const withRuns: WorkoutState = {
-  ...emptyWorkouts(),
-  exercises: [
-    { id: SUPINO, name: 'Supino' },
-    { id: REMO, name: 'Remo' },
-  ],
-  plans: [cycle(null, [block('A', 6, twoDays)])],
-  activePlanId: PLAN,
-}
-const slots = (s: WorkoutState) => s.plans[0].blocks[0].days.map((d) => d.exercises.map((p) => [p.exerciseId, p.weeks, p.since]))
-
-describe('a due Exercise Run, block-wide', () => {
-  it('Mais 4 semanas sets the run’s weeks on every day of the block it is planned in, and nothing else', () => {
-    const s = run([{ type: 'extendExerciseRun', planId: PLAN, blockId: BLOCK, exerciseId: SUPINO, weeks: 12 }], withRuns)
-    expect(slots(s)).toEqual([[[SUPINO, 12, null]], [[REMO, null, null], [SUPINO, 12, null]], [[REMO, null, null]]])
-  })
-
-  it('refuses run weeks outside 1 to 52', () => {
-    for (const weeks of [0, 53, 2.5]) expect(run([{ type: 'extendExerciseRun', planId: PLAN, blockId: BLOCK, exerciseId: SUPINO, weeks }], withRuns)).toBe(withRuns)
-  })
-
-  it('Trocar swaps it on every day it is planned in for one new Exercise, from today, except a day that already has it', () => {
-    const swap = (name: string): WorkoutAction => ({ type: 'swapExerciseRun', planId: PLAN, blockId: BLOCK, exerciseId: SUPINO, name, newExerciseId: ids.exercise('e1'), today: TODAY })
-    const s = run([swap('Supino inclinado')], withRuns)
-    const E1 = ids.exercise('e1')
-    expect(slots(s)).toEqual([[[E1, null, TODAY]], [[REMO, null, null], [E1, null, TODAY]], [[REMO, null, null]]])
-    expect(s.exercises.filter((e) => e.id === E1)).toEqual([{ id: E1, name: 'Supino inclinado' }])
-    expect(slots(run([swap('remo')], withRuns))).toEqual([[[REMO, null, TODAY]], [[REMO, null, null], [SUPINO, null, null]], [[REMO, null, null]]])
-  })
-})
+import { B, P, PUSH, S1, SUPINO, created, day, done, pending, run, session } from './workoutFixtures.ts'
 
 describe('the reducer refuses what the store would not read', () => {
   const start: WorkoutState = { ...emptyWorkouts(), sessions: [session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [pending(8, 60)] }])] }

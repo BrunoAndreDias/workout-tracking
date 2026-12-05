@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, allowWrites, appUrl, assert, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Plans, SHOTS, storageFullLine, synced, V1_PLANS } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -33,19 +33,19 @@ assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_ADDRESS.th
 
 const migrated = await openPage(browser)
 const old = migrated.page
-await seedV1Plans(old)
-await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_ADDRESS.workoutPlans}:migrated:`] })
+await seedV1Sessions(old)
+await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_ADDRESS.workoutSessions}:migrated:`] })
 await loadApp(old, URL + '#treino')
 await storageFullLine(old).waitFor()
-await openWorkoutTab(old, 'Plano de treino')
-assert((await planTabs(old)).includes('Plano antigo'), 'a version 1 plan whose copy the storage refuses still opens')
+await openWorkoutTab(old, 'Registo')
+assert(await earlierSessions(old).count() === 1, 'version 1 sessions whose copy the storage refuses still open')
 const keys = () => old.evaluate(() => Object.keys(localStorage))
-assert(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutPlans) === V1_PLANS, 'the version 1 text stays in place while its copy cannot be kept')
+assert(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutSessions) === V1_SESSIONS, 'the version 1 text stays in place while its copy cannot be kept')
 assert(!(await keys()).some((k) => k.includes(':migrated:')), 'no copy was kept')
 await reloadApp(old)
 await synced(old)
-assert((await keys()).some((k) => k.startsWith(`${STORE_ADDRESS.workoutPlans}:migrated:`)), 'a start with room keeps the copy')
-assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutPlans)).version === 4, 'and then saves the plans at version 4')
+assert((await keys()).some((k) => k.startsWith(`${STORE_ADDRESS.workoutSessions}:migrated:`)), 'a start with room keeps the copy')
+assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutSessions)).version === 4, 'and then saves the sessions at version 4')
 assert(await storageFullLine(old).count() === 0, 'and the line is gone')
 
 noErrors()

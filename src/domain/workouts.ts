@@ -32,8 +32,12 @@ export interface PlannedExercise {
   readonly role: Role
   readonly sets: number
   readonly reps: RepRange
+}
+
+export interface ExerciseRun {
+  readonly exerciseId: ExerciseId
   readonly weeks: number | null
-  readonly since: IsoDate | null
+  readonly since: IsoDate
 }
 
 export interface WorkoutDay {
@@ -61,6 +65,7 @@ export interface BlockOf<S extends Split> {
   readonly weeks: number
   readonly light: boolean
   readonly days: DaysOf<S>
+  readonly runs: readonly ExerciseRun[]
 }
 
 export interface CycleStart {
@@ -161,6 +166,18 @@ export const emptyWorkouts = (): WorkoutState => ({ exercises: [], plans: [], ac
 const isWhole = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
 
 export const isBlockWeeks = (v: unknown): v is number => isWhole(v, 1, MAX_BLOCK_WEEKS)
+
+export const isRunWeeks = (weeks: unknown): weeks is number | null => weeks === null || isBlockWeeks(weeks)
+
+export function findDay(plans: readonly WorkoutPlan[], dayId: WorkoutDayId): WorkoutDay | undefined {
+  for (const plan of plans) {
+    for (const block of plan.blocks) {
+      const day = block.days.find((d) => d.id === dayId)
+      if (day) return day
+    }
+  }
+  return undefined
+}
 
 export const isKg = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TYPED
 

@@ -12,7 +12,8 @@ A change sent again because its answer was lost carries the same document on an 
 A browser's localStorage is its working copy, refreshed from the server each time the app opens.
 The app writes a Store only after the user changes it, or once as it opens to rewrite a document of an older version at the current one, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
 Every stored document carries a version, and the app reads each older version forward instead of refusing it, keeping the old text under `:migrated:` first.
-A Workout Plan of version 1 or 2 whose blocks do not all have 3 or 4 days cannot become a Training Split and is dropped; one of version 3 or later that does not fit its split refuses the whole document, because code that already knew splits wrote it.
+Workout Plans are the exception. A plans document older than version 5, from before one Exercise Run per Exercise per Training Block, is refused and kept under `:unreadable:`, and the app starts with no plan. The document stays in place until the user saves a plan ([ADR-0037](adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
+A Workout Plan that does not fit its split refuses the whole document.
 A stored document is read whole or not at all: one item the app cannot read, two items sharing an id, or two Exercises sharing a name, ignoring case and surrounding spaces, refuses it.
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme, or put a Store back after applying a Backup failed.
 Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was.
@@ -41,7 +42,7 @@ Importing either merges it in or replaces everything.
 Restoring a Backup is one action of the Storage Session. It takes the file's data and merge or replace, and returns the outcome. The Backup screen only asks before a replace, shows a refusal or reloads.
 The Apple Watch values and workouts of a Backup from an older version of this app are ignored.
 A Backup from the meal-planning app is rejected like any other file that is not this app's.
-A Workout Plan in a file from before Training Splits that fits no split is dropped from the import, not a reason to reject the file.
+A file whose Workout Plans are older than version 5 is rejected like any other invalid file ([ADR-0037](adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
 A merge adds the Exercises, Workout Plans and Workout Sessions the user does not already have, by id (a session brings its end feel and After-effects with it).
 Locais and the user's own Material are added by id, and a Material correction only for an Exercise the user has not corrected; the active Local stays, or becomes the file's when the user has none.
 An incoming Exercise named like one the user has, ignoring case, becomes that one, in its sets and its After-effects alike.

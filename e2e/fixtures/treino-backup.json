@@ -13,7 +13,7 @@
       ]
     },
     "workoutPlans": {
-      "version": 3,
+      "version": 5,
       "plans": [
         {
           "id": "wp-1",
@@ -24,17 +24,7 @@
               "id": "wb-1",
               "name": "Bloco A",
               "weeks": 6,
-              "rir": [
-                {
-                  "min": 4,
-                  "max": 5
-                },
-                null,
-                null,
-                null,
-                null,
-                null
-              ],
+              "light": false,
               "days": [
                 {
                   "id": "Push",
@@ -47,9 +37,7 @@
                       "reps": {
                         "min": 6,
                         "max": 8
-                      },
-                      "weeks": null,
-                      "since": "2026-04-27"
+                      }
                     }
                   ]
                 },
@@ -62,6 +50,13 @@
                   "id": "Full body",
                   "name": "Full body",
                   "exercises": []
+                }
+              ],
+              "runs": [
+                {
+                  "exerciseId": "ex-supino",
+                  "weeks": null,
+                  "since": "2026-04-27"
                 }
               ]
             }

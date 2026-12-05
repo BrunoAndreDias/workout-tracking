@@ -3,13 +3,13 @@ import { mint } from './brands.ts'
 import { parseIsoDate } from './dates.ts'
 import { isExerciseId, isGymId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWorkoutSessionId } from './ids.ts'
 import { isLocalDateTime } from './notes.ts'
-import { blockPosition } from './blocks.ts'
 import { equipmentReducer, freshEquipment, isCustomEquipmentId } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import type { TimedNote } from './notes.ts'
 import { emptyWorkouts } from './workouts.ts'
+import { syncRuns } from './exerciseRuns.ts'
 import { workoutReducer } from './workoutReducer.ts'
-import type { BlockOf, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
+import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
 import type { WorkoutAction } from './workoutReducer.ts'
 
 export const date = (s: string) => {
@@ -55,7 +55,7 @@ export const session = (id: string, on: string, exercises: WorkoutSession['exerc
   exercises,
 })
 
-export const planned = (exerciseId: ExerciseId, role: PlannedExercise['role'], sets = 3, reps = { min: 6, max: 8 }): PlannedExercise => ({ exerciseId, role, sets, reps, weeks: null, since: null })
+export const planned = (exerciseId: ExerciseId, role: PlannedExercise['role'], sets = 3, reps = { min: 6, max: 8 }): PlannedExercise => ({ exerciseId, role, sets, reps })
 
 export const PEITO: WorkoutDay = { id: ids.day('d-peito'), name: 'Peito', exercises: [planned(SUPINO, 'main', 4), planned(REMO, 'isolation', 2, { min: 10, max: 15 })] }
 
@@ -84,25 +84,17 @@ export const BENCH = PUSH.exercises[0].exerciseId
 
 export const day = (state: WorkoutState, i = 0) => state.plans[0].blocks[0].days[i]
 
-const day3 = (prefix: string, exercises: ExerciseId[]): BlockOf<'ppf'>['days'] => [
-  { id: ids.day(`${prefix}1`), name: `${prefix}1`, exercises: exercises.map((e) => planned(e, 'main')) },
-  { id: ids.day(`${prefix}2`), name: `${prefix}2`, exercises: [] },
-  { id: ids.day(`${prefix}3`), name: `${prefix}3`, exercises: [] },
-]
+export const exerciseRun = (exerciseId: ExerciseId, weeks: number | null, since: string): ExerciseRun => ({ exerciseId, weeks, since: date(since) })
 
-export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): BlockOf<'ppf'> => ({
-  id: ids.block(id),
-  name: `Bloco ${id}`,
-  weeks,
-  light: false,
-  days,
-})
+const RUNS_SINCE = '2026-01-05'
 
-export const BLOCK_A = block('A', 2, day3('a', [SQUAT, SUPINO]))
+export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): BlockOf<'ppf'> =>
+  syncRuns(
+    { id: ids.block(id), name: `Bloco ${id}`, weeks, light: false, days, runs: [] },
+    days.flatMap((d) => d.exercises.map((p) => exerciseRun(p.exerciseId, null, RUNS_SINCE))),
+  )
 
-export const BLOCK_B = block('B', 1, day3('b', [SQUAT, REMO]))
-
-export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'] = [BLOCK_A, BLOCK_B], blockId = 'A'): WorkoutPlan => ({
+export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], blockId: string): WorkoutPlan => ({
   id: ids.plan('p'),
   name: 'Força',
   split: 'ppf',
@@ -111,10 +103,3 @@ export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'] = 
 })
 
 export const trained = (on: string, dayId: string | null = null) => session(`s-${on}`, on, [{ exerciseId: SQUAT, sets: [done(5, 100)] }], dayId)
-
-export const where = (plan: WorkoutPlan, sessions: WorkoutSession[], on: string) => {
-  const p = blockPosition(plan, sessions, date(on))
-  return p && { block: p.block.name, week: p.week, movedFrom: p.movedFrom?.name ?? null }
-}
-
-export const MONDAY = '2026-10-05'

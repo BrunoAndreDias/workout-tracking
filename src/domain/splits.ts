@@ -1,5 +1,6 @@
 import { catalogById, catalogEntry } from './exerciseCatalog.ts'
 import { resolveExercise } from './names.ts'
+import { syncRuns } from './exerciseRuns.ts'
 import { mint } from './brands.ts'
 import { isWorkoutDayId } from './ids.ts'
 import type { CatalogId } from './catalogEntries.ts'
@@ -206,8 +207,9 @@ export function templateBlock<S extends Split>(
   const days = specs.map((spec, i) => ({
     id: blockDayId(blockId, i),
     name: spec.name,
-    exercises: spec.slots.map((slot) => ({ exerciseId: idOf(slot.exercise), role: slot.role, sets: DEFAULT_SETS, reps: ROLE_REPS[slot.role], weeks: ROLE_WEEKS[slot.role], since })),
+    exercises: spec.slots.map((slot) => ({ exerciseId: idOf(slot.exercise), role: slot.role, sets: DEFAULT_SETS, reps: ROLE_REPS[slot.role] })),
   }))
   if (!hasSplitDays(split, days)) throw new Error(`The ${split} template does not have its split's days`)
-  return { block: { id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, light: false, days }, exercises: known }
+  const fresh = days.flatMap((d) => d.exercises.map((p) => ({ exerciseId: p.exerciseId, weeks: ROLE_WEEKS[p.role], since })))
+  return { block: syncRuns({ id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, light: false, days, runs: [] }, fresh), exercises: known }
 }

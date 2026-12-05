@@ -6,9 +6,9 @@ import type { DayMuscle } from '../domain/muscles.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { defaultRole, isRole, ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
-import { isRunDue, weeksRun } from '../domain/blocks.ts'
 import { nameLookup, ROLES } from '../domain/workouts.ts'
-import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
+import type { WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
+import type { RunState } from '../modules/block-state/index.ts'
 import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
@@ -41,25 +41,31 @@ function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle
 
 interface DayProps {
   planId: WorkoutPlanId
-  blockId: WorkoutBlockId
+  block: WorkoutBlock
   day: WorkoutDay
   before: ReadonlySet<ExerciseId> | null
-  runs: { sessions: readonly WorkoutSession[]; week: number } | null
+  runs: readonly RunState[] | null
   today: IsoDate
 }
 
-function RunLine({ weeks, done, week }: { weeks: number | null; done: number; week: number }) {
-  if (isRunDue(weeks, done, week)) return <span className="missing-line">Rever: {plural(done, 'semana feita', 'semanas feitas')}</span>
-  if (weeks !== null && done >= weeks) return <span className="run-line">{`exercício na semana ${done + 1} · troca no próximo bloco`}</span>
-  return <span className="run-line">{weeks === null ? `exercício na semana ${done + 1} · sem limite` : `exercício na semana ${done + 1} de ${weeks}`}</span>
+function RunLine({ run }: { run: RunState }) {
+  switch (run.status) {
+    case 'due':
+      return <span className="missing-line">Rever: {plural(run.done, 'semana feita', 'semanas feitas')}</span>
+    case 'nextBlock':
+      return <span className="run-line">{`exercício na semana ${run.week} · troca no próximo bloco`}</span>
+    case 'running':
+      return <span className="run-line">{run.weeks === null ? `exercício na semana ${run.week} · sem limite` : `exercício na semana ${run.week} de ${run.weeks}`}</span>
+  }
 }
 
-export function DayEditor({ planId, blockId, day, before, runs, today }: DayProps) {
+export function DayEditor({ planId, block, day, before, runs, today }: DayProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState<{ swapping: ExerciseId | null } | null>(null)
   const { state: equipment } = useEquipment()
   const readOnly = useReadOnly()
   const dayId: WorkoutDayId = day.id
+  const blockId: WorkoutBlockId = block.id
   const nameOf = nameLookup(exercises)
   const muscles = dayMuscleSets(day, nameOf)
   const onPick = (name: string) => {
@@ -76,6 +82,8 @@ export function DayEditor({ planId, blockId, day, before, runs, today }: DayProp
         <ul className="planned-list">
           {day.exercises.map((p) => {
             const name = nameOf(p.exerciseId)
+            const run = runs?.find((r) => r.exerciseId === p.exerciseId)
+            const weeks = block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks ?? null
             const isNew = before !== null && !before.has(p.exerciseId)
             const missing = missingAt(equipment, name)
             const set = (change: Partial<typeof p>) => dispatch({ type: 'setPlannedExercise', planId, blockId, dayId, planned: { ...p, ...change } })
@@ -108,14 +116,22 @@ export function DayEditor({ planId, blockId, day, before, runs, today }: DayProp
                     {isNew && ' · novo'}
                   </span>
                   {missing.length > 0 && <MissingLine as="span" material={materialText(equipment, missing)} />}
-                  {runs && <RunLine weeks={p.weeks} done={weeksRun(p, runs.sessions, today)} week={runs.week} />}
+                  {run && <RunLine run={run} />}
                 </span>
                 <span className="planned-fields">
                   <CountField value={p.sets} required decimal={false} label={`Séries de ${name}`} min={1} onCommit={(sets) => set({ sets })} />
                   <span className="unit">×</span>
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
-                  <CountField value={p.weeks} required={false} decimal={false} min={1} placeholder="∞" label={`Semanas de ${name}`} onCommit={(weeks) => set({ weeks })} />
+                  <CountField
+                    value={weeks}
+                    required={false}
+                    decimal={false}
+                    min={1}
+                    placeholder="∞"
+                    label={`Semanas de ${name}`}
+                    onCommit={(next) => dispatch({ type: 'setExerciseRunWeeks', planId, blockId, exerciseId: p.exerciseId, weeks: next })}
+                  />
                   <span className="unit">semanas até trocar</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>

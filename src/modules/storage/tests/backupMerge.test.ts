@@ -31,6 +31,19 @@ describe('merging a Backup', () => {
     ])
   })
 
+  it('a plan brings its Exercise Runs, which follow an Exercise merged by name', () => {
+    const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'supino' }
+    const [block] = PEITO.blocks
+    const theirs: WorkoutPlan = {
+      ...PEITO,
+      id: ids.plan('wp-2'),
+      start: null,
+      blocks: [{ ...block, id: ids.block('wb-2'), days: [{ ...PEITO_DAY, id: ids.day('wd-2'), exercises: [{ ...PEITO_DAY.exercises[0], exerciseId: theirSupino.id }] }, restDay('wd-2b'), restDay('wd-2c')], runs: [{ ...block.runs[0], exerciseId: theirSupino.id, weeks: 6 }] }],
+    }
+    const merged = mergedInto(filled(), { ...EMPTY, exercises: [theirSupino], workoutPlans: { plans: [theirs], activePlanId: theirs.id } }).workoutPlans.plans[1].blocks[0]
+    expect([merged.days[0].exercises[0].exerciseId, merged.runs]).toEqual([SUPINO, [{ exerciseId: SUPINO, weeks: 6, since: block.runs[0].since }]])
+  })
+
   it('refuses a merge that would make two incoming Exercises one, naming them, instead of dropping the sets of one', () => {
     const renamed = { id: SUPINO, name: 'Supino inclinado' }
     const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'SUPINO' }
@@ -48,7 +61,7 @@ describe('merging a Backup', () => {
     const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'SUPINO' }
     const both: WorkoutSession = { ...workout('ws-2', theirSupino.id), exercises: [...workout('ws-2', theirSupino.id).exercises, ...workout('ws-2', SUPINO).exercises] }
     const day = { ...PEITO_DAY, exercises: [...PEITO_DAY.exercises, { ...PEITO_DAY.exercises[0], exerciseId: theirSupino.id }] }
-    const plan: WorkoutPlan = { ...PEITO, id: ids.plan('wp-2'), blocks: [{ ...PEITO.blocks[0], days: [day, restDay('wd-1b'), restDay('wd-1c')] }] }
+    const plan: WorkoutPlan = { ...PEITO, id: ids.plan('wp-2'), blocks: [{ ...PEITO.blocks[0], days: [day, restDay('wd-1b'), restDay('wd-1c')], runs: [...PEITO.blocks[0].runs, { ...PEITO.blocks[0].runs[0], exerciseId: theirSupino.id }] }] }
     const error = 'Não foi possível juntar: os exercícios “SUPINO” e “Supino” do ficheiro são ambos o teu “Supino”. Não foi alterado nada.'
     expect(openOn(filled()).restore({ ...EMPTY, exercises: [theirSupino], workoutSessions: [both] }, 'merge')).toEqual({ ok: false, error })
     expect(openOn(filled()).restore({ ...EMPTY, exercises: [theirSupino], workoutPlans: { plans: [plan], activePlanId: null } }, 'merge')).toEqual({ ok: false, error })

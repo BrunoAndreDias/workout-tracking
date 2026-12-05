@@ -5,6 +5,12 @@ import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile,
 const URL = appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 const DAY = '#treino/2026-05-01'
+const [forca] = fixture.stores.workoutPlans.plans
+const seeded = {
+  ...fixture.stores,
+  workoutPlans: { ...fixture.stores.workoutPlans, plans: [forca, { ...forca, id: 'wp-2', name: 'Hipertrofia', blocks: forca.blocks.map((b) => ({ ...b, id: 'wb-2', name: 'Bloco H' })), start: null }] },
+  equipment: { ...fixture.stores.equipment, gyms: [...fixture.stores.equipment.gyms, { id: 'gym-rua', name: 'Rua', has: [] }] },
+}
 
 async function addGymAndSync(page) {
   await openWorkoutTab(page, 'Material')
@@ -18,7 +24,7 @@ const browser = await chromium.launch()
 const blocked = await openPage(browser, { mobile: true, acceptDownloads: true })
 const page = blocked.page
 page.on('dialog', (d) => void d.accept())
-await seedStored(page, URL, fixture.stores)
+await seedStored(page, URL, seeded)
 await blockStorage(page)
 await loadApp(page, URL + DAY)
 await readOnlyLine(page).waitFor()
@@ -44,10 +50,23 @@ await openWorkoutTab(page, 'Plano de treino')
 assert(await page.getByRole('button', { name: 'Mudar o nome do plano' }).isDisabled() && await page.getByRole('textbox', { name: 'Semanas de Bloco A' }).isDisabled(), 'the plan cannot be edited')
 await page.getByRole('navigation', { name: 'Dias de Bloco A' }).getByRole('button', { name: 'Pull' }).click()
 await page.getByRole('region', { name: 'Pull' }).waitFor()
+const plans = page.getByRole('navigation', { name: 'Planos de treino' })
+await plans.getByRole('button', { name: 'Hipertrofia' }).click()
+await page.getByRole('navigation', { name: 'Dias de Bloco H' }).waitFor()
+assert(await plans.getByRole('button', { name: 'Hipertrofia' }).getAttribute('aria-current') === 'page', 'another plan can be viewed')
+assert(await plans.getByRole('button', { name: 'Novo plano' }).isDisabled(), 'but not created')
 await openWorkoutTab(page, 'Material')
 assert(await page.getByRole('textbox', { name: 'Nome do novo local' }).isDisabled(), 'nor the material')
+const gyms = page.getByRole('group', { name: 'Local ativo' })
+await gyms.getByRole('button', { name: 'Rua' }).click()
+await page.getByRole('list', { name: 'Material em Rua' }).waitFor()
+assert(await gyms.getByRole('button', { name: 'Rua' }).getAttribute('aria-pressed') === 'true', 'another Local’s material can be viewed')
+assert(await page.getByRole('checkbox', { name: 'Elásticos' }).isDisabled(), 'but not changed')
+await openWorkoutTab(page, 'Plano de treino')
+assert(await plans.getByRole('button', { name: 'Hipertrofia' }).getAttribute('aria-current') === 'page', 'the viewed plan stays across tabs')
 await openWorkoutTab(page, 'Registo')
 assert(JSON.stringify(await readServerStore(page, URL, 'workoutSessions')) === JSON.stringify(fixture.stores.workoutSessions), 'and the server keeps its sessions')
+assert((await readServerStore(page, URL, 'workoutPlans')).activePlanId === 'wp-1' && (await readServerStore(page, URL, 'equipment')).activeGymId === 'gym-casa', 'and its active plan and Local')
 
 const { file } = await exportBackupFile(page)
 assert(Object.keys(file.stores).join() === Object.keys(fixture.stores).join() && file.stores.workoutSessions.sessions.map((s) => s.id).join() === 'ws-1', 'Exportar dados exports the server’s copy of every store')

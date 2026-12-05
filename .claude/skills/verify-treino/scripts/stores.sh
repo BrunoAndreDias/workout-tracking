@@ -29,13 +29,13 @@ const disk = readDiskStores(db)
 if (snapshots) {
   const rows = disk.snapshots.filter((r) => store === undefined || r.key === store)
   if (rows.length === 0) console.log("stores: no snapshots")
-  for (const r of rows) console.log(store ? `== ${r.day} ${r.key}\n${pretty(r.doc)}` : `${r.day}  ${r.key}  ${r.doc.length} bytes`)
+  for (const r of rows) console.log(store ? `== ${r.day} ${r.key}\n${pretty(r.doc)}` : `${r.day}  ${r.key}  ${[...r.doc].length} bytes`)
 } else if (store) {
   const r = disk.stores.find((s) => s.key === store)
   if (!r) { console.log(`stores: ${store} is not on the server`); process.exit(0) }
   console.log(`== ${store} rev ${r.rev} updated ${r.updatedAt}\n${pretty(r.doc)}`)
 } else {
   if (disk.stores.length === 0) console.log("stores: the server holds no store")
-  for (const r of disk.stores) console.log(`${r.key}  rev ${r.rev}  ${r.updatedAt}  ${r.doc.length} bytes`)
+  for (const r of disk.stores) console.log(`${r.key}  rev ${r.rev}  ${r.updatedAt}  ${[...r.doc].length} bytes`)
 }
 ' "$ROOT" "$DB" "$@"

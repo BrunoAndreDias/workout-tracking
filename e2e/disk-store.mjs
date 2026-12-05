@@ -1,12 +1,12 @@
-import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
+import { readDiskStores } from '../server/diskStores.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
 
-const row = (name) => new DatabaseSync(DB, { readOnly: true }).prepare('SELECT doc, rev FROM stores WHERE key = ?').get(STORE_ADDRESS[name])
+const row = (name) => readDiskStores(DB).stores.find((store) => store.key === STORE_ADDRESS[name])
 const gyms = () => JSON.parse(row('equipment').doc).gyms.map((g) => g.name).join('|')
 
 const browser = await chromium.launch()

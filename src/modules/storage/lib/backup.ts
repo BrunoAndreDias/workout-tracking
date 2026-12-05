@@ -1,6 +1,6 @@
 import { isRecord } from '../../../domain/records.ts'
 import { preserveCopy, removeItem, saveItem } from './persistence.ts'
-import type { RemovableStorage, StorageLike } from './persistence.ts'
+import type { BrowserStorage, StorageLike } from './persistence.ts'
 import type { SaveReport, StorageWarningReporter } from './warning.ts'
 import { STORE_ADDRESSES } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
@@ -32,7 +32,7 @@ export interface Exported {
 
 type Exporting = { readonly kind: 'read'; readonly doc: unknown } | { readonly kind: 'absent' } | { readonly kind: 'leftOut' }
 
-function exportedDocument(storage: StorageLike, name: StoreName): Exporting {
+function exportedDocument(storage: Pick<Storage, 'getItem'>, name: StoreName): Exporting {
   try {
     const read = readStoreDocument(storage, storeDef(name))
     switch (read.kind) {
@@ -50,7 +50,7 @@ function exportedDocument(storage: StorageLike, name: StoreName): Exporting {
   }
 }
 
-export function exportBackupFrom(storage: StorageLike, now: Date): Exported {
+export function exportBackupFrom(storage: Pick<Storage, 'getItem'>, now: Date): Exported {
   const stores: Record<string, unknown> = {}
   const skipped: string[] = []
   for (const name of STORE_NAMES) {
@@ -133,13 +133,13 @@ export type ApplyMode = 'merge' | 'replace'
 type Snapshot = readonly (readonly [StoreAddress, string | null])[]
 
 interface Restoring {
-  readonly storage: RemovableStorage
+  readonly storage: BrowserStorage
   readonly warning: StorageWarningReporter
   readonly loadAll: () => AppData
   readonly saveStore: <N extends StoreName>(name: N, value: AppData[N]) => boolean
 }
 
-function readSnapshot(warning: StorageWarningReporter, storage: StorageLike): Snapshot | null {
+function readSnapshot(warning: StorageWarningReporter, storage: Pick<Storage, 'getItem'>): Snapshot | null {
   const snapshot: (readonly [StoreAddress, string | null])[] = []
   for (const address of STORE_ADDRESSES) {
     try {
@@ -152,7 +152,7 @@ function readSnapshot(warning: StorageWarningReporter, storage: StorageLike): Sn
   return snapshot
 }
 
-function keepReplacedCopies(storage: StorageLike, snapshot: Snapshot): boolean {
+function keepReplacedCopies(storage: BrowserStorage, snapshot: Snapshot): boolean {
   return snapshot.every(([address, raw]) => !raw || preserveCopy(storage, address, raw, 'replaced'))
 }
 
@@ -177,7 +177,7 @@ function writeAll({ storage, warning, saveStore }: Restoring, data: AppData, mod
   return fail(putBack(warning, storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED)
 }
 
-function putBack(warning: SaveReport, storage: RemovableStorage, snapshot: Snapshot): boolean {
+function putBack(warning: SaveReport, storage: StorageLike & Pick<Storage, 'removeItem'>, snapshot: Snapshot): boolean {
   const refusalsOnly: SaveReport = {
     reportSave(address, saved) {
       if (!saved) warning.reportSave(address, false)

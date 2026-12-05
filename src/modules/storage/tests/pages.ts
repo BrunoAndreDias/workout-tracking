@@ -1,6 +1,6 @@
 import { createStorageSession } from '../session.ts'
 import type { StorageSession } from '../session.ts'
-import type { RemovableStorage } from '../storageText.ts'
+import type { BrowserStorage } from '../storageText.ts'
 import { createStorageWarning } from '../warning.ts'
 
-export const openOn = (storage: RemovableStorage): StorageSession => createStorageSession(storage, createStorageWarning())
+export const openOn = (storage: BrowserStorage): StorageSession => createStorageSession(storage, createStorageWarning())

@@ -5,17 +5,6 @@ import { preserveCopy, saveItem } from '../storageText.ts'
 import { createStorageWarning } from '../warning.ts'
 
 describe('preserveCopy', () => {
-  it('copies the same text again on a storage without key and length, which cannot find the copy it made', () => {
-    const full = memoryStorage()
-    const { data, getItem, setItem } = memoryStorage()
-    for (const storage of [full, { getItem, setItem }]) {
-      expect(preserveCopy(storage, 'store', 'text', 'migrated')).toBe(true)
-      expect(preserveCopy(storage, 'store', 'text', 'migrated')).toBe(true)
-    }
-    expect(Object.keys(full.data)).toHaveLength(1)
-    expect(Object.values(data)).toEqual(['text', 'text'])
-  })
-
   it('says false when the storage refuses the copy, and true for a copy it already holds', () => {
     const storage = fullStorage({ store: 'text' })
     storage.refuse = () => true

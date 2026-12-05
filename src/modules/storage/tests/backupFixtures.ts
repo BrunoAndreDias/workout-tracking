@@ -4,7 +4,7 @@ import type { ExerciseId } from '../../../domain/types.ts'
 import { CASA, ELASTICOS, SUPINO, date, ids, material } from '../../../domain/workoutFixtures.ts'
 import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import type { RemovableStorage } from '../storageText.ts'
+import type { BrowserStorage } from '../storageText.ts'
 import { parseBackup } from '../session.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'
@@ -55,7 +55,7 @@ export const parsed = (raw: unknown): AppData => {
   return r.value
 }
 
-export const mergedInto = (storage: RemovableStorage, incoming: AppData): AppData => {
+export const mergedInto = (storage: BrowserStorage, incoming: AppData): AppData => {
   const r = openOn(storage).restore(incoming, 'merge')
   if (!r.ok) throw new Error(r.error)
   return openOn(storage).loadAll()

@@ -1,5 +1,5 @@
 import { preserveCopy, saveItem } from './persistence.ts'
-import type { CopyReason, RemovableStorage } from './persistence.ts'
+import type { CopyReason, BrowserStorage } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import type { StorageWarning, StorageWarningReporter } from './warning.ts'
 import type { DeviceAddress, StoreAddress } from '../addresses.ts'
@@ -22,7 +22,7 @@ export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'un
 
 const LABELS = new Map<StoreAddress, string>(Object.values(STORES).map((def) => [def.address, def.label]))
 
-export function createStorageSession(storage: RemovableStorage, warning: StorageWarningReporter): StorageSession {
+export function createStorageSession(storage: BrowserStorage, warning: StorageWarningReporter): StorageSession {
   const readFrom = new WeakMap<object, string>()
   const uncopied = new Map<StoreAddress, { text: string; reason: CopyReason }>()
 

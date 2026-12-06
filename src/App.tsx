@@ -14,7 +14,7 @@ import { StorageSessionContext } from './ui/storageSessionContext.ts'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutStoreContext } from './ui/workoutStoreContext.ts'
 import { WorkoutView } from './ui/WorkoutView.tsx'
-import type { Sync } from './modules/sync/sync.ts'
+import type { StoreAccess } from './modules/sync/sync.ts'
 
 function dateFromHash(): IsoDate | null {
   const [id, arg] = window.location.hash.slice(1).split('/')
@@ -63,12 +63,9 @@ function useSaveAfterChange<N extends keyof AppData>(session: StorageSession, na
   }, [session, name, value, asOpened])
 }
 
-export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly' } | { readonly kind: 'serverDown' }
-
 export default function App({ access, session }: { access: StoreAccess; session: StorageSession }) {
   const sync = access.kind === 'synced' ? access.sync : null
   const readOnly = sync === null
-  const serverDown = access.kind === 'serverDown'
   const [opened] = useState(() => session.openAll())
   const stored = opened.data
   const [workouts, dispatchWorkouts] = useReducer(workoutReducer, { exercises: stored.exercises, ...stored.workoutPlans, sessions: stored.workoutSessions })
@@ -102,7 +99,7 @@ export default function App({ access, session }: { access: StoreAccess; session:
       <div>
         <div className="page">
           <SyncLine sync={sync} />
-          {readOnly && <ReadOnlyLine serverDown={serverDown} />}
+          {readOnly && <ReadOnlyLine serverDown={access.kind === 'serverDown'} />}
 
           <main className="main">
             <ReadOnlyContext value={readOnly}>
@@ -113,7 +110,7 @@ export default function App({ access, session }: { access: StoreAccess; session:
               </WorkoutStoreContext>
             </ReadOnlyContext>
           </main>
-          <BackupSection canImport={!readOnly} serverDown={serverDown} />
+          <BackupSection access={access.kind} />
           <FeedbackButton />
         </div>
       </div>

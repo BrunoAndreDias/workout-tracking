@@ -7,7 +7,7 @@ import { createStorageSession } from './modules/storage/session.ts'
 import { createStorageWarning } from './modules/storage/warning.ts'
 import type { StorageReport } from './modules/storage/warning.ts'
 import { readServerCopy, startSync } from './modules/sync/sync.ts'
-import type { StoreAccess } from './App.tsx'
+import type { StoreAccess } from './modules/sync/sync.ts'
 import { CrashPage, RootErrorBoundary } from './ui/CrashPage.tsx'
 
 const container = document.getElementById('root')
@@ -22,17 +22,17 @@ function browserStorage(): BrowserStorage | null {
   }
 }
 
-async function openStores(warning: StorageReport): Promise<{ access: StoreAccess; storage: BrowserStorage; kept: BrowserStorage | null }> {
+async function openStores(warning: StorageReport): Promise<{ access: StoreAccess; storage: BrowserStorage; exportable: BrowserStorage | null }> {
   const storage = browserStorage()
   if (!storage) {
     const copy = await readServerCopy()
-    if (copy.kind === 'unreachable') return { access: { kind: 'serverDown' }, storage: memoryStorage(), kept: null }
-    return { access: { kind: 'readOnly' }, storage: copy.storage, kept: copy.storage }
+    if (copy.kind === 'unreachable') return { access: { kind: 'serverDown' }, storage: memoryStorage(), exportable: null }
+    return { access: { kind: 'readOnly' }, storage: copy.storage, exportable: copy.storage }
   }
   const sync = await startSync({ storage, warning })
   window.addEventListener('online', () => void sync.flush())
   document.addEventListener('visibilitychange', () => void sync.flush())
-  return { access: { kind: 'synced', sync }, storage: sync.storage, kept: sync.storage }
+  return { access: { kind: 'synced', sync }, storage: sync.storage, exportable: sync.storage }
 }
 
 async function start() {
@@ -40,13 +40,13 @@ async function start() {
   let crashStorage: () => BrowserStorage | null = browserStorage
   try {
     const stores = openStores(warning).then((got) => {
-      crashStorage = () => got.kept
+      crashStorage = () => got.exportable
       return got
     })
-    const [{ access, storage, kept }, { default: App }] = await Promise.all([stores, import('./App.tsx')])
+    const [{ access, storage, exportable }, { default: App }] = await Promise.all([stores, import('./App.tsx')])
     root.render(
       <StrictMode>
-        <RootErrorBoundary storage={kept}>
+        <RootErrorBoundary storage={exportable}>
           <App access={access} session={createStorageSession(storage, warning)} />
         </RootErrorBoundary>
       </StrictMode>,

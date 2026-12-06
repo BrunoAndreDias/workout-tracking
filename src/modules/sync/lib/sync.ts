@@ -44,6 +44,8 @@ const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((
 const STORES_PATH = '/api/stores'
 const PULL_TIMEOUT_MS = 4000
 
+export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly' } | { readonly kind: 'serverDown' }
+
 type ServerCopy = { readonly kind: 'read'; readonly storage: BrowserStorage } | { readonly kind: 'unreachable' }
 
 export async function readServerCopy(request: typeof fetch = globalThis.fetch, timeoutMs = PULL_TIMEOUT_MS): Promise<ServerCopy> {

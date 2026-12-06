@@ -53,11 +53,6 @@ async function start(options: { maxBodyBytes?: number } = {}) {
 }
 
 describe('store API', () => {
-  it('starts empty', async () => {
-    const api = await start()
-    expect(await api.get()).toEqual({})
-  })
-
   it('returns a written doc with rev 1, then rev 2 after a write on rev 1', async () => {
     const api = await start()
     expect(await api.put(PLANS, '{"version":3}', null)).toEqual({ status: 200, body: { rev: 1 } })

@@ -33,6 +33,7 @@ await notes.fill('Bom treino.')
 
 await dictateButton().click()
 await page.getByRole('button', { name: 'Parar ditado' }).waitFor()
+await page.waitForTimeout(500)
 await openWorkoutTab(page, 'Material')
 await openWorkoutTab(page, 'Registo')
 await dictateButton().waitFor()

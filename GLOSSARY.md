@@ -142,6 +142,16 @@ Picking a RIR also fills the next pending set that has none.
 Sets logged before done sets existed count as done when they have reps.
 _Avoid_: Rep set, entry; "filled" for done
 
+**Cardio** (Cardio):
+Time spent on cardio, in whole minutes, with no activity, distance, pace or intensity.
+A Workout Day may plan one, such as 10 minutes or a full hour, and a Workout Session may hold one, so a session can mix strength and cardio or be cardio only.
+A Workout Day or a Workout Session holds at most one.
+Starting a session from a day fills its Cardio with the planned minutes, pending until the user's tap marks it done; the minutes logged never change the plan.
+There is no least or greatest number of minutes beyond one: a Cardio of no minutes is not counted, and one of a single minute is.
+Cardio is not training volume: it never counts toward a Training Block's weeks, the muscle groups trained, the sets of the Reference Range or a Suggested Target.
+A cardio-only session reads "Cardio" in the calendar, and a session that mixes both reads as its Workout Day.
+_Avoid_: Exercise (an Exercise has muscle groups, a Role and sets), activity, aerobic
+
 **Exercise Note** (Nota):
 A Timed Note on one Exercise of one Workout Session, for pain, discomfort or anything else about how that Exercise went. Starting a session never copies one.
 

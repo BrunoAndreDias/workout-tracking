@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { suggestTarget } from './progression.ts'
 import { emptyWorkouts, parseRepRange } from './workouts.ts'
 import type { PlannedExercise, WorkoutState } from './workouts.ts'
 import type { SetValues } from './workoutReducer.ts'
@@ -55,13 +54,8 @@ describe('one limit for the field, the store and the suggestion', () => {
   })
 
   it('a stored set above 9999 kg makes the sessions unreadable', () => {
-    const stored = (kg: number) => ({ version: 4, sessions: [session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, kg)] }])] })
+    const stored = (kg: number) => ({ version: 5, sessions: [session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, kg)] }])] })
     expect(parseWorkoutSessions(stored(9999))).not.toBeNull()
     expect(parseWorkoutSessions(stored(10000))).toBeNull()
-  })
-
-  it('the load never steps up past 9999 kg', () => {
-    const target = { min: 2, max: 2, light: false }
-    expect(suggestTarget({ sets: [{ done: true, kg: 9999, reps: 9, rir: null }], previous: target, next: target, range: { min: 6, max: 8 } })).toMatchObject({ kg: 9999, reps: 8, change: 'keep' })
   })
 })

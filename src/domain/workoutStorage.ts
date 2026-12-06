@@ -14,7 +14,7 @@ import type { AfterEffect, BlockOf, CycleStart, Exercise, ExerciseRun, LoggedSet
 
 const EXERCISE_VERSIONS = [1] as const
 const PLAN_VERSIONS = [5] as const
-const SESSION_VERSIONS = [1, 2, 3, 4] as const
+const SESSION_VERSIONS = [1, 2, 3, 4, 5] as const
 
 export const EXERCISES_SCHEMA_VERSION = latestVersion(EXERCISE_VERSIONS)
 export const WORKOUT_PLANS_SCHEMA_VERSION = latestVersion(PLAN_VERSIONS)
@@ -160,13 +160,20 @@ function parseTarget(raw: unknown): SetTarget | null {
   return { kg: raw.kg, reps: raw.reps, rir: raw.rir, ...(raw.rirMax !== undefined && { rirMax: raw.rirMax }), ...(raw.light && { light: true }) }
 }
 
-function parseSessionExercise(raw: unknown, legacy: boolean): SessionExercise | null {
+function parseReason(raw: unknown): string | null | undefined {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'string') return null
+  return raw === '' ? undefined : raw
+}
+
+function parseSessionExercise(raw: unknown, version: (typeof SESSION_VERSIONS)[number]): SessionExercise | null {
   if (!isRecord(raw) || !isExerciseId(raw.exerciseId)) return null
-  const sets = parseList(raw.sets, (r) => parseSet(r, legacy))
+  const sets = parseList(raw.sets, (r) => parseSet(r, version < 3))
   const note = parseOptionalNote(raw.note)
-  const target = raw.target === undefined || legacy ? undefined : parseTarget(raw.target)
-  if (!sets || note === null || target === null) return null
-  return { exerciseId: raw.exerciseId, sets, ...(target && { target }), ...(note && { note }) }
+  const target = raw.target === undefined || version < 3 ? undefined : parseTarget(raw.target)
+  const reason = version > 4 ? parseReason(raw.reason) : undefined
+  if (!sets || note === null || target === null || reason === null) return null
+  return { exerciseId: raw.exerciseId, sets, ...(target && { target }), ...(reason && { reason }), ...(note && { note }) }
 }
 
 function legacyNote(notes: string, date: IsoDate): TimedNote | undefined {
@@ -190,7 +197,7 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
   if (!date || (workoutDayId !== null && !isWorkoutDayId(workoutDayId))) return null
   if (raw.feel !== undefined && !isRating(raw.feel)) return null
   const note = version > 1 ? parseOptionalNote(raw.note) : typeof raw.notes === 'string' ? legacyNote(raw.notes, date) : null
-  const exercises = parseList(raw.exercises, (r) => parseSessionExercise(r, version < 3), (e) => e.exerciseId)
+  const exercises = parseList(raw.exercises, (r) => parseSessionExercise(r, version), (e) => e.exerciseId)
   if (!exercises || note === null) return null
   const after = raw.after === undefined ? [] : parseList(raw.after, (r) => parseAfterEffect(r, { date, exercises }), afterEffectKey)
   if (!after) return null

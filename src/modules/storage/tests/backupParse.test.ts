@@ -18,6 +18,15 @@ describe('exporting and parsing a Backup', () => {
     expect(data).toEqual(page.loadAll())
   })
 
+  it('restores a Backup whose sessions are version 4 into version 5, with no reason', () => {
+    const exercise = { exerciseId: 'e1', sets: [{ done: true, kg: 60, reps: 8, rir: 2 }], target: { kg: 60, reps: 8, rir: 2 } }
+    const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [exercise] }
+    const data = parsed({ app: 'workout-tracking', version: 1, stores: { workoutSessions: { version: 4, sessions: [session] } } })
+    const storage = memoryStorage()
+    expect(openOn(storage).restore(data, 'replace')).toEqual({ ok: true })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: 5, sessions: [session] })
+  })
+
   it('leaves out stores that are missing and accepts them missing', () => {
     const { file } = openOn(memoryStorage()).exportBackup(new Date())
     expect(file.stores).toEqual({})

@@ -52,7 +52,7 @@ describe('a store whose read throws', () => {
     expect(page.loadAll().workoutSessions).toEqual([])
     const logged = session('s1', '2026-10-05', [])
     expect(page.saveStore('workoutSessions', [logged])).toBe(true)
-    expect(storage.data[SESSIONS]).toBe(JSON.stringify({ version: 4, sessions: [logged] }))
+    expect(storage.data[SESSIONS]).toBe(JSON.stringify({ version: 5, sessions: [logged] }))
   })
 
   it('is reported for every store when the browser refuses every read', () => {
@@ -64,7 +64,7 @@ describe('a store whose read throws', () => {
   })
 
   it('is left out of an export and named as skipped, so the file does not look complete', () => {
-    const storage = failingStorage({ [ADDRESS]: SAVED, [SESSIONS]: '{"version":4,"sessions":[]}' })
+    const storage = failingStorage({ [ADDRESS]: SAVED, [SESSIONS]: '{"version":5,"sessions":[]}' })
     storage.failRead(ADDRESS, 'always')
     const { file, skipped } = openOn(storage).exportBackup(new Date())
     expect(skipped).toEqual(['exercícios'])

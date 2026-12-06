@@ -19,7 +19,7 @@ describe('exporting a Backup with no Storage Session, as the crash page does', (
   })
 
   it('leaves out each Store the browser refuses to read and names it in Portuguese', () => {
-    const sessions = '{"version":4,"sessions":[]}'
+    const sessions = '{"version":5,"sessions":[]}'
     const storage = failingStorage({ [STORE_ADDRESS.equipment]: '{"version":1}', [STORE_ADDRESS.workoutSessions]: sessions })
     storage.failRead(STORE_ADDRESS.equipment, 'always')
     storage.failRead(STORE_ADDRESS.exercises, 'always')

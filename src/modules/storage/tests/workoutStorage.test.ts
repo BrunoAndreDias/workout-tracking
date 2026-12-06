@@ -21,7 +21,7 @@ const SESSION = {
   ],
   note: { text: 'Ombro ok', createdAt: '2026-10-06T19:30:00', updatedAt: '2026-10-06T19:41:00' },
 }
-const sessions = (...list: unknown[]) => ({ version: 4, sessions: list })
+const sessions = (...list: unknown[]) => ({ version: 5, sessions: list })
 const withSets = (sets: unknown[]) => sessions({ ...SESSION, exercises: [{ exerciseId: 'e1', sets }] })
 
 const ROW = { exerciseId: 'e1', role: 'main', sets: 4, reps: { min: 6, max: 6 } }
@@ -82,7 +82,7 @@ describe('workout storage', () => {
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))))
     expect(page.loadAll().workoutSessions).toEqual([ranged, { ...SESSION, id: 's2' }])
-    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":4')
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":5')
   })
 
   it('reads back a kept light target', () => {
@@ -91,7 +91,7 @@ describe('workout storage', () => {
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(light))))
     expect(page.loadAll().workoutSessions).toEqual([light])
-    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":4')
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":5')
   })
 
   it('reads an empty After-effects list as none', () => {
@@ -127,7 +127,7 @@ describe('workout storage', () => {
   })
 
   it.each([
-    ['an unknown version', { version: 5, sessions: [] }],
+    ['an unknown version', { version: 6, sessions: [] }],
     ['a bad date', sessions({ ...SESSION, date: '2026-02-30' })],
     ['negative kg', withSets([{ ...SET, kg: -1 }])],
     ['a done set with no reps', withSets([{ ...SET, reps: null }])],

@@ -18,7 +18,7 @@ describe('a store never saved or saved as empty text', () => {
 
 describe('exporting a store the browser refuses to read', () => {
   it('leaves that store out, names it in Portuguese and exports the others', () => {
-    const sessions = '{"version":4,"sessions":[]}'
+    const sessions = '{"version":5,"sessions":[]}'
     const storage = failingStorage({ [ADDRESS]: SAVED, [STORE_ADDRESS.workoutSessions]: sessions })
     storage.failRead(ADDRESS, 'always')
     const { file, skipped } = openOn(storage).exportBackup(new Date())

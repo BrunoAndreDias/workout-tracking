@@ -3,10 +3,9 @@ import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { MUSCLES } from '../domain/catalogEntries.ts'
 import { doneMuscleSets } from '../domain/muscles.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
-import { ROLE_REPS } from '../domain/splits.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
-import { aimedAt, doneSets, inTarget, loggedCounts, nameLookup } from '../domain/workouts.ts'
-import { suggestion } from '../domain/sessions.ts'
+import { doneSets, loggedCounts, nameLookup } from '../domain/workouts.ts'
+import { rirInTarget } from '../modules/suggested-target/rirInTarget.ts'
 import type { PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import type { SetValues } from '../domain/workoutReducer.ts'
 import { AfterEffects } from './AfterEffects.tsx'
@@ -21,12 +20,11 @@ import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   session: WorkoutSession
-  before: readonly WorkoutSession[]
   day: WorkoutDay | undefined
   title: string
 }
 
-export function WorkoutSessionCard({ session, before, day, title }: Props) {
+export function WorkoutSessionCard({ session, day, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const readOnly = useReadOnly()
@@ -56,8 +54,7 @@ export function WorkoutSessionCard({ session, before, day, title }: Props) {
 
       {session.exercises.map((exercise) => {
         const plan = planned.get(exercise.exerciseId)
-        const target = exercise.target
-        const note = target && suggestion(before, exercise.exerciseId, session.date, aimedAt(target), plan?.reps ?? ROLE_REPS.isolation)?.note
+        const note = exercise.reason ?? null
         return (
           <Lift
             key={exercise.exerciseId}
@@ -65,7 +62,7 @@ export function WorkoutSessionCard({ session, before, day, title }: Props) {
             exercise={exercise}
             name={nameOf(exercise.exerciseId)}
             plan={plan}
-            note={note ?? null}
+            note={note}
             current={exercise.exerciseId === current}
           />
         )
@@ -208,7 +205,7 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
             <button
               key={r}
               type="button"
-              className={target && inTarget(r, aimedAt(target)) ? 'filter-chip rir-chip rir-target' : 'filter-chip rir-chip'}
+              className={target && rirInTarget(r, target) ? 'filter-chip rir-chip rir-target' : 'filter-chip rir-chip'}
               aria-pressed={sets[active].rir === r}
               disabled={readOnly}
               aria-label={`RIR ${r === TOP_RIR ? `${TOP_RIR} ou mais` : r} na série ${active + 1} de ${name}`}

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addPlannedCardio, appUrl, assert, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, workoutDay } from './_driver.mjs'
+import { addPlannedCardio, appUrl, logCardio, assert, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser)
@@ -53,8 +53,7 @@ assert(await cardio(livre).count() === 0, 'a blank session starts with no Cardio
 await openAddChoice(livre)
 await cardioChoice(livre).click()
 assert(await minutes(livre).inputValue() === '' && await tick(livre).isDisabled(), 'a Cardio added to a blank session has no minutes, and cannot be marked done yet')
-await typeMinutes(livre, '15')
-await tick(livre).click()
+await logCardio(livre, 15)
 assert(await livre.getByText('Cardio feito: 15 min').count() === 1, 'a cardio-only session logs its done minutes')
 
 await reloadApp(page)

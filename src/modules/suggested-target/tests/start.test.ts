@@ -16,6 +16,14 @@ const TWO: SetTarget = { kg: 60, reps: 7, rir: 2 }
 const ONE_TO_THREE: SetTarget = { kg: 10, reps: 12, rir: 1, rirMax: 3 }
 
 describe('the Suggested Target follows the RIR table', () => {
+  it('is unchanged by a Cardio, done alone in a later session or beside the sets', () => {
+    const lifted = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(6, 60, 2), done(6, 60, 2)], target: TWO }])
+    const mixed = { ...lifted, cardio: { done: true, minutes: 20, at: 1 } } as const
+    const cardioOnly = { ...session('s1', '2026-10-03', []), cardio: { done: true, minutes: 60, at: 0 } } as const
+    expect(startFor('main', MAIN, [mixed, cardioOnly])).toEqual(startFor('main', MAIN, [lifted]))
+    expect(startFor('main', MAIN, [mixed, cardioOnly])).toEqual({ kg: 60, reps: 7 })
+  })
+
   it('adds one rep at the same load for a set anywhere inside its RIR Target', () => {
     for (const rir of [1, 2, 3]) expect(next('isolation', ISOLATION, [done(12, 10, rir)], ONE_TO_THREE)).toEqual({ kg: 10, reps: 13 })
     expect(next('main', MAIN, [done(6, 60, 2), done(6, 60, 2)], TWO)).toEqual({ kg: 60, reps: 7 })

@@ -84,7 +84,7 @@ _Avoid_: Workout template
 
 **Cardio**:
 Time spent on cardio, in whole minutes and nothing else: no activity, distance, pace or intensity. It is not an Exercise: it has no muscle group, Role, sets, reps, Exercise Run or Material, and it is not training volume.
-A Workout Day plans it at 1 minute or more, never 0.
+A Workout Day plans it at 1 minute or more, never 0; a Workout Session logs it, pending or done, and it counts only when done at 1 minute or more.
 _Avoid_: Cardio exercise, conditioning
 
 **Planned Exercise**:
@@ -132,6 +132,7 @@ It starts from a Workout Day of the active plan's current Training Block or blan
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
+A session can also hold one Cardio, a row among its Exercises: starting from a day with a Cardio gives it pending at the planned minutes, and "Adicionar" offers "Exercício" and "Cardio" (gone while the session has one), adding it with no minutes. Its minutes are whole, 0 allowed, and one tap marks it done; logging it never changes the plan. It counts only when done at 1 minute or more.
 A session also has free-text notes: one Timed Note about the workout as a whole, and an Exercise Note for each of its Exercises.
 The session names the muscle groups its done sets trained, with their sets.
 At its end the user may rate how it felt ("No fim do treino") on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects.

@@ -5,15 +5,18 @@ import { doneMuscleSets } from '../domain/muscles.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { doneSets, loggedCounts, nameLookup } from '../domain/workouts.ts'
+import { countedCardioMinutes, sessionRows } from '../domain/sessionCardio.ts'
 import { rirInTarget } from '../modules/suggested-target/rirInTarget.ts'
 import type { PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import type { SetValues } from '../domain/workoutReducer.ts'
+import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { formatPlanned, formatSetsDone, plural, quoted } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
+import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
@@ -35,6 +38,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
   const sessionId = session.id
   const total = session.exercises.reduce((n, e) => n + e.sets.length, 0)
   const done = loggedCounts(session).sets
+  const cardioMinutes = countedCardioMinutes(session)
   const current = session.exercises.find((e) => e.sets.some((s) => !s.done))?.exerciseId
   return (
     <section className="card session" aria-label={title}>
@@ -52,7 +56,9 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
         </button>
       </header>
 
-      {session.exercises.map((exercise) => {
+      {sessionRows(session).map((row) => {
+        if (row.kind === 'cardio') return <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} planned={day?.cardio} />
+        const { exercise } = row
         const plan = planned.get(exercise.exerciseId)
         const note = exercise.reason ?? null
         return (
@@ -69,18 +75,23 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
       })}
 
       <div className="session-foot">
-        {total > 0 && (
+        {(total > 0 || cardioMinutes > 0) && (
           <div className="session-tally">
-            <p className="sets-done" aria-live="polite">
-              {formatSetsDone(done, total)}
-            </p>
+            {total > 0 && (
+              <p className="sets-done" aria-live="polite">
+                {formatSetsDone(done, total)}
+              </p>
+            )}
+            {cardioMinutes > 0 && <p className="sets-done session-cardio">Cardio feito: {cardioMinutes} min</p>}
             {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained.get(m)}`).join(' · ')}</p>}
           </div>
         )}
-        <button type="button" className="text-btn add-exercise" disabled={readOnly} onClick={() => setPicking(true)}>
-          <PlusIcon />
-          Exercício
-        </button>
+        <AddChoice
+          choices={[
+            { label: 'Exercício', onPick: () => setPicking(true) },
+            ...(session.cardio ? [] : [{ label: 'Cardio', onPick: () => dispatch({ type: 'addSessionCardio', sessionId }) }]),
+          ]}
+        />
         {picking && (
           <ExercisePicker
             eyebrow={title}

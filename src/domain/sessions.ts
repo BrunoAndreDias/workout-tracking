@@ -1,5 +1,6 @@
 import { addDays } from './dates.ts'
 import type { ExerciseId, IsoDate, WorkoutSessionId } from './types.ts'
+import { plannedToLogged } from './sessionCardio.ts'
 import { aimedAt, EMPTY_SET, isDone } from './workouts.ts'
 import type { DoneSet, PendingSet, RirTarget, SessionExercise, SetTarget, WorkoutDay, WorkoutSession } from './workouts.ts'
 
@@ -30,7 +31,7 @@ export function startSession(id: WorkoutSessionId, date: IsoDate, day: WorkoutDa
     const set: PendingSet = { done: false, kg: s.target.kg, reps: s.target.reps, rir: null }
     return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: s.target, reason: s.reason }
   })
-  return { id, date, workoutDayId: day?.id ?? null, exercises }
+  return { id, date, workoutDayId: day?.id ?? null, exercises, ...(day?.cardio && { cardio: plannedToLogged(day.cardio) }) }
 }
 
 export const sessionsOn = (sessions: readonly WorkoutSession[], date: IsoDate): WorkoutSession[] => sessions.filter((s) => s.date === date)

@@ -116,11 +116,14 @@ export interface AfterEffect {
   readonly note: TimedNote
 }
 
+export type SessionCardio = { readonly done: false; readonly minutes: number | null; readonly at: number } | { readonly done: true; readonly minutes: number; readonly at: number }
+
 export interface WorkoutSession {
   readonly id: WorkoutSessionId
   readonly date: IsoDate
   readonly workoutDayId: WorkoutDayId | null
   readonly exercises: readonly SessionExercise[]
+  readonly cardio?: SessionCardio
   readonly note?: TimedNote
   readonly feel?: Rating
   readonly after?: readonly AfterEffect[]
@@ -193,6 +196,8 @@ export const isSetValues = (set: { readonly kg: unknown; readonly reps: unknown;
 export const isSetCount = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)
 
 export const isCardioMinutes = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)
+
+export const isLoggedMinutes = (v: unknown): v is number => isWhole(v, 0, MAX_TYPED)
 
 export const isCardioPlace = (v: unknown, rows: number): v is number => isWhole(v, 0, rows)
 

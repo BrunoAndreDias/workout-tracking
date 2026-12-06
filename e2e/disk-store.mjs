@@ -80,7 +80,7 @@ await openWorkoutTab(old.page, 'Registo')
 assert(await earlierSessions(old.page).count() === 1, 'a browser holding a version 1 sessions doc opens it')
 await synced(old.page)
 const uploaded = JSON.parse(row('workoutSessions').doc)
-assert(uploaded.version === 5 && uploaded.sessions[0].id === 'ws-old', 'the browser’s sessions reach an empty server, saved as version 5')
+assert(uploaded.version === 6 && uploaded.sessions[0].id === 'ws-old', 'the browser’s sessions reach an empty server, saved as version 6')
 assert(row('exercises')?.doc === oldExercises, 'a store from before the server that the app never saves reaches an empty server as it was')
 
 const { download } = await exportBackupFile(old.page)

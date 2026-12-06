@@ -30,16 +30,16 @@ const FULL = {
   after: [{ date: '2026-10-07', exerciseId: 'e1', note: note('Pulso ainda dói', '2026-10-07T08:10:00') }],
 }
 
-describe('workout sessions at version 5', () => {
+describe('workout sessions at the current version', () => {
   it('saves every optional key and reads each one back', () => {
     const storage = memoryStorage()
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 5, sessions: [FULL] })))
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 5, sessions: [FULL] })
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
     expect(page.loadAll().workoutSessions).toEqual([FULL])
   })
 
-  it('reads a version 4 document with no reason, keeping its text aside before saving it as version 5', () => {
+  it('reads a version 4 document with no reason, keeping its text aside before saving it at the current version', () => {
     const { reason: _reason, ...withoutReason } = FULL.exercises[0]
     const old = { ...FULL, exercises: [withoutReason] }
     const v4 = JSON.stringify({ version: 4, sessions: [old] })
@@ -49,10 +49,10 @@ describe('workout sessions at version 5', () => {
     expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
     page.saveStore('workoutSessions', loaded)
     expect(copies(storage.data, 'migrated')).toEqual([v4])
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 5, sessions: [old] })
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [old] })
   })
 
-  it('reads a version 3 document with all its keys but the reason, keeping its text aside before saving it as version 5', () => {
+  it('reads a version 3 document with all its keys but the reason, keeping its text aside before saving it at the current version', () => {
     const v3 = JSON.stringify({ version: 3, sessions: [FULL] })
     const storage = memoryStorage({ [ADDRESS]: v3 })
     const page = openOn(storage)
@@ -112,7 +112,7 @@ describe('a document this build refuses', () => {
     const page = openOn(storage)
     page.loadAll()
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 5, sessions: [FULL] })))
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 5, sessions: [FULL] })
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
   })
 })

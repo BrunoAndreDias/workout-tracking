@@ -1,0 +1,32 @@
+# Cardio
+
+A Workout Day can plan one Cardio and a Workout Session can hold one: whole minutes and nothing else. In `Plano de treino` it is a row of the day's card; on `Registo` it is a group of the session card, with a check button to mark it done.
+
+## Sub-features
+
+- `workout-day-add` is the day's `Adicionar` button (a plus icon, `aria-expanded`), which shows the buttons `Exercício` (the picker) and `Cardio` (`e2e/cardio-plan.mjs`). `Cardio` is absent while the day has one. A new plan's days have none.
+- `workout-planned-cardio` is the day's one Cardio row (`.planned.planned-cardio`): `.planned-name` `Cardio`, the textbox `Minutos de cardio` (a whole number from 1; `0` or blank keeps the minutes it had) with the unit `min`, and `Remover cardio de <day>`. It is added at 30 minutes after the rows already there and keeps that place: an Exercise added later goes after it, and removing a row above it moves it up. `Novo bloco` copies it. It is stored in the day as `cardio: { minutes, at }`, `at` being the number of Planned Exercises before it (plans document version 6; a version 5 plan loads with no Cardio).
+- `workout-session-cardio` is the session's one Cardio, the group `Cardio` (`.lift.lift-cardio`, `e2e/cardio-session.mjs`): `.lift-name` `Cardio`, `Remover cardio`, `.lift-note` `Plano <n> min` when the session's Workout Day plans one, the textbox `Minutos de cardio` (a whole number from 0, no decimals; empty is no minutes, placeholder `—`) with the unit `min`, and the check button `Cardio feito` (`aria-pressed`; disabled with no minutes; again un-marks; clearing the minutes un-marks it). A session started from a day with a Cardio gets it pending at the planned minutes, at the day's place; `Adicionar` then `Cardio` adds one with no minutes after the Exercises already there (the choice is absent while the session has one), and removing an Exercise above it moves it up. The session keeps its own copy: editing the plan's Cardio never changes it, and its minutes never change the plan. It counts only when done at 1 minute or more: the foot then reads `.sets-done.session-cardio` `Cardio feito: <n> min` (also in a session with no sets). Stored as the session's `cardio: { done, minutes, at }` (`minutes` `null` when empty, never with `done: true`; sessions version 6, and a version 5 session loads with none).
+
+## How to get to it (user POV)
+
+- `Plano de treino`, a day's card, `Adicionar`, then `Cardio`.
+- `Registo`, `Começar <day>` on a day that plans a Cardio.
+- `Registo`, a started session (from a day or `Treino livre`), `Adicionar`, then `Cardio`.
+
+## Driving it with session.mjs
+
+Preconditions:
+
+- Fresh context, which opens on `Treino`. Build state through the UI with `createWorkoutPlan(page, { name, days })`, `workoutDay(page, name)`, `addPlannedCardio(day, minutes)` and `openAddChoice(scope)` from `e2e/_driver.mjs`.
+
+- **Plan.** `app.workoutTab('Plano de treino')`, `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `addPlannedCardio(await workoutDay(page, 'Push'), 25)`: Push's last `.planned-name` is `Cardio` and `Minutos de cardio` reads `25`. `app.stored().workoutPlans` is version 6 with the day's `cardio: { minutes: 25, at: 5 }`.
+- **Start.** `app.workoutTab('Registo')`, `Começar Push`: the region `Push` ends with the group `Cardio`, `Minutos de cardio` `25`, `Cardio feito` not pressed, `Plano 25 min`.
+- **Log.** Fill `Minutos de cardio` with `40`, then click `Cardio feito`: it is pressed and the foot reads `Cardio feito: 40 min`. `app.stored().workoutSessions` is version 6 with `cardio: { done: true, minutes: 40, at: 5 }`, and the plan still says 25.
+- **Blank.** `Outro treino neste dia`, `Treino livre`, `openAddChoice(livre)`, `Cardio`: `Minutos de cardio` is empty and `Cardio feito` disabled.
+
+## Gotchas
+
+- `Adicionar` toggles the choice: `openAddChoice(scope)` opens it only when it is closed.
+- Both the plan row and the session group use the textbox name `Minutos de cardio`: scope it to the day's region or to the group `Cardio`.
+- A done Cardio of 0 minutes counts for nothing, so the foot shows no `Cardio feito:` line for it.

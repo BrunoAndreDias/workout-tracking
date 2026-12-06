@@ -59,7 +59,6 @@
 .split-tile:hover { border-color: var(--muted); }
 .split-tile[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-tint); }
 .split-tile-label { font: 500 22px/1.2 var(--font-serif); }
-.add-exercise { align-self: flex-start; }
 .plan-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .plan-title-row .icon-btn { flex: none; color: var(--ink-2); }
 .plan-delete { margin-left: auto; flex: none; }
@@ -197,3 +196,4 @@
 .add-choice { align-self: flex-start; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .add-choice-options { display: inline-flex; gap: 8px; }
 .planned-cardio > .icon-btn { grid-column: -2; }
+.cardio-row { display: flex; align-items: center; gap: 12px; margin-left: 26px; }

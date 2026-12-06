@@ -8,6 +8,8 @@ import { addCardio, removeCardio, setCardioMinutes, withoutExercise } from './pl
 import { blockDayId, DEFAULT_SETS, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
+import { sessionCardioReducer, withoutSessionExercise } from './sessionCardio.ts'
+import type { SessionCardioAction } from './sessionCardio.ts'
 import type { ExerciseSuggestion } from './sessions.ts'
 import { afterEffectFits, EMPTY_SET, findDay, isBlockWeeks, isCardioMinutes, isRepRange, isRunWeeks, isSetCount, isSetValues } from './workouts.ts'
 import type { BlockOf, Exercise, ExerciseRun, LoggedSet, PendingSet, PlannedExercise, PlanOf, Role, SessionExercise, Split, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
@@ -50,6 +52,7 @@ export type WorkoutAction =
   | { type: 'setSessionFeel'; sessionId: WorkoutSessionId; feel: Rating | null }
   | { type: 'setAfterEffect'; sessionId: WorkoutSessionId; date: IsoDate; exerciseId: ExerciseId | null; text: string; now: LocalDateTime }
   | { type: 'deleteSession'; sessionId: WorkoutSessionId }
+  | SessionCardioAction
 
 function withOptional<T, K extends keyof T>(item: T, key: K, value: T[K] | undefined): T {
   if (value === item[key]) return item
@@ -274,7 +277,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'removeSessionExercise':
       return updateSession(state, action.sessionId, (s) => {
         const after = s.after?.filter((a) => a.exerciseId !== action.exerciseId)
-        return withOptional({ ...s, exercises: s.exercises.filter((e) => e.exerciseId !== action.exerciseId) }, 'after', after?.length ? after : undefined)
+        return withOptional(withoutSessionExercise(s, action.exerciseId), 'after', after?.length ? after : undefined)
       })
     case 'addSet':
       return updateSets(state, action.sessionId, action.exerciseId, (sets) => {
@@ -298,5 +301,10 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
       return updateSession(state, action.sessionId, (s) => editAfterEffect(s, action.date, action.exerciseId, action.text, action.now))
     case 'deleteSession':
       return { ...state, sessions: state.sessions.filter((s) => s.id !== action.sessionId) }
+    case 'addSessionCardio':
+    case 'setSessionCardio':
+    case 'setSessionCardioDone':
+    case 'removeSessionCardio':
+      return updateSession(state, action.sessionId, (s) => sessionCardioReducer(s, action))
   }
 }

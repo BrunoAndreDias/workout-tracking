@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { CloseIcon } from './icons.tsx'
 
@@ -11,22 +11,37 @@ interface Props {
   children: ReactNode
 }
 
+let opener: HTMLElement | null = null
+
+document.addEventListener(
+  'focusin',
+  ({ target }) => {
+    if (target instanceof HTMLElement && !target.closest('.panel')) opener = target
+  },
+  true,
+)
+
 export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, children }: Props) {
   const titleId = useId()
   const ref = useRef<HTMLDivElement>(null)
-  const [focusBeforeOpen] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
+  const returnTo = useRef(opener)
 
   useEffect(() => {
     const panel = ref.current
     if (!panel) return
     if (!panel.contains(document.activeElement)) panel.focus()
+    const lostFocus = new MutationObserver(() => {
+      if (document.activeElement === document.body) panel.focus()
+    })
+    lostFocus.observe(panel, { childList: true, subtree: true })
     const { overflow } = document.body.style
     document.body.style.overflow = 'hidden'
     return () => {
+      lostFocus.disconnect()
       document.body.style.overflow = overflow
-      if (focusBeforeOpen?.isConnected) focusBeforeOpen.focus()
+      if (returnTo.current?.isConnected) returnTo.current.focus()
     }
-  }, [focusBeforeOpen])
+  }, [])
 
   return (
     <div className="panel-layer">
@@ -38,6 +53,9 @@ export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, child
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
+        onBlur={(e) => {
+          if (document.hasFocus() && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.focus()
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') onEscape()
         }}

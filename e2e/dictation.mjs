@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
-import { appUrl, assert, FAKE_MIC_ARGS, openFresh, openPage, readStored, recordPastTheClipsSpeech, SHOTS } from './_driver.mjs'
+import { appUrl, assert, FAKE_MIC_ARGS, openFresh, openPage, readStored, recordPastTheClipsSpeech, SHOTS, watchMic } from './_driver.mjs'
 const URL = appUrl()
 const CACHE = 'e2e/.cache/whisper'
 const CLIP = resolve('e2e/fixtures/nota.wav')
@@ -14,6 +14,7 @@ const browser = await chromium.launch({
 })
 const { page, noErrors } = await openPage(browser, { permissions: ['microphone'] })
 const context = page.context()
+await watchMic(page)
 
 const cached = new Map()
 const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*', 'access-control-allow-headers': '*' }
@@ -79,6 +80,7 @@ const micState = await page.evaluate(
 assert(micState.startsWith('Parar ditado'), `still recording before the stop tap (${micState})`)
 await page.getByRole('button', { name: 'Parar ditado' }).click()
 await page.waitForFunction(() => document.querySelector('[aria-label="Notas do treino"]').value.length > 12, null, { timeout: 600_000 })
+await field.getByRole('button', { name: 'Ditar nota' }).waitFor()
 console.log(`transcribed ${(Date.now() - stoppedAt) / 1000} s after stop (${downloaded} files downloaded this run)`)
 
 const text = await notes.inputValue()

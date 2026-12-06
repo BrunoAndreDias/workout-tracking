@@ -1,13 +1,13 @@
 import { chromium } from 'playwright'
 import { addMonths, monthOf } from '../src/domain/calendar.ts'
 import { addDays } from '../src/domain/dates.ts'
-import { appUrl, assert, createWorkoutPlan, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, reloadApp, SHOTS, todayIso } from './_driver.mjs'
+import { appUrl, FIXED_TODAY, assert, createWorkoutPlan, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, reloadApp, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true })
+const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY })
 await openFresh(page, URL + '#treino')
 
-const today = todayIso()
+const today = FIXED_TODAY
 const logged = addDays(today, -2)
 const empty = addDays(today, -3)
 const dayLabel = (iso) => longDate.format(new Date(`${iso}T12:00:00`))
@@ -46,19 +46,15 @@ assert(await cell(today).getAttribute('aria-pressed') === 'true', 'the shown dat
 assert(await noHorizontalScroll(page), 'the calendar has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/calendar-month.png` })
 
-if (monthOf(logged) !== monthOf(today)) await dialog.getByRole('button', { name: 'Mês anterior' }).click()
 const marked = cell(logged)
 assert(await marked.getAttribute('aria-label') === `${dayLabel(logged)}, Push · no fim: Bem`, 'a date with a session names its Workout Day and end feel')
 assert(await marked.locator('.calendar-mark').textContent() === 'Push', 'the marked date shows the Workout Day')
-if (monthOf(empty) === monthOf(logged)) {
-  assert(await cell(empty).getAttribute('aria-label') === dayLabel(empty), 'a session with no done set adds nothing to its date')
-  assert(await cell(empty).locator('.calendar-mark').count() === 0, 'a session with no done set marks nothing')
-}
+assert(await cell(empty).getAttribute('aria-label') === dayLabel(empty), 'a session with no done set adds nothing to its date')
+assert(await cell(empty).locator('.calendar-mark').count() === 0, 'a session with no done set marks nothing')
 const list = dialog.getByRole('region', { name: `Treinos de ${monthTitle(logged).split(' ')[0].toLowerCase()}` })
 assert(await list.getByRole('button').count() === 1, 'the month lists its one session')
 assert((await list.getByRole('button').textContent()).endsWith('Push · no fim: Bem'), 'the listed session reads its Workout Day and end feel')
 
-if (monthOf(logged) !== monthOf(today)) await dialog.getByRole('button', { name: 'Este mês' }).click()
 await dialog.getByRole('button', { name: 'Mês seguinte' }).click()
 const next = addMonths(monthOf(today), 1)
 await dialog.getByRole('heading', { name: monthTitle(next) }).waitFor()
@@ -68,16 +64,13 @@ assert(await dialog.getByText('Sem treinos neste mês.').count() === 1, 'a futur
 await dialog.getByRole('button', { name: 'Este mês' }).click()
 await dialog.getByRole('heading', { name: monthTitle(today) }).waitFor()
 assert(await dialog.evaluate((d) => d.contains(document.activeElement)), 'keyboard focus stays in the calendar after Este mês')
-if (monthOf(addDays(today, 1)) === monthOf(today)) {
-  assert(await cell(addDays(today, 1)).isDisabled(), 'tomorrow cannot be picked')
-}
+assert(await cell(addDays(today, 1)).isDisabled(), 'tomorrow cannot be picked')
 
 await page.keyboard.press('Escape')
 await dialog.waitFor({ state: 'detached' })
 assert(await page.locator('.date-title').textContent() === dayLabel(today), 'closing the calendar keeps the date')
 
 await opener.click()
-if (monthOf(logged) !== monthOf(today)) await dialog.getByRole('button', { name: 'Mês anterior' }).click()
 await cell(logged).click()
 await dialog.waitFor({ state: 'detached' })
 assert(await page.locator('.date-title').textContent() === dayLabel(logged), 'picking a marked date opens it')

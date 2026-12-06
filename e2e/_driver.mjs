@@ -21,8 +21,11 @@ export const DESKTOP = { viewport: { width: 1280, height: 900 } }
 
 export const FAILED_LOAD = /^Failed to load resource/
 
-export async function openPage(browser, { mobile = false, expectErrors = [], ...options } = {}) {
+export const FIXED_TODAY = '2026-03-15'
+
+export async function openPage(browser, { mobile = false, expectErrors = [], today = null, ...options } = {}) {
   const page = await browser.newPage({ ...(mobile ? PHONE : DESKTOP), ...options })
+  if (today !== null) await page.clock.setFixedTime(new Date(`${today}T12:00:00`))
   const errors = []
   const expected = []
   const matches = (text, re) => text.search(re) !== -1
@@ -233,7 +236,28 @@ export async function fakeWhisper(context) {
   return { say: (said) => { text = said } }
 }
 
-export const recordPastTheClipsSpeech = (page) => page.waitForTimeout(11_000)
+const WATCH_MIC = () => {
+  const level = { heard: false, lastLoud: 0 }
+  window.__mic = level
+  const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  navigator.mediaDevices.getUserMedia = async (constraints) => {
+    const stream = await getUserMedia(constraints)
+    const ctx = new AudioContext()
+    const analyser = ctx.createAnalyser()
+    ctx.createMediaStreamSource(stream).connect(analyser)
+    const samples = new Float32Array(analyser.fftSize)
+    setInterval(() => {
+      analyser.getFloatTimeDomainData(samples)
+      if (samples.some((v) => Math.abs(v) > 0.01)) { level.heard = true; level.lastLoud = performance.now() }
+    }, 50)
+    return stream
+  }
+}
+
+export const watchMic = (page) => page.addInitScript(WATCH_MIC)
+
+export const recordPastTheClipsSpeech = (page) =>
+  page.waitForFunction(() => window.__mic.heard && performance.now() - window.__mic.lastLoud > 1500, null, { polling: 250, timeout: 60_000 })
 
 export async function failWhisperDownload(context) {
   const body = `self.onmessage = ({ data }) => { if (data.type === 'warmUp') self.postMessage({ type: 'error', message: 'e2e: model download failed' }) }`

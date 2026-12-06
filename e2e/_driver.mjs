@@ -254,10 +254,25 @@ export const FAKE_MIC_ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-devi
 
 export async function fakeWhisper(context) {
   let text = ''
+  let asked = 0
   await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_WHISPER }))
-  await context.route('**/__fake-whisper', (route) => route.fulfill({ contentType: 'text/plain; charset=utf-8', body: text }))
-  return { say: (said) => { text = said } }
+  await context.route('**/__fake-whisper', (route) => {
+    asked++
+    return route.fulfill({ contentType: 'text/plain; charset=utf-8', body: text })
+  })
+  return { say: (said) => { text = said }, asked: () => asked }
 }
+
+export const tapMic = (field) => field.evaluate((box) => new Promise((stopped) => {
+  box.querySelector('button[aria-label="Ditar nota"]').click()
+  const tap = setInterval(() => {
+    const stop = box.querySelector('button[aria-label="Parar ditado"]')
+    if (!stop) return
+    clearInterval(tap)
+    stop.click()
+    stopped()
+  }, 1)
+}))
 
 const WATCH_MIC = () => {
   const level = { heard: false, lastLoud: 0 }

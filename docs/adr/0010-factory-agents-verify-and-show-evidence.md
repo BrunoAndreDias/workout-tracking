@@ -29,9 +29,9 @@ A cache saved by a pull request's run is visible only to that pull request, and 
 
 ## Only the implementer writes the pull request body
 
-What the implementer wrote, and `pr-body.ts` checked, is the body that stays. The reviewer and Implement PR only comment: a correction to a claim the body makes goes in the reviewer's verdict or Implement PR's summary, and no workflow step posts a body either of them changed.
+What the implementer wrote, and `pr-body.ts` checked, is the body that stays. The reviewer and Implement PR only comment: a correction to a claim the body makes goes in the reviewer's verdict or Implement PR's summary, and no workflow step may post a body either of them changed.
 
-The reviewer's prompt once told it to correct the body, and the review workflow posted the edited body with `gh pr edit` whenever it differed, while the prompt's arguments and this record said the body could not be edited. Which sentence the model followed decided the outcome, and an edited body went up without the check this record relies on. The owner chose comments only over checking an edited body or allowing an appended `Corrections` section: the body stays the implementer's checked account, and every later word about it is signed by the agent that wrote it.
+The factory does not follow this yet. `review/prompt.md` still tells the reviewer to correct the body, and `agent-review.yml` still posts it with `gh pr edit` whenever it differs from the body it fetched, while the prompt's arguments and this record say the body cannot be edited. Both files come from the home-repo template, so the fix lands there and reaches Treino with the next sync: delete the prompt's two lines and the workflow's `gh pr edit` block with the `pr-body-before.md` copy it compares against. Until then, which sentence the model follows decides the outcome, and an edited body goes up without the check this record relies on. The owner chose comments only over checking an edited body or allowing an appended `Corrections` section: the body stays the implementer's checked account, and every later word about it is signed by the agent that wrote it.
 
 ## A UI change without screenshots says so
 

@@ -29,7 +29,7 @@ The browser keeps a working copy in localStorage, under `workout-tracking:` keys
 
 If the server does not answer, the app runs from the browser's copy and shows `Sem ligação ao servidor. As alterações ficam neste navegador até voltar.` It sends the changes when the server answers again. It retries every 15 seconds, when the browser comes back online, and when the page is shown or hidden.
 
-If another device changed the same store first, the app shows `Os dados mudaram noutro dispositivo.` and stops sending that store until you press `Recarregar`. `Recarregar` takes the server's copy and drops this browser's unsent change to that store.
+If another device changed the same store first, the app shows `Os dados mudaram noutro dispositivo.` and stops sending that store until you press `Recarregar`. `Recarregar` takes the server's copy and keeps this browser's unsent change aside in the browser, unsent. [`sync.md`](.claude/skills/verify-treino/features/sync.md) (`sync-conflict`) says where it is kept.
 
 The first time a browser opens the app against an empty database, it uploads what it has in localStorage. It skips a store it holds only as the app's untouched starting copy. If a browser replaces a store it never sent, it keeps its own copy, unsent, under `workout-tracking:<store>:unsynced:<ISO time>`. The browser keeps the two newest such copies of each store and drops older ones ([ADR-0025](docs/adr/0025-only-the-two-newest-copies-kept-aside.md)).
 

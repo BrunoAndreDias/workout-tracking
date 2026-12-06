@@ -6,7 +6,6 @@ import { isExerciseId, newId } from '../domain/ids.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { doneSets, loggedCounts, nameLookup } from '../domain/workouts.ts'
 import { rirInTarget } from '../modules/suggested-target/rirInTarget.ts'
-import { suggestionReason } from '../modules/suggested-target/suggestionReason.ts'
 import type { PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import type { SetValues } from '../domain/workoutReducer.ts'
 import { AfterEffects } from './AfterEffects.tsx'
@@ -26,7 +25,7 @@ interface Props {
 }
 
 export function WorkoutSessionCard({ session, day, title }: Props) {
-  const { state: { exercises, sessions }, dispatch } = useWorkouts()
+  const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const readOnly = useReadOnly()
   const nameOf = nameLookup(exercises)
@@ -55,7 +54,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
 
       {session.exercises.map((exercise) => {
         const plan = planned.get(exercise.exerciseId)
-        const note = suggestionReason(sessions, session, exercise, plan)
+        const note = exercise.reason ?? null
         return (
           <Lift
             key={exercise.exerciseId}

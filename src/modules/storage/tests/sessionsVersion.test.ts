@@ -21,6 +21,7 @@ const FULL = {
       exerciseId: 'e1',
       sets: [{ done: true, kg: 10, reps: 12, rir: 2 }],
       target: { kg: 10, reps: 12, rir: 3, rirMax: 5, light: true },
+      reason: 'Última: 10 kg × 12 · RIR 2, alvo 3–5. Faz 12 com 10 kg.',
       note: note('Pulso', '2026-10-06T19:12:00'),
     },
   ],
@@ -29,22 +30,41 @@ const FULL = {
   after: [{ date: '2026-10-07', exerciseId: 'e1', note: note('Pulso ainda dói', '2026-10-07T08:10:00') }],
 }
 
-describe('workout sessions at version 4', () => {
+describe('workout sessions at version 5', () => {
   it('saves every optional key and reads each one back', () => {
     const storage = memoryStorage()
     const page = openOn(storage)
-    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 4, sessions: [FULL] })))
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 4, sessions: [FULL] })
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 5, sessions: [FULL] })))
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 5, sessions: [FULL] })
     expect(page.loadAll().workoutSessions).toEqual([FULL])
   })
 
-  it('reads a version 3 document with all its keys, keeping its text aside before saving it as version 4', () => {
+  it('reads a version 4 document with no reason, keeping its text aside before saving it as version 5', () => {
+    const { reason: _reason, ...withoutReason } = FULL.exercises[0]
+    const old = { ...FULL, exercises: [withoutReason] }
+    const v4 = JSON.stringify({ version: 4, sessions: [old] })
+    const storage = memoryStorage({ [ADDRESS]: v4 })
+    const page = openOn(storage)
+    const loaded = page.loadAll().workoutSessions
+    expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
+    page.saveStore('workoutSessions', loaded)
+    expect(copies(storage.data, 'migrated')).toEqual([v4])
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 5, sessions: [old] })
+  })
+
+  it('reads a version 3 document with all its keys but the reason, keeping its text aside before saving it as version 5', () => {
     const v3 = JSON.stringify({ version: 3, sessions: [FULL] })
     const storage = memoryStorage({ [ADDRESS]: v3 })
     const page = openOn(storage)
-    page.saveStore('workoutSessions', page.loadAll().workoutSessions)
+    const loaded = page.loadAll().workoutSessions
+    expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
+    page.saveStore('workoutSessions', loaded)
     expect(copies(storage.data, 'migrated')).toEqual([v3])
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 4, sessions: [FULL] })
+  })
+
+  it('refuses a reason that is not text', () => {
+    const bad = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: 7 }] }
+    expect(parseWorkoutSessions({ version: 5, sessions: [bad] })).toBeNull()
   })
 
   it('is refused, not rewritten, by a build that knows only an older version', () => {
@@ -77,8 +97,8 @@ describe('a document this build refuses', () => {
     const storage = memoryStorage({ [ADDRESS]: newer })
     const page = openOn(storage)
     page.loadAll()
-    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 4, sessions: [FULL] })))
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 4, sessions: [FULL] })
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 5, sessions: [FULL] })))
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 5, sessions: [FULL] })
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
   })
 })

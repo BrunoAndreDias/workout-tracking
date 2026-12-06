@@ -115,7 +115,9 @@ When the next RIR Target differs from the one the sets aimed at, such as into or
 Past the top of the rep range the load goes up one step, below the bottom down one, never more than one step a session: 1 kg under 25 kg and 2,5 kg from 25 kg, within ACSM's 2–10% (`docs/research/progression-rate.md`).
 The reps at the new load are re-estimated with Epley, aiming at the next target's lower end, and kept in the range.
 A bodyweight Exercise moves its reps only, within the range.
-The session keeps the target, with the RIR Target it aimed at and whether that was a light block's, and says why, naming the hardest set's RIR (none when it had none logged), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
+The session keeps the target, with the RIR Target it aimed at and whether that was a light block's, and the reason with it ([ADR-0038](docs/adr/0038-the-session-keeps-the-reason-with-the-target.md)).
+The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
+The reason names the hardest set's RIR (none when it had none logged), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
 Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "Semana leve: alvo RIR 4." into a light block, "Volta ao alvo RIR 2." out of one, and "Novo alvo: RIR 2." for any other, such as an older session's single RIR, which was never light.
 
 **Workout Session** (Treino):

@@ -63,7 +63,7 @@ describe('a store whose uncopied original another write replaced', () => {
     const page = openOn(storage)
     storage.refuse = (key) => key.startsWith(`${ADDRESS}:`)
     const loaded = page.loadAll().workoutSessions
-    storage.data[ADDRESS] = JSON.stringify({ version: 4, sessions: [] })
+    storage.data[ADDRESS] = JSON.stringify({ version: 5, sessions: [] })
     expect(page.saveStore('workoutSessions', [...loaded, logged])).toBe(true)
   })
 })

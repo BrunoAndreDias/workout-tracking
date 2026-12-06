@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DoneSet, RepRange, RirTarget, SessionExercise, SetTarget } from '../../../domain/workouts.ts'
 import { SUPINO, planned, session } from '../../../domain/workoutFixtures.ts'
 import { rirInTarget } from '../rirInTarget.ts'
-import { suggestionReason } from '../suggestionReason.ts'
+import { startAt } from './fixtures.ts'
 
 const MAIN = { min: 6, max: 8 }
 const ISOLATION = { min: 10, max: 15 }
@@ -15,8 +15,8 @@ const targetOf = (t: RirTarget): SetTarget => ({ kg: 0, reps: 0, rir: t.min, ...
 
 function reasonOf(last: SessionExercise['sets'], previous: RirTarget | null, range: RepRange, next: RirTarget) {
   const before = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: last, ...(previous && { target: targetOf(previous) }) }])
-  const current = session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [], target: targetOf(next) }])
-  return suggestionReason([before, current], current, current.exercises[0], planned(SUPINO, 'main', 3, range))
+  const role = next.max > next.min ? 'isolation' : 'main'
+  return startAt('2026-10-06', [planned(SUPINO, role, 3, range)], [before], next.light)[0]?.reason ?? null
 }
 
 const note = (last: DoneSet[], previous: RirTarget, range: RepRange, next = previous) => reasonOf(last, previous, range, next)
@@ -65,17 +65,8 @@ describe('the Suggested Target’s reason line', () => {
     expect(note(sets(61.257, [7], null), TWO, MAIN)).toBe('Última: 61,26 kg × 7 · alvo 2. Faz 8 com 61,26 kg.')
   })
 
-  it('gives no reason without done sets, without a target, or when the Exercise was added by hand', () => {
+  it('gives no reason without done sets', () => {
     expect(note([], TWO, MAIN)).toBeNull()
-    const before = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(60, [8], 2) }])
-    const added = session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [] }])
-    expect(suggestionReason([before, added], added, added.exercises[0], undefined)).toBeNull()
-  })
-
-  it('does not read a session logged after this one on the same day', () => {
-    const current = session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [], target: targetOf(TWO) }])
-    const later = session('s2', '2026-10-06', [{ exerciseId: SUPINO, sets: sets(60, [8], 2) }])
-    expect(suggestionReason([current, later], current, current.exercises[0], planned(SUPINO, 'main', 3, MAIN))).toBeNull()
   })
 })
 

@@ -100,6 +100,7 @@ export interface SessionExercise {
   readonly exerciseId: ExerciseId
   readonly sets: readonly LoggedSet[]
   readonly target?: SetTarget
+  readonly reason?: string
   readonly note?: TimedNote
 }
 

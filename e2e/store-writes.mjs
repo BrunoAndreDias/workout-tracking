@@ -16,7 +16,7 @@ assert((await readStored(page)).workoutPlans?.plans.length === 1, 'creating a Wo
 await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
 await page.getByRole('heading', { name: 'Novo plano de treino' }).waitFor()
 const { workoutPlans, workoutSessions, equipment } = await readStored(page)
-assert(JSON.stringify(workoutPlans) === JSON.stringify({ version: 5, plans: [], activePlanId: null }), 'deleting the only Workout Plan writes the empty plans, though they equal the default')
+assert(JSON.stringify(workoutPlans) === JSON.stringify({ version: 6, plans: [], activePlanId: null }), 'deleting the only Workout Plan writes the empty plans, though they equal the default')
 assert(workoutSessions === null && equipment === null, 'the Stores the user did not change stay unwritten')
 await reloadApp(page)
 await openWorkoutTab(page, 'Plano de treino')

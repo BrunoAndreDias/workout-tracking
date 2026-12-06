@@ -7,14 +7,16 @@ import { isExerciseId, newId } from '../domain/ids.ts'
 import { defaultRole, isRole, ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { nameLookup, ROLES } from '../domain/workouts.ts'
-import type { WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
+import type { PlannedCardio, PlannedExercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
+import { dayRows } from '../domain/plannedCardio.ts'
 import type { RunState } from '../modules/block-state/index.ts'
+import { AddChoice } from './AddChoice.tsx'
 import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { materialText, plural } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
-import { CaretIcon, CloseIcon, PlusIcon, SwapIcon } from './icons.tsx'
+import { CaretIcon, CloseIcon, SwapIcon } from './icons.tsx'
 import { RangeField } from './RangeField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
@@ -59,6 +61,26 @@ function RunLine({ run }: { run: RunState }) {
   }
 }
 
+function CardioRow({ cardio, planId, block, day }: { cardio: PlannedCardio; planId: WorkoutPlanId; block: WorkoutBlock; day: WorkoutDay }) {
+  const { dispatch } = useWorkouts()
+  const readOnly = useReadOnly()
+  const at = { planId, blockId: block.id, dayId: day.id }
+  return (
+    <li className="planned planned-cardio">
+      <span className="planned-main">
+        <span className="planned-name">Cardio</span>
+      </span>
+      <span className="planned-fields">
+        <CountField value={cardio.minutes} required decimal={false} label="Minutos de cardio" min={1} onCommit={(minutes) => dispatch({ type: 'setPlannedCardio', ...at, minutes })} />
+        <span className="unit">min</span>
+      </span>
+      <button type="button" className="icon-btn" aria-label={`Remover cardio de ${day.name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removePlannedCardio', ...at })}>
+        <CloseIcon />
+      </button>
+    </li>
+  )
+}
+
 export function DayEditor({ planId, block, day, before, runs, today }: DayProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState<{ swapping: ExerciseId | null } | null>(null)
@@ -78,9 +100,11 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
     <section className={muscles.length > 0 ? 'card workout-day day-trains' : 'card workout-day'} aria-label={day.name}>
       {muscles.length > 0 && <DayMuscles day={day.name} muscles={muscles} />}
       <div className="day-planned">
-        {day.exercises.length === 0 && <p className="muted workout-empty">Sem exercícios. Adiciona o primeiro abaixo.</p>}
+        {day.exercises.length === 0 && !day.cardio && <p className="muted workout-empty">Sem exercícios. Adiciona o primeiro abaixo.</p>}
         <ul className="planned-list">
-          {day.exercises.map((p) => {
+          {dayRows(day).map((row) => {
+            if (row.kind === 'cardio') return <CardioRow key="cardio" cardio={row.cardio} planId={planId} block={block} day={day} />
+            const p: PlannedExercise = row.planned
             const name = nameOf(p.exerciseId)
             const run = runs?.find((r) => r.exerciseId === p.exerciseId)
             const weeks = block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks ?? null
@@ -144,10 +168,12 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
             )
           })}
         </ul>
-        <button type="button" className="text-btn add-exercise" disabled={readOnly} onClick={() => setPicking({ swapping: null })}>
-          <PlusIcon />
-          Exercício
-        </button>
+        <AddChoice
+          choices={[
+            { label: 'Exercício', onPick: () => setPicking({ swapping: null }) },
+            ...(day.cardio ? [] : [{ label: 'Cardio', onPick: () => dispatch({ type: 'addPlannedCardio', planId, blockId, dayId }) }]),
+          ]}
+        />
       </div>
       {picking && (
         <ExercisePicker

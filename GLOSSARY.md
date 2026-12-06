@@ -78,8 +78,14 @@ _Avoid_: Target, goal, minimum (nothing is required)
 One day of a Training Block, named by its Training Split, such as "Push", holding its Planned Exercises in order.
 Beside them the plan shows each muscle group its catalog Exercises train, with that day's planned sets, counting every set for each primary muscle.
 An Exercise appears at most once in a day.
+A day can also plan one Cardio, a row among its Planned Exercises that stays where it was added: "Adicionar" offers "Exercício" and "Cardio", and the Cardio choice is gone while the day has one. A new plan's days have none, and copying a block copies each day's Cardio.
 Each day's id is unique across every block of every plan, so a session always finds the day it started from.
 _Avoid_: Workout template
+
+**Cardio**:
+Time spent on cardio, in whole minutes and nothing else: no activity, distance, pace or intensity. It is not an Exercise: it has no muscle group, Role, sets, reps, Exercise Run or Material, and it is not training volume.
+A Workout Day plans it at 1 minute or more, never 0.
+_Avoid_: Cardio exercise, conditioning
 
 **Planned Exercise**:
 An Exercise in a Workout Day with its role, number of sets, a rep range, such as 3 × 8–12, and the length of its Exercise's run in the block. A single target is a range whose minimum and maximum are equal. Swapping it for another Exercise keeps its role, sets, reps and place; the new Exercise joins its run in the block, or starts one as long as the old one's.

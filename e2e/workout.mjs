@@ -146,7 +146,7 @@ assert(stored.workoutSessions.version === 5 && stored.workoutSessions.sessions.l
 assert(stored.workoutSessions.sessions[0].feel === 4 && !('after' in stored.workoutSessions.sessions[0]), 'the end feel is stored as 4, and no After-effects key yet')
 const supinoSets = stored.workoutSessions.sessions[0].exercises.find((e) => e.note).sets
 assert(JSON.stringify(supinoSets.map((s) => [s.done, s.kg, s.reps, s.rir])) === '[[true,60,8,null],[true,61.25,7,null]]', `stored sets are done, with kg in decimals (got ${JSON.stringify(supinoSets)})`)
-assert(stored.workoutPlans.version === 5 && stored.workoutPlans.plans[0].split === 'ppf', 'the plan is stored as version 5 with its split')
+assert(stored.workoutPlans.version === 6 && stored.workoutPlans.plans[0].split === 'ppf', 'the plan is stored as version 6 with its split')
 assert(stored.exercises.exercises.some((e) => e.name === 'Supino') && stored.exercises.exercises.some((e) => e.name === BENCH), 'the user’s and the catalog’s exercises are stored by name')
 
 await loadApp(page, `${URL}#treino/${yesterday}`)

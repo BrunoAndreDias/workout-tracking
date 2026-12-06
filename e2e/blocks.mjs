@@ -60,7 +60,7 @@ assert(await page.getByRole('region', { name: 'Novo bloco' }).count() === 0, 'th
 
 const stored = await readStored(page)
 const plans = stored.workoutPlans
-assert(plans.version === 5 && plans.plans[0].blocks.map((b) => b.light).join() === 'false,true' && !('rir' in plans.plans[0].blocks[0]), `Bloco B is stored light (got ${JSON.stringify(plans.plans[0].blocks.map((b) => b.light))})`)
+assert(plans.version === 6 && plans.plans[0].blocks.map((b) => b.light).join() === 'false,true' && !('rir' in plans.plans[0].blocks[0]), `Bloco B is stored light (got ${JSON.stringify(plans.plans[0].blocks.map((b) => b.light))})`)
 assert(plans.plans[0].split === 'ul' && plans.plans[0].start.since === todayIso(), `the start is stored as today (got ${JSON.stringify(plans.plans[0].start)})`)
 const bench = stored.exercises.exercises.find((e) => e.name === 'Flat Barbell Bench Press').id
 const pressDowns = stored.exercises.exercises.find((e) => e.name === 'Cable Press-Downs').id

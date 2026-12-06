@@ -5,7 +5,7 @@ import { allowWrites, appUrl, assert, clickAndReload, exportBackupFile, failExpo
 const URL = appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, acceptDownloads: true })
+const { page, noErrors } = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [/Error: export test/] })
 await openFresh(page, URL)
 
 const data = page.getByRole('region', { name: 'Dados' })

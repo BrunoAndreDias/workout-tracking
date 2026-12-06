@@ -8,7 +8,7 @@ const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, {
   mobile: true,
   acceptDownloads: true,
-  expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/],
+  expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/, /Error: export test/],
 })
 const crash = page.getByRole('heading', { name: 'Algo correu mal no Treino.' })
 

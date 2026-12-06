@@ -78,11 +78,11 @@ export async function fileFeedback(deps: FeedbackDeps, input: unknown): Promise<
   }
 }
 
-function parseJson(text: string): unknown {
+function parseJson(text: string): Outcome<unknown> {
   try {
-    return JSON.parse(text)
-  } catch {
-    return null
+    return { ok: true, value: JSON.parse(text) }
+  } catch (e) {
+    return fail(`O pedido não é JSON válido: ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 
@@ -107,7 +107,9 @@ export function feedbackEndpoint(deps: FeedbackDeps): Endpoint {
     if (!sameOrigin(req)) return send(res, 403, { error: 'Só a própria app pode enviar feedback.' })
     const text = await readBody(req, MAX_BODY_BYTES)
     if (text === null) return send(res, 413, { error: 'O feedback é demasiado longo.' })
-    const { status, body } = await fileFeedback(deps, parseJson(text))
+    const json = parseJson(text)
+    if (!json.ok) return send(res, 400, { error: json.error })
+    const { status, body } = await fileFeedback(deps, json.value)
     send(res, status, body)
   })
 }

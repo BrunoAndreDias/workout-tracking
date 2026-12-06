@@ -147,7 +147,10 @@ describe('feedbackEndpoint', () => {
     const { run } = fakeRun('git@github.com:alice/treino.git')
     const url = await listen(true, run)
 
-    expect((await post(url, '{')).status).toBe(400)
+    const reply = await post(url, '{')
+
+    expect(reply.status).toBe(400)
+    expect(await reply.json()).toEqual({ error: expect.stringMatching(/^O pedido não é JSON válido: /) })
   })
 
   it('answers 502 when gh fails', async () => {

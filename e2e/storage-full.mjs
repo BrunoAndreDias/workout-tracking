@@ -45,7 +45,7 @@ assert(!(await keys()).some((k) => k.includes(':migrated:')), 'no copy was kept'
 await reloadApp(old)
 await synced(old)
 assert((await keys()).some((k) => k.startsWith(`${STORE_ADDRESS.workoutSessions}:migrated:`)), 'a start with room keeps the copy')
-assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutSessions)).version === 5, 'and then saves the sessions at version 5')
+assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutSessions)).version === 6, 'and then saves the sessions at version 6')
 assert(await storageFullLine(old).count() === 0, 'and the line is gone')
 
 noErrors()

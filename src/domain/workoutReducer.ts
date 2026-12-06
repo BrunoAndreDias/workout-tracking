@@ -4,17 +4,27 @@ import { isExerciseId } from './ids.ts'
 import { mint } from './brands.ts'
 import { editNote } from './notes.ts'
 import { syncRuns } from './exerciseRuns.ts'
+import { withoutExercise } from './cardioRows.ts'
+import { addCardio, removeCardio, setCardioMinutes } from './plannedCardio.ts'
 import { blockDayId, DEFAULT_SETS, forSplit, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
+import { sessionCardioReducer } from './sessionCardio.ts'
+import type { SessionCardioAction } from './sessionCardio.ts'
 import type { ExerciseSuggestion } from './sessions.ts'
-import { afterEffectFits, EMPTY_SET, findDay, isBlockWeeks, isRepRange, isRunWeeks, isSetCount, isSetValues } from './workouts.ts'
+import { afterEffectFits, EMPTY_SET, findDay, isBlockWeeks, isCardioMinutes, isRepRange, isRunWeeks, isSetCount, isSetValues } from './workouts.ts'
 import type { BlockOf, Exercise, ExerciseRun, LoggedSet, PendingSet, PlannedExercise, PlanOf, Role, SessionExercise, Split, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
 
 export interface SetValues {
   readonly kg: number | null
   readonly reps: number | null
   readonly rir: number | null
+}
+
+export interface DayAddress {
+  readonly planId: WorkoutPlanId
+  readonly blockId: WorkoutBlockId
+  readonly dayId: WorkoutDayId
 }
 
 export type WorkoutAction =
@@ -34,6 +44,9 @@ export type WorkoutAction =
   | { type: 'setExerciseRunWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number | null }
   | { type: 'swapExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | { type: 'removePlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; exerciseId: ExerciseId }
+  | ({ type: 'addPlannedCardio' } & DayAddress)
+  | ({ type: 'setPlannedCardio'; minutes: number } & DayAddress)
+  | ({ type: 'removePlannedCardio' } & DayAddress)
   | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; dayId: WorkoutDayId | null; suggestions: readonly ExerciseSuggestion[] }
   | { type: 'addSessionExercise'; sessionId: WorkoutSessionId; name: string; newExerciseId: ExerciseId }
   | { type: 'removeSessionExercise'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
@@ -46,6 +59,7 @@ export type WorkoutAction =
   | { type: 'setSessionFeel'; sessionId: WorkoutSessionId; feel: Rating | null }
   | { type: 'setAfterEffect'; sessionId: WorkoutSessionId; date: IsoDate; exerciseId: ExerciseId | null; text: string; now: LocalDateTime }
   | { type: 'deleteSession'; sessionId: WorkoutSessionId }
+  | SessionCardioAction
 
 function withOptional<T, K extends keyof T>(item: T, key: K, value: T[K] | undefined): T {
   if (value === item[key]) return item
@@ -138,11 +152,14 @@ const onDay =
   (d) =>
     d.id === dayId ? fn(d) : d
 
+const updateDay = (state: WorkoutState, { planId, blockId, dayId }: DayAddress, fn: DayFn): WorkoutState =>
+  updateBlock(state, planId, blockId, (b) => ({ ...b, days: mapDays(b, onDay(dayId, fn)) }))
+
 const swapIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
   day.exercises.some((p) => p.exerciseId === newId) ? day : { ...day, exercises: day.exercises.map((p) => (p.exerciseId === exerciseId ? { ...p, exerciseId: newId } : p)) }
 
 const replaceIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
-  day.exercises.some((p) => p.exerciseId === newId) ? { ...day, exercises: day.exercises.filter((p) => p.exerciseId !== exerciseId) } : swapIn(exerciseId, newId)(day)
+  day.exercises.some((p) => p.exerciseId === newId) ? withoutExercise(day, exerciseId) : swapIn(exerciseId, newId)(day)
 
 const swappedRun =
   (exerciseId: ExerciseId, newId: ExerciseId, today: IsoDate): FreshRuns =>
@@ -245,7 +262,13 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
         noFreshRuns,
       )
     case 'removePlannedExercise':
-      return updateBlockDays(state, action.planId, action.blockId, onDay(action.dayId, (d) => ({ ...d, exercises: d.exercises.filter((p) => p.exerciseId !== action.exerciseId) })), noFreshRuns)
+      return updateBlockDays(state, action.planId, action.blockId, onDay(action.dayId, (d) => withoutExercise(d, action.exerciseId)), noFreshRuns)
+    case 'addPlannedCardio':
+      return updateDay(state, action, addCardio)
+    case 'setPlannedCardio':
+      return isCardioMinutes(action.minutes) ? updateDay(state, action, setCardioMinutes(action.minutes)) : state
+    case 'removePlannedCardio':
+      return updateDay(state, action, removeCardio)
     case 'startSession':
       return { ...state, sessions: [...state.sessions, startSession(action.sessionId, action.date, action.dayId === null ? null : (findDay(state.plans, action.dayId) ?? null), action.suggestions)] }
     case 'addSessionExercise': {
@@ -261,7 +284,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'removeSessionExercise':
       return updateSession(state, action.sessionId, (s) => {
         const after = s.after?.filter((a) => a.exerciseId !== action.exerciseId)
-        return withOptional({ ...s, exercises: s.exercises.filter((e) => e.exerciseId !== action.exerciseId) }, 'after', after?.length ? after : undefined)
+        return withOptional(withoutExercise(s, action.exerciseId), 'after', after?.length ? after : undefined)
       })
     case 'addSet':
       return updateSets(state, action.sessionId, action.exerciseId, (sets) => {
@@ -285,5 +308,10 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
       return updateSession(state, action.sessionId, (s) => editAfterEffect(s, action.date, action.exerciseId, action.text, action.now))
     case 'deleteSession':
       return { ...state, sessions: state.sessions.filter((s) => s.id !== action.sessionId) }
+    case 'addSessionCardio':
+    case 'setSessionCardio':
+    case 'setSessionCardioDone':
+    case 'removeSessionCardio':
+      return updateSession(state, action.sessionId, (s) => sessionCardioReducer(s, action))
   }
 }

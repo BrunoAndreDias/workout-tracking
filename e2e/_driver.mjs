@@ -137,8 +137,31 @@ export async function pickExercise(page, name) {
   await dialog.waitFor({ state: 'detached' })
 }
 
+export async function openAddChoice(scope) {
+  const add = scope.getByRole('button', { name: 'Adicionar', exact: true })
+  if ((await add.count()) > 0 && (await add.getAttribute('aria-expanded')) !== 'true') await add.click()
+}
+
+export async function addPlannedCardio(day, minutes) {
+  await openAddChoice(day)
+  await day.getByRole('button', { name: 'Cardio', exact: true }).click()
+  const field = day.getByRole('textbox', { name: 'Minutos de cardio' })
+  await field.fill(String(minutes))
+  await field.press('Enter')
+}
+
+export async function logCardio(session, minutes) {
+  const cardio = session.getByRole('group', { name: 'Cardio', exact: true })
+  const field = cardio.getByRole('textbox', { name: 'Minutos de cardio' })
+  await field.fill(String(minutes))
+  await field.press('Enter')
+  const tick = cardio.getByRole('button', { name: 'Cardio feito' })
+  if ((await tick.getAttribute('aria-pressed')) !== 'true') await tick.click()
+}
+
 export async function openPicker(scope, query) {
   const dialog = scope.page().getByRole('dialog')
+  await openAddChoice(scope)
   await scope.getByRole('button', { name: 'Exercício', exact: true }).click()
   await dialog.waitFor()
   if (query !== undefined) await dialog.getByLabel('Pesquisar exercício').fill(query)

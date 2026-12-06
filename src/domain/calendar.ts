@@ -1,6 +1,7 @@
 import { brandGuard, mint } from './brands.ts'
 import { addDays, weekdayOf } from './dates.ts'
 import type { IsoDate } from './types.ts'
+import { countedCardioMinutes } from './sessionCardio.ts'
 import { loggedCounts } from './workouts.ts'
 import type { WorkoutSession } from './workouts.ts'
 
@@ -22,10 +23,14 @@ export function monthWeeks(month: Month): (IsoDate | null)[][] {
   return Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7))
 }
 
+export const readsAsCardio = (session: WorkoutSession): boolean => loggedCounts(session).sets === 0 && countedCardioMinutes(session) > 0
+
+const marksDate = (session: WorkoutSession): boolean => loggedCounts(session).sets > 0 || readsAsCardio(session)
+
 export function sessionsInMonth(sessions: readonly WorkoutSession[], month: Month): Map<IsoDate, WorkoutSession[]> {
   const byDate = new Map<IsoDate, WorkoutSession[]>()
   for (const s of sessions) {
-    if (monthOf(s.date) !== month || loggedCounts(s).sets === 0) continue
+    if (monthOf(s.date) !== month || !marksDate(s)) continue
     const sameDate = byDate.get(s.date)
     if (sameDate) sameDate.push(s)
     else byDate.set(s.date, [s])

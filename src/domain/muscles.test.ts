@@ -63,6 +63,14 @@ describe('muscle groups of a Training Block', () => {
     expect(muscles.every((m) => m.sets === 0 && m.days.length === 0)).toBe(true)
     expect(dayMuscleSets(day, namer(exercises))).toEqual([])
   })
+
+  it('a planned Cardio leaves the day’s and the block’s sets as they were', () => {
+    const { block, exercises } = ppf()
+    const push: WorkoutDay = { ...block.days[0], cardio: { minutes: 30, at: 0 } }
+    expect(daySets(push, exercises)).toEqual([['chest', 3], ['shoulders', 6], ['triceps', 3], ['abs', 3]])
+    const days = [push, block.days[1], block.days[2]]
+    expect(blockMuscles(days, namer(exercises))).toEqual(blockMuscles(block.days, namer(exercises)))
+  })
 })
 
 describe('muscle groups of Workout Sessions', () => {
@@ -94,5 +102,13 @@ describe('muscle groups of Workout Sessions', () => {
     expect([...muscles].filter(([, n]) => n > 0)).toEqual([['chest', 3]])
     expect(ungrouped).toEqual([{ name: 'Supino', sets: 2 }])
     expect(doneMuscleSets([session(['mine', [pending]])], namer(exercises)).ungrouped).toEqual([])
+  })
+
+  it('a done Cardio trains no group and adds no set', () => {
+    const lifted = session(['bench', [done, done]])
+    const withCardio: WorkoutSession = { ...lifted, cardio: { done: true, minutes: 45, at: 1 } }
+    const cardioOnly: WorkoutSession = { ...session(), cardio: { done: true, minutes: 60, at: 0 } }
+    expect([...doneMuscleSets([withCardio, cardioOnly], namer(exercises)).muscles].filter(([, n]) => n > 0)).toEqual([['chest', 2]])
+    expect(doneMuscleSets([cardioOnly], namer(exercises)).ungrouped).toEqual([])
   })
 })

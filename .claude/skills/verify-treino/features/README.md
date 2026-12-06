@@ -45,6 +45,7 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 ## Features
 
 - [Workouts](./workouts.md): the `Treino` view, with Workout Plans made of a Training Split and Training Blocks, the exercise catalog, the session logger per date with suggested sets ticked with a check button, the end-of-session feel, and After-effects on the sessions of the last three days.
+- [Cardio](./cardio.md): a Workout Day's planned Cardio and a session's logged one, whole minutes, added through `Adicionar`, with `Cardio feito`, and read as `Cardio` in the calendar when it is all a session counts.
 - [Training Blocks](./blocks.md): the blocks of a Workout Plan, with their weeks and the light switch `Semana leve`, `Começar aqui`, the week count, the new-block notice and the Exercise Runs to review.
 - [Muscle volume](./muscles.md): the `Plano de treino` aside `Músculos de <day>` and the region `Músculos por semana`, with the body heat map, the ranked list and its notes.
 - [Exercise picker](./picker.md): `Adicionar exercício` and `Trocar exercício`, with the search, the muscle-group filter, `Criar`, and each catalog Exercise's body map of where it is felt (`Alvo`, `Apoio`).

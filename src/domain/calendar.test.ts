@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { addMonths, monthOf, monthWeeks, sessionsInMonth } from './calendar.ts'
-import { HISTORY, date, session } from './workoutFixtures.ts'
+import { addMonths, monthOf, monthWeeks, readsAsCardio, sessionsInMonth } from './calendar.ts'
+import { HISTORY, date, done, session } from './workoutFixtures.ts'
+import type { SessionCardio, WorkoutSession } from './workouts.ts'
+
+const withCardio = (s: WorkoutSession, cardio: SessionCardio): WorkoutSession => ({ ...s, cardio })
 
 describe('the calendar month', () => {
   it('a date belongs to the month of its first day', () => {
@@ -43,5 +46,32 @@ describe('the calendar month', () => {
   it('leaves out a session with no done set', () => {
     const byDate = sessionsInMonth([session('s7', '2026-10-12', []), HISTORY[2]], monthOf(date('2026-10-01')))
     expect(byDate.size).toBe(0)
+  })
+
+  it('marks a date whose only counted thing is a done Cardio, and it reads Cardio', () => {
+    const cardioOnly = withCardio(session('c1', '2026-10-12', []), { done: true, minutes: 1, at: 0 })
+    const byDate = sessionsInMonth([cardioOnly], monthOf(date('2026-10-01')))
+    expect(byDate.get(date('2026-10-12'))?.map((s) => s.id)).toEqual(['c1'])
+    expect(readsAsCardio(cardioOnly)).toBe(true)
+  })
+
+  it('a session started from a day with only its Cardio done still reads Cardio', () => {
+    const fromDay = withCardio(session('c2', '2026-10-12', [{ exerciseId: HISTORY[0].exercises[0].exerciseId, sets: [] }], 'd-peito'), { done: true, minutes: 30, at: 1 })
+    expect(sessionsInMonth([fromDay], monthOf(date('2026-10-01'))).size).toBe(1)
+    expect(readsAsCardio(fromDay)).toBe(true)
+  })
+
+  it('a session with a done set and a done Cardio reads as its Workout Day', () => {
+    const mixed = withCardio(session('m1', '2026-10-12', [{ exerciseId: HISTORY[0].exercises[0].exerciseId, sets: [done(8, 60)] }], 'd-peito'), { done: true, minutes: 20, at: 1 })
+    expect(sessionsInMonth([mixed], monthOf(date('2026-10-01'))).size).toBe(1)
+    expect(readsAsCardio(mixed)).toBe(false)
+  })
+
+  it('a pending or 0-minute Cardio marks nothing', () => {
+    const pendingCardio = withCardio(session('p1', '2026-10-12', []), { done: false, minutes: 30, at: 0 })
+    const zero = withCardio(session('z1', '2026-10-13', []), { done: true, minutes: 0, at: 0 })
+    const unfilled = withCardio(session('u1', '2026-10-14', []), { done: false, minutes: null, at: 0 })
+    expect(sessionsInMonth([pendingCardio, zero, unfilled], monthOf(date('2026-10-01'))).size).toBe(0)
+    expect([pendingCardio, zero, unfilled].map(readsAsCardio)).toEqual([false, false, false])
   })
 })

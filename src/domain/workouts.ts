@@ -40,10 +40,16 @@ export interface ExerciseRun {
   readonly since: IsoDate
 }
 
+export interface PlannedCardio {
+  readonly minutes: number
+  readonly at: number
+}
+
 export interface WorkoutDay {
   readonly id: WorkoutDayId
   readonly name: string
   readonly exercises: readonly PlannedExercise[]
+  readonly cardio?: PlannedCardio
 }
 
 export type DaysOf<S extends Split> = S extends 'ppf' ? readonly [WorkoutDay, WorkoutDay, WorkoutDay] : readonly [WorkoutDay, WorkoutDay, WorkoutDay, WorkoutDay]
@@ -110,11 +116,14 @@ export interface AfterEffect {
   readonly note: TimedNote
 }
 
+export type SessionCardio = { readonly done: false; readonly minutes: number | null; readonly at: number } | { readonly done: true; readonly minutes: number; readonly at: number }
+
 export interface WorkoutSession {
   readonly id: WorkoutSessionId
   readonly date: IsoDate
   readonly workoutDayId: WorkoutDayId | null
   readonly exercises: readonly SessionExercise[]
+  readonly cardio?: SessionCardio
   readonly note?: TimedNote
   readonly feel?: Rating
   readonly after?: readonly AfterEffect[]
@@ -185,6 +194,12 @@ export const isSetValues = (set: { readonly kg: unknown; readonly reps: unknown;
   (set.kg === null || isKg(set.kg)) && (set.reps === null || isReps(set.reps)) && (set.rir === null || isRir(set.rir))
 
 export const isSetCount = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)
+
+export const isCardioMinutes = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)
+
+export const isLoggedCardioMinutes = (v: unknown): v is number => isWhole(v, 0, MAX_TYPED)
+
+export const isCardioPlace = (v: unknown, rows: number): v is number => isWhole(v, 0, rows)
 
 export function isRepRange(v: unknown): v is RepRange {
   if (!isRecord(v)) return false

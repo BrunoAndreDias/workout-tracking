@@ -42,7 +42,7 @@ describe('Workout Plans at version 5 and a copy still on version 4', () => {
     expect(server.stores.get(PLANS)).toEqual({ doc: V4_PLANS, rev: 3 })
     page.saveStore('workoutPlans', V5_STATE)
     await sync.flush()
-    expect(JSON.parse(server.stores.get(PLANS)?.doc ?? 'null')).toMatchObject({ version: 5 })
+    expect(JSON.parse(server.stores.get(PLANS)?.doc ?? 'null')).toMatchObject({ version: 6 })
     expect(sync.status()).toBe('connected')
   })
 

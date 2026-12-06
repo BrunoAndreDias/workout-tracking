@@ -1,0 +1,70 @@
+import { chromium } from 'playwright'
+import { addPlannedCardio, appUrl, logCardio, assert, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, workoutDay } from './_driver.mjs'
+const URL = appUrl()
+const browser = await chromium.launch()
+const { page, noErrors } = await openPage(browser)
+await openFresh(page, URL)
+
+await openWorkoutTab(page, 'Plano de treino')
+await createWorkoutPlan(page, { name: 'Força', days: 3 })
+await addPlannedCardio(await workoutDay(page, 'Push'), 25)
+await openWorkoutTab(page, 'Registo')
+const cardioChoice = (scope) => scope.getByRole('button', { name: 'Cardio', exact: true })
+const cardio = (scope) => scope.getByRole('group', { name: 'Cardio', exact: true })
+const minutes = (scope) => cardio(scope).getByRole('textbox', { name: 'Minutos de cardio' })
+const tick = (scope) => cardio(scope).getByRole('button', { name: 'Cardio feito' })
+const typeMinutes = async (scope, text) => {
+  await minutes(scope).fill(text)
+  await minutes(scope).press('Enter')
+}
+const storedSessions = async () => (await readStored(page)).workoutSessions
+
+await page.getByRole('button', { name: 'Começar Push' }).click()
+const push = page.getByRole('region', { name: 'Push', exact: true })
+await push.waitFor()
+assert(await minutes(push).inputValue() === '25' && await tick(push).getAttribute('aria-pressed') === 'false', 'a session started from a day with a Cardio gets it pending at the planned minutes')
+assert((await push.locator('.lift-name').allTextContents()).at(-1) === 'Cardio', 'the Cardio sits after the day’s Exercises, as planned')
+assert(await push.getByText('Cardio feito:').count() === 0, 'a pending Cardio counts for nothing')
+await openAddChoice(push)
+assert(await cardioChoice(push).count() === 0, 'the Cardio choice is gone while the session has one')
+
+await typeMinutes(push, '0')
+await tick(push).click()
+assert(await tick(push).getAttribute('aria-pressed') === 'true' && await push.getByText('Cardio feito:').count() === 0, 'a done Cardio of 0 minutes counts for nothing')
+await typeMinutes(push, '40')
+assert(await push.getByText('Cardio feito: 40 min').count() === 1, 'one tap marks it done, and editing the minutes after keeps it done and counted')
+
+let sessions = await storedSessions()
+assert(sessions.version === 6 && JSON.stringify(sessions.sessions[0].cardio) === JSON.stringify({ done: true, minutes: 40, at: 5 }), `the session stores its Cardio at version 6 (got ${sessions.version}, ${JSON.stringify(sessions.sessions[0]?.cardio)})`)
+assert((await readStored(page)).workoutPlans.plans[0].blocks[0].days[0].cardio.minutes === 25, 'the logged minutes never change the plan')
+
+await openWorkoutTab(page, 'Plano de treino')
+const planned = await workoutDay(page, 'Push')
+await planned.getByRole('textbox', { name: 'Minutos de cardio' }).fill('50')
+await planned.getByRole('textbox', { name: 'Minutos de cardio' }).press('Enter')
+await openWorkoutTab(page, 'Registo')
+assert(await minutes(push).inputValue() === '40' && await cardio(push).getByText('50').count() === 0, 'editing the plan afterwards never changes the session’s Cardio, nor shows the plan’s new minutes')
+
+await page.getByRole('button', { name: 'Outro treino neste dia' }).click()
+await page.getByRole('button', { name: 'Treino livre' }).click()
+const livre = page.getByRole('region', { name: 'Treino livre', exact: true })
+await livre.waitFor()
+assert(await cardio(livre).count() === 0, 'a blank session starts with no Cardio')
+await openAddChoice(livre)
+await cardioChoice(livre).click()
+assert(await minutes(livre).inputValue() === '' && await tick(livre).isDisabled(), 'a Cardio added to a blank session has no minutes, and cannot be marked done yet')
+await logCardio(livre, 15)
+assert(await livre.getByText('Cardio feito: 15 min').count() === 1, 'a cardio-only session logs its done minutes')
+
+await reloadApp(page)
+await openWorkoutTab(page, 'Registo')
+assert(await minutes(livre).inputValue() === '15' && await tick(livre).getAttribute('aria-pressed') === 'true', 'the Cardio survives a reload')
+await livre.getByRole('button', { name: 'Remover cardio' }).click()
+assert(await cardio(livre).count() === 0, 'removing it leaves the session without one')
+await openAddChoice(livre)
+assert(await cardioChoice(livre).count() === 1, 'and Cardio can be added again')
+sessions = await storedSessions()
+assert(!('cardio' in sessions.sessions[1]), 'the removed Cardio is gone from the stored session')
+
+noErrors()
+await browser.close()

@@ -78,6 +78,7 @@ _Avoid_: Target, goal, minimum (nothing is required)
 One day of a Training Block, named by its Training Split, such as "Push", holding its Planned Exercises in order.
 Beside them the plan shows each muscle group its catalog Exercises train, with that day's planned sets, counting every set for each primary muscle.
 An Exercise appears at most once in a day.
+A day can also plan one Cardio, a row among its Planned Exercises that stays where it was added: "Adicionar" offers "Exercício" and "Cardio", and the Cardio choice is gone while the day has one. A new plan's days have none, and copying a block copies each day's Cardio. A planned Cardio adds nothing to the day's muscle groups or sets.
 Each day's id is unique across every block of every plan, so a session always finds the day it started from.
 _Avoid_: Workout template
 
@@ -126,11 +127,13 @@ It starts from a Workout Day of the active plan's current Training Block or blan
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
+A session can also hold one Cardio, a row among its Exercises: starting from a day with a Cardio gives it pending at the planned minutes, and "Adicionar" offers "Exercício" and "Cardio" (gone while the session has one), adding it with no minutes. Its minutes are whole, 0 allowed, and one tap marks it done; logging it never changes the plan.
+It counts only when done at 1 minute or more, and then only for the calendar: never toward the training weeks, the muscle groups trained, the Reference Range or a Suggested Target.
 A session also has free-text notes: one Timed Note about the workout as a whole, and an Exercise Note for each of its Exercises.
 The session names the muscle groups its done sets trained, with their sets.
 At its end the user may rate how it felt ("No fim do treino") on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects.
 A date may hold more than one session.
-Treino → Registo shows one date at a time; tapping it opens a calendar of its month, which browses any month, marks each date holding a session with a done set with its Workout Day and how it felt at the end, and opens today or an earlier date, never a later one.
+Treino → Registo shows one date at a time; tapping it opens a calendar of its month, which browses any month, marks each date holding a session with a done set or a counted Cardio with its Workout Day, or "Cardio" when the Cardio is all it counts, and how it felt at the end, and opens today or an earlier date, never a later one.
 _Avoid_: Workout (as a type name), training log
 
 **Logged Set**:
@@ -144,13 +147,14 @@ _Avoid_: Rep set, entry; "filled" for done
 
 **Cardio** (Cardio):
 Time spent on cardio, in whole minutes, with no activity, distance, pace or intensity.
+It is not an Exercise: it has no muscle group, Role, sets, reps, Exercise Run or Material.
 A Workout Day may plan one, such as 10 minutes or a full hour, and a Workout Session may hold one, so a session can mix strength and cardio or be cardio only.
 A Workout Day or a Workout Session holds at most one.
 Starting a session from a day fills its Cardio with the planned minutes, pending until the user's tap marks it done; the minutes logged never change the plan.
-There is no least or greatest number of minutes beyond one: a Cardio of no minutes is not counted, and one of a single minute is.
+A Workout Day plans it at 1 minute or more, never 0. A Workout Session logs it pending or done, and it counts only when done at 1 minute or more: there is no least or greatest number of minutes beyond one.
 Cardio is not training volume: it never counts toward a Training Block's weeks, the muscle groups trained, the sets of the Reference Range or a Suggested Target.
 A cardio-only session reads "Cardio" in the calendar, and a session that mixes both reads as its Workout Day.
-_Avoid_: Exercise (an Exercise has muscle groups, a Role and sets), activity, aerobic
+_Avoid_: Exercise (an Exercise has muscle groups, a Role and sets), cardio exercise, activity, aerobic, conditioning
 
 **Exercise Note** (Nota):
 A Timed Note on one Exercise of one Workout Session, for pain, discomfort or anything else about how that Exercise went. Starting a session never copies one.

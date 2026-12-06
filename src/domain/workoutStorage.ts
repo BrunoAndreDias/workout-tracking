@@ -9,12 +9,12 @@ import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types
 import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
 import { forSplit, hasSplitDays, isRole, isSplit } from './splits.ts'
 import { blockExercises } from './exerciseRuns.ts'
-import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
-import type { AfterEffect, BlockOf, CycleStart, Exercise, ExerciseRun, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
+import { afterEffectFits, afterEffectKey, isBlockWeeks, isCardioMinutes, isCardioPlace, isKg, isLoggedCardioMinutes, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
+import type { AfterEffect, BlockOf, CycleStart, Exercise, ExerciseRun, LoggedSet, PlannedCardio, PlannedExercise, PlanOf, SessionCardio, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
 const EXERCISE_VERSIONS = [1] as const
-const PLAN_VERSIONS = [5] as const
-const SESSION_VERSIONS = [1, 2, 3, 4, 5] as const
+const PLAN_VERSIONS = [5, 6] as const
+const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6] as const
 
 export const EXERCISES_SCHEMA_VERSION = latestVersion(EXERCISE_VERSIONS)
 export const WORKOUT_PLANS_SCHEMA_VERSION = latestVersion(PLAN_VERSIONS)
@@ -67,10 +67,20 @@ function parseRun(raw: unknown): ExerciseRun | null {
   return since && { exerciseId: raw.exerciseId, weeks: raw.weeks, since }
 }
 
-function parseDay(raw: unknown): WorkoutDay | null {
+type PlanVersion = (typeof PLAN_VERSIONS)[number]
+
+function parseCardio(raw: unknown, rows: number): PlannedCardio | null | undefined {
+  if (raw === undefined) return undefined
+  if (!isRecord(raw) || !isCardioMinutes(raw.minutes) || !isCardioPlace(raw.at, rows)) return null
+  return { minutes: raw.minutes, at: raw.at }
+}
+
+function parseDay(raw: unknown, version: PlanVersion): WorkoutDay | null {
   if (!isRecord(raw) || !isWorkoutDayId(raw.id) || typeof raw.name !== 'string') return null
   const exercises = parseList(raw.exercises, parsePlanned, (p) => p.exerciseId)
-  return exercises && { id: raw.id, name: trimmedName(raw.name) ?? '', exercises }
+  if (!exercises) return null
+  const cardio = version > 5 ? parseCardio(raw.cardio, exercises.length) : undefined
+  return cardio === null ? null : { id: raw.id, name: trimmedName(raw.name) ?? '', exercises, ...(cardio && { cardio }) }
 }
 
 interface ReadBlock {
@@ -92,9 +102,9 @@ interface ReadPlan {
 
 const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id) => b.includes(id))
 
-function parseBlock(raw: unknown): ReadBlock | null {
+function parseBlock(raw: unknown, version: PlanVersion): ReadBlock | null {
   if (!isRecord(raw) || !isWorkoutBlockId(raw.id) || typeof raw.name !== 'string' || !isBlockWeeks(raw.weeks) || typeof raw.light !== 'boolean') return null
-  const days = parseList(raw.days, parseDay)
+  const days = parseList(raw.days, (r) => parseDay(r, version))
   const runs = parseList(raw.runs, parseRun, (r) => r.exerciseId)
   if (!days || !runs) return null
   if (!sameIds(blockExercises({ days }), runs.map((r) => r.exerciseId))) return null
@@ -109,9 +119,9 @@ function parseStart(raw: unknown, blocks: readonly ReadBlock[]): CycleStart | nu
   return blockId && since ? { blockId, since } : null
 }
 
-function parsePlan(raw: unknown): ReadPlan | null {
+function parsePlan(raw: unknown, version: PlanVersion): ReadPlan | null {
   if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string' || !isSplit(raw.split)) return null
-  const blocks = parseList(raw.blocks, parseBlock)
+  const blocks = parseList(raw.blocks, (r) => parseBlock(r, version))
   if (!blocks || blocks.length === 0) return null
   const start = parseStart(raw.start, blocks)
   return start === null ? null : { id: raw.id, name: trimmedName(raw.name) ?? '', split: raw.split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null }
@@ -132,8 +142,10 @@ const asSplit = (plan: ReadPlan): WorkoutPlan | null => forSplit(plan.split, (sp
 const isUnique = (ids: readonly string[]) => new Set(ids).size === ids.length
 
 export function parseWorkoutPlans(raw: unknown): WorkoutPlanState | null {
-  if (!isRecord(raw) || acceptedVersion(raw, PLAN_VERSIONS) === undefined) return null
-  const parsed = parseList(raw.plans, parsePlan, (p) => p.id)
+  if (!isRecord(raw)) return null
+  const version = acceptedVersion(raw, PLAN_VERSIONS)
+  if (version === undefined) return null
+  const parsed = parseList(raw.plans, (r) => parsePlan(r, version), (p) => p.id)
   if (!parsed) return null
   const read = withDefaultNames(parsed, defaultPlanName)
   if (!isUnique(read.flatMap((p) => p.blocks.map((b) => b.id)))) return null
@@ -190,6 +202,13 @@ function parseAfterEffect(raw: unknown, session: { date: IsoDate; exercises: rea
   return { date, exerciseId: raw.exerciseId, note }
 }
 
+function parseSessionCardio(raw: unknown, rows: number): SessionCardio | null | undefined {
+  if (raw === undefined) return undefined
+  if (!isRecord(raw) || !isCardioPlace(raw.at, rows) || (raw.minutes !== null && !isLoggedCardioMinutes(raw.minutes))) return null
+  if (raw.done === true && raw.minutes !== null) return { done: true, minutes: raw.minutes, at: raw.at }
+  return raw.done === false ? { done: false, minutes: raw.minutes, at: raw.at } : null
+}
+
 function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]): WorkoutSession | null {
   if (!isRecord(raw) || !isWorkoutSessionId(raw.id) || typeof raw.date !== 'string') return null
   const date = parseIsoDate(raw.date)
@@ -200,12 +219,14 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
   const exercises = parseList(raw.exercises, (r) => parseSessionExercise(r, version), (e) => e.exerciseId)
   if (!exercises || note === null) return null
   const after = raw.after === undefined ? [] : parseList(raw.after, (r) => parseAfterEffect(r, { date, exercises }), afterEffectKey)
-  if (!after) return null
+  const cardio = version > 5 ? parseSessionCardio(raw.cardio, exercises.length) : undefined
+  if (!after || cardio === null) return null
   return {
     id: raw.id,
     date,
     workoutDayId,
     exercises,
+    ...(cardio && { cardio }),
     ...(note && { note }),
     ...(raw.feel !== undefined && { feel: raw.feel }),
     ...(after.length > 0 && { after }),

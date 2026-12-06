@@ -15,7 +15,7 @@ The third tab of the `Treino` view holds what the user trains with. A Local (Gym
 ## How to get to it (user POV)
 
 - `Treino` → the tab `Material` in the `nav` named `Treino`.
-- The picker from `Exercício` or the swap-arrows button in `Plano de treino`, `Exercício` in a session on `Registo`, or `Trocar` in `Exercícios a rever`.
+- The picker from `Adicionar`, then `Exercício`, or the swap-arrows button in `Plano de treino`, `Adicionar`, then `Exercício`, in a session on `Registo`, or `Trocar` in `Exercícios a rever`.
 
 ## Driving it with session.mjs
 

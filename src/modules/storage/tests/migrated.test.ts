@@ -18,7 +18,7 @@ describe('a stored document of an older version', () => {
     const page = openOn(storage)
     page.saveStore('workoutSessions', page.loadAll().workoutSessions)
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([SESSIONS_V1])
-    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).version).toBe(5)
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).version).toBe(6)
   })
 
   it('keeps one copy when this build starts again after converting', () => {
@@ -41,7 +41,7 @@ describe('a stored document of an older version', () => {
 
   it('keeps nothing for a current document or a store with no older version', () => {
     const storage = memoryStorage({
-      [STORE_ADDRESS.workoutSessions]: JSON.stringify({ version: 5, sessions: [] }),
+      [STORE_ADDRESS.workoutSessions]: JSON.stringify({ version: 6, sessions: [] }),
       [STORE_ADDRESS.exercises]: '{"version":1,"exercises":[]}',
     })
     const page = openOn(storage)

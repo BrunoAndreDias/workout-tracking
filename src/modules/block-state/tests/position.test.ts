@@ -17,6 +17,12 @@ describe('the current Training Block and its week', () => {
     expect(where(cycle(MONDAY, BLOCKS_AB, 'A'), sessions, '2026-10-21')).toEqual({ block: 'Bloco A', week: 2, movedFrom: null })
   })
 
+  it('a week with only a done Cardio pauses the block', () => {
+    const cardioOnly = { ...session('cardio', '2026-10-14', [], 'a1'), cardio: { done: true, minutes: 60, at: 0 } } as const
+    const sessions = [trained('2026-10-06'), cardioOnly]
+    expect(where(cycle(MONDAY, BLOCKS_AB, 'A'), sessions, '2026-10-21')).toEqual({ block: 'Bloco A', week: 2, movedFrom: null })
+  })
+
   it('ignores sessions before the start and the sessions of the week asked about', () => {
     const sessions = [trained('2026-09-29'), trained('2026-10-12')]
     expect(where(cycle(MONDAY, BLOCKS_AB, 'A'), sessions, '2026-10-12')?.week).toBe(1)

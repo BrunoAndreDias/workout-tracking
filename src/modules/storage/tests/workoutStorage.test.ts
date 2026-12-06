@@ -82,7 +82,7 @@ describe('workout storage', () => {
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))))
     expect(page.loadAll().workoutSessions).toEqual([ranged, { ...SESSION, id: 's2' }])
-    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":5')
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":6')
   })
 
   it('reads back a kept light target', () => {
@@ -91,7 +91,7 @@ describe('workout storage', () => {
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(light))))
     expect(page.loadAll().workoutSessions).toEqual([light])
-    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":5')
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toContain('"version":6')
   })
 
   it('reads an empty After-effects list as none', () => {
@@ -127,7 +127,7 @@ describe('workout storage', () => {
   })
 
   it.each([
-    ['an unknown version', { version: 6, sessions: [] }],
+    ['an unknown version', { version: 7, sessions: [] }],
     ['a bad date', sessions({ ...SESSION, date: '2026-02-30' })],
     ['negative kg', withSets([{ ...SET, kg: -1 }])],
     ['a done set with no reps', withSets([{ ...SET, reps: null }])],

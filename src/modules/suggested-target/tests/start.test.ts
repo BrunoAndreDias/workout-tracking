@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { LoggedSet, PlannedExercise, RepRange, SetTarget } from './workouts.ts'
-import { suggestion } from './sessions.ts'
-import { roleRir } from './splits.ts'
-import { SUPINO, S1, created, date, done, planned, run, session, ids } from './workoutFixtures.ts'
-import { expectPresent } from './expectPresent.ts'
+import type { LoggedSet, PlannedExercise, RepRange, SetTarget } from '../../../domain/workouts.ts'
+import { SUPINO, REMO, done, planned, session, HISTORY, PEITO, ids } from '../../../domain/workoutFixtures.ts'
+import { expectPresent } from '../../../domain/expectPresent.ts'
+import { startAt, startFor } from './fixtures.ts'
 
 const MAIN: RepRange = { min: 6, max: 8 }
 const ISOLATION: RepRange = { min: 10, max: 15 }
 
 function next(role: PlannedExercise['role'], range: RepRange, sets: LoggedSet[], aimed?: SetTarget) {
-  const day = { id: ids.day('d'), name: 'Dia', exercises: [planned(SUPINO, role, 3, range)] }
   const last = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets, ...(aimed && { target: aimed }) }])
-  const s = run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), day, light: false }], { ...created, sessions: [last] })
-  const exercise = s.sessions[1].exercises[0]
-  const set = exercise.sets[0]
-  expect(exercise.sets.every((s) => s.kg === set.kg && s.reps === set.reps && !s.done)).toBe(true)
-  return { kg: set.kg, reps: set.reps }
+  return expectPresent(startFor(role, range, [last]))
 }
 
 const TWO: SetTarget = { kg: 60, reps: 7, rir: 2 }
@@ -82,20 +76,58 @@ describe('the Suggested Target follows the RIR table', () => {
 })
 
 describe('the Suggested Target’s change of RIR Target', () => {
-  const backToNormal = (aimed: SetTarget) => {
-    const last = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(7, 60, 4)], target: aimed }])
-    return suggestion([last], SUPINO, date('2026-10-06'), roleRir('main', false), MAIN)?.note
-  }
+  const lightExercise = [planned(SUPINO, 'main', 1, MAIN)]
+  const sets = (reps: number, rir: number) => [done(reps, 60, rir)]
 
-  it('returns from a light block only when the last session kept a light target', () => {
-    const day = { id: ids.day('d'), name: 'Dia', exercises: [planned(SUPINO, 'main', 1, MAIN)] }
-    const before = session('s-1', '2026-09-21', [{ exerciseId: SUPINO, sets: [done(7, 60, 2)] }])
-    const started = run([{ type: 'startSession', sessionId: S1, date: date('2026-09-28'), day, light: true }], { ...created, sessions: [before] })
-    const light = expectPresent(started.sessions[1].exercises[0].target)
-    expect(backToNormal(light)).toContain('Volta ao alvo RIR 2.')
+  it('aims a light block 2 RIR further from failure and keeps it as light', () => {
+    const before = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(7, 2), target: { kg: 60, reps: 7, rir: 2 } }])
+    expect(startAt('2026-10-06', lightExercise, [before], true)[0]).toEqual({ exerciseId: SUPINO, kg: 60, reps: 6, target: { kg: 60, reps: 6, rir: 4, light: true } })
   })
 
-  it('calls an older session’s single RIR a new target, even when it matches a light one', () => {
-    expect(backToNormal({ kg: 60, reps: 7, rir: 4 })).toContain('Novo alvo: RIR 2.')
+  it('reads a session that kept no target as aiming at the Role’s normal RIR Target, even in a light block', () => {
+    const unaimed = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(7, 2) }])
+    expect(startAt('2026-10-06', lightExercise, [unaimed], true)[0]).toMatchObject({ kg: 60, reps: 6 })
+  })
+
+  it('returns to a normal block with the reps rising by at most 2', () => {
+    const deload = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(6, 4), target: { kg: 60, reps: 6, rir: 4, light: true } }])
+    expect(startAt('2026-10-06', lightExercise, [deload])[0]).toEqual({ exerciseId: SUPINO, kg: 60, reps: 8, target: { kg: 60, reps: 8, rir: 2 } })
+  })
+
+  it('saves each Role’s own RIR Target and leaves out an Exercise never done', () => {
+    const fresh = ids.exercise('ex-new')
+    const last = [{ exerciseId: SUPINO, sets: [done(7, 60, 2)] }, { exerciseId: REMO, sets: [done(12, 10, 1)] }]
+    const exercises = [planned(SUPINO, 'main', 3, MAIN), planned(REMO, 'isolation', 3, ISOLATION), planned(fresh, 'abs', 3, ISOLATION)]
+    expect(startAt('2026-10-06', exercises, [session('s0', '2026-10-01', last)]).map((s) => s.target)).toEqual([{ kg: 60, reps: 8, rir: 2 }, { kg: 10, reps: 13, rir: 1, rirMax: 3 }])
+  })
+})
+
+describe('the Suggested Target’s history', () => {
+  it('suggests nothing for an Exercise never done, and for an Exercise with no done sets', () => {
+    expect(startFor('main', MAIN, [])).toBeUndefined()
+    expect(startFor('main', MAIN, [session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [] }])])).toBeUndefined()
+  })
+
+  it('reads the latest earlier session that has done sets, and ignores later dates', () => {
+    expect(startFor('main', MAIN, HISTORY, '2026-10-06')).toEqual({ kg: 62.5, reps: 8 })
+    expect(startFor('main', MAIN, HISTORY, '2026-10-02')).toEqual({ kg: 60, reps: 8 })
+    expect(startFor('main', MAIN, HISTORY, '2026-09-30')).toBeUndefined()
+  })
+
+  it('counts a session on the same day as history, the one logged last winning', () => {
+    const first = session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(7, 70, 2)] }])
+    const second = session('s2', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(7, 80, 2)] }])
+    expect(startFor('main', MAIN, [first])).toEqual({ kg: 70, reps: 8 })
+    expect(startFor('main', MAIN, [first, second])).toEqual({ kg: 80, reps: 8 })
+  })
+
+  it('starts a day from its Planned Exercises, never-done ones left out', () => {
+    expect(startAt('2026-10-06', [...PEITO.exercises], HISTORY)).toEqual([{ exerciseId: SUPINO, kg: 62.5, reps: 8, target: { kg: 62.5, reps: 8, rir: 2 } }])
+  })
+})
+
+describe('the Suggested Target never steps the load past 9999 kg', () => {
+  it('keeps the load and caps the reps', () => {
+    expect(next('main', MAIN, [done(9, 9999)])).toEqual({ kg: 9999, reps: 8 })
   })
 })

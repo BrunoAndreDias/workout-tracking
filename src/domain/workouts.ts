@@ -57,8 +57,6 @@ export interface RirTarget extends RirRange {
   readonly light: boolean
 }
 
-export const inTarget = (rir: number, target: RirRange): boolean => rir >= target.min && rir <= target.max
-
 export interface BlockOf<S extends Split> {
   readonly id: WorkoutBlockId
   readonly name: string
@@ -138,9 +136,6 @@ export interface WorkoutState extends WorkoutPlanState {
 
 export const EMPTY_SET: PendingSet = { done: false, reps: null, kg: null, rir: null }
 
-export const LOAD_INCREMENT = 2.5
-export const SMALL_LOAD_INCREMENT = 1
-export const SMALL_LOAD_BELOW = 25
 const MAX_RIR = 10
 export const MAX_BLOCK_WEEKS = 52
 

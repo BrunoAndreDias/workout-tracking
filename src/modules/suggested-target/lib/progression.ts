@@ -1,11 +1,14 @@
-import { kgText, MAX_TYPED, rangeText, roundKg } from './numbers.ts'
-import { inTarget, LOAD_INCREMENT, SMALL_LOAD_BELOW, SMALL_LOAD_INCREMENT } from './workouts.ts'
-import type { DoneSet, RepRange, RirTarget } from './workouts.ts'
+import { kgText, MAX_TYPED, rangeText, roundKg } from '../../../domain/numbers.ts'
+import type { DoneSet, RepRange, RirTarget } from '../../../domain/workouts.ts'
+import { inTarget } from './rir.ts'
 
-export interface Suggestion {
+const LOAD_INCREMENT = 2.5
+const SMALL_LOAD_INCREMENT = 1
+const SMALL_LOAD_BELOW = 25
+
+interface Suggestion {
   readonly kg: number | null
   readonly reps: number
-  readonly change: 'up' | 'keep' | 'down'
   readonly note: string
 }
 
@@ -47,7 +50,7 @@ function effortChange(previous: RirTarget, next: RirTarget): string {
   return ` Novo alvo: RIR ${rangeText(next)}.`
 }
 
-export function suggestTarget(input: ProgressionInput): Suggestion | null {
+export function progress(input: ProgressionInput): Suggestion | null {
   const last = input.sets.at(-1)
   if (!last) return null
   const { previous, next, range } = input
@@ -69,11 +72,11 @@ export function suggestTarget(input: ProgressionInput): Suggestion | null {
     const kept = clamp(reps, range)
     const repsUnchanged = atLoad.every((s) => s.reps === kept)
     const advice = repsUnchanged ? `mantém ${loadText(load)} × ${kept}.` : `faz ${kept} com ${loadText(load)}.`
-    return { kg: load, reps: kept, change: 'keep', note: `${summary} ${sentence(CAUSE[hardest.effort], advice)}` }
+    return { kg: load, reps: kept, note: `${summary} ${sentence(CAUSE[hardest.effort], advice)}` }
   }
   const capacity = hardest.set.reps + (hardest.set.rir ?? previous.min)
   const oneRepMax = load * (1 + capacity / EPLEY_REPS)
   const nextReps = clamp(Math.floor(EPLEY_REPS * (oneRepMax / kg - 1) - next.min + 1e-6), range)
   const move = direction > 0 ? `Sobram repetições acima de ${rangeText(range)}, por isso sobe para` : `Com este esforço ficarias abaixo de ${rangeText(range)}, por isso desce para`
-  return { kg, reps: nextReps, change: direction > 0 ? 'up' : 'down', note: `${summary} ${move} ${kgText(kg)} e faz ${nextReps}.` }
+  return { kg, reps: nextReps, note: `${summary} ${move} ${kgText(kg)} e faz ${nextReps}.` }
 }

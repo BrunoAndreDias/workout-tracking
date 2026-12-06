@@ -6,7 +6,7 @@ import { isWorkoutDayId } from './ids.ts'
 import type { CatalogId } from './catalogEntries.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId } from './types.ts'
 import { SPLIT_IDS } from './workouts.ts'
-import type { BlockOf, DaysOf, Exercise, PlanOf, RepRange, RirRange, RirTarget, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
+import type { BlockOf, DaysOf, Exercise, PlanOf, RepRange, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
 
 interface SlotSpec {
   readonly role: Role
@@ -138,22 +138,7 @@ export const isRole = (v: unknown): v is Role => typeof v === 'string' && Object
 
 export const DEFAULT_SETS = 3
 
-const ROLE_RIR: { readonly [R in Role]: RirRange } = {
-  main: { min: 2, max: 2 },
-  secondary: { min: 2, max: 2 },
-  isolation: { min: 1, max: 3 },
-  abs: { min: 1, max: 3 },
-}
-
 export const LIGHT_RIR_EXTRA = 2
-
-export function withLight(target: RirTarget, light: boolean): RirTarget {
-  if (target.light === light) return target
-  const shift = light ? LIGHT_RIR_EXTRA : -LIGHT_RIR_EXTRA
-  return { min: target.min + shift, max: target.max + shift, light }
-}
-
-export const roleRir = (role: Role, light: boolean): RirTarget => withLight({ ...ROLE_RIR[role], light: false }, light)
 
 const DEFAULT_BLOCK_WEEKS = 8
 

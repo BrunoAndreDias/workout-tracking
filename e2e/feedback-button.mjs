@@ -23,9 +23,9 @@ for (const mobile of [true, false]) {
   await openWorkoutTab(page, 'Plano de treino')
   await createWorkoutPlan(page, { name: 'Força', days: 3 })
   await reloadApp(page)
-  await page.waitForLoadState('networkidle')
 
   const button = page.getByRole('button', { name: 'Enviar feedback' })
+  await button.waitFor()
   const viewport = page.viewportSize()
   const corner = async (tab) => {
     const box = await button.boundingBox()

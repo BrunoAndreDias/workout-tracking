@@ -65,8 +65,10 @@ await dialog.getByRole('heading', { name: monthTitle(next) }).waitFor()
 assert(await cell(next).isDisabled(), 'a future date cannot be picked')
 assert(await dialog.locator('.calendar-day:not(:disabled)').count() === 0, 'no date of next month can be picked')
 assert(await dialog.getByText('Sem treinos neste mês.').count() === 1, 'a future month shows no sessions')
+await dialog.getByRole('button', { name: 'Este mês' }).click()
+await dialog.getByRole('heading', { name: monthTitle(today) }).waitFor()
+assert(await dialog.evaluate((d) => d.contains(document.activeElement)), 'keyboard focus stays in the calendar after Este mês')
 if (monthOf(addDays(today, 1)) === monthOf(today)) {
-  await dialog.getByRole('button', { name: 'Este mês' }).click()
   assert(await cell(addDays(today, 1)).isDisabled(), 'tomorrow cannot be picked')
 }
 

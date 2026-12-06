@@ -17,6 +17,8 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
 }
 
+export const CROSS_ORIGIN_ISOLATION = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' }
+
 const isMissing = (e: unknown) => e instanceof Error && 'code' in e && typeof e.code === 'string' && ['ENOENT', 'EISDIR', 'ENOTDIR'].includes(e.code)
 
 export function staticHandler(distDir: string, api: Endpoint) {
@@ -35,7 +37,7 @@ export function staticHandler(distDir: string, api: Endpoint) {
     }
     try {
       const body = await readFile(path)
-      const headers: Record<string, string> = { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }
+      const headers: Record<string, string> = { ...CROSS_ORIGIN_ISOLATION, 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }
       if (pathname.startsWith('/assets/')) headers['cache-control'] = 'public, max-age=31536000, immutable'
       endCompressed(req, res, 200, headers, body)
     } catch (e) {

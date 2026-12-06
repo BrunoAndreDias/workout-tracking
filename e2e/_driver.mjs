@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { CROSS_ORIGIN_ISOLATION } from '../server/static.ts'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
@@ -255,7 +256,7 @@ export const FAKE_MIC_ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-devi
 export async function fakeWhisper(context) {
   let text = ''
   let asked = 0
-  await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_WHISPER }))
+  await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ headers: CROSS_ORIGIN_ISOLATION, contentType: 'text/javascript', body: FAKE_WHISPER }))
   await context.route('**/__fake-whisper', (route) => {
     asked++
     return route.fulfill({ contentType: 'text/plain; charset=utf-8', body: text })
@@ -299,7 +300,7 @@ export const recordPastTheClipsSpeech = (page) =>
 
 export async function failWhisperDownload(context) {
   const body = `self.onmessage = ({ data }) => { if (data.type === 'warmUp') self.postMessage({ type: 'error', message: 'e2e: model download failed' }) }`
-  await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body }))
+  await context.route('**/whisper.worker.ts*', (route) => route.fulfill({ headers: CROSS_ORIGIN_ISOLATION, contentType: 'text/javascript', body }))
 }
 
 export const onNextLoad = (page, script, arg) => {

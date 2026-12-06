@@ -18,7 +18,8 @@ export function downloadBackup({ file, skipped }: Exported): Outcome<void> {
   const text = JSON.stringify(file, null, 2)
   try {
     download(`treino-${toIsoDate(new Date())}.json`, text)
-  } catch {
+  } catch (e) {
+    console.error(e)
     return fail('Não foi possível exportar os dados.')
   }
   if (skipped.length === 0) return DONE

@@ -14,6 +14,7 @@ const MIN_SECONDS = 0.3
 const MODEL_FAILED = 'Não foi possível carregar o modelo de voz. Vê a ligação e tenta outra vez.'
 const TRANSCRIBE_FAILED = 'Não foi possível transcrever. Tenta outra vez.'
 const supported = typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+const holdsSpeech = (seconds: number) => seconds >= MIN_SECONDS
 const mb = (bytes: number) => Math.round(bytes / 1e6)
 
 function statusText(d: Dictation): string {
@@ -89,7 +90,7 @@ export function useDictation(onText: (text: string) => void) {
       recorder.current = null
     }
     const recorded = new Blob(chunks, { type: chunks[0]?.type })
-    if (seconds < MIN_SECONDS || recorded.size === 0) return show({ kind: 'idle' })
+    if (!holdsSpeech(seconds) || recorded.size === 0) return show({ kind: 'idle' })
     loading = true
     show({ kind: 'loading', ...progress })
     const fail = (label: string, error: unknown, message: string) => {
@@ -97,7 +98,7 @@ export function useDictation(onText: (text: string) => void) {
       show({ kind: 'error', message })
     }
     const audio = await settle(decode(recorded))
-    if (audio.status === 'fulfilled' && audio.value.length < MIN_SECONDS * SAMPLE_RATE) {
+    if (audio.status === 'fulfilled' && !holdsSpeech(audio.value.length / SAMPLE_RATE)) {
       loading = false
       return show({ kind: 'idle' })
     }

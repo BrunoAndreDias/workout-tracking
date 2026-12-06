@@ -114,9 +114,7 @@ jobs:
             --jq '"# Pull request: " + .title + "\n\n" + .body' > /tmp/implement-pr/ticket.md
           issue="$(gh pr view "$PR_NUMBER" --json closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty')"
           if [ -n "$issue" ]; then
-            gh issue view "$issue" --json number,title,body \
-              --jq '"\n\n# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
-              >> /tmp/implement-pr/ticket.md
+            gh issue view "$issue" --json number,title,body,comments > "$dir/issue.json"
           fi
           echo "Reviews: $(jq length "$dir/reviews.json"), threads: $(jq length "$dir/threads.json")"
 
@@ -131,6 +129,17 @@ jobs:
       - name: Set up the agent
         if: steps.gate.outputs.proceed == 'true'
         uses: ./.github/actions/agent-setup
+
+      - name: Add the closed issue to the ticket
+        if: steps.gate.outputs.proceed == 'true'
+        run: |
+          set -euo pipefail
+          issue="$RUNNER_TEMP/implement-pr/issue.json"
+          if [ -f "$issue" ]; then
+            printf '\n' >> /tmp/implement-pr/ticket.md
+            node .sandcastle/agent-workflows/shared/ticket-cli.ts < "$issue" >> /tmp/implement-pr/ticket.md
+          fi
+          cat /tmp/implement-pr/ticket.md
 
       - name: Select the comments to act on
         id: select

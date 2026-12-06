@@ -15,12 +15,14 @@ const branch = required('BRANCH')
 const mergeState = required('MERGE_STATE')
 
 const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8' }).trim()
-const succeeds = (...args: string[]): boolean => {
+const isAncestor = (ancestor: string, descendant: string): boolean => {
   try {
-    execFileSync('git', args, { stdio: 'inherit' })
+    execFileSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], { stdio: 'inherit' })
     return true
-  } catch {
-    return false
+  } catch (e) {
+    const status = typeof e === 'object' && e !== null && 'status' in e ? e.status : undefined
+    if (status === 1) return false
+    return fail(`git merge-base --is-ancestor ${ancestor} ${descendant} failed (${status === undefined || status === null ? String(e) : `exit code ${String(status)}`}), so the merge could not be checked. Nothing was pushed.`)
   }
 }
 const unresolved = (): string[] => git('diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean)
@@ -64,7 +66,7 @@ const result = await withFailureReason('The merge agent stopped', () =>
 const left = unresolved()
 if (left.length > 0) fail(`The agent left conflicts in ${left.map((file) => `\`${file}\``).join(', ')}. Nothing was pushed.`)
 if (fs.existsSync(git('rev-parse', '--git-path', 'MERGE_HEAD'))) fail('The agent resolved the conflicts but never committed the merge. Nothing was pushed.')
-if (!succeeds('merge-base', '--is-ancestor', 'origin/main', 'HEAD')) fail('The branch does not contain `main` after the agent ran: it aborted or undid the merge. Nothing was pushed.')
+if (!isAncestor('origin/main', 'HEAD')) fail('The branch does not contain `main` after the agent ran: it aborted or undid the merge. Nothing was pushed.')
 
 renumberAndComment(`Merged \`main\` (\`${main}\`) into \`${branch}\`. It conflicted in ${conflicts.length} file(s).\n\n${result.output.comment}`)
 if (!result.output.safeToMerge) fail(`The agent judged a conflict to be a decision for a person, so nothing was pushed or merged:\n\n${result.output.comment}`)

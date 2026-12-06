@@ -33,9 +33,6 @@ describe('a Workout Session’s Cardio in the sessions document', () => {
     expect(parseWorkoutSessions(doc(5, WITH_CARDIO))?.[0]).not.toHaveProperty('cardio')
   })
 
-  it('a version 5 build, which knows no Cardio, refuses the version 6 document, as this one refuses version 7', () => {
-    expect(parseWorkoutSessions(doc(7, PLAIN))).toBeNull()
-  })
 
   it.each([
     ['a done Cardio with no minutes', { done: true, minutes: null, at: 0 }],

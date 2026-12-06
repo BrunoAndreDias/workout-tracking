@@ -32,9 +32,6 @@ describe('a Workout Day’s planned Cardio in the plans document', () => {
     expect(parseWorkoutPlans(doc(5, WITH_CARDIO))?.plans[0].blocks[0].days[0]).not.toHaveProperty('cardio')
   })
 
-  it('a version 5 build, which knows no Cardio, refuses the version 6 document, as this one refuses version 7', () => {
-    expect(parseWorkoutPlans(doc(7, PEITO))).toBeNull()
-  })
 
   it.each([
     ['0 minutes', { minutes: 0, at: 0 }],

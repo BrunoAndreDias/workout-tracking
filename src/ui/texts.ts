@@ -1,6 +1,7 @@
 import { quoted } from './format.ts'
 
 export const NO_SERVER = 'Sem ligação ao servidor.'
+export const NOTHING_TO_EXPORT = 'O servidor não respondeu: não há dados para exportar.'
 export const EXPORT_DATA = 'Exportar dados'
 export const ALREADY_ADDED = 'Já adicionado'
 export const YOURS = 'Os teus'

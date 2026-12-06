@@ -63,8 +63,12 @@ function useSaveAfterChange<N extends keyof AppData>(session: StorageSession, na
   }, [session, name, value, asOpened])
 }
 
-export default function App({ sync, session }: { sync: Sync | null; session: StorageSession }) {
+export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly' } | { readonly kind: 'serverDown' }
+
+export default function App({ access, session }: { access: StoreAccess; session: StorageSession }) {
+  const sync = access.kind === 'synced' ? access.sync : null
   const readOnly = sync === null
+  const serverDown = access.kind === 'serverDown'
   const [opened] = useState(() => session.openAll())
   const stored = opened.data
   const [workouts, dispatchWorkouts] = useReducer(workoutReducer, { exercises: stored.exercises, ...stored.workoutPlans, sessions: stored.workoutSessions })
@@ -98,7 +102,7 @@ export default function App({ sync, session }: { sync: Sync | null; session: Sto
       <div>
         <div className="page">
           <SyncLine sync={sync} />
-          {readOnly && <ReadOnlyLine />}
+          {readOnly && <ReadOnlyLine serverDown={serverDown} />}
 
           <main className="main">
             <ReadOnlyContext value={readOnly}>
@@ -109,7 +113,7 @@ export default function App({ sync, session }: { sync: Sync | null; session: Sto
               </WorkoutStoreContext>
             </ReadOnlyContext>
           </main>
-          <BackupSection canImport={!readOnly} />
+          <BackupSection canImport={!readOnly} serverDown={serverDown} />
           <FeedbackButton />
         </div>
       </div>

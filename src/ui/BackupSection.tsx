@@ -9,9 +9,9 @@ import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
 import { reloadPage } from './reloadPage.ts'
 import { useStorageSession } from './storageSessionContext.ts'
-import { EXPORT_DATA } from './texts.ts'
+import { EXPORT_DATA, NOTHING_TO_EXPORT } from './texts.ts'
 
-export function BackupSection({ canImport }: { canImport: boolean }) {
+export function BackupSection({ canImport, serverDown }: { canImport: boolean; serverDown: boolean }) {
   const session = useStorageSession()
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +33,7 @@ export function BackupSection({ canImport }: { canImport: boolean }) {
   }
 
   const exportData = () => {
+    if (serverDown) return setError(NOTHING_TO_EXPORT)
     const exported = downloadBackup(session.exportBackup(new Date()))
     setError(exported.ok ? null : exported.error)
   }

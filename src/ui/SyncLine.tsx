@@ -56,7 +56,7 @@ export function SyncLine({ sync }: { sync: Sync | null }) {
   const unreadLabels = STORE_ADDRESSES.filter((address) => unread.includes(address)).map(storeLabel)
   return (
     <div className="sync-lines">
-      {sync && unreadLabels.length > 0 && (
+      {unreadLabels.length > 0 && (
         <Notice tone="error" className="sync-line">
           Não foi possível ler os dados deste navegador: {unreadLabels.join(', ')}. Para não os apagar, o que mudares aí não fica guardado. <ReloadButton className="link-btn" onClick={reloadPage} />
         </Notice>

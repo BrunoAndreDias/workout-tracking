@@ -1,0 +1,6 @@
+[Unit]
+Description=Deploy Treino from main when it changes
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh %h/apps/treino/deploy/goku-deploy.sh

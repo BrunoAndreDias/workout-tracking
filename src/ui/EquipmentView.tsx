@@ -60,8 +60,9 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
 
 function useApply(): (action: EquipmentAction) => boolean {
   const { state, dispatch } = useEquipment()
+  const readOnly = useReadOnly()
   return (action) => {
-    if (equipmentReducer(state, action) === state) return false
+    if (readOnly || equipmentReducer(state, action) === state) return false
     dispatch(action)
     return true
   }
@@ -82,7 +83,7 @@ function Gyms() {
       {state.gyms.length > 0 && (
         <div className="filter-chips" role="group" aria-label="Local ativo">
           {state.gyms.map((g) => (
-            <button key={g.id} type="button" className="filter-chip" aria-pressed={g.id === gym?.id} disabled={readOnly} onClick={() => dispatch({ type: 'setActiveGym', gymId: g.id })}>
+            <button key={g.id} type="button" className="filter-chip" aria-pressed={g.id === gym?.id} onClick={() => dispatch({ type: 'setActiveGym', gymId: g.id })}>
               {g.name}
             </button>
           ))}

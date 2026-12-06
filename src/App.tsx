@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { Dispatch } from 'react'
+import type { Dispatch, Reducer } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
 import { equipmentReducer } from './domain/equipment.ts'
 import type { AppData, StorageSession } from './modules/storage/session.ts'
@@ -44,10 +44,15 @@ function useToday(): IsoDate {
   return today
 }
 
-const dropChange = () => {}
-
-function useStore<S, A>(state: S, dispatch: Dispatch<A>, readOnly: boolean): { state: S; dispatch: Dispatch<A> } {
-  return useMemo(() => ({ state, dispatch: readOnly ? dropChange : dispatch }), [state, dispatch, readOnly])
+function useStore<S, A extends { type: string }>(reducer: Reducer<S, A>, state: S, dispatch: Dispatch<A>, readOnly: boolean, viewType: A['type']): { state: S; dispatch: Dispatch<A> } {
+  const [viewed, setViewed] = useState<S | null>(null)
+  return useMemo(() => {
+    if (!readOnly) return { state, dispatch }
+    const view = (action: A) => {
+      if (action.type === viewType) setViewed((shown) => reducer(shown ?? state, action))
+    }
+    return { state: viewed ?? state, dispatch: view }
+  }, [reducer, state, dispatch, readOnly, viewType, viewed])
 }
 
 function useSaveAfterChange<N extends keyof AppData>(session: StorageSession, name: N, value: AppData[N], asOpened: boolean): void {
@@ -68,8 +73,8 @@ export default function App({ sync, session }: { sync: Sync | null; session: Sto
   const today = useToday()
   const date = routeDate ?? today
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
-  const workoutStore = useStore(workouts, dispatchWorkouts, readOnly)
-  const equipmentStore = useStore(equipment, dispatchEquipment, readOnly)
+  const workoutStore = useStore(workoutReducer, workouts, dispatchWorkouts, readOnly, 'activatePlan')
+  const equipmentStore = useStore(equipmentReducer, equipment, dispatchEquipment, readOnly, 'setActiveGym')
 
   useEffect(() => session.saveMigrated(opened), [session, opened])
   useSaveAfterChange(session, 'exercises', workouts.exercises, workouts.exercises === stored.exercises)

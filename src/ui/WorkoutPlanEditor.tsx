@@ -51,7 +51,6 @@ export function WorkoutPlanEditor({ today }: Props) {
               type="button"
               className="tab"
               aria-current={p.id === planId && !creating ? 'page' : undefined}
-              disabled={readOnly && p.id !== planId}
               onClick={() => {
                 setCreating(false)
                 dispatch({ type: 'activatePlan', planId: p.id })

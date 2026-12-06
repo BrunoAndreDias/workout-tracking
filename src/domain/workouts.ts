@@ -197,7 +197,7 @@ export const isSetCount = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)
 
 export const isCardioMinutes = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)
 
-export const isLoggedMinutes = (v: unknown): v is number => isWhole(v, 0, MAX_TYPED)
+export const isLoggedCardioMinutes = (v: unknown): v is number => isWhole(v, 0, MAX_TYPED)
 
 export const isCardioPlace = (v: unknown, rows: number): v is number => isWhole(v, 0, rows)
 

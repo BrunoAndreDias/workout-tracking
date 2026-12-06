@@ -43,7 +43,7 @@ const planned = await workoutDay(page, 'Push')
 await planned.getByRole('textbox', { name: 'Minutos de cardio' }).fill('50')
 await planned.getByRole('textbox', { name: 'Minutos de cardio' }).press('Enter')
 await openWorkoutTab(page, 'Registo')
-assert(await minutes(push).inputValue() === '40', 'editing the plan afterwards never changes the session’s Cardio')
+assert(await minutes(push).inputValue() === '40' && await cardio(push).getByText('50').count() === 0, 'editing the plan afterwards never changes the session’s Cardio, nor shows the plan’s new minutes')
 
 await page.getByRole('button', { name: 'Outro treino neste dia' }).click()
 await page.getByRole('button', { name: 'Treino livre' }).click()

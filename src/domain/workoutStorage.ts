@@ -9,7 +9,7 @@ import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types
 import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
 import { forSplit, hasSplitDays, isRole, isSplit } from './splits.ts'
 import { blockExercises } from './exerciseRuns.ts'
-import { afterEffectFits, afterEffectKey, isBlockWeeks, isCardioMinutes, isCardioPlace, isKg, isLoggedMinutes, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
+import { afterEffectFits, afterEffectKey, isBlockWeeks, isCardioMinutes, isCardioPlace, isKg, isLoggedCardioMinutes, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
 import type { AfterEffect, BlockOf, CycleStart, Exercise, ExerciseRun, LoggedSet, PlannedCardio, PlannedExercise, PlanOf, SessionCardio, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
 
 const EXERCISE_VERSIONS = [1] as const
@@ -204,7 +204,7 @@ function parseAfterEffect(raw: unknown, session: { date: IsoDate; exercises: rea
 
 function parseSessionCardio(raw: unknown, rows: number): SessionCardio | null | undefined {
   if (raw === undefined) return undefined
-  if (!isRecord(raw) || !isCardioPlace(raw.at, rows) || (raw.minutes !== null && !isLoggedMinutes(raw.minutes))) return null
+  if (!isRecord(raw) || !isCardioPlace(raw.at, rows) || (raw.minutes !== null && !isLoggedCardioMinutes(raw.minutes))) return null
   if (raw.done === true && raw.minutes !== null) return { done: true, minutes: raw.minutes, at: raw.at }
   return raw.done === false ? { done: false, minutes: raw.minutes, at: raw.at } : null
 }

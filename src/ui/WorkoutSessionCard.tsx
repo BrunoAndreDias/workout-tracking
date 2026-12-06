@@ -5,7 +5,8 @@ import { doneMuscleSets } from '../domain/muscles.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { doneSets, loggedCounts, nameLookup } from '../domain/workouts.ts'
-import { countedCardioMinutes, sessionRows } from '../domain/sessionCardio.ts'
+import { countedCardioMinutes } from '../domain/sessionCardio.ts'
+import { cardioRows } from '../domain/cardioRows.ts'
 import { rirInTarget } from '../modules/suggested-target/rirInTarget.ts'
 import type { PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import type { SetValues } from '../domain/workoutReducer.ts'
@@ -19,6 +20,7 @@ import { RatingScale } from './RatingScale.tsx'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { CARDIO, EXERCISE } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -56,8 +58,8 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
         </button>
       </header>
 
-      {sessionRows(session).map((row) => {
-        if (row.kind === 'cardio') return <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} planned={day?.cardio} />
+      {cardioRows(session).map((row) => {
+        if (row.kind === 'cardio') return <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} />
         const { exercise } = row
         const plan = planned.get(exercise.exerciseId)
         const note = exercise.reason ?? null
@@ -88,8 +90,8 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
         )}
         <AddChoice
           choices={[
-            { label: 'Exercício', onPick: () => setPicking(true) },
-            ...(session.cardio ? [] : [{ label: 'Cardio', onPick: () => dispatch({ type: 'addSessionCardio', sessionId }) }]),
+            { label: EXERCISE, onPick: () => setPicking(true) },
+            ...(session.cardio ? [] : [{ label: CARDIO, onPick: () => dispatch({ type: 'addSessionCardio', sessionId }) }]),
           ]}
         />
         {picking && (

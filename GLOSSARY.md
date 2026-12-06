@@ -82,11 +82,6 @@ A day can also plan one Cardio, a row among its Planned Exercises that stays whe
 Each day's id is unique across every block of every plan, so a session always finds the day it started from.
 _Avoid_: Workout template
 
-**Cardio**:
-Time spent on cardio, in whole minutes and nothing else: no activity, distance, pace or intensity. It is not an Exercise: it has no muscle group, Role, sets, reps, Exercise Run or Material, and it is not training volume.
-A Workout Day plans it at 1 minute or more, never 0; a Workout Session logs it, pending or done, and it counts only when done at 1 minute or more.
-_Avoid_: Cardio exercise, conditioning
-
 **Planned Exercise**:
 An Exercise in a Workout Day with its role, number of sets, a rep range, such as 3 × 8–12, and the length of its Exercise's run in the block. A single target is a range whose minimum and maximum are equal. Swapping it for another Exercise keeps its role, sets, reps and place; the new Exercise joins its run in the block, or starts one as long as the old one's.
 
@@ -152,13 +147,14 @@ _Avoid_: Rep set, entry; "filled" for done
 
 **Cardio** (Cardio):
 Time spent on cardio, in whole minutes, with no activity, distance, pace or intensity.
+It is not an Exercise: it has no muscle group, Role, sets, reps, Exercise Run or Material.
 A Workout Day may plan one, such as 10 minutes or a full hour, and a Workout Session may hold one, so a session can mix strength and cardio or be cardio only.
 A Workout Day or a Workout Session holds at most one.
 Starting a session from a day fills its Cardio with the planned minutes, pending until the user's tap marks it done; the minutes logged never change the plan.
-There is no least or greatest number of minutes beyond one: a Cardio of no minutes is not counted, and one of a single minute is.
+A Workout Day plans it at 1 minute or more, never 0. A Workout Session logs it pending or done, and it counts only when done at 1 minute or more: there is no least or greatest number of minutes beyond one.
 Cardio is not training volume: it never counts toward a Training Block's weeks, the muscle groups trained, the sets of the Reference Range or a Suggested Target.
 A cardio-only session reads "Cardio" in the calendar, and a session that mixes both reads as its Workout Day.
-_Avoid_: Exercise (an Exercise has muscle groups, a Role and sets), activity, aerobic
+_Avoid_: Exercise (an Exercise has muscle groups, a Role and sets), cardio exercise, activity, aerobic, conditioning
 
 **Exercise Note** (Nota):
 A Timed Note on one Exercise of one Workout Session, for pain, discomfort or anything else about how that Exercise went. Starting a session never copies one.

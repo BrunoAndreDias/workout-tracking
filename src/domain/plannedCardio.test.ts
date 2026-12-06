@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayRows } from './plannedCardio.ts'
+import { cardioRows } from './cardioRows.ts'
 import type { WorkoutAction } from './workoutReducer.ts'
 import { B, P, PUSH, TODAY, created, day, ids, run } from './workoutFixtures.ts'
 
@@ -7,7 +7,7 @@ const target = { planId: P, blockId: B, dayId: PUSH.id }
 const addCardio: WorkoutAction = { type: 'addPlannedCardio', ...target }
 const setMinutes = (minutes: number): WorkoutAction => ({ type: 'setPlannedCardio', ...target, minutes })
 const addExercise = (name: string, id: string): WorkoutAction => ({ type: 'addPlannedExercise', ...target, name, role: 'isolation', newExerciseId: ids.exercise(id), today: TODAY })
-const kinds = (s: typeof created) => dayRows(day(s)).map((r) => (r.kind === 'cardio' ? 'cardio' : r.planned.exerciseId))
+const kinds = (s: typeof created) => cardioRows(day(s)).map((r) => (r.kind === 'cardio' ? 'cardio' : r.exercise.exerciseId))
 
 describe('a planned Cardio', () => {
   it('a new plan’s days start with none', () => {

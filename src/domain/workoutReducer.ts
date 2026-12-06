@@ -4,11 +4,12 @@ import { isExerciseId } from './ids.ts'
 import { mint } from './brands.ts'
 import { editNote } from './notes.ts'
 import { syncRuns } from './exerciseRuns.ts'
-import { addCardio, removeCardio, setCardioMinutes, withoutExercise } from './plannedCardio.ts'
+import { withoutExercise } from './cardioRows.ts'
+import { addCardio, removeCardio, setCardioMinutes } from './plannedCardio.ts'
 import { blockDayId, DEFAULT_SETS, forSplit, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
-import { sessionCardioReducer, withoutSessionExercise } from './sessionCardio.ts'
+import { sessionCardioReducer } from './sessionCardio.ts'
 import type { SessionCardioAction } from './sessionCardio.ts'
 import type { ExerciseSuggestion } from './sessions.ts'
 import { afterEffectFits, EMPTY_SET, findDay, isBlockWeeks, isCardioMinutes, isRepRange, isRunWeeks, isSetCount, isSetValues } from './workouts.ts'
@@ -18,6 +19,12 @@ export interface SetValues {
   readonly kg: number | null
   readonly reps: number | null
   readonly rir: number | null
+}
+
+export interface DayAddress {
+  readonly planId: WorkoutPlanId
+  readonly blockId: WorkoutBlockId
+  readonly dayId: WorkoutDayId
 }
 
 export type WorkoutAction =
@@ -37,9 +44,9 @@ export type WorkoutAction =
   | { type: 'setExerciseRunWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number | null }
   | { type: 'swapExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | { type: 'removePlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; exerciseId: ExerciseId }
-  | { type: 'addPlannedCardio'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId }
-  | { type: 'setPlannedCardio'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; minutes: number }
-  | { type: 'removePlannedCardio'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId }
+  | ({ type: 'addPlannedCardio' } & DayAddress)
+  | ({ type: 'setPlannedCardio'; minutes: number } & DayAddress)
+  | ({ type: 'removePlannedCardio' } & DayAddress)
   | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; dayId: WorkoutDayId | null; suggestions: readonly ExerciseSuggestion[] }
   | { type: 'addSessionExercise'; sessionId: WorkoutSessionId; name: string; newExerciseId: ExerciseId }
   | { type: 'removeSessionExercise'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
@@ -145,7 +152,7 @@ const onDay =
   (d) =>
     d.id === dayId ? fn(d) : d
 
-const updateDay = (state: WorkoutState, { planId, blockId, dayId }: { planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId }, fn: DayFn): WorkoutState =>
+const updateDay = (state: WorkoutState, { planId, blockId, dayId }: DayAddress, fn: DayFn): WorkoutState =>
   updateBlock(state, planId, blockId, (b) => ({ ...b, days: mapDays(b, onDay(dayId, fn)) }))
 
 const swapIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
@@ -277,7 +284,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'removeSessionExercise':
       return updateSession(state, action.sessionId, (s) => {
         const after = s.after?.filter((a) => a.exerciseId !== action.exerciseId)
-        return withOptional(withoutSessionExercise(s, action.exerciseId), 'after', after?.length ? after : undefined)
+        return withOptional(withoutExercise(s, action.exerciseId), 'after', after?.length ? after : undefined)
       })
     case 'addSet':
       return updateSets(state, action.sessionId, action.exerciseId, (sets) => {

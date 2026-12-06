@@ -1,4 +1,4 @@
-import { parseExercises, parseWorkoutPlans, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
+import { isRetiredPlans, parseExercises, parseWorkoutPlans, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 import type { StoredDocuments } from './rows.ts'
 
@@ -17,6 +17,6 @@ function read<T>(doc: unknown, label: string, parse: (raw: unknown) => T | null,
 
 export const readStores = (docs: StoredDocuments): ReadStores => ({
   exercises: read(docs.exercises, 'Exercises', parseExercises, []),
-  plans: read(docs.workoutPlans, 'Workout Plans', parseWorkoutPlans, { plans: [], activePlanId: null }),
+  plans: read(isRetiredPlans(docs.workoutPlans) ? undefined : docs.workoutPlans, 'Workout Plans', parseWorkoutPlans, { plans: [], activePlanId: null }),
   sessions: read(docs.workoutSessions, 'Workout Sessions', parseWorkoutSessions, []),
 })

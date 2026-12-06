@@ -69,6 +69,8 @@ function parseRun(raw: unknown): ExerciseRun | null {
 
 type PlanVersion = (typeof PLAN_VERSIONS)[number]
 
+export const isRetiredPlans = (raw: unknown): boolean => isRecord(raw) && typeof raw.version === 'number' && raw.version < PLAN_VERSIONS[0]
+
 function parseCardio(raw: unknown, rows: number): PlannedCardio | null | undefined {
   if (raw === undefined) return undefined
   if (!isRecord(raw) || !isCardioMinutes(raw.minutes) || !isCardioPlace(raw.at, rows)) return null

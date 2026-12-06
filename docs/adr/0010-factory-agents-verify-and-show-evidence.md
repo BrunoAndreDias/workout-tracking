@@ -27,7 +27,11 @@ A cache saved by a pull request's run is visible only to that pull request, and 
 
 `.sandcastle/agent-workflows/shared/pr-body.ts` checks the implementer's body as a pure function, and `review/verdict.ts` checks the reviewer's verdict. When a check fails, the script resumes the same Claude Code session with the list of problems and asks for that file alone: the session still holds the agent's work, so it only rewrites the file. If it still fails, the run exits non-zero with the problems in `failure_reason.txt` and nothing is pushed. No script writes a placeholder verdict or rewrites the agent's image paths: a missing verdict blocks the pull request instead of hiding the failure.
 
-The reviewer and Implement PR hold no GitHub token, so neither can edit the body: what the implementer wrote, and the script checked, is what stays.
+## Only the implementer writes the pull request body
+
+What the implementer wrote, and `pr-body.ts` checked, is the body that stays. The reviewer and Implement PR only comment: a correction to a claim the body makes goes in the reviewer's verdict or Implement PR's summary, and no workflow step may post a body either of them changed.
+
+The factory does not follow this yet. `review/prompt.md` still tells the reviewer to correct the body, and `agent-review.yml` still posts it with `gh pr edit` whenever it differs from the body it fetched, while the prompt's arguments and this record say the body cannot be edited. Both files come from the home-repo template, so the fix lands there and reaches Treino with the next sync: delete the prompt's two lines and the workflow's `gh pr edit` block with the `pr-body-before.md` copy it compares against. Until then, which sentence the model follows decides the outcome, and an edited body goes up without the check this record relies on. The owner chose comments only over checking an edited body or allowing an appended `Corrections` section: the body stays the implementer's checked account, and every later word about it is signed by the agent that wrote it.
 
 ## A UI change without screenshots says so
 

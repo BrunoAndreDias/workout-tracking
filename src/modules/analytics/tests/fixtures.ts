@@ -1,0 +1,45 @@
+import { block, date, done, ids, planned } from '../../../domain/workoutFixtures.ts'
+import type { BlockOf, PlanOf, WorkoutSession } from '../../../domain/workouts.ts'
+import { chartRows } from '../index.ts'
+
+export const BENCH = ids.exercise('ex-bench')
+export const RDL = ids.exercise('ex-rdl')
+export const PULL = ids.exercise('ex-pull')
+export const PLANK = ids.exercise('ex-plank')
+
+const EXERCISES = [
+  { id: BENCH, name: 'Flat Barbell Bench Press' },
+  { id: RDL, name: 'Barbell Romanian Deadlifts' },
+  { id: PULL, name: 'Pull-Ups' },
+  { id: PLANK, name: 'Prancha com peso' },
+]
+
+const daysA: BlockOf<'ppf'>['days'] = [
+  { id: ids.day('a1'), name: 'Push', exercises: [planned(BENCH, 'main', 4), planned(RDL, 'secondary', 3)] },
+  { id: ids.day('a2'), name: 'Pull', exercises: [planned(PULL, 'isolation', 2)] },
+  { id: ids.day('a3'), name: 'Full body', exercises: [] },
+]
+
+const daysB: BlockOf<'ppf'>['days'] = [
+  { id: ids.day('b1'), name: 'Push leve', exercises: [planned(BENCH, 'main', 2)] },
+  { id: ids.day('b2'), name: 'Pull leve', exercises: [] },
+  { id: ids.day('b3'), name: 'Full body leve', exercises: [] },
+]
+
+const PLAN: PlanOf<'ppf'> = {
+  id: ids.plan('p'),
+  name: 'Força',
+  split: 'ppf',
+  blocks: [block('A', 2, daysA), { ...block('B', 1, daysB), light: true }],
+  start: { blockId: ids.block('A'), since: date('2026-10-05') },
+}
+
+const stored = (sessions: readonly WorkoutSession[]) => ({
+  exercises: { version: 1, exercises: EXERCISES },
+  workoutPlans: { version: 6, plans: [PLAN], activePlanId: PLAN.id },
+  workoutSessions: { version: 6, sessions },
+})
+
+export const rowsOf = (sessions: readonly WorkoutSession[], today = '2026-10-21') => chartRows(stored(sessions), date(today))
+
+export const benchSet = (reps: number, kg: number | null, rir: number | null = null) => ({ exerciseId: BENCH, sets: [done(reps, kg, rir)] })

@@ -1,0 +1,8 @@
+[Unit]
+Description=Copy Treino's data into the chart database for Grafana
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/jarvis/apps/treino
+Environment=NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/node scripts/analytics-export.ts /home/jarvis/data/treino.sqlite /home/jarvis/data/treino-analytics.sqlite

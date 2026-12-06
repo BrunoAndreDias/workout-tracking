@@ -1,10 +1,7 @@
 import { addDays } from './dates.ts'
-import { suggestTarget } from './progression.ts'
-import type { Suggestion } from './progression.ts'
 import type { ExerciseId, IsoDate, WorkoutSessionId } from './types.ts'
-import { roleRir, withLight } from './splits.ts'
 import { aimedAt, EMPTY_SET, isDone } from './workouts.ts'
-import type { DoneSet, PendingSet, RepRange, RirTarget, SessionExercise, WorkoutDay, WorkoutSession } from './workouts.ts'
+import type { DoneSet, PendingSet, RirTarget, SessionExercise, SetTarget, WorkoutDay, WorkoutSession } from './workouts.ts'
 
 export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): { sets: DoneSet[]; aimed: RirTarget | null } | null {
   let found: { sets: DoneSet[]; aimed: RirTarget | null } | null = null
@@ -20,23 +17,19 @@ export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: Ex
   return found
 }
 
-export function sessionsBefore(sessions: readonly WorkoutSession[], session: WorkoutSession): WorkoutSession[] {
-  const index = sessions.indexOf(session)
-  return sessions.filter((s, i) => s.date < session.date || (s.date === session.date && i < index))
+export interface ExerciseSuggestion {
+  readonly exerciseId: ExerciseId
+  readonly kg: number | null
+  readonly reps: number
+  readonly target: SetTarget
 }
 
-export function suggestion(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate, next: RirTarget, range: RepRange): Suggestion | null {
-  const last = lastDoneSets(sessions, exerciseId, date)
-  return last && suggestTarget({ sets: last.sets, previous: last.aimed ?? withLight(next, false), next, range })
-}
-
-export function startSession(id: WorkoutSessionId, date: IsoDate, day: WorkoutDay | null, light: boolean, sessions: readonly WorkoutSession[]): WorkoutSession {
+export function startSession(id: WorkoutSessionId, date: IsoDate, day: WorkoutDay | null, suggestions: readonly ExerciseSuggestion[]): WorkoutSession {
   const exercises = (day?.exercises ?? []).map((p): SessionExercise => {
-    const rir = roleRir(p.role, light)
-    const s = suggestion(sessions, p.exerciseId, date, rir, p.reps)
+    const s = suggestions.find((x) => x.exerciseId === p.exerciseId)
     if (!s) return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(EMPTY_SET) }
     const set: PendingSet = { done: false, kg: s.kg, reps: s.reps, rir: null }
-    return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: { kg: s.kg, reps: s.reps, rir: rir.min, ...(rir.max > rir.min && { rirMax: rir.max }), ...(rir.light && { light: true }) } }
+    return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: s.target }
   })
   return { id, date, workoutDayId: day?.id ?? null, exercises }
 }

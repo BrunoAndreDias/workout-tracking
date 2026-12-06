@@ -164,39 +164,21 @@ describe('logging sets', () => {
     expect(s.sessions[1].exercises[1]).toEqual({ exerciseId: REMO, sets: [pending(10, 40)] })
   })
 
-  it('starting a session suggests from the history in the state, each Exercise aiming at its Role’s RIR Target', () => {
-    const [bench, press, raise, , crunch] = PUSH.exercises.map((p) => p.exerciseId)
-    const last = [
-      { exerciseId: bench, sets: [done(7, 60, 2)] },
-      { exerciseId: press, sets: [done(8, 40, 2)] },
-      { exerciseId: raise, sets: [done(12, 10, 1)] },
-      { exerciseId: crunch, sets: [done(12, 20)] },
-    ]
-    const s = run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), day: PUSH, light: false }], { ...created, sessions: [session('s0', '2026-10-01', last)] })
-    expect(s.sessions[1].exercises.map((e) => e.target)).toEqual([
-      { kg: 60, reps: 8, rir: 2 },
-      { kg: 40, reps: 9, rir: 2 },
-      { kg: 10, reps: 13, rir: 1, rirMax: 3 },
-      undefined,
-      { kg: 20, reps: 13, rir: 1, rirMax: 3 },
-    ])
-    expect(s.sessions[1].exercises[0].sets).toEqual(Array(3).fill(pending(8, 60)))
+  it('starting a session from a day id fills the day’s Exercises from the suggestions it is given, empty when it has none', () => {
+    const [bench, press] = PUSH.exercises.map((p) => p.exerciseId)
+    const suggestions = [{ exerciseId: bench, kg: 60, reps: 8, target: { kg: 60, reps: 8, rir: 2 } }]
+    const s = run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), dayId: PUSH.id, suggestions }], created)
+    expect(s.sessions[0]).toMatchObject({ id: S1, workoutDayId: PUSH.id })
+    expect(s.sessions[0].exercises[0]).toEqual({ exerciseId: bench, sets: Array(3).fill(pending(8, 60)), target: { kg: 60, reps: 8, rir: 2 } })
+    expect(s.sessions[0].exercises[1]).toEqual({ exerciseId: press, sets: Array(3).fill(pending(null, null)) })
+    expect(s.sessions[0].exercises).toHaveLength(PUSH.exercises.length)
   })
 
-  it('in a light block every Exercise aims 2 RIR further from failure, kept as light, and back in a normal block the reps rise by at most 2', () => {
-    const benchAt = (reps: number, rir: number) => session('s0', '2026-10-01', [{ exerciseId: BENCH, sets: [done(reps, 60, rir)], target: { kg: 60, reps, rir: 2 } }])
-    const start = (light: boolean, history: WorkoutState['sessions']) =>
-      expectPresent(run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), day: PUSH, light }], { ...created, sessions: history }).sessions.at(-1)).exercises[0]
-    const light = start(true, [benchAt(7, 2)])
-    expect(light).toEqual({ exerciseId: BENCH, sets: Array(3).fill(pending(6, 60)), target: { kg: 60, reps: 6, rir: 4, light: true } })
-    const deload = session('s0', '2026-10-01', [{ ...light, sets: [done(6, 60, 4)] }])
-    expect(start(false, [deload])).toEqual({ exerciseId: BENCH, sets: Array(3).fill(pending(8, 60)), target: { kg: 60, reps: 8, rir: 2 } })
-  })
-
-  it('in a light block, a session that kept no target is read as aiming at the Role’s normal RIR Target', () => {
-    const unaimed = session('s0', '2026-10-01', [{ exerciseId: BENCH, sets: [done(7, 60, 2)] }])
-    const s = run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), day: PUSH, light: true }], { ...created, sessions: [unaimed] })
-    expect(s.sessions[1].exercises[0].sets[0]).toEqual(pending(6, 60))
+  it('starting without a day, or from an unknown one, gives a blank session', () => {
+    const blank = run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), dayId: null, suggestions: [] }], created)
+    expect(blank.sessions[0]).toEqual({ id: S1, date: '2026-10-06', workoutDayId: null, exercises: [] })
+    const unknown = run([{ type: 'startSession', sessionId: S1, date: date('2026-10-06'), dayId: ids.day('gone'), suggestions: [] }], created)
+    expect(unknown.sessions[0].workoutDayId).toBeNull()
   })
 })
 

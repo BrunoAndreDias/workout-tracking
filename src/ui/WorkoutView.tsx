@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
-import { sessionsBefore, sessionsOn } from '../domain/sessions.ts'
+import { sessionsOn } from '../domain/sessions.ts'
 import { daysOf } from '../domain/splits.ts'
 import { findDay, nameLookup } from '../domain/workouts.ts'
+import { startSuggestions } from '../modules/suggested-target/startSuggestions.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange } from '../modules/block-state/index.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
@@ -64,7 +65,8 @@ export function WorkoutView({ date, today, onDate }: Props) {
     onDate(to)
   }
   const start = (day: WorkoutDay | null) => {
-    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, day, light: now?.light ?? false })
+    const dayId = day?.id ?? null
+    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId, suggestions: startSuggestions(state, dayId, date) })
     setAdding(false)
   }
 
@@ -82,7 +84,7 @@ export function WorkoutView({ date, today, onDate }: Props) {
 
             {sessions.map((s) => {
               const day = s.workoutDayId === null ? undefined : findDay(state.plans, s.workoutDayId)
-              return <WorkoutSessionCard key={s.id} session={s} before={sessionsBefore(state.sessions, s)} day={day} title={sessionTitle(s, state.plans)} />
+              return <WorkoutSessionCard key={s.id} session={s} day={day} title={sessionTitle(s, state.plans)} />
             })}
 
             {sessions.length > 0 && !adding ? (

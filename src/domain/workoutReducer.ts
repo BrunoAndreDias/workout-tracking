@@ -7,7 +7,8 @@ import { syncRuns } from './exerciseRuns.ts'
 import { blockDayId, DEFAULT_SETS, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
-import { afterEffectFits, EMPTY_SET, isBlockWeeks, isRepRange, isRunWeeks, isSetCount, isSetValues } from './workouts.ts'
+import type { ExerciseSuggestion } from './sessions.ts'
+import { afterEffectFits, EMPTY_SET, findDay, isBlockWeeks, isRepRange, isRunWeeks, isSetCount, isSetValues } from './workouts.ts'
 import type { BlockOf, Exercise, ExerciseRun, LoggedSet, PendingSet, PlannedExercise, PlanOf, Role, SessionExercise, Split, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
 
 export interface SetValues {
@@ -33,7 +34,7 @@ export type WorkoutAction =
   | { type: 'setExerciseRunWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number | null }
   | { type: 'swapExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | { type: 'removePlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; exerciseId: ExerciseId }
-  | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; day: WorkoutDay | null; light: boolean }
+  | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; dayId: WorkoutDayId | null; suggestions: readonly ExerciseSuggestion[] }
   | { type: 'addSessionExercise'; sessionId: WorkoutSessionId; name: string; newExerciseId: ExerciseId }
   | { type: 'removeSessionExercise'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
   | { type: 'addSet'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
@@ -246,7 +247,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'removePlannedExercise':
       return updateBlockDays(state, action.planId, action.blockId, onDay(action.dayId, (d) => ({ ...d, exercises: d.exercises.filter((p) => p.exerciseId !== action.exerciseId) })), noFreshRuns)
     case 'startSession':
-      return { ...state, sessions: [...state.sessions, startSession(action.sessionId, action.date, action.day, action.light, state.sessions)] }
+      return { ...state, sessions: [...state.sessions, startSession(action.sessionId, action.date, action.dayId === null ? null : (findDay(state.plans, action.dayId) ?? null), action.suggestions)] }
     case 'addSessionExercise': {
       const resolved = resolveExercise(state.exercises, action.name, action.newExerciseId)
       if (!resolved) return state

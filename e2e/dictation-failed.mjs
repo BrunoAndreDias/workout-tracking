@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, failWhisperDownload, FAKE_MIC_ARGS, openFresh, openPage, SHOTS } from './_driver.mjs'
+import { appUrl, assert, failWhisperDownload, FAKE_MIC_ARGS, openFresh, openPage, SHOTS, tapMic } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
@@ -9,8 +9,12 @@ await openFresh(page, URL + '#treino')
 
 await page.getByRole('button', { name: 'Treino livre' }).click()
 const field = page.getByLabel('Notas do treino', { exact: true }).locator('xpath=..')
-await field.getByRole('button', { name: 'Ditar nota' }).click()
+await tapMic(field)
+await field.getByRole('button', { name: 'Ditar nota' }).waitFor()
 await page.waitForTimeout(1000)
+assert(await page.getByRole('alert').count() === 0, 'a tap too short to hold speech says nothing, even when the model failed to load')
+await field.getByRole('button', { name: 'Ditar nota' }).click()
+await page.waitForTimeout(500)
 await page.getByRole('button', { name: 'Parar ditado' }).click()
 const status = page.getByRole('alert').filter({ hasText: 'Não foi possível carregar o modelo de voz. Vê a ligação e tenta outra vez.' })
 await status.waitFor()

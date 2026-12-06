@@ -32,7 +32,7 @@ _Avoid_: Gym in the UI, location
 
 **Dictation** (Ditado):
 Speaking a note instead of typing it.
-The mic button on a note field records until tapped again, and the transcribed text is appended to the note.
+The mic button on a note field records until tapped again, and the transcribed text is appended to the note. A recording too short to hold speech (under 0.3 s) adds nothing and shows no message.
 The user's voice is transcribed on the device by the Whisper small speech model, which is downloaded once (about 250 MB) the first time the user dictates.
 No audio leaves the device.
 Every note can be dictated: Exercise Notes, After-effects and the Workout Session's note.

@@ -37,4 +37,9 @@ describe('chartRows: stored documents', () => {
   it('refuses a stored document its parser rejects, rather than charting part of it', () => {
     expect(() => chartRows({ exercises: undefined, workoutPlans: undefined, workoutSessions: { version: 99, sessions: [] } }, date('2026-10-21'))).toThrow('Workout Sessions')
   })
+
+  it('reads plans of a version Treino no longer converts as no plan, as Treino does', () => {
+    const rows = chartRows({ exercises: undefined, workoutPlans: { version: 4, plans: [{ id: 'x' }], activePlanId: 'x' }, workoutSessions: undefined }, date('2026-10-21'))
+    expect(rows.planned).toEqual([])
+  })
 })

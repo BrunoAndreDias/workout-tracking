@@ -13,5 +13,5 @@ We chose a copy over pointing Grafana at Treino's database because a reader ther
 
 - The chart database holds nothing that is not in Treino's database, so it has no backup: delete it and the next run builds it again.
 - The charts are up to 5 minutes behind the app.
-- A stored document the parsers refuse stops the export with an error, and the charts keep the last good copy.
+- A stored document the parsers refuse stops the export with an error, and the charts keep the last good copy. Plans older than version 5 are the exception: Treino no longer converts them and starts with no plan, so the export reads them as no plan too.
 - A new chart column bumps `CHART_FORMAT` in the export, so the next run rebuilds even when no store changed.

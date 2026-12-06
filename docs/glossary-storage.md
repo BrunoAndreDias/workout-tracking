@@ -19,7 +19,7 @@ When the browser's storage is full, a change can be neither kept nor sent, and t
 Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was.
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
 A read the sync makes as it starts counts the same: the sync neither sends that Store nor takes the server's copy of it in that page.
-A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, with every control that would change it disabled; when the server does not answer either, every Store counts as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
+A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, with every control that would change it disabled; when the server does not answer either, the app holds no Store and says the server did not answer, without naming any Store as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
 Before the app replaces a Store's text in this browser, it keeps that text aside under `<key>:<reason>:<time>`, once per distinct text.
 Only the two newest copies per key and reason stay; older ones are deleted as each new one is kept, and when the storage has no room for a new copy the app first deletes older ones to make room ([ADR-0025](adr/0025-only-the-two-newest-copies-kept-aside.md)).
 It does so for an older version it converts, a document it cannot read, a copy the server's copy replaces that is not the text this browser last synced, and every Store a Backup replaces.
@@ -54,7 +54,7 @@ After the writes the page reloads, so the app starts again from the imported dat
 An export leaves out each Store whose saved document the app can no longer read, corrupt JSON included, or that the browser refuses to read, and names it.
 Loading and export read a Store the same way. A parser that throws is a bug, not an unreadable document: loading lets it reach the crash page, and export, the crash page's way out, logs it and leaves that Store out in the same words.
 A Store never saved is not left out.
-A browser that blocks its storage altogether exports the server's copy it shows read-only, and leaves every Store out when the server did not answer.
+A browser that blocks its storage altogether exports the server's copy it shows read-only, and refuses the export, downloading nothing, when the server did not answer.
 A Backup cannot be applied in a page that failed to read a Store.
 _Avoid_: Sync, export (as a noun)
 

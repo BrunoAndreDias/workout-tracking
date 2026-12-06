@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createStorageSession } from '../../storage/session.ts'
-import { createStorageWarning } from '../../storage/warning.ts'
-import { DEVICE_ADDRESS, STORE_ADDRESS, STORE_ADDRESSES } from '../../storage/addresses.ts'
+import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { readServerCopy } from '../sync.ts'
 import { hang } from '../../../requestFixtures.ts'
 import { fakeServer } from './syncFixtures.ts'
@@ -12,25 +10,19 @@ const SESSIONS = STORE_ADDRESS.workoutSessions
 describe('readServerCopy', () => {
   it('holds every store the server has, and sends nothing back', async () => {
     const server = fakeServer({ [PLANS]: { doc: '{"v":"plans"}', rev: 3 }, [SESSIONS]: { doc: '{"v":"sessions"}', rev: 1 } })
-    const storage = await readServerCopy(server.fetch, 1000)
-    expect(storage.getItem(PLANS)).toBe('{"v":"plans"}')
-    expect(storage.getItem(SESSIONS)).toBe('{"v":"sessions"}')
-    storage.setItem(PLANS, '{"v":"changed"}')
+    const copy = await readServerCopy(server.fetch, 1000)
+    if (copy.kind !== 'read') throw new Error('expected the server copy')
+    expect(copy.storage.getItem(PLANS)).toBe('{"v":"plans"}')
+    expect(copy.storage.getItem(SESSIONS)).toBe('{"v":"sessions"}')
+    copy.storage.setItem(PLANS, '{"v":"changed"}')
     expect(server.pulls).toEqual(['/api/stores'])
     expect(server.stores.get(PLANS)).toEqual({ doc: '{"v":"plans"}', rev: 3 })
   })
 
-  it('fails every store read when the server does not answer, so no store loads as empty or exports as complete', async () => {
+  it('says the server is unreachable when it does not answer, or not in time, instead of holding any store', async () => {
     const server = fakeServer({ [PLANS]: { doc: '{"v":"plans"}', rev: 3 } })
     server.up = false
-    for (const storage of [await readServerCopy(server.fetch, 1000), await readServerCopy(hang, 10)]) {
-      for (const key of STORE_ADDRESSES) expect(() => storage.getItem(key)).toThrow()
-      storage.setItem(DEVICE_ADDRESS.theme, 'dark')
-      expect(storage.getItem(DEVICE_ADDRESS.theme)).toBe('dark')
-    }
-    const page = createStorageSession(await readServerCopy(hang, 10), createStorageWarning())
-    page.loadAll()
-    expect([...page.unreadStores()].sort()).toEqual([...STORE_ADDRESSES].sort())
-    expect(page.exportBackup(new Date())).toMatchObject({ file: { stores: {} }, skipped: ['exercícios', 'planos de treino', 'treinos', 'material'] })
+    expect(await readServerCopy(server.fetch, 1000)).toEqual({ kind: 'unreachable' })
+    expect(await readServerCopy(hang, 10)).toEqual({ kind: 'unreachable' })
   })
 })

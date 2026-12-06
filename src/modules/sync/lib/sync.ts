@@ -44,22 +44,16 @@ const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((
 const STORES_PATH = '/api/stores'
 const PULL_TIMEOUT_MS = 4000
 
-function unreadableStores(): BrowserStorage {
-  const storage = memoryStorage()
-  const read = storage.getItem
-  storage.getItem = (address: string) => {
-    if (isStoreAddress(address)) throw new DOMException('The server did not answer.', 'NetworkError')
-    return read(address)
-  }
-  return storage
-}
+export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly' } | { readonly kind: 'serverDown' }
 
-export async function readServerCopy(request: typeof fetch = globalThis.fetch, timeoutMs = PULL_TIMEOUT_MS): Promise<BrowserStorage> {
+type ServerCopy = { readonly kind: 'read'; readonly storage: BrowserStorage } | { readonly kind: 'unreachable' }
+
+export async function readServerCopy(request: typeof fetch = globalThis.fetch, timeoutMs = PULL_TIMEOUT_MS): Promise<ServerCopy> {
   const answer = await requestJson(request, STORES_PATH, {}, (body) => parseStoreList(body, () => null), timeoutMs)
-  if (answer.kind !== 'ok') return unreadableStores()
+  if (answer.kind !== 'ok') return { kind: 'unreachable' }
   const storage = memoryStorage()
   for (const [address, stored] of Object.entries(answer.body)) storage.setItem(address, stored.doc)
-  return storage
+  return { kind: 'read', storage }
 }
 
 const emptyMeta = (): SyncMeta => ({ revs: {}, pending: [] })

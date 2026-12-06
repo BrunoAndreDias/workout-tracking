@@ -35,7 +35,7 @@ export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
   )
 }
 
-export class RootErrorBoundary extends Component<{ storage: BrowserStorage; children: ReactNode }, { crashed: boolean }> {
+export class RootErrorBoundary extends Component<{ storage: BrowserStorage | null; children: ReactNode }, { crashed: boolean }> {
   state = { crashed: false }
 
   static getDerivedStateFromError() {

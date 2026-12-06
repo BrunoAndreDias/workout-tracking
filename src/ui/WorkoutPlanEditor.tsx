@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { isWorkoutBlockId, newId } from '../domain/ids.ts'
 import { blocksOf, SPLITS } from '../domain/splits.ts'
-import type { IsoDate, WorkoutBlockId } from '../domain/types.ts'
+import type { IsoDate, WorkoutBlockId, WorkoutPlanId } from '../domain/types.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import { BlockEditor } from './BlockEditor.tsx'
@@ -21,6 +21,7 @@ export function WorkoutPlanEditor({ today }: Props) {
   const { state, dispatch } = useWorkouts()
   const titleId = useId()
   const [selectedId, setSelectedId] = useState<WorkoutBlockId | null>(null)
+  const [selectedDay, setSelectedDay] = useState<{ planId: WorkoutPlanId; index: number } | null>(null)
   const [creating, setCreating] = useState(false)
   const readOnly = useReadOnly()
   const plan = state.plans.find((p) => p.id === state.activePlanId)
@@ -35,6 +36,7 @@ export function WorkoutPlanEditor({ today }: Props) {
   const { block: current, week, runs } = blockState(plan, state.sessions, today)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
+  const dayIndex = selectedDay?.planId === planId ? selectedDay.index : 0
   const addBlock = () => {
     const blockId = newId(isWorkoutBlockId)
     dispatch({ type: 'addBlock', planId, blockId, copyOf: block.id })
@@ -120,7 +122,7 @@ export function WorkoutPlanEditor({ today }: Props) {
             {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa “Começar aqui” no primeiro bloco.</p>}
           </section>
 
-          <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} today={today} />
+          <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} today={today} dayIndex={dayIndex} onDayChange={(index) => setSelectedDay({ planId, index })} />
         </>
       )}
     </>

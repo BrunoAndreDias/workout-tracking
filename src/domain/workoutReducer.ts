@@ -5,7 +5,7 @@ import { mint } from './brands.ts'
 import { editNote } from './notes.ts'
 import { syncRuns } from './exerciseRuns.ts'
 import { addCardio, removeCardio, setCardioMinutes, withoutExercise } from './plannedCardio.ts'
-import { blockDayId, DEFAULT_SETS, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
+import { blockDayId, DEFAULT_SETS, forSplit, mapDays, ROLE_REPS, ROLE_WEEKS, templateBlock, withPlan } from './splits.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 import { lastDoneSets, startSession } from './sessions.ts'
 import { sessionCardioReducer, withoutSessionExercise } from './sessionCardio.ts'
@@ -122,7 +122,7 @@ function newPlan(action: Extract<WorkoutAction, { type: 'createPlan' }>, name: s
     const made = templateBlock(split, blockId, nextBlockName([]), action.today, exercises, exerciseId)
     return { plan: { id: planId, name, split, blocks: [made.block], start: null }, exercises: made.exercises }
   }
-  return action.split === 'ppf' ? make('ppf') : make('ul')
+  return forSplit(action.split, make)
 }
 
 function updatePlan(state: WorkoutState, planId: WorkoutPlanId, fn: PlanFn): WorkoutState {

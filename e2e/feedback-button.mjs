@@ -10,21 +10,22 @@ for (const mobile of [true, false]) {
   const { page, noErrors } = await openPage(browser, { mobile, expectErrors: [FAILED_LOAD] })
   const posted = []
   let stalls = false
-  await page.route('**/api/feedback', (route) => {
+  const feedbackRoute = (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } })
     if (stalls) return
     posted.push(route.request().postDataJSON())
     if (posted.length === 1) return route.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad Gateway</html>' })
     if (posted.length === 2) return route.fulfill({ status: 502, json: { error: 'O gh não criou a issue: offline' } })
     return route.fulfill({ status: 201, json: { issueUrl: 'https://example.test/issues/1' } })
-  })
+  }
+  await page.route('**/api/feedback', feedbackRoute)
   await openFresh(page, URL + '#treino')
   await openWorkoutTab(page, 'Plano de treino')
   await createWorkoutPlan(page, { name: 'Força', days: 3 })
   await reloadApp(page)
-  await page.waitForLoadState('networkidle')
 
   const button = page.getByRole('button', { name: 'Enviar feedback' })
+  await button.waitFor()
   const viewport = page.viewportSize()
   const corner = async (tab) => {
     const box = await button.boundingBox()
@@ -91,7 +92,7 @@ for (const mobile of [true, false]) {
     await dialog.getByRole('alert').filter({ hasText: 'Não foi possível criar a issue: O servidor não respondeu a tempo. Vê no GitHub se a issue foi criada antes de tentar de novo.' }).waitFor()
     assert(await dialog.getByRole('button', { name: 'Criar issue' }).isEnabled(), `${where}: after a filing that never answers, Criar issue can be pressed again`)
     assert(await dialog.getByLabel('Título').inputValue() === 'Parado', `${where}: a filing that never answers keeps what was typed`)
-    await page.unrouteAll({ behavior: 'ignoreErrors' })
+    await page.unroute('**/api/feedback', feedbackRoute)
   }
 
   noErrors()

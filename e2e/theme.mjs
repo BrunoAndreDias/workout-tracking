@@ -34,5 +34,14 @@ for (const unknown of ['sepia', 'toString']) {
   await reloadApp(page)
   assert(await page.getByRole('button', { name: 'Mudar para modo escuro' }).count() === 1, `a stored ${unknown} reads as light`)
 }
+await page.addInitScript(() => {
+  Storage.prototype.getItem = () => {
+    throw new Error('storage blocked')
+  }
+})
+await page.emulateMedia({ colorScheme: 'dark' })
+await reloadApp(page)
+assert(await page.evaluate(() => window.__themeBeforeApp) === 'dark', 'index.html follows a dark system preference when storage throws')
+
 noErrors()
 await browser.close()

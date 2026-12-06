@@ -94,11 +94,23 @@ async function restoreStores(url, seeded) {
 
 const PAINT_OBSERVER = () => {
   let shown
-  window.__perf = { lcp: 0, shown: new Promise((resolve) => (shown = resolve)) }
+  window.__perf = { lcp: 0, pending: 0, shown: new Promise((resolve) => (shown = resolve)) }
+  const fetchIt = window.fetch.bind(window)
+  window.fetch = (...args) => {
+    window.__perf.pending++
+    return fetchIt(...args).finally(() => { window.__perf.pending-- })
+  }
   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__perf.lcp = e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true })
   const seen = () => { if (!window.__perf.ready && document.querySelector('.day-empty')) { void document.body.offsetHeight; window.__perf.ready = performance.now(); shown() } }
   new MutationObserver(seen).observe(document, { childList: true, subtree: true })
 }
+
+const settled = (page) =>
+  page.waitForFunction(async () => {
+    await document.fonts.ready
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    return window.__perf.pending === 0
+  })
 
 const timed = (page, act, ready, arg) =>
   page.evaluate(async ([act, ready, arg]) => {
@@ -132,7 +144,7 @@ async function measureOnce(browser, url, expected) {
   await page.addInitScript(PAINT_OBSERVER)
   const load = async () => {
     await shown(cdp)
-    await page.waitForTimeout(300)
+    await settled(page)
     return page.evaluate(() => {
       const nav = performance.getEntriesByType('navigation')[0]
       const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0
@@ -203,7 +215,7 @@ async function profileRun(url) {
   await page.addInitScript(PAINT_OBSERVER)
   await page.goto(url + '#treino')
   await shown(cdp)
-  await profile(page, cdp, 'reopen', async () => { await page.reload(); await shown(cdp); await page.waitForTimeout(300) })
+  await profile(page, cdp, 'reopen', async () => { await page.reload(); await shown(cdp); await settled(page) })
   await page.getByRole('region', { name: 'Sem treino registado' }).getByRole('button').first().click()
   const kg = page.locator('input[aria-label^="Kg da série"]').first()
   await profile(page, cdp, '20 kg keystrokes', async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })

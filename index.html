@@ -13,7 +13,9 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f5ef" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161512" />
     <script>
-      try { document.documentElement.dataset.theme = localStorage.getItem(%THEME_KEY%) ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch {}
+      let theme = null
+      try { theme = localStorage.getItem(%THEME_KEY%) } catch {}
+      document.documentElement.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     </script>
     <title>Treino</title>
   </head>

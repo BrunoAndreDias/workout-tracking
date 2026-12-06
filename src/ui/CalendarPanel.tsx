@@ -30,10 +30,7 @@ export function CalendarPanel({ date, today, onPick, onClose }: Props) {
         <ChevronIcon left />
       </button>
       {month !== monthOf(today) && (
-        <button type="button" className="link-btn" onClick={(e) => {
-            e.currentTarget.closest<HTMLElement>('[role="dialog"]')?.focus()
-            setMonth(monthOf(today))
-          }}>
+        <button type="button" className="link-btn" onClick={() => setMonth(monthOf(today))}>
           Este mês
         </button>
       )}

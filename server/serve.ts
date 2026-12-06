@@ -20,7 +20,8 @@ const localHostName = (): string | undefined => {
     if (process.platform === 'darwin') return `${execFileSync('scutil', ['--get', 'LocalHostName'], { encoding: 'utf8' }).trim()}.local`
     const name = hostname()
     return name.endsWith('.local') ? name : `${name}.local`
-  } catch {
+  } catch (e) {
+    console.log(`No .local name for this Mac: ${e instanceof Error ? e.message : String(e)}`)
     return undefined
   }
 }

@@ -22,7 +22,7 @@ describe('sessions', () => {
   })
 
   it('a session from a Workout Day fills each planned set, pending, with the suggestion, and keeps it as the target with its reason', () => {
-    expect(startSession(ids.session('new'), date('2026-10-06'), PEITO, [{ exerciseId: SUPINO, kg: 62.5, reps: 8, target: { kg: 62.5, reps: 8, rir: 2 }, reason: 'Última: 62,5 kg × 7 · alvo 2. Faz 8.' }])).toEqual({
+    expect(startSession(ids.session('new'), date('2026-10-06'), PEITO, [{ exerciseId: SUPINO, target: { kg: 62.5, reps: 8, rir: 2 }, reason: 'Última: 62,5 kg × 7 · alvo 2. Faz 8.' }])).toEqual({
       id: 'new',
       date: '2026-10-06',
       workoutDayId: 'd-peito',

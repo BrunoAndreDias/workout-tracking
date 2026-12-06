@@ -19,5 +19,5 @@ export const startAt = (on: string, exercises: PlannedExercise[], sessions: Work
 
 export const startFor = (role: PlannedExercise['role'], range: PlannedExercise['reps'], sessions: WorkoutSession[], on = '2026-10-06') => {
   const found = startAt(on, [planned(SUPINO, role, 3, range)], sessions).find((s) => s.exerciseId === SUPINO)
-  return found && { kg: found.kg, reps: found.reps }
+  return found && { kg: found.target.kg, reps: found.target.reps }
 }

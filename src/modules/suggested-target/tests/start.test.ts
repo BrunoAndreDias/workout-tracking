@@ -81,17 +81,17 @@ describe('the Suggested Target’s change of RIR Target', () => {
 
   it('aims a light block 2 RIR further from failure and keeps it as light', () => {
     const before = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(7, 2), target: { kg: 60, reps: 7, rir: 2 } }])
-    expect(startAt('2026-10-06', lightExercise, [before], true)[0]).toEqual({ exerciseId: SUPINO, kg: 60, reps: 6, target: { kg: 60, reps: 6, rir: 4, light: true }, reason: 'Última: 60 kg × 7 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Faz 6 com 60 kg.' })
+    expect(startAt('2026-10-06', lightExercise, [before], true)[0]).toEqual({ exerciseId: SUPINO, target: { kg: 60, reps: 6, rir: 4, light: true }, reason: 'Última: 60 kg × 7 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Faz 6 com 60 kg.' })
   })
 
   it('reads a session that kept no target as aiming at the Role’s normal RIR Target, even in a light block', () => {
     const unaimed = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(7, 2) }])
-    expect(startAt('2026-10-06', lightExercise, [unaimed], true)[0]).toMatchObject({ kg: 60, reps: 6 })
+    expect(startAt('2026-10-06', lightExercise, [unaimed], true)[0]).toMatchObject({ target: { kg: 60, reps: 6 } })
   })
 
   it('returns to a normal block with the reps rising by at most 2', () => {
     const deload = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(6, 4), target: { kg: 60, reps: 6, rir: 4, light: true } }])
-    expect(startAt('2026-10-06', lightExercise, [deload])[0]).toEqual({ exerciseId: SUPINO, kg: 60, reps: 8, target: { kg: 60, reps: 8, rir: 2 }, reason: 'Última: 60 kg × 6 · RIR 4, alvo 4. Volta ao alvo RIR 2. Faz 8 com 60 kg.' })
+    expect(startAt('2026-10-06', lightExercise, [deload])[0]).toEqual({ exerciseId: SUPINO, target: { kg: 60, reps: 8, rir: 2 }, reason: 'Última: 60 kg × 6 · RIR 4, alvo 4. Volta ao alvo RIR 2. Faz 8 com 60 kg.' })
   })
 
   it('saves each Role’s own RIR Target and leaves out an Exercise never done', () => {
@@ -99,6 +99,25 @@ describe('the Suggested Target’s change of RIR Target', () => {
     const last = [{ exerciseId: SUPINO, sets: [done(7, 60, 2)] }, { exerciseId: REMO, sets: [done(12, 10, 1)] }]
     const exercises = [planned(SUPINO, 'main', 3, MAIN), planned(REMO, 'isolation', 3, ISOLATION), planned(fresh, 'abs', 3, ISOLATION)]
     expect(startAt('2026-10-06', exercises, [session('s0', '2026-10-01', last)]).map((s) => s.target)).toEqual([{ kg: 60, reps: 8, rir: 2 }, { kg: 10, reps: 13, rir: 1, rirMax: 3 }])
+  })
+})
+
+describe('the Suggested Target’s rep range', () => {
+  const last = [session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(8, 60, 2), done(8, 60, 2)] }])]
+  const BROKEN: RepRange = { min: 0, max: 0 }
+
+  it('uses the Planned Exercise’s own range', () => {
+    expect(startFor('main', { min: 8, max: 12 }, last)).not.toEqual(startFor('main', MAIN, last))
+  })
+
+  it('falls back to the Role’s range when the planned one is not a range', () => {
+    expect(startFor('main', BROKEN, last)).toEqual(startFor('main', MAIN, last))
+    expect(startFor('secondary', BROKEN, last)).toEqual(startFor('secondary', { min: 8, max: 10 }, last))
+  })
+
+  it('falls back to Isolamento’s 10 to 15 for an Isolamento or Abs Exercise', () => {
+    expect(startFor('isolation', BROKEN, last)).toEqual(startFor('isolation', ISOLATION, last))
+    expect(startFor('abs', BROKEN, last)).toEqual(startFor('abs', ISOLATION, last))
   })
 })
 
@@ -122,7 +141,7 @@ describe('the Suggested Target’s history', () => {
   })
 
   it('starts a day from its Planned Exercises, never-done ones left out', () => {
-    expect(startAt('2026-10-06', [...PEITO.exercises], HISTORY)).toEqual([{ exerciseId: SUPINO, kg: 62.5, reps: 8, target: { kg: 62.5, reps: 8, rir: 2 }, reason: 'Última: 62,5 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 62,5 kg.' }])
+    expect(startAt('2026-10-06', [...PEITO.exercises], HISTORY)).toEqual([{ exerciseId: SUPINO, target: { kg: 62.5, reps: 8, rir: 2 }, reason: 'Última: 62,5 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 62,5 kg.' }])
   })
 })
 

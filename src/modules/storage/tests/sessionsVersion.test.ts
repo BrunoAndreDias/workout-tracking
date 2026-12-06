@@ -62,6 +62,20 @@ describe('workout sessions at version 5', () => {
     expect(copies(storage.data, 'migrated')).toEqual([v3])
   })
 
+  it('reads an empty reason as none, and still refuses one that is not text', () => {
+    const empty = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: '' }] }
+    const loaded = expectPresent(parseWorkoutSessions({ version: 5, sessions: [empty] }))
+    expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
+  })
+
+  it('ignores a stray reason key in a version 4 document', () => {
+    const stray = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: 7 }] }
+    const loaded = expectPresent(parseWorkoutSessions({ version: 4, sessions: [stray] }))
+    expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
+    const text = expectPresent(parseWorkoutSessions({ version: 4, sessions: [{ ...FULL, exercises: [{ ...FULL.exercises[0], reason: 'Última: x' }] }] }))
+    expect(text[0].exercises[0]).not.toHaveProperty('reason')
+  })
+
   it('refuses a reason that is not text', () => {
     const bad = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: 7 }] }
     expect(parseWorkoutSessions({ version: 5, sessions: [bad] })).toBeNull()

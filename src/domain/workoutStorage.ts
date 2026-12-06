@@ -162,15 +162,16 @@ function parseTarget(raw: unknown): SetTarget | null {
 
 function parseReason(raw: unknown): string | null | undefined {
   if (raw === undefined) return undefined
-  return typeof raw === 'string' && raw !== '' ? raw : null
+  if (typeof raw !== 'string') return null
+  return raw === '' ? undefined : raw
 }
 
-function parseSessionExercise(raw: unknown, legacy: boolean, withReason: boolean): SessionExercise | null {
+function parseSessionExercise(raw: unknown, version: (typeof SESSION_VERSIONS)[number]): SessionExercise | null {
   if (!isRecord(raw) || !isExerciseId(raw.exerciseId)) return null
-  const sets = parseList(raw.sets, (r) => parseSet(r, legacy))
+  const sets = parseList(raw.sets, (r) => parseSet(r, version < 3))
   const note = parseOptionalNote(raw.note)
-  const target = raw.target === undefined || legacy ? undefined : parseTarget(raw.target)
-  const reason = withReason ? parseReason(raw.reason) : undefined
+  const target = raw.target === undefined || version < 3 ? undefined : parseTarget(raw.target)
+  const reason = version > 4 ? parseReason(raw.reason) : undefined
   if (!sets || note === null || target === null || reason === null) return null
   return { exerciseId: raw.exerciseId, sets, ...(target && { target }), ...(reason && { reason }), ...(note && { note }) }
 }
@@ -196,7 +197,7 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
   if (!date || (workoutDayId !== null && !isWorkoutDayId(workoutDayId))) return null
   if (raw.feel !== undefined && !isRating(raw.feel)) return null
   const note = version > 1 ? parseOptionalNote(raw.note) : typeof raw.notes === 'string' ? legacyNote(raw.notes, date) : null
-  const exercises = parseList(raw.exercises, (r) => parseSessionExercise(r, version < 3, version > 4), (e) => e.exerciseId)
+  const exercises = parseList(raw.exercises, (r) => parseSessionExercise(r, version), (e) => e.exerciseId)
   if (!exercises || note === null) return null
   const after = raw.after === undefined ? [] : parseList(raw.after, (r) => parseAfterEffect(r, { date, exercises }), afterEffectKey)
   if (!after) return null

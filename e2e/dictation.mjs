@@ -61,6 +61,7 @@ await openFresh(page, URL + '#treino')
 const modelRequests = []
 page.on('request', (r) => /huggingface|jsdelivr/.test(r.url()) && modelRequests.push(r.url()))
 assert(modelRequests.length === 0, 'the app start loads no model files')
+assert(await page.evaluate(() => crossOriginIsolated), 'the page is cross-origin isolated, so the model runs on several threads')
 
 await page.getByRole('button', { name: 'Treino livre' }).click()
 const notes = page.getByLabel('Notas do treino', { exact: true })

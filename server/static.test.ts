@@ -73,4 +73,11 @@ describe('static files', () => {
     expect((await get('/assets/index-abc123.js')).headers['cache-control']).toBe('public, max-age=31536000, immutable')
     expect((await get('/')).headers['cache-control']).toBeUndefined()
   })
+
+  it('isolates the page from other origins, so dictation can run on several threads', async () => {
+    const get = await serve()
+    for (const path of ['/', '/assets/index-abc123.js']) {
+      expect((await get(path)).headers).toMatchObject({ 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' })
+    }
+  })
 })

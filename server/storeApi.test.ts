@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dbPath, openStores, storeHandler } from './storeApi.ts'
+import { asHandler } from './json.ts'
+import { dbPath, openStores, storeEndpoint } from './storeApi.ts'
 import type { Stores } from './storeApi.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 
@@ -27,7 +28,7 @@ function tempDir() {
 }
 
 async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}): Promise<string> {
-  const server = createServer(storeHandler(() => stores, options))
+  const server = createServer(asHandler(storeEndpoint(() => stores, options)))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   close = () => {
     server.close()

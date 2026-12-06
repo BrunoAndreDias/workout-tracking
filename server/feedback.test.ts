@@ -1,7 +1,8 @@
 import { createServer } from 'node:http'
 import { afterEach, describe, expect, it } from 'vitest'
-import { feedbackDeps, fileFeedback, githubRepoFromRemote, withFeedback } from './feedback.ts'
+import { feedbackDeps, feedbackEndpoint, fileFeedback, githubRepoFromRemote } from './feedback.ts'
 import type { RunCommand } from './feedback.ts'
+import { asHandler } from './json.ts'
 
 const ISSUE_URL = 'https://github.com/alice/treino/issues/7'
 
@@ -107,12 +108,12 @@ describe('feedbackDeps', () => {
   })
 })
 
-describe('withFeedback', () => {
+describe('feedbackEndpoint', () => {
   let close = () => {}
   afterEach(() => close())
 
   async function listen(enabled: boolean, run: RunCommand) {
-    const server = createServer(withFeedback(async (_req, res) => void res.writeHead(299).end(), { enabled, run }))
+    const server = createServer(asHandler(feedbackEndpoint({ enabled, run })))
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     close = () => server.close()
     const address = server.address()
@@ -123,7 +124,7 @@ describe('withFeedback', () => {
   const post = (url: string, body: string, headers: Record<string, string> = {}) =>
     fetch(`${url}/api/feedback`, { method: 'POST', headers: { 'content-type': 'application/json', origin: url, ...headers }, body })
 
-  it('files a posted issue and leaves every other path to the store API', async () => {
+  it('files a posted issue', async () => {
     const { run } = fakeRun('git@github.com:alice/treino.git')
     const url = await listen(true, run)
 
@@ -131,7 +132,6 @@ describe('withFeedback', () => {
     const filed = await post(url, JSON.stringify(valid))
     expect(filed.status).toBe(201)
     expect(await filed.json()).toEqual({ issueUrl: ISSUE_URL })
-    expect((await fetch(`${url}/api/stores`)).status).toBe(299)
   })
 
   it('says it is off and answers 404 to a POST when disabled', async () => {

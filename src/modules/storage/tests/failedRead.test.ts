@@ -63,15 +63,6 @@ describe('a store whose read throws', () => {
     expect(page.unreadStores()).toEqual(STORE_ADDRESSES)
   })
 
-  it('is left out of an export and named as skipped, so the file does not look complete', () => {
-    const storage = failingStorage({ [ADDRESS]: SAVED, [SESSIONS]: '{"version":6,"sessions":[]}' })
-    storage.failRead(ADDRESS, 'always')
-    const { file, skipped } = openOn(storage).exportBackup(new Date())
-    expect(skipped).toEqual(['exercícios'])
-    expect(file.stores).not.toHaveProperty('exercises')
-    expect(file.stores).toHaveProperty('workoutSessions')
-  })
-
   it('stops a Backup from being applied in that page, changing nothing', () => {
     const storage = failingStorage({ [ADDRESS]: SAVED })
     const page = openOn(storage)

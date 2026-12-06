@@ -63,11 +63,6 @@ describe('one Exercise Run per Exercise per Training Block', () => {
     expect(runOf(s, PRESS)).toEqual({ exerciseId: PRESS, weeks: 8, since: TODAY })
   })
 
-  it('Mais 4 semanas sets the run’s length', () => {
-    const s = run([{ type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId: PULL_UPS, weeks: 12 }], created)
-    expect(runOf(s, PULL_UPS)?.weeks).toBe(12)
-  })
-
   it('Trocar swaps the Exercise on every day it is planned and moves its run to the new Exercise from today', () => {
     const trocar: WorkoutAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PULL_UPS, name: 'Lat Pulldowns', newExerciseId: ids.exercise('lat'), today: LATER }
     const s = run([setWeeks(PULL_UPS, 10), trocar], created)

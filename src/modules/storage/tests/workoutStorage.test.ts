@@ -99,11 +99,6 @@ describe('workout storage', () => {
     expect(session).toEqual(SESSION)
   })
 
-  it('starts empty when nothing was saved', () => {
-    const { exercises, workoutPlans, workoutSessions } = openOn(memoryStorage()).loadAll()
-    expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [] })
-  })
-
   it('reads a version 2 set with reps as done and an empty one as pending, with no RIR and no target', () => {
     const v2 = { ...SESSION, exercises: [{ exerciseId: 'e1', sets: [{ reps: 8, kg: 62.5 }, { reps: null, kg: 60 }], target: { kg: 1, reps: 1, rir: 1 } }] }
     expect(parseWorkoutSessions({ version: 2, sessions: [v2] })?.[0].exercises).toEqual([

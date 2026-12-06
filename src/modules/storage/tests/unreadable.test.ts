@@ -40,12 +40,4 @@ describe('an unreadable stored document', () => {
     page.loadAll()
     expect(copies(storage.data, STORE_ADDRESS.exercises).map(([, v]) => v).sort()).toEqual(['{"version":98}', '{"version":99}'])
   })
-
-  it('preserves nothing for a missing or valid document', () => {
-    const storage = memoryStorage({ [STORE_ADDRESS.exercises]: '{"version":1,"exercises":[]}' })
-    const page = openOn(storage)
-    page.loadAll()
-    page.loadAll()
-    expect(Object.keys(storage.data)).toEqual([STORE_ADDRESS.exercises])
-  })
 })

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
 import { blockExercises } from '../domain/exerciseRuns.ts'
 import type { IsoDate } from '../domain/types.ts'
@@ -17,12 +17,13 @@ interface BlockProps {
   block: WorkoutBlock
   runs: readonly RunState[] | null
   today: IsoDate
+  dayIndex: number
+  onDayChange: (index: number) => void
 }
 
-export function BlockEditor({ plan, block, runs, today }: BlockProps) {
+export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }: BlockProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const titleId = useId()
-  const [dayIndex, setDayIndex] = useState(0)
   const readOnly = useReadOnly()
   const planId = plan.id
   const blockId = block.id
@@ -30,7 +31,6 @@ export function BlockEditor({ plan, block, runs, today }: BlockProps) {
   const index = blocks.indexOf(block)
   const before = index > 0 ? new Set(blockExercises(blocks[index - 1])) : null
   const days = daysOf(block)
-  const day = days[dayIndex] ?? days[0]
   const startHere = () => {
     if (plan.start && !window.confirm(`Recomeçar o ciclo no ${block.name} esta semana?`)) return
     dispatch({ type: 'setCycleStart', planId, blockId, since: today })
@@ -83,13 +83,13 @@ export function BlockEditor({ plan, block, runs, today }: BlockProps) {
       <div className="plan-bar">
         <nav className="tabs" aria-label={`Dias de ${block.name}`}>
           {days.map((d, i) => (
-            <button key={d.id} type="button" className="tab" aria-current={d.id === day.id ? 'page' : undefined} onClick={() => setDayIndex(i)}>
+            <button key={d.id} type="button" className="tab" aria-current={i === dayIndex ? 'page' : undefined} onClick={() => onDayChange(i)}>
               {d.name}
             </button>
           ))}
         </nav>
       </div>
-      <DayEditor key={day.id} planId={planId} block={block} day={day} before={before} runs={runs} today={today} />
+      {days.map((d, i) => i === dayIndex && <DayEditor key={d.id} planId={planId} block={block} day={d} before={before} runs={runs} today={today} />)}
       <BlockMuscles days={days} exercises={exercises} />
     </>
   )

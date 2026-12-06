@@ -15,7 +15,8 @@ export function blockPosition(plan: WorkoutPlan, weeks: TrainingWeeks, date: Iso
   if (mondayOf(date) < from) return null
   const trained = weeks.since(from)
   const blocks: readonly WorkoutBlock[] = plan.blocks
-  let index = Math.max(0, blocks.findIndex((b) => b.id === plan.start?.blockId))
+  let index = blocks.findIndex((b) => b.id === plan.start?.blockId)
+  if (index < 0) return null
   let week = trained + 1
   while (week > blocks[index].weeks) {
     week -= blocks[index].weeks

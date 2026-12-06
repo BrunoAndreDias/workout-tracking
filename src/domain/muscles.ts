@@ -15,14 +15,16 @@ interface MuscleSets {
   readonly ungrouped: readonly NamedSets[]
 }
 
+export const primaryMuscles = (name: string): readonly Muscle[] | null => catalogEntry(name)?.primary ?? null
+
 function muscleSets(items: readonly NamedSets[]): MuscleSets {
   const muscles = new Map(MUSCLES.map((m) => [m, 0]))
   const ungrouped = new Map<string, number>()
   for (const { name, sets } of items) {
     if (sets === 0) continue
-    const entry = catalogEntry(name)
-    if (!entry) ungrouped.set(name, (ungrouped.get(name) ?? 0) + sets)
-    else for (const m of entry.primary) muscles.set(m, (muscles.get(m) ?? 0) + sets)
+    const primary = primaryMuscles(name)
+    if (!primary) ungrouped.set(name, (ungrouped.get(name) ?? 0) + sets)
+    else for (const m of primary) muscles.set(m, (muscles.get(m) ?? 0) + sets)
   }
   return { muscles, ungrouped: [...ungrouped].map(([name, n]) => ({ name, sets: n })) }
 }

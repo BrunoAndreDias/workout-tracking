@@ -122,6 +122,32 @@ npm run check            # all of the above plus vite build: run before every co
 
 `GLOSSARY.md` holds the domain vocabulary.
 
+## Charts on goku
+
+A Grafana on goku shows the dashboard "Treino — evolução": Estimated 1RM per Exercise, weekly sets and kg by Workout Day, weekly sets per muscle group against the Reference Range, training days, done against planned sets, logged RIR against the RIR Target, and the best set of each Exercise. Grafana reads only a chart database, never Treino's ([ADR-0040](docs/adr/0040-charts-read-a-chart-database-never-treinos.md)):
+
+```sh
+node scripts/analytics-export.ts ~/data/treino.sqlite ~/data/treino-analytics.sqlite
+```
+
+The export rebuilds the chart database when a store changed or a new week began, and otherwise does nothing. It never writes to the Treino database, and it refuses the same file as input and output. `grafana/` holds the data connection, the dashboard and goku's unit files. Grafana listens on 127.0.0.1:4200, and `tailscale serve` publishes it on the tailnet at port 9445. Anyone on the tailnet views the dashboard without logging in; editing needs the admin login.
+
+To install it on goku, run these from `~/apps/treino`. None of them needs sudo:
+
+```sh
+curl -fsSL https://dl.grafana.com/oss/release/grafana-<version>.linux-amd64.tar.gz | tar -xz -C ~/apps
+mv ~/apps/grafana-v<version> ~/apps/grafana
+mkdir -p ~/data/grafana/plugins
+~/apps/grafana/bin/grafana cli --homepath ~/apps/grafana --pluginsDir ~/data/grafana/plugins plugins install frser-sqlite-datasource
+cp grafana/goku/grafana.service grafana/goku/treino-analytics.service grafana/goku/treino-analytics.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now treino-analytics.timer grafana
+~/apps/grafana/bin/grafana cli --homepath ~/apps/grafana --config grafana/goku/grafana.ini admin reset-admin-password '<password>'
+tailscale serve --bg --https=9445 http://127.0.0.1:4200
+```
+
+Keep the admin password out of the repo. `journalctl --user -u treino-analytics` shows each export. The chart database needs no backup: delete it and the next run builds it again.
+
 ## Software factory
 
 [docs/software-factory.md](docs/software-factory.md) describes the agents that explore, build, review and merge issues.

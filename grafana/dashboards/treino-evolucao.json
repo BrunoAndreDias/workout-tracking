@@ -1,0 +1,580 @@
+{
+ "uid": "treino-evolucao",
+ "title": "Treino — evolução",
+ "tags": [
+  "treino"
+ ],
+ "timezone": "browser",
+ "weekStart": "monday",
+ "editable": false,
+ "schemaVersion": 39,
+ "refresh": "5m",
+ "time": {
+  "from": "now-90d",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "exercicio",
+    "label": "Exercício",
+    "type": "query",
+    "datasource": {
+     "type": "frser-sqlite-datasource",
+     "uid": "treino-analytics"
+    },
+    "query": {
+     "queryText": "SELECT name FROM (SELECT 'Principais' AS name, 0 AS k UNION ALL SELECT name, 1 FROM exercises) ORDER BY k, name",
+     "rawQueryText": "SELECT name FROM (SELECT 'Principais' AS name, 0 AS k UNION ALL SELECT name, 1 FROM exercises) ORDER BY k, name",
+     "queryType": "table"
+    },
+    "definition": "SELECT name FROM (SELECT 'Principais' AS name, 0 AS k UNION ALL SELECT name, 1 FROM exercises) ORDER BY k, name",
+    "refresh": 1,
+    "sort": 0,
+    "multi": false,
+    "includeAll": false,
+    "current": {
+     "text": "Principais",
+     "value": "Principais"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "row",
+   "title": "Força",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "1RM estimado",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 24,
+    "h": 9
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "pointSize": 6,
+      "showPoints": "always",
+      "spanNulls": true
+     },
+     "unit": "masskg"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "time series",
+     "rawQueryText": "SELECT CAST(strftime('%s', date) AS INTEGER) AS time, exercise, ROUND(MAX(e1rm), 1) AS e1rm FROM sets WHERE e1rm IS NOT NULL AND (${exercicio:sqlstring} = 'Principais' AND exercise_id IN (SELECT id FROM exercises WHERE principal = 1) OR exercise = ${exercicio:sqlstring}) AND CAST(strftime('%s', date) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY date, exercise ORDER BY time",
+     "queryText": "SELECT CAST(strftime('%s', date) AS INTEGER) AS time, exercise, ROUND(MAX(e1rm), 1) AS e1rm FROM sets WHERE e1rm IS NOT NULL AND (${exercicio:sqlstring} = 'Principais' AND exercise_id IN (SELECT id FROM exercises WHERE principal = 1) OR exercise = ${exercicio:sqlstring}) AND CAST(strftime('%s', date) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY date, exercise ORDER BY time",
+     "timeColumns": [
+      "time"
+     ]
+    }
+   ],
+   "description": "Melhor série de cada dia: kg × (1 + (reps + RIR) / 30). Séries com peso corporal ficam de fora.",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "row",
+   "title": "Volume semanal",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 10,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Séries feitas por semana",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80,
+      "pointSize": 6,
+      "showPoints": "always",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "time series",
+     "rawQueryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, COALESCE(day, 'Sem dia') AS dia, COUNT(*) AS series FROM sets WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, dia ORDER BY time",
+     "queryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, COALESCE(day, 'Sem dia') AS dia, COUNT(*) AS series FROM sets WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, dia ORDER BY time",
+     "timeColumns": [
+      "time"
+     ]
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Kg levantados por semana",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 11,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80,
+      "pointSize": 6,
+      "showPoints": "always",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "unit": "masskg"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "time series",
+     "rawQueryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, COALESCE(day, 'Sem dia') AS dia, SUM(kg * reps) AS kg FROM sets WHERE kg IS NOT NULL AND CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, dia ORDER BY time",
+     "queryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, COALESCE(day, 'Sem dia') AS dia, SUM(kg * reps) AS kg FROM sets WHERE kg IS NOT NULL AND CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, dia ORDER BY time",
+     "timeColumns": [
+      "time"
+     ]
+    }
+   ],
+   "description": "kg × reps. Séries com peso corporal ficam de fora.",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "row",
+   "title": "Séries por grupo muscular",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 19,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Séries por semana e grupo muscular",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 24,
+    "h": 10
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "pointSize": 6,
+      "showPoints": "always",
+      "spanNulls": true,
+      "thresholdsStyle": {
+       "mode": "line+area"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "orange",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 10
+       },
+       {
+        "color": "red",
+        "value": 21
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "time series",
+     "rawQueryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, muscle_label AS grupo, COUNT(*) AS series FROM set_muscles WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, muscle ORDER BY time",
+     "queryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, muscle_label AS grupo, COUNT(*) AS series FROM set_muscles WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, muscle ORDER BY time",
+     "timeColumns": [
+      "time"
+     ]
+    }
+   ],
+   "description": "Cada série feita conta para cada músculo principal do exercício do catálogo. Intervalo de referência: 10 a 20 séries por semana. Exercícios próprios ficam de fora.",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "row",
+   "title": "Consistência",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 30,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Dias de treino por semana",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 31,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80
+     },
+     "min": 0,
+     "max": 7,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "time series",
+     "rawQueryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, COUNT(DISTINCT date) AS dias FROM sessions WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week ORDER BY time",
+     "queryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, COUNT(DISTINCT date) AS dias FROM sessions WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week ORDER BY time",
+     "timeColumns": [
+      "time"
+     ]
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "timeseries",
+   "title": "Séries feitas e planeadas",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 31,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "pointSize": 6,
+      "showPoints": "always",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "time series",
+     "rawQueryText": "SELECT time, serie, n FROM (SELECT CAST(strftime('%s', week) AS INTEGER) AS time, 'Feitas' AS serie, COUNT(*) AS n FROM sets WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week UNION ALL SELECT CAST(strftime('%s', week) AS INTEGER), 'Planeadas', SUM(sets) FROM planned WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week) ORDER BY time",
+     "queryText": "SELECT time, serie, n FROM (SELECT CAST(strftime('%s', week) AS INTEGER) AS time, 'Feitas' AS serie, COUNT(*) AS n FROM sets WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week UNION ALL SELECT CAST(strftime('%s', week) AS INTEGER), 'Planeadas', SUM(sets) FROM planned WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week) ORDER BY time",
+     "timeColumns": [
+      "time"
+     ]
+    }
+   ],
+   "description": "Planeadas: as séries do bloco em que a semana caiu, no plano ativo.",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 11,
+   "type": "row",
+   "title": "Esforço",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 39,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "RIR acima do alvo, por papel",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 40,
+    "w": 12,
+    "h": 9
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "pointSize": 6,
+      "showPoints": "always",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "time series",
+     "rawQueryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, role_label AS papel, ROUND(AVG(rir - (rir_min + rir_max) / 2.0), 1) AS diferenca FROM sets WHERE rir IS NOT NULL AND rir_min IS NOT NULL AND role IS NOT NULL AND CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, role ORDER BY time",
+     "queryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, role_label AS papel, ROUND(AVG(rir - (rir_min + rir_max) / 2.0), 1) AS diferenca FROM sets WHERE rir IS NOT NULL AND rir_min IS NOT NULL AND role IS NOT NULL AND CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, role ORDER BY time",
+     "timeColumns": [
+      "time"
+     ]
+    }
+   ],
+   "description": "RIR registado menos o meio do Alvo de RIR que a sessão guardou (o de semana leve, quando era leve). Acima de 0: ficaram mais repetições do que o alvo pedia.",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 13,
+   "type": "table",
+   "title": "RIR por papel",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 40,
+    "w": 12,
+    "h": 9
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {}
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "table",
+     "rawQueryText": "SELECT role_label AS Papel, COUNT(*) AS \"Séries com RIR\", ROUND(AVG(rir), 1) AS \"RIR médio\", MIN(rir_min) || '–' || MAX(rir_max) AS Alvo, ROUND(100.0 * SUM(rir BETWEEN rir_min AND rir_max) / COUNT(*)) AS \"% no alvo\" FROM sets WHERE rir IS NOT NULL AND rir_min IS NOT NULL AND role IS NOT NULL AND CAST(strftime('%s', date) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY role ORDER BY CASE role WHEN 'main' THEN 1 WHEN 'secondary' THEN 2 WHEN 'isolation' THEN 3 ELSE 4 END",
+     "queryText": "SELECT role_label AS Papel, COUNT(*) AS \"Séries com RIR\", ROUND(AVG(rir), 1) AS \"RIR médio\", MIN(rir_min) || '–' || MAX(rir_max) AS Alvo, ROUND(100.0 * SUM(rir BETWEEN rir_min AND rir_max) / COUNT(*)) AS \"% no alvo\" FROM sets WHERE rir IS NOT NULL AND rir_min IS NOT NULL AND role IS NOT NULL AND CAST(strftime('%s', date) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY role ORDER BY CASE role WHEN 'main' THEN 1 WHEN 'secondary' THEN 2 WHEN 'isolation' THEN 3 ELSE 4 END"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "type": "row",
+   "title": "Recordes",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 49,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 15,
+   "type": "table",
+   "title": "Melhor série por exercício",
+   "datasource": {
+    "type": "frser-sqlite-datasource",
+    "uid": "treino-analytics"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 50,
+    "w": 24,
+    "h": 10
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {}
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "frser-sqlite-datasource",
+      "uid": "treino-analytics"
+     },
+     "queryType": "table",
+     "rawQueryText": "SELECT exercise AS \"Exercício\", ROUND(e1rm, 1) AS \"1RM estimado\", kg, reps AS Reps, rir AS RIR, date AS Data FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY exercise_id ORDER BY e1rm DESC, date) AS n FROM sets WHERE e1rm IS NOT NULL) WHERE n = 1 ORDER BY e1rm DESC",
+     "queryText": "SELECT exercise AS \"Exercício\", ROUND(e1rm, 1) AS \"1RM estimado\", kg, reps AS Reps, rir AS RIR, date AS Data FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY exercise_id ORDER BY e1rm DESC, date) AS n FROM sets WHERE e1rm IS NOT NULL) WHERE n = 1 ORDER BY e1rm DESC"
+    }
+   ],
+   "description": "De sempre, não só do período escolhido."
+  }
+ ]
+}

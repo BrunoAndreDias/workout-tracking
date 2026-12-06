@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { date, done, pending, session } from '../../../domain/workoutFixtures.ts'
+import { chartRows } from '../index.ts'
+import { BENCH, benchSet, PLANK, PULL, RDL, rowsOf } from './fixtures.ts'
+
+describe('chartRows: one row per done Logged Set', () => {
+  it('counts done sets and leaves pending ones out', () => {
+    const { sets } = rowsOf([session('s1', '2026-10-06', [{ exerciseId: BENCH, sets: [done(8, 60, 2), pending(8, 60), pending(null, null)] }])])
+    expect(sets).toEqual([expect.objectContaining({ exerciseId: BENCH, exercise: 'Flat Barbell Bench Press', kg: 60, reps: 8, rir: 2, catalog: true })])
+  })
+
+  it('counts a set stored before done sets existed as done when it has reps', () => {
+    const legacy = { version: 2, sessions: [{ id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [{ exerciseId: BENCH, sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: null }] }] }] }
+    const { sets } = chartRows({ exercises: { version: 1, exercises: [{ id: BENCH, name: 'Flat Barbell Bench Press' }] }, workoutPlans: undefined, workoutSessions: legacy }, date('2026-10-21'))
+    expect(sets.map((s) => [s.kg, s.reps, s.rir])).toEqual([[60, 8, null]])
+  })
+
+  it('estimates the 1RM with Epley, adding the reps in reserve to the reps done', () => {
+    const { sets } = rowsOf([session('s1', '2026-10-06', [{ exerciseId: BENCH, sets: [done(5, 100, 1), done(5, 100)] }])])
+    expect(sets.map((s) => s.oneRepMax)).toEqual([120, 100 * (1 + 5 / 30)])
+  })
+
+  it('gives a bodyweight set no kg and no 1RM', () => {
+    const { sets } = rowsOf([session('s1', '2026-10-06', [{ exerciseId: PULL, sets: [done(10, null, 2)] }])])
+    expect(sets).toEqual([expect.objectContaining({ kg: null, reps: 10, oneRepMax: null })])
+  })
+
+  it('puts a set in the training week of its Monday, so Sunday and the next Monday fall in different weeks', () => {
+    const { sets } = rowsOf([session('s1', '2026-10-11', [benchSet(8, 60)]), session('s2', '2026-10-12', [benchSet(8, 60)])])
+    expect(sets.map((s) => [s.date, s.week])).toEqual([
+      ['2026-10-11', '2026-10-05'],
+      ['2026-10-12', '2026-10-12'],
+    ])
+  })
+
+  it('takes the Workout Day name and the Role from the plan, and leaves both out for an Exercise added by hand or a blank session', () => {
+    const { sets } = rowsOf([session('s1', '2026-10-06', [benchSet(8, 60), { exerciseId: PLANK, sets: [done(12, 10)] }], 'a1'), session('s2', '2026-10-08', [benchSet(8, 60)])])
+    expect(sets.map((s) => [s.day, s.role])).toEqual([
+      ['Push', 'main'],
+      ['Push', null],
+      [null, null],
+    ])
+  })
+
+  it('keeps the RIR Target the session aimed at, a light block’s included, and none when the session kept none', () => {
+    const aimed = { exerciseId: BENCH, sets: [done(8, 60, 3)], target: { kg: 60, reps: 8, rir: 3, rirMax: 4, light: true as const } }
+    const { sets } = rowsOf([session('s1', '2026-10-06', [aimed]), session('s2', '2026-10-08', [benchSet(8, 60)])])
+    expect(sets.map((s) => s.rirTarget)).toEqual([{ min: 3, max: 4, light: true }, null])
+  })
+})
+
+describe('chartRows: muscle rows', () => {
+  it('counts every done set once for each primary muscle of its catalog Exercise, and leaves own Exercises out', () => {
+    const { muscles, sets } = rowsOf([session('s1', '2026-10-06', [{ exerciseId: RDL, sets: [done(8, 80), done(8, 80)] }, { exerciseId: PLANK, sets: [done(12, 10)] }])])
+    expect(muscles.map((m) => m.muscle)).toEqual(['hamstrings', 'glutes', 'hamstrings', 'glutes'])
+    expect(sets.find((s) => s.exerciseId === PLANK)?.catalog).toBe(false)
+  })
+})
+
+describe('chartRows: sessions', () => {
+  it('lists a cardio-only session for consistency without making it a set', () => {
+    const cardio = { ...session('s1', '2026-10-06', []), cardio: { done: true as const, minutes: 30, at: 0 } }
+    const rows = rowsOf([cardio, session('s2', '2026-10-07', [{ exerciseId: BENCH, sets: [pending(8, 60)] }])])
+    expect(rows.sets).toEqual([])
+    expect(rows.muscles).toEqual([])
+    expect(rows.sessions).toEqual([{ sessionId: 's1', date: '2026-10-06', week: '2026-10-05', day: null, doneSets: 0, cardioMinutes: 30 }])
+  })
+})

@@ -1,0 +1,13 @@
+[Unit]
+Description=Grafana (Treino — evolução)
+After=network-online.target
+
+[Service]
+Environment=TREINO_APP=/home/jarvis/apps/treino
+Environment=TREINO_ANALYTICS_DB=/home/jarvis/data/treino-analytics.sqlite
+ExecStart=/home/jarvis/apps/grafana/bin/grafana server --homepath /home/jarvis/apps/grafana --config /home/jarvis/apps/treino/grafana/goku/grafana.ini
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

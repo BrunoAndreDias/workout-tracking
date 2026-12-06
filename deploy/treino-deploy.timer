@@ -1,0 +1,9 @@
+[Unit]
+Description=Check hourly for a new Treino on main
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

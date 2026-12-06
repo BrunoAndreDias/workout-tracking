@@ -69,6 +69,14 @@ There is no service worker. The app needs the Mac's server for its data, so it d
 
 **Untested on a device.** `e2e/pwa.mjs` checks the manifest, the icons and the head tags. Nobody has added the app to an iPhone home screen yet.
 
+## On goku
+
+goku, an always-on laptop at home, runs the app for the iPhone. It listens on `127.0.0.1:4173` as the system service `treino`, and Tailscale serves it at `https://goku.tailf7cd1f.ts.net`. The database is `~/data/treino.sqlite` on goku.
+
+goku deploys itself. Every hour the user timer `treino-deploy.timer` runs `deploy/goku-deploy.sh`, which fetches `main` and stops if goku already runs that commit. Otherwise it builds the commit in `~/apps/treino.next` and copies the database to `~/backups/treino-predeploy-<time>.sqlite`, keeping the five newest. It then swaps the build in and restarts the app. If the app does not answer after the restart, it puts the old copy back. A failed build changes nothing. The previous copy stays in `~/apps/treino.old`, and `~/apps/treino/REVISION` names the running commit.
+
+`npm run deploy` runs the same script on goku now instead of waiting for the hour, and it installs the timer the first time. It deploys `main` from GitHub, not your working tree. `journalctl --user -u treino-deploy` on goku shows each run.
+
 ## Backup
 
 `Exportar dados`, at the bottom of `Treino`, downloads every store as one `treino-<date>.json`. `Importar dados` reads such a file and offers two choices:

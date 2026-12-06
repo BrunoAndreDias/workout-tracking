@@ -8,6 +8,7 @@
   ],
   "ignoreBinaries": [
     "scutil",
+    "ssh",
     "tailscale"
   ],
   "rules": {

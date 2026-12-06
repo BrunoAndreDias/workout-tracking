@@ -78,7 +78,7 @@ describe('applying a Backup is all or nothing', () => {
     const storage = quotaStorage(before(), 99)
     const page = openOn(storage)
     expect(page.restore(incoming(), 'replace')).toEqual({ ok: true })
-    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: 4, sessions: [] })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: 5, sessions: [] })
     expect(STORE_ADDRESS.exercises in storage.data).toBe(true)
   })
 })

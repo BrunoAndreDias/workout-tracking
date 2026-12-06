@@ -15,6 +15,6 @@ export function startSuggestions(state: WorkoutState, dayId: WorkoutDayId | null
     const s = suggest(state.sessions, p.exerciseId, date, rir, p.reps)
     if (!s) return []
     const target: SetTarget = { kg: s.kg, reps: s.reps, rir: rir.min, ...(rir.max > rir.min && { rirMax: rir.max }), ...(rir.light && { light: true as const }) }
-    return [{ exerciseId: p.exerciseId, kg: s.kg, reps: s.reps, target }]
+    return [{ exerciseId: p.exerciseId, kg: s.kg, reps: s.reps, target, reason: s.note }]
   })
 }

@@ -22,6 +22,7 @@ export interface ExerciseSuggestion {
   readonly kg: number | null
   readonly reps: number
   readonly target: SetTarget
+  readonly reason: string
 }
 
 export function startSession(id: WorkoutSessionId, date: IsoDate, day: WorkoutDay | null, suggestions: readonly ExerciseSuggestion[]): WorkoutSession {
@@ -29,7 +30,7 @@ export function startSession(id: WorkoutSessionId, date: IsoDate, day: WorkoutDa
     const s = suggestions.find((x) => x.exerciseId === p.exerciseId)
     if (!s) return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(EMPTY_SET) }
     const set: PendingSet = { done: false, kg: s.kg, reps: s.reps, rir: null }
-    return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: s.target }
+    return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: s.target, reason: s.reason }
   })
   return { id, date, workoutDayId: day?.id ?? null, exercises }
 }

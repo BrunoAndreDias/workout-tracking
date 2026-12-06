@@ -54,7 +54,7 @@ describe('one limit for the field, the store and the suggestion', () => {
   })
 
   it('a stored set above 9999 kg makes the sessions unreadable', () => {
-    const stored = (kg: number) => ({ version: 4, sessions: [session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, kg)] }])] })
+    const stored = (kg: number) => ({ version: 5, sessions: [session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, kg)] }])] })
     expect(parseWorkoutSessions(stored(9999))).not.toBeNull()
     expect(parseWorkoutSessions(stored(10000))).toBeNull()
   })

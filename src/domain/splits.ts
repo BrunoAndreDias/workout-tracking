@@ -177,6 +177,8 @@ export const daysOf = (block: WorkoutBlock): readonly WorkoutDay[] => block.days
 
 export const blocksOf = (plan: WorkoutPlan): readonly WorkoutBlock[] => plan.blocks
 
+export const forSplit = <R>(split: Split, make: <S extends Split>(split: S) => R): R => (split === 'ppf' ? make('ppf') : make('ul'))
+
 export const withPlan = (plan: WorkoutPlan, fn: <S extends Split>(plan: PlanOf<S>) => PlanOf<S>): WorkoutPlan => (plan.split === 'ppf' ? fn(plan) : fn(plan))
 
 export const hasSplitDays = <S extends Split>(split: S, days: readonly WorkoutDay[]): days is DaysOf<S> => days.length === SPLITS[split].days.length

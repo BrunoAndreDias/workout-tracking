@@ -52,6 +52,11 @@ assert(await blocks.getByText('Ainda não começaste.', { exact: false }).count(
 assert(await (await workoutDay(page, 'Upper A')).locator('.run-line').count() === 8, 'the current block’s days show each Exercise’s run line')
 await card('Bloco B').click()
 assert(await (await workoutDay(page, 'Upper A')).locator('.run-line').count() === 0, 'and a block not being trained shows none')
+await workoutDay(page, 'Lower A')
+await card('Bloco A').click()
+assert(await page.getByRole('navigation', { name: 'Dias de Bloco A' }).getByRole('button', { name: 'Lower A', exact: true }).getAttribute('aria-current') === 'page', 'switching block keeps the day position selected')
+await card('Bloco B').click()
+await workoutDay(page, 'Upper A')
 
 await openWorkoutTab(page, 'Registo')
 assert(await startCard().locator('.block-line').textContent() === 'Bloco A · semana 1 de 1', 'Registo names the block and week')

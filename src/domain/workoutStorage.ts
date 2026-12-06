@@ -7,7 +7,7 @@ import { isRecord } from './records.ts'
 import { acceptedVersion, latestVersion } from './schemaVersions.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
 import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
-import { hasSplitDays, isRole, isSplit } from './splits.ts'
+import { forSplit, hasSplitDays, isRole, isSplit } from './splits.ts'
 import { blockExercises } from './exerciseRuns.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isKg, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
 import type { AfterEffect, BlockOf, CycleStart, Exercise, ExerciseRun, LoggedSet, PlannedExercise, PlanOf, SessionExercise, SetTarget, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState, WorkoutSession } from './workouts.ts'
@@ -127,7 +127,7 @@ function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | nul
   return first ? { ...plan, split, blocks: [first, ...rest] } : null
 }
 
-const asSplit = (plan: ReadPlan): WorkoutPlan | null => (plan.split === 'ppf' ? checkedPlan(plan, 'ppf') : checkedPlan(plan, 'ul'))
+const asSplit = (plan: ReadPlan): WorkoutPlan | null => forSplit(plan.split, (split) => checkedPlan(plan, split))
 
 const isUnique = (ids: readonly string[]) => new Set(ids).size === ids.length
 

@@ -33,9 +33,9 @@ describe('the current Training Block and its week', () => {
     expect(where(cycle(MONDAY, BLOCKS_AB, 'A'), sessions.slice(0, 3), '2026-10-26')).toEqual({ block: 'Bloco A', week: 1, movedFrom: 'Bloco B' })
   })
 
-  it('starts from the block named in the start, and from the first when that block is gone', () => {
+  it('starts from the block named in the start, and nowhere when that block is gone', () => {
     expect(where(cycle(MONDAY, BLOCKS_AB, 'B'), [trained(MONDAY)], '2026-10-12')?.block).toBe('Bloco A')
-    expect(where(cycle(MONDAY, BLOCKS_AB, 'gone'), [], '2026-10-12')?.block).toBe('Bloco A')
+    expect(where(cycle(MONDAY, BLOCKS_AB, 'gone'), [], '2026-10-12')).toBe(null)
   })
 
   it('a plan with one block has no block before it', () => {

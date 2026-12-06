@@ -109,3 +109,30 @@ describe('the synced text', () => {
     }
   })
 })
+
+describe('a raw write with no synced text at its rev', () => {
+  async function rawWriteWithoutSyncedText() {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = memoryStorage()
+    await startSync({ storage, warning: page, fetch: server.fetch })
+    delete storage.data[DEVICE_ADDRESS.syncedText]
+    storage.data[EXERCISES] = '"raw"'
+    await startSync({ storage, warning: page, fetch: server.fetch })
+    return { server, storage }
+  }
+
+  it('is not sent at the next start', async () => {
+    const { server, storage } = await rawWriteWithoutSyncedText()
+    expect(server.puts).toEqual([])
+    expect(storage.data[EXERCISES]).toBe('"raw"')
+  })
+
+  it('counts as synced from then on, so the server’s next change replaces it with no copy kept aside', async () => {
+    const { server, storage } = await rawWriteWithoutSyncedText()
+    server.stores.set(EXERCISES, { doc: '"other device"', rev: 2 })
+    const sync = await startSync({ storage, warning: page, fetch: server.fetch })
+    expect(sync.status()).toBe('connected')
+    expect(storage.data[EXERCISES]).toBe('"other device"')
+    expect(Object.keys(storage.data).filter((key) => key.includes(':unsynced:'))).toEqual([])
+  })
+})

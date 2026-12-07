@@ -44,6 +44,7 @@ It starts from the split's template, every day filled with catalog Exercises, an
 The user may keep several and one is active: the days of its current block are the ones a Workout Session can start from, and the day after the last one trained, by its place in the block, comes first.
 Plans saved in an older version are put aside with their stored text, not converted ([ADR-0037](docs/adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
 A plan or block name is trimmed and never blank. A blank one stored by an older build reads as its default name, such as "Plano de treino 2" or "Bloco B" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
+A blank Exercise, Material or Local name reads as "Exercício 1", "Material 1" or "Local 1", and an Exercise or Material named like an earlier one, ignoring case, reads as "Supino (2)" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
 _Avoid_: Program, routine
 
 **Training Split** (Divisão):

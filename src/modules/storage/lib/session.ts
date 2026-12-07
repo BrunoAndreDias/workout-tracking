@@ -6,7 +6,7 @@ import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 import { exportBackupFrom, restoreBackup } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import { mapStores, readStoreDocument, serializeStore, storeDef, STORES } from './stores.ts'
+import { isRepaired, mapStores, readStoreDocument, serializeStore, storeDef, STORES } from './stores.ts'
 import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 
 export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'unreadStores' | 'subscribe'> {
@@ -47,6 +47,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
       case 'read': {
         const migrated = isRecord(read.doc) && read.doc.version !== def.version
         if (migrated) keepCopy(def.address, read.text, 'migrated')
+        else if (isRepaired(def, read.doc, read.value)) keepCopy(def.address, read.text, 'repaired')
         else if (typeof read.value === 'object' && read.value !== null) readFrom.set(read.value, read.text)
         return { value: read.value, migrated }
       }

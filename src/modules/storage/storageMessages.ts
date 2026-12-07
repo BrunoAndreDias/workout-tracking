@@ -1,1 +1,1 @@
-export { NO_SPACE, UNCHANGED } from './lib/messages.ts'
+export { NO_SPACE, UNCHANGED, UNREAD_BROWSER } from './lib/messages.ts'

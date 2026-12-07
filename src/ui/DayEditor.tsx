@@ -15,12 +15,12 @@ import { AddChoice } from './AddChoice.tsx'
 import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { materialText, plural } from './format.ts'
+import { materialText } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
 import { CaretIcon, CloseIcon, SwapIcon } from './icons.tsx'
 import { RangeField } from './RangeField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
-import { CARDIO, CARDIO_MINUTES, EXERCISE } from './texts.ts'
+import { CARDIO, CARDIO_MINUTES, EXERCISE, setCount, swapOf, weeksDone } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle[] }) {
@@ -32,7 +32,7 @@ function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle
         {muscles.map((m) => (
           <li key={m.muscle} className="day-muscle">
             <span className="muscle-name">{MUSCLE_LABEL[m.muscle]}</span>
-            <span className="muscle-sets">{plural(m.sets, 'série', 'séries')}</span>
+            <span className="muscle-sets">{setCount(m.sets)}</span>
             <span className="track muscle-track" aria-hidden="true">
               <span style={{ width: `${(m.sets / most) * 100}%` }} />
             </span>
@@ -55,7 +55,7 @@ interface DayProps {
 function RunLine({ run }: { run: RunState }) {
   switch (run.status) {
     case 'due':
-      return <span className="missing-line">Rever: {plural(run.done, 'semana feita', 'semanas feitas')}</span>
+      return <span className="missing-line">Rever: {weeksDone(run.done)}</span>
     case 'nextBlock':
       return <span className="run-line">{`exercício na semana ${run.week} · troca no próximo bloco`}</span>
     case 'running':
@@ -159,7 +159,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
                   />
                   <span className="unit">semanas até trocar</span>
                 </span>
-                <button type="button" className="icon-btn planned-swap" aria-label={`Trocar ${name}`} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>
+                <button type="button" className="icon-btn planned-swap" aria-label={swapOf(name)} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>
                   <SwapIcon />
                 </button>
                 <button type="button" className="icon-btn" aria-label={`Remover ${name} de ${day.name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removePlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId })}>

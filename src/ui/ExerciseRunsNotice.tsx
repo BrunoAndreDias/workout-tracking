@@ -7,7 +7,7 @@ import type { WorkoutBlock } from '../domain/workouts.ts'
 import { RUN_EXTENSION } from '../modules/block-state/index.ts'
 import type { DueRun } from '../modules/block-state/index.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { plural } from './format.ts'
+import { swapOf, weeksDone } from './texts.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -38,10 +38,10 @@ export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
           return (
             <li key={run.exerciseId} className="run-row">
               <span>
-                {name} · {plural(run.done, 'semana feita', 'semanas feitas')}
+                {name} · {weeksDone(run.done)}
               </span>
               <span className="run-actions">
-                <button type="button" className="secondary" aria-label={`Trocar ${name}`} disabled={readOnly} onClick={() => setSwapping(run)}>
+                <button type="button" className="secondary" aria-label={swapOf(name)} disabled={readOnly} onClick={() => setSwapping(run)}>
                   Trocar
                 </button>
                 <button type="button" className="secondary" aria-label={`Mais ${RUN_EXTENSION} semanas de ${name}`} disabled={readOnly} onClick={() => extend(run)}>
@@ -54,7 +54,7 @@ export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
       </ul>
       {swapping && (
         <ExercisePicker
-          eyebrow={`Trocar ${nameOf(swapping.exerciseId)}`}
+          eyebrow={swapOf(nameOf(swapping.exerciseId))}
           current={nameOf(swapping.exerciseId)}
           exercises={exercises}
           taken={runDays(swapping).flatMap((d) => d.exercises.map((p) => nameOf(p.exerciseId)))}

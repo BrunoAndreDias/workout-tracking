@@ -1,7 +1,7 @@
 import { allEquipment, freshEquipment, isCustomEquipmentId, isEquipmentList } from './equipment.ts'
 import type { CustomEquipment, EquipmentId, EquipmentState, Gym } from './equipment.ts'
 import { isGymId } from './ids.ts'
-import { defaultGymName, defaultMaterialName, trimmedName, withDefaultNames, withDistinctNames } from './names.ts'
+import { defaultGymName, defaultMaterialName, withDefaultNames, withDistinctNames } from './names.ts'
 import { isRecord } from './records.ts'
 import { acceptedVersion, latestVersion } from './schemaVersions.ts'
 
@@ -26,7 +26,7 @@ export function parseEquipment(raw: unknown): EquipmentState | null {
   for (const g of rawGyms) {
     const has = isRecord(g) ? idList(g.has) : null
     if (!isRecord(g) || !isGymId(g.id) || typeof g.name !== 'string' || !has || readGyms.some((x) => x.id === g.id)) return null
-    readGyms.push({ id: g.id, name: trimmedName(g.name) ?? '', has })
+    readGyms.push({ id: g.id, name: g.name, has })
   }
   const gyms = withDefaultNames(readGyms, defaultGymName)
   const active = activeGymId === null ? null : gyms.find((g) => g.id === activeGymId)?.id

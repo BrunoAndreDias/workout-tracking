@@ -39,9 +39,11 @@ function freeName(taken: ReadonlySet<string>, key: (name: string) => string, can
 }
 
 export function withDefaultNames<T extends { readonly name: string }>(items: readonly T[], defaultName: (index: number) => string): T[] {
-  const taken = new Set(items.map((item) => item.name))
+  const names = items.map((item) => trimmedName(item.name))
+  const taken = new Set(names.filter((name) => name !== null))
   return items.map((item, i) => {
-    if (item.name !== '') return item
+    const kept = names[i]
+    if (kept !== null) return kept === item.name ? item : { ...item, name: kept }
     const name = freeName(taken, (n) => n, defaultName, i)
     taken.add(name)
     return { ...item, name }

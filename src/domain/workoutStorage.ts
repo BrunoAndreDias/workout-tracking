@@ -6,7 +6,7 @@ import { isExerciseId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWork
 import { isRecord } from './records.ts'
 import { acceptedVersion, latestVersion } from './schemaVersions.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
-import { defaultBlockName, defaultDayName, defaultExerciseName, defaultPlanName, trimmedName, withDefaultNames, withDistinctNames } from './names.ts'
+import { defaultBlockName, defaultDayName, defaultExerciseName, defaultPlanName, withDefaultNames, withDistinctNames } from './names.ts'
 import { forSplit, hasSplitDays, isRole, isSplit } from './splits.ts'
 import { blockExercises } from './exerciseRuns.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isCardioMinutes, isCardioPlace, isKg, isLoggedCardioMinutes, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
@@ -70,7 +70,7 @@ function parseDay(raw: unknown, version: PlanVersion): WorkoutDay | null {
   const exercises = parseList(raw.exercises, parsePlanned, (p) => p.exerciseId)
   if (!exercises) return null
   const cardio = version > 5 ? parseCardio(raw.cardio, exercises.length) : undefined
-  return cardio === null ? null : { id: raw.id, name: trimmedName(raw.name) ?? '', exercises, ...(cardio && { cardio }) }
+  return cardio === null ? null : { id: raw.id, name: raw.name, exercises, ...(cardio && { cardio }) }
 }
 
 interface ReadBlock {
@@ -98,7 +98,7 @@ function parseBlock(raw: unknown, version: PlanVersion): ReadBlock | null {
   const runs = parseList(raw.runs, parseRun, (r) => r.exerciseId)
   if (!days || !runs) return null
   if (!sameIds(blockExercises({ days }), runs.map((r) => r.exerciseId))) return null
-  return { id: raw.id, name: trimmedName(raw.name) ?? '', weeks: raw.weeks, light: raw.light, days: withDefaultNames(days, defaultDayName), runs }
+  return { id: raw.id, name: raw.name, weeks: raw.weeks, light: raw.light, days: withDefaultNames(days, defaultDayName), runs }
 }
 
 function parseStart(raw: unknown, blocks: readonly ReadBlock[]): CycleStart | null | undefined {
@@ -114,7 +114,7 @@ function parsePlan(raw: unknown, version: PlanVersion): ReadPlan | null {
   const blocks = parseList(raw.blocks, (r) => parseBlock(r, version))
   if (!blocks || blocks.length === 0) return null
   const start = parseStart(raw.start, blocks)
-  return start === null ? null : { id: raw.id, name: trimmedName(raw.name) ?? '', split: raw.split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null }
+  return start === null ? null : { id: raw.id, name: raw.name, split: raw.split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null }
 }
 
 function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {

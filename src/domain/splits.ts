@@ -18,7 +18,6 @@ interface DaySpec {
   readonly slots: readonly SlotSpec[]
 }
 
-
 const main = (exercise: CatalogId): SlotSpec => ({ role: 'main', exercise })
 const secondary = (exercise: CatalogId): SlotSpec => ({ role: 'secondary', exercise })
 const isolation = (exercise: CatalogId): SlotSpec => ({ role: 'isolation', exercise })

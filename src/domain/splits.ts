@@ -182,11 +182,16 @@ export function templateBlock<S extends Split>(
   since: IsoDate,
   exercises: readonly Exercise[],
   newExerciseId: (catalogId: CatalogId) => ExerciseId,
-): { block: BlockOf<S>; exercises: readonly Exercise[] } {
+): { block: BlockOf<S>; exercises: readonly Exercise[] } | null {
   let known = exercises
+  let refused = false
   const idOf = (catalogId: CatalogId): ExerciseId => {
-    const resolved = resolveExercise(known, catalogById(catalogId).name, newExerciseId(catalogId))
-    if (!resolved) throw new Error(`The catalog Exercise "${catalogId}" has a blank name`)
+    const fresh = newExerciseId(catalogId)
+    const resolved = resolveExercise(known, catalogById(catalogId).name, fresh)
+    if (!resolved) {
+      refused = true
+      return fresh
+    }
     known = resolved.exercises
     return resolved.id
   }
@@ -196,6 +201,7 @@ export function templateBlock<S extends Split>(
     name: spec.name,
     exercises: spec.slots.map((slot) => ({ exerciseId: idOf(slot.exercise), role: slot.role, sets: DEFAULT_SETS, reps: ROLE_REPS[slot.role] })),
   }))
+  if (refused) return null
   if (!hasSplitDays(split, days)) throw new Error(`The ${split} template does not have its split's days`)
   const fresh = days.flatMap((d) => d.exercises.map((p) => ({ exerciseId: p.exerciseId, weeks: ROLE_WEEKS[p.role], since })))
   return { block: syncRuns({ id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, light: false, days, runs: [] }, fresh), exercises: known }

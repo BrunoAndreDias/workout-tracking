@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { expectPresent } from './expectPresent.ts'
 import type { CatalogId } from './catalogEntries.ts'
 import { blockMuscles, dayMuscleSets, doneMuscleSets } from './muscles.ts'
 import { templateBlock } from './splits.ts'
@@ -6,7 +7,7 @@ import type { ExerciseId } from './types.ts'
 import type { Exercise, LoggedSet, WorkoutDay, WorkoutSession } from './workouts.ts'
 import { ids, date } from './workoutFixtures.ts'
 
-const ppf = () => templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [], (id: CatalogId) => ids.exercise(`x-${id}`))
+const ppf = () => expectPresent(templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [], (id: CatalogId) => ids.exercise(`x-${id}`)))
 const namer = (exercises: readonly Exercise[]) => (id: ExerciseId) => exercises.find((e) => e.id === id)?.name ?? '?'
 
 describe('muscle groups of a Training Block', () => {

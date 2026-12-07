@@ -122,12 +122,12 @@ const removeBlock =
     return { ...plan, blocks: [first, ...rest], start }
   }
 
-function newPlan(action: Extract<WorkoutAction, { type: 'createPlan' }>, name: string, exercises: readonly Exercise[]): { plan: WorkoutPlan; exercises: readonly Exercise[] } {
+function newPlan(action: Extract<WorkoutAction, { type: 'createPlan' }>, name: string, exercises: readonly Exercise[]): { plan: WorkoutPlan; exercises: readonly Exercise[] } | null {
   const { planId, blockId } = action
   const exerciseId = (catalogId: string) => mint(`${blockId}-${catalogId}`, isExerciseId)
-  const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } => {
+  const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } | null => {
     const made = templateBlock(split, blockId, nextBlockName([]), action.today, exercises, exerciseId)
-    return { plan: { id: planId, name, split, blocks: [made.block], start: null }, exercises: made.exercises }
+    return made && { plan: { id: planId, name, split, blocks: [made.block], start: null }, exercises: made.exercises }
   }
   return forSplit(action.split, make)
 }
@@ -204,8 +204,8 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'createPlan': {
       const name = trimmedName(action.name)
       if (name === null || hasId(state.plans, action.planId) || blockTaken(state, action.blockId)) return state
-      const { plan, exercises } = newPlan(action, name, state.exercises)
-      return { ...state, exercises, plans: [...state.plans, plan], activePlanId: action.planId }
+      const made = newPlan(action, name, state.exercises)
+      return made ? { ...state, exercises: made.exercises, plans: [...state.plans, made.plan], activePlanId: action.planId } : state
     }
     case 'renamePlan': {
       const name = trimmedName(action.name)

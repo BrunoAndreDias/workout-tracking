@@ -1,3 +1,4 @@
+import { hasId } from './ids.ts'
 import type { ExerciseId } from './types.ts'
 import type { Exercise } from './workouts.ts'
 
@@ -29,5 +30,6 @@ export function resolveExercise(exercises: readonly Exercise[], name: string, ne
   const trimmed = trimmedName(name)
   if (trimmed === null) return null
   const found = findExercise(exercises, trimmed)
-  return found ? { exercises, id: found.id } : { exercises: [...exercises, { id: newId, name: trimmed }], id: newId }
+  if (found) return { exercises, id: found.id }
+  return hasId(exercises, newId) ? null : { exercises: [...exercises, { id: newId, name: trimmed }], id: newId }
 }

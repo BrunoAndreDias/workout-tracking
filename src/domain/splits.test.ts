@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { expectPresent } from './expectPresent.ts'
 import type { CatalogId } from './catalogEntries.ts'
 import { blocksOf, daysOf, defaultRole, hasSplitDays, isRole, mapDays, splitForDayCount, SPLITS, templateBlock, templateDayNames, withPlan } from './splits.ts'
 import { ids, date } from './workoutFixtures.ts'
@@ -25,7 +26,7 @@ describe('Training Splits', () => {
   })
 
   it('a template block fills every day, with 3 sets at the role’s rep range, the role’s run of weeks, not light, over 8 weeks', () => {
-    const { block, exercises } = templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [], newId)
+    const { block, exercises } = expectPresent(templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [], newId))
     expect(block.days.map((d) => d.id)).toEqual(['b1-d1', 'b1-d2', 'b1-d3'])
     expect(block.days[0].exercises[0]).toEqual({ exerciseId: 'x-flat-barbell-bench-press', role: 'main', sets: 3, reps: { min: 6, max: 8 } })
     expect(block.days[0].exercises.map((p) => [p.role, block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks])).toEqual([
@@ -42,7 +43,7 @@ describe('Training Splits', () => {
 
   it('uses an Exercise the user already has under that name, and adds each new one once across days', () => {
     const mine = { id: ids.exercise('mine'), name: 'flat barbell bench press' }
-    const { block, exercises } = templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [mine], newId)
+    const { block, exercises } = expectPresent(templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [mine], newId))
     expect(block.days[0].exercises[0].exerciseId).toBe('mine')
     expect(block.days[2].exercises[0].exerciseId).toBe('mine')
     expect(exercises.filter((e) => e.name === 'Bent Over Barbell Rows')).toHaveLength(1)
@@ -57,21 +58,21 @@ describe('Training Splits', () => {
     ['ppf', ['0', '1', '2']],
     ['ul', ['0', '1', '2', '3']],
   ] as const)('mapDays keeps every day of a %s block, in order', (split, names) => {
-    const { block } = templateBlock(split, ids.block('b'), 'Bloco A', date('2026-01-05'), [], newId)
+    const { block } = expectPresent(templateBlock(split, ids.block('b'), 'Bloco A', date('2026-01-05'), [], newId))
     const days = mapDays(block, (d, i) => ({ ...d, name: `${i}` }))
     expect(days).toHaveLength(SPLITS[split].days.length)
     expect(days.map((d) => d.name)).toEqual(names)
   })
 
   it('a block has its split’s days only with the split’s day count', () => {
-    const { block } = templateBlock('ppf', ids.block('b'), 'Bloco A', date('2026-01-05'), [], newId)
+    const { block } = expectPresent(templateBlock('ppf', ids.block('b'), 'Bloco A', date('2026-01-05'), [], newId))
     expect(hasSplitDays('ppf', block.days)).toBe(true)
     expect(hasSplitDays('ul', block.days)).toBe(false)
     expect(hasSplitDays('ppf', block.days.slice(0, 2))).toBe(false)
   })
 
   it('reads a plan’s blocks and days, and maps a plan of either split to one of the same split', () => {
-    const { block } = templateBlock('ul', ids.block('b'), 'Bloco A', date('2026-01-05'), [], newId)
+    const { block } = expectPresent(templateBlock('ul', ids.block('b'), 'Bloco A', date('2026-01-05'), [], newId))
     const plan = { id: ids.plan('p'), name: 'Força', split: 'ul' as const, blocks: [block] as const, start: null }
     expect(blocksOf(plan)).toEqual([block])
     expect(daysOf(block).map((d) => d.name)).toEqual(templateDayNames('ul'))

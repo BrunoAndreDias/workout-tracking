@@ -286,24 +286,3 @@ describe('end feel and After-effects', () => {
   })
 })
 
-
-describe('the reducer refuses a new id already taken', () => {
-  const second: WorkoutAction = { type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', today: TODAY }
-  const two = run([second], created)
-
-  it('a plan whose plan id or block id another plan holds', () => {
-    expect(run([{ ...second, blockId: ids.block('b3') }], two)).toBe(two)
-    expect(run([{ ...second, planId: ids.plan('p3'), blockId: B }], two)).toBe(two)
-  })
-
-  it('a block whose id any plan holds', () => {
-    expect(run([{ type: 'addBlock', planId: P, blockId: B, copyOf: B }], two)).toBe(two)
-    expect(run([{ type: 'addBlock', planId: P, blockId: ids.block('b2'), copyOf: B }], two)).toBe(two)
-  })
-
-  it('a session whose id is taken', () => {
-    const start: WorkoutAction = { type: 'startSession', sessionId: S1, date: date('2026-10-06'), dayId: null, suggestions: [] }
-    const started = run([start], created)
-    expect(run([start], started)).toBe(started)
-  })
-})

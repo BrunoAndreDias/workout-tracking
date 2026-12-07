@@ -15,7 +15,7 @@ export async function copyDatabase(from, to) {
   }
 }
 
-export async function showApp({ from, dir, port, open = true }) {
+export async function showApp({ from, dir, port, open }) {
   mkdirSync(dir, { recursive: true })
   if (existsSync(from)) await copyDatabase(from, join(dir, 'workout.sqlite'))
   const server = await startTestServer({ port, dir, detach: true })

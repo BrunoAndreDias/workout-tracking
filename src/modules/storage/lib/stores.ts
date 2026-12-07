@@ -2,7 +2,6 @@ import { freshEquipment } from '../../../domain/equipment.ts'
 import type { EquipmentState } from '../../../domain/equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../../../domain/equipmentStorage.ts'
 import { readJson } from './persistence.ts'
-import type { StorageLike } from './persistence.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
@@ -88,7 +87,7 @@ export type StoreRead<T> =
   | { readonly kind: 'unreadable'; readonly text: string }
   | { readonly kind: 'read'; readonly doc: unknown; readonly value: T; readonly text: string }
 
-export function readStoreDocument<T>(storage: StorageLike, def: StoreDef<T>): StoreRead<T> {
+export function readStoreDocument<T>(storage: Pick<Storage, 'getItem'>, def: StoreDef<T>): StoreRead<T> {
   const read = readJson(storage, def.address)
   if (read.kind !== 'parsed') return read
   const value = def.parse(read.doc)

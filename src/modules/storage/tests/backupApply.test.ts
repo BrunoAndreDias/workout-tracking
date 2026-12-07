@@ -4,7 +4,7 @@ import { SUPINO } from '../../../domain/workoutFixtures.ts'
 import { fullStorage } from '../memoryStorage.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'
-import { EMPTY, filled, quotaStorage, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
+import { EMPTY, filled, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 
 describe('applying a Backup is all or nothing', () => {
   const FAILED = { ok: false, error: 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.' }
@@ -30,7 +30,9 @@ describe('applying a Backup is all or nothing', () => {
 
   it('merge restores every key when the last write throws', () => {
     const initial = before()
-    const storage = quotaStorage(initial, 4)
+    const storage = fullStorage(initial)
+    let writes = 0
+    storage.refuse = () => ++writes === 4
     const page = openOn(storage)
     expect(page.restore(incoming(), 'merge')).toEqual(FAILED)
     expect(storage.data).toEqual(initial)
@@ -39,7 +41,7 @@ describe('applying a Backup is all or nothing', () => {
 
   it('puts every key back and rethrows when saving a store partway through throws in the app\'s own code', () => {
     const initial = before()
-    const storage = quotaStorage(initial, 99)
+    const storage = fullStorage(initial)
     const page = openOn(storage)
     const toJSON = () => {
       throw new TypeError('serialiser bug')
@@ -75,7 +77,7 @@ describe('applying a Backup is all or nothing', () => {
   })
 
   it('reports success and writes every store when nothing throws', () => {
-    const storage = quotaStorage(before(), 99)
+    const storage = fullStorage(before())
     const page = openOn(storage)
     expect(page.restore(incoming(), 'replace')).toEqual({ ok: true })
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: 6, sessions: [] })

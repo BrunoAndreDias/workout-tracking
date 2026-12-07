@@ -4,21 +4,10 @@ import type { ExerciseId } from '../../../domain/types.ts'
 import { CASA, ELASTICOS, SUPINO, date, ids, material } from '../../../domain/workoutFixtures.ts'
 import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import type { RemovableStorage } from '../storageText.ts'
+import type { BrowserStorage } from '../storageText.ts'
 import { parseBackup } from '../session.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'
-
-export function quotaStorage(initial: Record<string, string>, failOn: number) {
-  const storage = memoryStorage(initial)
-  const write = storage.setItem
-  let writes = 0
-  storage.setItem = (k: string, v: string) => {
-    if (++writes === failOn) throw new Error('QuotaExceededError')
-    write(k, v)
-  }
-  return storage
-}
 
 export const SUPINO_EXERCISE = { id: SUPINO, name: 'Supino' }
 export const PEITO_DAY = { id: ids.day('wd-1'), name: 'Peito', exercises: [{ exerciseId: SUPINO, role: 'main' as const, sets: 3, reps: { min: 8, max: 12 } }] }
@@ -55,7 +44,7 @@ export const parsed = (raw: unknown): AppData => {
   return r.value
 }
 
-export const mergedInto = (storage: RemovableStorage, incoming: AppData): AppData => {
+export const mergedInto = (storage: BrowserStorage, incoming: AppData): AppData => {
   const r = openOn(storage).restore(incoming, 'merge')
   if (!r.ok) throw new Error(r.error)
   return openOn(storage).loadAll()

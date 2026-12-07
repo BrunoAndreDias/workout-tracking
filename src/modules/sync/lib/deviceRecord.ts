@@ -1,5 +1,5 @@
 import { preserveCopy, saveItem, storedText } from '../../storage/storageText.ts'
-import type { StorageLike } from '../../storage/storageText.ts'
+import type { BrowserStorage } from '../../storage/storageText.ts'
 import type { SaveReport } from '../../storage/warning.ts'
 import type { DeviceAddress } from '../../storage/addresses.ts'
 
@@ -12,7 +12,7 @@ export interface DeviceRecord<T> {
 
 type Read<T> = { kind: 'missing' } | { kind: 'read'; value: T } | { kind: 'unreadable'; text: string } | { kind: 'leftAsIs' }
 
-function readRecord<T>(storage: StorageLike, address: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
+function readRecord<T>(storage: Pick<Storage, 'getItem'>, address: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
   let text: string | null
   try {
     text = storedText(storage, address)
@@ -31,7 +31,7 @@ function readRecord<T>(storage: StorageLike, address: DeviceAddress, parse: (raw
   return value === null ? { kind: 'unreadable', text } : { kind: 'read', value }
 }
 
-function stillHolds(storage: StorageLike, address: DeviceAddress, text: string): boolean | null {
+function stillHolds(storage: Pick<Storage, 'getItem'>, address: DeviceAddress, text: string): boolean | null {
   try {
     return storage.getItem(address) === text
   } catch {
@@ -39,7 +39,7 @@ function stillHolds(storage: StorageLike, address: DeviceAddress, text: string):
   }
 }
 
-export function openDeviceRecord<T>(warning: SaveReport, storage: StorageLike, address: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
+export function openDeviceRecord<T>(warning: SaveReport, storage: BrowserStorage, address: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null, serialize: (value: T) => string): DeviceRecord<T> {
   const read = readRecord(storage, address, parse)
   let leftAsIs = read.kind === 'leftAsIs'
   let uncopied = read.kind === 'unreadable' && !preserveCopy(storage, address, read.text, 'unreadable') ? read.text : null

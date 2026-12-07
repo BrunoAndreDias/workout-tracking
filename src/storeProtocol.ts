@@ -48,17 +48,23 @@ export function parseHave(text: string | null): StoreRevs {
   return revs
 }
 
-export function parsePut(text: string): PutBody | null {
+const NOT_JSON = Symbol('not JSON')
+
+function parseJsonText(text: string): unknown {
   try {
-    const body: unknown = JSON.parse(text)
-    if (!isRecord(body)) return null
-    const { doc, baseRev } = body
-    if (typeof doc !== 'string' || (baseRev !== null && !isRev(baseRev))) return null
-    JSON.parse(doc)
-    return { doc, baseRev }
+    return JSON.parse(text)
   } catch {
-    return null
+    return NOT_JSON
   }
+}
+
+export function parsePut(text: string): PutBody | null {
+  const body = parseJsonText(text)
+  if (!isRecord(body)) return null
+  const { doc, baseRev } = body
+  if (typeof doc !== 'string' || (baseRev !== null && !isRev(baseRev))) return null
+  if (parseJsonText(doc) === NOT_JSON) return null
+  return { doc, baseRev }
 }
 
 export function parsePutReply(body: unknown): PutReply | null {

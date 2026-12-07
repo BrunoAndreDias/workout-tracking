@@ -2,10 +2,9 @@ import type { SaveReport, SaveTarget } from './warning.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 
-export type StorageLike = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'key' | 'length' | 'removeItem'>>
-export type RemovableStorage = StorageLike & Pick<Storage, 'removeItem'>
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
-export type BrowserStorage = RemovableStorage & Pick<Storage, 'key' | 'length'>
+export type BrowserStorage = StorageLike & Pick<Storage, 'key' | 'length' | 'removeItem'>
 
 const COPY_REASONS = ['unreadable', 'unsynced', 'migrated', 'replaced'] as const
 export type CopyReason = (typeof COPY_REASONS)[number]
@@ -54,39 +53,43 @@ function parseCopy(key: string, own: readonly string[]): Copy | null {
 
 const newestFirst = (a: Copy, b: Copy): number => (a.time === b.time ? b.n - a.n : a.time < b.time ? 1 : -1)
 
-function storedKeys(storage: StorageLike): string[] {
+function storedKeys(storage: BrowserStorage): string[] {
   const keys: string[] = []
-  for (let i = 0; i < (storage.length ?? 0); i++) {
-    const key = storage.key?.(i)
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i)
     if (key) keys.push(key)
   }
   return keys
 }
 
-function pruneCopies(storage: StorageLike, key: string, roomFor: string | null): void {
-  if (!storage.removeItem) return
+function pruneCopies(storage: BrowserStorage, key: string, roomFor: string | null): void {
   const own = OWN_ADDRESSES.includes(key) ? OWN_ADDRESSES : [...OWN_ADDRESSES, key]
   const groups = new Map<string, Copy[]>()
   for (const copy of storedKeys(storage).map((stored) => parseCopy(stored, own))) if (copy) groups.set(copy.group, [...(groups.get(copy.group) ?? []), copy])
   for (const [group, copies] of groups) for (const copy of copies.sort(newestFirst).slice(group === roomFor ? KEPT_COPIES - 1 : KEPT_COPIES)) storage.removeItem(copy.key)
 }
 
-function writeCopy(storage: StorageLike, key: string, group: string, copyKey: string, text: string): void {
+function refusedByStorage(error: unknown): void {
+  if (!(error instanceof DOMException)) throw error
+}
+
+function writeCopy(storage: BrowserStorage, key: string, group: string, copyKey: string, text: string): void {
   try {
     storage.setItem(copyKey, text)
-  } catch (full) {
-    if (!storage.removeItem) throw full
+  } catch (error) {
+    refusedByStorage(error)
     pruneCopies(storage, key, group)
     storage.setItem(copyKey, text)
   }
   try {
     pruneCopies(storage, key, null)
-  } catch {
-    return
+  } catch (error) {
+    refusedByStorage(error)
+    console.error(`Storage could not prune the copies of ${key}`, error)
   }
 }
 
-function newCopyKey(storage: StorageLike, base: string): string {
+function newCopyKey(storage: BrowserStorage, base: string): string {
   const numbers = storedKeys(storage).map((key) => (key === base ? 1 : key.startsWith(`${base}#`) ? Number(key.slice(base.length + 1)) || 0 : 0))
   let n = Math.max(0, ...numbers) + 1
   const keyAt = (at: number) => (at === 1 ? base : `${base}#${at}`)
@@ -94,13 +97,14 @@ function newCopyKey(storage: StorageLike, base: string): string {
   return keyAt(n)
 }
 
-export function preserveCopy(storage: StorageLike, key: string, text: string, reason: CopyReason): boolean {
+export function preserveCopy(storage: BrowserStorage, key: string, text: string, reason: CopyReason): boolean {
   try {
     const group = `${key}:${reason}:`
     if (storedKeys(storage).some((other) => other.startsWith(group) && storage.getItem(other) === text)) return true
     writeCopy(storage, key, group, newCopyKey(storage, `${group}${new Date().toISOString()}`), text)
     return true
-  } catch {
+  } catch (error) {
+    refusedByStorage(error)
     return false
   }
 }
@@ -124,6 +128,6 @@ export function saveItem(warning: SaveReport, storage: StorageLike | null, addre
   return reportWrite(warning, reportAs, () => storage.setItem(address, text))
 }
 
-export function removeItem(warning: SaveReport, storage: RemovableStorage, address: StoreAddress | DeviceAddress): boolean {
+export function removeItem(warning: SaveReport, storage: Pick<Storage, 'removeItem'>, address: StoreAddress | DeviceAddress): boolean {
   return reportWrite(warning, address, () => storage.removeItem(address))
 }

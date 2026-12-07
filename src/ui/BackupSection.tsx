@@ -35,7 +35,7 @@ export function BackupSection({ access }: { access: StoreAccess['kind'] }) {
 
   const exportData = () => {
     if (access === 'serverDown') return setError(NOTHING_TO_EXPORT)
-    const exported = downloadBackup(session.exportBackup(new Date()))
+    const exported = downloadBackup(() => session.exportBackup(new Date()))
     setError(exported.ok ? null : exported.error)
   }
 

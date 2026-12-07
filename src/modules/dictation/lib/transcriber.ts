@@ -18,11 +18,27 @@ function start(): Worker {
   worker.addEventListener('message', (e: MessageEvent<unknown>) => {
     const m = e.data
     if (!isWorkerResponse(m)) return console.error('Speech model worker sent a message the app does not know', m)
-    if (m.type === 'progress') progressListeners.forEach((l) => l(m))
-    else if (m.type === 'ready') settleReady?.resolve()
-    else if (m.type === 'result') { pending.get(m.id)?.resolve(m.text); pending.delete(m.id) }
-    else if (m.id === undefined) { settleReady?.reject(new Error(m.message)); ready = undefined }
-    else { pending.get(m.id)?.reject(new Error(m.message)); pending.delete(m.id) }
+    switch (m.type) {
+      case 'progress':
+        progressListeners.forEach((l) => l(m))
+        return
+      case 'ready':
+        settleReady?.resolve()
+        return
+      case 'result':
+        pending.get(m.id)?.resolve(m.text)
+        pending.delete(m.id)
+        return
+      case 'error':
+        if (m.id === undefined) {
+          settleReady?.reject(new Error(m.message))
+          ready = undefined
+          return
+        }
+        pending.get(m.id)?.reject(new Error(m.message))
+        pending.delete(m.id)
+        return
+    }
   })
   worker.addEventListener('error', (e) => {
     const err = new Error(e.message || 'Speech model worker crashed')

@@ -18,15 +18,13 @@ interface DaySpec {
   readonly slots: readonly SlotSpec[]
 }
 
-type Each<T, V> = { readonly [K in keyof T]: V }
-type DaySpecsOf<S extends Split> = Each<DaysOf<S>, DaySpec>
 
 const main = (exercise: CatalogId): SlotSpec => ({ role: 'main', exercise })
 const secondary = (exercise: CatalogId): SlotSpec => ({ role: 'secondary', exercise })
 const isolation = (exercise: CatalogId): SlotSpec => ({ role: 'isolation', exercise })
 const abs = (exercise: CatalogId): SlotSpec => ({ role: 'abs', exercise })
 
-const PPF_DAYS: DaySpecsOf<'ppf'> = [
+const PPF_DAYS = [
   {
     name: 'Push',
     slots: [main('flat-barbell-bench-press'), secondary('standing-overhead-barbell-press'), isolation('dumbbell-lateral-raises'), isolation('cable-press-downs'), abs('cable-crunches')],
@@ -49,9 +47,9 @@ const PPF_DAYS: DaySpecsOf<'ppf'> = [
       isolation('standing-calf-raises'),
     ],
   },
-]
+] as const satisfies readonly DaySpec[]
 
-const UL_DAYS: DaySpecsOf<'ul'> = [
+const UL_DAYS = [
   {
     name: 'Upper A',
     slots: [
@@ -104,12 +102,14 @@ const UL_DAYS: DaySpecsOf<'ul'> = [
       abs('hanging-leg-raises'),
     ],
   },
-]
+] as const satisfies readonly DaySpec[]
 
-export const SPLITS: { readonly [S in Split]: { readonly label: string; readonly days: DaySpecsOf<S> } } = {
+export const SPLITS = {
   ppf: { label: '3 dias', days: PPF_DAYS },
   ul: { label: '4 dias', days: UL_DAYS },
-}
+} as const satisfies { readonly [S in Split]: { readonly label: string; readonly days: readonly DaySpec[] } }
+
+export type SplitTemplates = typeof SPLITS
 
 export const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
@@ -162,9 +162,23 @@ export const daysOf = (block: WorkoutBlock): readonly WorkoutDay[] => block.days
 
 export const blocksOf = (plan: WorkoutPlan): readonly WorkoutBlock[] => plan.blocks
 
-export const forSplit = <R>(split: Split, make: <S extends Split>(split: S) => R): R => (split === 'ppf' ? make('ppf') : make('ul'))
+export function forSplit<R>(split: Split, make: <S extends Split>(split: S) => R): R {
+  switch (split) {
+    case 'ppf':
+      return make('ppf')
+    case 'ul':
+      return make('ul')
+  }
+}
 
-export const withPlan = (plan: WorkoutPlan, fn: <S extends Split>(plan: PlanOf<S>) => PlanOf<S>): WorkoutPlan => (plan.split === 'ppf' ? fn(plan) : fn(plan))
+export function withPlan(plan: WorkoutPlan, fn: <S extends Split>(plan: PlanOf<S>) => PlanOf<S>): WorkoutPlan {
+  switch (plan.split) {
+    case 'ppf':
+      return fn(plan)
+    case 'ul':
+      return fn(plan)
+  }
+}
 
 export const hasSplitDays = <S extends Split>(split: S, days: readonly WorkoutDay[]): days is DaysOf<S> => days.length === SPLITS[split].days.length
 

@@ -33,20 +33,15 @@ export interface Exported {
 type Exporting = { readonly kind: 'read'; readonly doc: unknown } | { readonly kind: 'absent' } | { readonly kind: 'leftOut' }
 
 function exportedDocument(storage: Pick<Storage, 'getItem'>, name: StoreName): Exporting {
-  try {
-    const read = readStoreDocument(storage, storeDef(name))
-    switch (read.kind) {
-      case 'absent':
-        return { kind: 'absent' }
-      case 'failed':
-      case 'unreadable':
-        return { kind: 'leftOut' }
-      case 'read':
-        return { kind: 'read', doc: read.doc }
-    }
-  } catch (error) {
-    console.error(`Export could not read ${name}`, error)
-    return { kind: 'leftOut' }
+  const read = readStoreDocument(storage, storeDef(name))
+  switch (read.kind) {
+    case 'absent':
+      return { kind: 'absent' }
+    case 'failed':
+    case 'unreadable':
+      return { kind: 'leftOut' }
+    case 'read':
+      return { kind: 'read', doc: read.doc }
   }
 }
 

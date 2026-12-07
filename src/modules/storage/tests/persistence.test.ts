@@ -15,6 +15,27 @@ describe('preserveCopy', () => {
     storage.refuse = () => true
     expect(preserveCopy(storage, 'store', 'text', 'migrated')).toBe(true)
   })
+
+  it('lets a throw that is not the browser refusing reach the caller, instead of reporting a full storage', () => {
+    const storage = fullStorage({ store: 'text' })
+    storage.key = () => {
+      throw new TypeError('bug')
+    }
+    expect(() => preserveCopy(storage, 'store', 'text', 'migrated')).toThrow('bug')
+  })
+
+  it('keeps the copy and logs once when the browser refuses to prune old copies', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = fullStorage({ store: 'text', 'store:migrated:2026-01-01T00:00:00.000Z': 'old', 'store:migrated:2026-01-02T00:00:00.000Z': 'older' })
+    storage.removeItem = () => {
+      throw new DOMException('denied', 'SecurityError')
+    }
+    expect(preserveCopy(storage, 'store', 'text', 'migrated')).toBe(true)
+    expect(Object.values(storage.data)).toContain('text')
+    expect(Object.keys(storage.data)).toHaveLength(4)
+    expect(log).toHaveBeenCalledOnce()
+    log.mockRestore()
+  })
 })
 
 describe('copies kept aside', () => {

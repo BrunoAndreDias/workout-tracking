@@ -14,13 +14,23 @@ function download(name: string, text: string) {
 
 export const STORAGE_UNAVAILABLE = 'O armazenamento do navegador não está disponível.'
 
-export function downloadBackup({ file, skipped }: Exported): Outcome<void> {
+const EXPORT_FAILED = 'Não foi possível exportar os dados.'
+
+export function downloadBackup(exporting: () => Exported): Outcome<void> {
+  let exported: Exported
+  try {
+    exported = exporting()
+  } catch (error) {
+    console.error('Export could not build the backup', error)
+    return fail(EXPORT_FAILED)
+  }
+  const { file, skipped } = exported
   const text = JSON.stringify(file, null, 2)
   try {
     download(`treino-${toIsoDate(new Date())}.json`, text)
-  } catch (e) {
-    console.error(e)
-    return fail('Não foi possível exportar os dados.')
+  } catch (error) {
+    console.error('Export could not download the backup', error)
+    return fail(EXPORT_FAILED)
   }
   if (skipped.length === 0) return DONE
   return fail(`Não foi possível exportar: ${skipped.join(', ')}. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.`)

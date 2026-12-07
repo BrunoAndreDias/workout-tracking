@@ -27,20 +27,32 @@ function load() {
   return loading
 }
 
+const failed = (request: WorkerRequest, err: unknown) =>
+  send({ type: 'error', id: request.type === 'transcribe' ? request.id : undefined, message: err instanceof Error ? err.message : String(err) })
+
 async function handle(request: WorkerRequest) {
+  let asr: AutomaticSpeechRecognitionPipeline
   try {
-    const asr = await load()
-    if (request.type === 'warmUp') return send({ type: 'ready' })
-    const out = await asr(request.audio, { language: 'portuguese', task: 'transcribe', chunk_length_s: 30 })
-    const text = Array.isArray(out) ? out.map((o) => o.text).join(' ') : out.text
-    send({ type: 'result', id: request.id, text: text.trim() })
+    asr = await load()
   } catch (err) {
-    send({ type: 'error', id: request.type === 'transcribe' ? request.id : undefined, message: err instanceof Error ? err.message : String(err) })
+    return failed(request, err)
   }
+  if (request.type === 'warmUp') return send({ type: 'ready' })
+  let out: Awaited<ReturnType<AutomaticSpeechRecognitionPipeline>>
+  try {
+    out = await asr(request.audio, { language: 'portuguese', task: 'transcribe', chunk_length_s: 30 })
+  } catch (err) {
+    return failed(request, err)
+  }
+  const text = Array.isArray(out) ? out.map((o) => o.text).join(' ') : out.text
+  send({ type: 'result', id: request.id, text: text.trim() })
 }
 
 self.addEventListener('message', (e: MessageEvent<unknown>) => {
   const request = e.data
   if (!isWorkerRequest(request)) return console.error('Speech worker got a message it does not know', request)
-  void handle(request).catch((error: unknown) => console.error('Speech worker could not answer', error))
+  void handle(request).catch((error: unknown) => {
+    console.error('Speech worker could not answer', error)
+    failed(request, error)
+  })
 })

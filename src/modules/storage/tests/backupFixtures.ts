@@ -9,17 +9,6 @@ import { parseBackup } from '../session.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'
 
-export function quotaStorage(initial: Record<string, string>, failOn: number) {
-  const storage = memoryStorage(initial)
-  const write = storage.setItem
-  let writes = 0
-  storage.setItem = (k: string, v: string) => {
-    if (++writes === failOn) throw new Error('QuotaExceededError')
-    write(k, v)
-  }
-  return storage
-}
-
 export const SUPINO_EXERCISE = { id: SUPINO, name: 'Supino' }
 export const PEITO_DAY = { id: ids.day('wd-1'), name: 'Peito', exercises: [{ exerciseId: SUPINO, role: 'main' as const, sets: 3, reps: { min: 8, max: 12 } }] }
 export const restDay = (id: string) => ({ id: ids.day(id), name: id, exercises: [] })

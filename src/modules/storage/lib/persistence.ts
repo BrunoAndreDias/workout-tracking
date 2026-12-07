@@ -69,17 +69,23 @@ function pruneCopies(storage: BrowserStorage, key: string, roomFor: string | nul
   for (const [group, copies] of groups) for (const copy of copies.sort(newestFirst).slice(group === roomFor ? KEPT_COPIES - 1 : KEPT_COPIES)) storage.removeItem(copy.key)
 }
 
+function refusedByStorage(error: unknown): void {
+  if (!(error instanceof DOMException)) throw error
+}
+
 function writeCopy(storage: BrowserStorage, key: string, group: string, copyKey: string, text: string): void {
   try {
     storage.setItem(copyKey, text)
-  } catch {
+  } catch (error) {
+    refusedByStorage(error)
     pruneCopies(storage, key, group)
     storage.setItem(copyKey, text)
   }
   try {
     pruneCopies(storage, key, null)
-  } catch {
-    return
+  } catch (error) {
+    refusedByStorage(error)
+    console.error(`Storage could not prune the copies of ${key}`, error)
   }
 }
 
@@ -97,7 +103,8 @@ export function preserveCopy(storage: BrowserStorage, key: string, text: string,
     if (storedKeys(storage).some((other) => other.startsWith(group) && storage.getItem(other) === text)) return true
     writeCopy(storage, key, group, newCopyKey(storage, `${group}${new Date().toISOString()}`), text)
     return true
-  } catch {
+  } catch (error) {
+    refusedByStorage(error)
     return false
   }
 }

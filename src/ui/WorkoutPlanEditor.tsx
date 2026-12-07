@@ -5,8 +5,8 @@ import type { IsoDate, WorkoutBlockId, WorkoutPlanId } from '../domain/types.ts'
 import type { WorkoutAction } from '../domain/workoutReducer.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import { BlockEditor } from './BlockEditor.tsx'
-import { plural, quoted, splitDayNames } from './format.ts'
-import { SESSIONS_STAY } from './texts.ts'
+import { splitDayNames } from './format.ts'
+import { plural, quoted, SESSIONS_STAY, START_HERE } from './texts.ts'
 import { NewPlan } from './NewPlan.tsx'
 import { PlanTitle } from './PlanTitle.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -119,7 +119,7 @@ export function WorkoutPlanEditor({ today }: Props) {
               })}
             </ul>
             <p className="muted blocks-note">Só contam as semanas com treino. Uma semana sem treino não avança o bloco.</p>
-            {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa “Começar aqui” no primeiro bloco.</p>}
+            {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa {quoted(START_HERE)} no primeiro bloco.</p>}
           </section>
 
           <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} today={today} dayIndex={dayIndex} onDayChange={(index) => setSelectedDay({ planId, index })} />

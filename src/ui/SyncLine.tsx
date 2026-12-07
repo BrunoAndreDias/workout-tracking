@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { STORE_ADDRESSES } from '../modules/storage/addresses.ts'
-import { NO_SPACE } from '../modules/storage/storageMessages.ts'
+import { NO_SPACE, UNREAD_BROWSER } from '../modules/storage/storageMessages.ts'
 import type { Sync } from '../modules/sync/sync.ts'
 import { Notice } from './Notice.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
@@ -58,7 +58,7 @@ export function SyncLine({ sync }: { sync: Sync | null }) {
     <div className="sync-lines">
       {unreadLabels.length > 0 && (
         <Notice tone="error" className="sync-line">
-          Não foi possível ler os dados deste navegador: {unreadLabels.join(', ')}. Para não os apagar, o que mudares aí não fica guardado. <ReloadButton className="link-btn" onClick={reloadPage} />
+          {UNREAD_BROWSER}: {unreadLabels.join(', ')}. Para não os apagar, o que mudares aí não fica guardado. <ReloadButton className="link-btn" onClick={reloadPage} />
         </Notice>
       )}
       {full && (

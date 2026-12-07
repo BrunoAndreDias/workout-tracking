@@ -4,7 +4,8 @@ import { doneSets, nameLookup } from '../domain/workouts.ts'
 import { recentSessions } from '../domain/sessions.ts'
 import type { AfterEffect, WorkoutSession } from '../domain/workouts.ts'
 import { AfterEffects } from './AfterEffects.tsx'
-import { formatDaysAgo, formatEndFeel, plural, sessionTitle } from './format.ts'
+import { formatDaysAgo, formatEndFeel, sessionTitle } from './format.ts'
+import { BODY_FEEL, noteOf, setCount } from './texts.ts'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -52,8 +53,8 @@ function Recent({ session, title, date, nameOf }: RecentProps) {
           {feel !== null && ` · ${feel}`}
         </span>
       </h3>
-      <span className="rating-label" aria-hidden="true">Como está o corpo</span>
-      <TimedNoteField note={forDate.get(null)?.note} label="Como está o corpo" placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />
+      <span className="rating-label" aria-hidden="true">{BODY_FEEL}</span>
+      <TimedNoteField note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />
       {session.exercises.map((e) => (
         <ExerciseAfter key={e.exerciseId} name={nameOf(e.exerciseId)} sets={doneSets(e)} effect={forDate.get(e.exerciseId)} onEdit={edit(e.exerciseId)} />
       ))}
@@ -81,13 +82,13 @@ function ExerciseAfter({ name, sets, effect, onEdit }: ExerciseAfterProps) {
     <div className="recent-lift">
       <div className="recent-lift-head">
         <span className="recent-lift-name">{name}</span>
-        <span className="muted">{plural(sets, 'série', 'séries')}</span>
-        <button type="button" className="quiet-btn" aria-label={`Nota de ${name}`} aria-expanded={open} aria-controls={noteId} onClick={() => setOpen(!open)}>
+        <span className="muted">{setCount(sets)}</span>
+        <button type="button" className="quiet-btn" aria-label={noteOf(name)} aria-expanded={open} aria-controls={noteId} onClick={() => setOpen(!open)}>
           Nota
           {!open && effect && <span className="notes-dot" aria-hidden="true" />}
         </button>
       </div>
-      {open && <TimedNoteField id={noteId} note={effect?.note} label={`Nota de ${name}`} placeholder="Dores, desconforto neste exercício" onEdit={onEdit} />}
+      {open && <TimedNoteField id={noteId} note={effect?.note} label={noteOf(name)} placeholder="Dores, desconforto neste exercício" onEdit={onEdit} />}
     </div>
   )
 }

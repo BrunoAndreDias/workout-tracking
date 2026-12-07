@@ -28,7 +28,7 @@ function tempDir() {
   return dir
 }
 
-async function listen(stores: Stores, maxBodyBytes = MAX_BODY_BYTES): Promise<string> {
+async function listen(stores: Stores, maxBodyBytes: number): Promise<string> {
   const server = createServer(asHandler(storeEndpoint(() => stores, maxBodyBytes)))
   const url = await listenOnFreePort(server)
   close = () => {
@@ -38,7 +38,7 @@ async function listen(stores: Stores, maxBodyBytes = MAX_BODY_BYTES): Promise<st
   return `${url.origin}/api/stores`
 }
 
-async function start(maxBodyBytes = MAX_BODY_BYTES) {
+async function start(maxBodyBytes: number) {
   const file = join(tempDir(), 'workout.sqlite')
   const clock = { now: new Date(2026, 9, 6, 9, 0) }
   const base = await listen(openStores(file, () => clock.now), maxBodyBytes)
@@ -53,7 +53,7 @@ async function start(maxBodyBytes = MAX_BODY_BYTES) {
 
 describe('store API', () => {
   it('returns a written doc with rev 1, then rev 2 after a write on rev 1', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     expect(await api.put(PLANS, '{"version":3}', null)).toEqual({ status: 200, body: { rev: 1 } })
     expect(await api.get()).toEqual({ [PLANS]: { doc: '{"version":3}', rev: 1 } })
     expect(await api.put(PLANS, '{"version":3,"x":1}', 1)).toEqual({ status: 200, body: { rev: 2 } })
@@ -61,7 +61,7 @@ describe('store API', () => {
   })
 
   it('leaves out the doc of each store the client already has at its current rev', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(PLANS, '{"version":3}', null)
     await api.put(PLANS, '{"version":3,"x":1}', 1)
     const pull = async (have: string) => (await fetch(`${api.base}?have=${encodeURIComponent(have)}`)).json()
@@ -70,7 +70,7 @@ describe('store API', () => {
   })
 
   it('returns one store by key, and null at rev 0 for one never written', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(PLANS, '{"version":3}', null)
     const one = async (key: string) => (await fetch(`${api.base}/${encodeURIComponent(key)}`)).json()
     expect(await one(PLANS)).toEqual({ doc: '{"version":3}', rev: 1 })
@@ -78,7 +78,7 @@ describe('store API', () => {
   })
 
   it('sends a large answer compressed only to a request that accepts it, as the same JSON', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     const doc = JSON.stringify({ version: 1, entries: Array.from({ length: 200 }, (_, i) => ({ date: `2026-01-${i}`, quality: 3 })) })
     await api.put(EXERCISES, doc, null)
     const raw = (acceptEncoding: string) =>
@@ -101,7 +101,7 @@ describe('store API', () => {
   })
 
   it('answers a stale rev with 409 and the current doc, and changes nothing', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(EXERCISES, '{"a":1}', null)
     await api.put(EXERCISES, '{"a":2}', 1)
     expect(await api.put(EXERCISES, '{"a":3}', 1)).toEqual({ status: 409, body: { doc: '{"a":2}', rev: 2 } })
@@ -110,18 +110,18 @@ describe('store API', () => {
   })
 
   it('accepts a retried write of the current doc at its current rev', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(EXERCISES, '{"a":1}', null)
     expect(await api.put(EXERCISES, '{"a":1}', null)).toEqual({ status: 200, body: { rev: 1 } })
   })
 
   it('answers 409 with no doc for a rev on a store never written', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     expect(await api.put(EXERCISES, '{"a":1}', 4)).toEqual({ status: 409, body: { doc: null, rev: 0 } })
   })
 
   it('rejects an unknown key with 404 and a body that is not { doc: JSON text, baseRev } with 400', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     expect((await api.put(DEVICE_ADDRESS.theme, '"dark"', null)).status).toBe(404)
     expect((await api.put(PLANS, '{not json', null)).status).toBe(400)
     const raw = await fetch(`${api.base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: '{"doc":{"version":3},"baseRev":null}' })
@@ -137,14 +137,14 @@ describe('store API', () => {
   })
 
   it('answers a key with a bad % escape with 400', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     const res = await fetch(`${api.base}/%E0`)
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'bad store address' })
   })
 
   it('leaves out a row the database still holds under a key the app no longer keeps, before checking it', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(PLANS, '{"a":1}', null)
     const db = new DatabaseSync(api.file)
     db.prepare("INSERT INTO stores (key, doc, rev, updated_at) VALUES ('workout-tracking:health', '{}', 0, '')").run()
@@ -155,7 +155,7 @@ describe('store API', () => {
 
   it('answers 500 to every query of a row that is not { doc: text, rev ≥ 1 }, and changes nothing', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(PLANS, '{"a":1}', null)
     const db = new DatabaseSync(api.file)
     db.prepare("UPDATE stores SET rev = 'x' WHERE key = ?").run(PLANS)
@@ -168,7 +168,7 @@ describe('store API', () => {
 
   it('answers 500 to a row at rev 0, a negative rev or a fractional one', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(PLANS, '{"a":1}', null)
     const db = new DatabaseSync(api.file)
     for (const rev of [0, -1, 1.5]) {
@@ -179,7 +179,7 @@ describe('store API', () => {
   })
 
   it('keeps the doc as it was before the first write of each day, once', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(PLANS, '"mon-1"', null)
     await api.put(PLANS, '"mon-2"', 1)
     await api.put(PLANS, '"mon-3"', 2)
@@ -193,7 +193,7 @@ describe('store API', () => {
   })
 
   it('never empties the database over HTTP', async () => {
-    const api = await start()
+    const api = await start(MAX_BODY_BYTES)
     await api.put(PLANS, '{}', null)
     expect((await fetch(api.base, { method: 'DELETE' })).status).toBe(405)
     expect(await api.get()).toEqual({ [PLANS]: { doc: '{}', rev: 1 } })
@@ -211,7 +211,7 @@ describe('a store that throws', () => {
       put: () => ({ ok: true, rev: 1 }),
       close: () => {},
     }
-    const base = await listen(stores)
+    const base = await listen(stores, MAX_BODY_BYTES)
     const failed = await fetch(base)
     expect(failed.status).toBe(500)
     expect(await failed.json()).toEqual({ error: 'internal' })
@@ -226,7 +226,7 @@ describe('a database that does not exist yet', () => {
   it('is not created by a read, only by the first write', async () => {
     const dir = join(tempDir(), 'fresh')
     const file = join(dir, 'workout.sqlite')
-    const base = await listen(openStores(file, () => new Date()))
+    const base = await listen(openStores(file, () => new Date()), MAX_BODY_BYTES)
     expect(await (await fetch(base)).json()).toEqual({})
     expect(existsSync(file)).toBe(false)
     expect(existsSync(dir)).toBe(false)

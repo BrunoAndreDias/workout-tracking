@@ -75,10 +75,11 @@ describe.concurrent('the other CLIs', () => {
 
 describe.concurrent('the server CLIs', () => {
   it.each([
-    ['testServer.mjs', ['--port', 'abc'], '--port needs a whole number of 1 or more, not "abc"'],
-    ['testServer.mjs', ['--port', '0'], '--port needs a whole number of 1 or more, not "0"'],
+    ['testServer.mjs', ['--port', 'abc'], '--port needs a whole number from 1 to 65535, not "abc"'],
+    ['testServer.mjs', ['--port', '0'], '--port needs a whole number from 1 to 65535, not "0"'],
+    ['testServer.mjs', ['--port', '70000'], '--port needs a whole number from 1 to 65535, not "70000"'],
     ['testServer.mjs', ['--prot', '5190'], "Unknown option '--prot'"],
-    ['show.mjs', ['--port', 'abc'], '--port needs a whole number of 1 or more, not "abc"'],
+    ['show.mjs', ['--port', 'abc'], '--port needs a whole number from 1 to 65535, not "abc"'],
     ['show.mjs', ['--no-opn'], "Unknown option '--no-opn'"],
   ])('%s refuses %j before it starts a server', async (script, args, message) => {
     const home = mkdtempSync(join(tmpdir(), 'cli-args-home-'))
@@ -97,6 +98,13 @@ describe.concurrent('e2e.mjs input', () => {
     const result = await run('e2e.mjs', [], { E2E_JOBS: jobs })
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(`E2E_JOBS needs a whole number of 1 or more, not ${JSON.stringify(jobs)}`)
+  })
+
+  it.each(['abc', '70000'])('refuses E2E_PORT=%j before it starts a server', async (port) => {
+    const result = await run('e2e.mjs', [], { E2E_PORT: port })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(`E2E_PORT needs a whole number from 1 to 65535, not ${JSON.stringify(port)}`)
+    expect(result.written).toEqual([])
   })
 
   it('refuses a name no script has, with the usage line', async () => {

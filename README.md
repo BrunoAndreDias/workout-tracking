@@ -114,7 +114,7 @@ npm run check            # all of the above plus vite build: run before every co
 `npm run e2e` spreads the scripts over up to 6 dev servers, one for every two CPU cores. The servers start together, each with its own temp database, and they share one Vite cache, prebundled before they start. The slowest scripts of the last run go first, so the real dictation check is not left for the end; `e2e/.cache/durations.json` keeps the times, and a script with no time yet goes first. These variables change it:
 
 - `E2E_JOBS` sets the number of servers, a whole number of 1 or more; anything else stops the run.
-- `E2E_PORT` runs one server on that port.
+- `E2E_PORT` runs one server on that port, from 1 to 65535; anything else stops the run.
 - `APP_URL` with `WORKOUT_DB` runs every script on that server.
 - `SHOTS` moves the screenshots.
 

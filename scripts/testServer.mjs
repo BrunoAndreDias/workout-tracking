@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
-import { cliArgs, positiveInteger } from './cliArgs.ts'
+import { cliArgs, optionalPort } from './cliArgs.ts'
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -151,7 +151,7 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
 if (import.meta.main) {
   const USAGE = 'node scripts/testServer.mjs [--port <n>] [--dir <run dir>] [--detach]'
   const { values } = cliArgs(USAGE, { options: { port: { type: 'string' }, dir: { type: 'string' }, detach: { type: 'boolean', default: false } } })
-  const port = values.port === undefined ? undefined : positiveInteger(USAGE, '--port', values.port)
+  const port = optionalPort(USAGE, '--port', values.port)
   const dir = values.dir && resolve(values.dir)
   try {
     const server = await startTestServer({ port, dir, detach: values.detach })

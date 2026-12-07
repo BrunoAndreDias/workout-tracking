@@ -30,4 +30,8 @@ describe('the reducer refuses material no list holds', () => {
   it('refuses own material under an id already taken', () => {
     expect(apply({ type: 'addCustom', id: ELASTICOS, name: 'Bandas' })).toBe(state)
   })
+
+  it('refuses a Local under an id already taken', () => {
+    expect(apply({ type: 'addGym', gymId: CASA, name: 'Ginásio' })).toBe(state)
+  })
 })

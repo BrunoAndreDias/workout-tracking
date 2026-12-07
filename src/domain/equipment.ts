@@ -1,5 +1,6 @@
 import { catalogEntry } from './exerciseCatalog.ts'
 import { nameKey } from './names.ts'
+import { hasId } from './ids.ts'
 import type { CatalogId } from './catalogEntries.ts'
 import { brandGuard, mint } from './brands.ts'
 import type { CustomEquipmentId, GymId } from './types.ts'
@@ -242,7 +243,7 @@ export function equipmentReducer(state: EquipmentState, action: EquipmentAction)
   const name = 'name' in action ? action.name.trim() : ''
   switch (action.type) {
     case 'addGym':
-      if (!name) return state
+      if (!name || hasId(state.gyms, action.gymId)) return state
       return { ...state, gyms: [...state.gyms, { id: action.gymId, name, has: [] }], activeGymId: action.gymId }
     case 'renameGym':
       return name ? editGym(action.gymId, (g) => ({ ...g, name })) : state

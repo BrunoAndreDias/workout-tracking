@@ -13,4 +13,6 @@ export const isWorkoutBlockId = brandGuard<WorkoutBlockId>(nonEmpty)
 export const isWorkoutSessionId = brandGuard<WorkoutSessionId>(nonEmpty)
 export const isGymId = brandGuard<GymId>(nonEmpty)
 
+export const hasId = (items: readonly { readonly id: string }[], id: string) => items.some((item) => item.id === id)
+
 export const newId = <T extends Id>(is: Guard<T>): T => mint(crypto.randomUUID(), is)

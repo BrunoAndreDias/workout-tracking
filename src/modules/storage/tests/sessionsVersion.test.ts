@@ -116,3 +116,12 @@ describe('a document this build refuses', () => {
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
   })
 })
+
+describe('the text a sessions save writes', () => {
+  it('is what JSON.stringify writes for the whole document, with every optional key', () => {
+    const storage = memoryStorage()
+    const sessions = expectPresent(parseWorkoutSessions({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL, { ...FULL, id: 's2' }] }))
+    expect(openOn(storage).saveStore('workoutSessions', sessions)).toBe(true)
+    expect(storage.data[ADDRESS]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }))
+  })
+})

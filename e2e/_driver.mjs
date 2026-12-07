@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { CROSS_ORIGIN_ISOLATION } from '../server/static.ts'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
+import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
 
 export { toIsoDate }
 
@@ -98,7 +98,11 @@ export async function putStore(page, url, name, doc) {
   if (!res.ok()) throw new FlowError(`the server refused ${name} (${res.status()})`, 'check the server log')
 }
 
-export const putSessions = (page, url, sessions) => putStore(page, url, 'workoutSessions', { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions })
+export function putSessions(page, url, sessions) {
+  const doc = { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }
+  if (parseWorkoutSessions(doc) === null) throw new FlowError('the app refuses the seeded sessions', 'build them in the shape parseWorkoutSessions reads at the current version')
+  return putStore(page, url, 'workoutSessions', doc)
+}
 
 export async function seedStored(page, url, state) {
   await resetServer(page, url)

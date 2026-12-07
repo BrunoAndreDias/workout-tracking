@@ -7,13 +7,13 @@ import { feedbackDeps } from './feedback.ts'
 import { phoneUrls } from './lanAddresses.ts'
 import { servePort } from './port.ts'
 import { staticHandler } from './static.ts'
-import { dbPath, openStores } from './storeApi.ts'
+import { dbPath, MAX_BODY_BYTES, openStores } from './storeApi.ts'
 
 const port = servePort(process.env)
 const host = process.env.HOST ?? '127.0.0.1'
-const file = dbPath()
-const stores = openStores(file)
-const api = apiHandler(process.env, { stores: () => stores, feedback: feedbackDeps(process.env) })
+const file = dbPath(process.env)
+const stores = openStores(file, () => new Date())
+const api = apiHandler(process.env, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback: feedbackDeps(process.env) })
 const server = createServer(staticHandler(fileURLToPath(new URL('../dist/', import.meta.url)), api))
 
 const localHostName = (): string | undefined => {

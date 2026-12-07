@@ -3,7 +3,7 @@ import { failingStorage } from '../../storage/memoryStorage.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageSession } from '../../storage/session.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
-import { startSync } from '../sync.ts'
+import { startSync, SYNC_TIMINGS } from '../sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
@@ -27,7 +27,7 @@ describe('a store read that throws as sync starts', () => {
     const storage = failingStorage({ [PLANS]: '"local"' })
     storage.failRead(PLANS, { nth })
     const warning = createStorageWarning()
-    const sync = await startSync({ storage, warning, fetch: server.fetch, debounceMs: 10 })
+    const sync = await startSync({ storage, warning, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10 })
     const page = createStorageSession(sync.storage, warning)
     expect(page.unreadStores()).toEqual([PLANS])
     expect(sync.status()).toBe('connected')
@@ -44,7 +44,7 @@ describe('a change whose earlier text cannot be read', () => {
   it('is still kept and sent', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, debounceMs: 10 })
+    const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10 })
     storage.failRead(EXERCISES, 'next')
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)

@@ -26,15 +26,19 @@ export interface Sync {
   readonly dropConflicts: () => void
 }
 
-interface SyncOptions {
+interface SyncTimings {
+  readonly debounceMs: number
+  readonly retryMs: number
+  readonly pullTimeoutMs: number
+  readonly pushTimeoutMs: number
+}
+
+export const SYNC_TIMINGS: SyncTimings = { debounceMs: 300, retryMs: 15_000, pullTimeoutMs: 4000, pushTimeoutMs: 20_000 }
+
+interface SyncOptions extends SyncTimings {
   readonly storage: BrowserStorage
   readonly warning: StorageReport
-  readonly fetch?: typeof fetch
-  readonly base?: string
-  readonly debounceMs?: number
-  readonly retryMs?: number
-  readonly pullTimeoutMs?: number
-  readonly pushTimeoutMs?: number
+  readonly fetch: typeof fetch
 }
 
 const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, refused: 2, failed: 3, conflict: 4 }
@@ -42,13 +46,12 @@ const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, refused: 2,
 const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'connected')
 
 const STORES_PATH = '/api/stores'
-const PULL_TIMEOUT_MS = 4000
 
 export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly' } | { readonly kind: 'serverDown' }
 
 type ServerCopy = { readonly kind: 'read'; readonly storage: BrowserStorage } | { readonly kind: 'unreachable' }
 
-export async function readServerCopy(request: typeof fetch = globalThis.fetch, timeoutMs = PULL_TIMEOUT_MS): Promise<ServerCopy> {
+export async function readServerCopy(request: typeof fetch, timeoutMs: number): Promise<ServerCopy> {
   const answer = await requestJson(request, STORES_PATH, {}, (body) => parseStoreList(body, () => null), timeoutMs)
   if (answer.kind !== 'ok') return { kind: 'unreachable' }
   const storage = memoryStorage()
@@ -72,7 +75,7 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   return meta
 }
 
-export async function startSync({ storage, warning, fetch: request = globalThis.fetch, base = STORES_PATH, debounceMs = 300, retryMs = 15_000, pullTimeoutMs = PULL_TIMEOUT_MS, pushTimeoutMs = 20_000 }: SyncOptions): Promise<Sync> {
+export async function startSync({ storage, warning, fetch: request, debounceMs, retryMs, pullTimeoutMs, pushTimeoutMs }: SyncOptions): Promise<Sync> {
   const metaRecord = openDeviceRecord(warning, storage, DEVICE_ADDRESS.sync, parseMeta, (value) => JSON.stringify(value))
   const meta = metaRecord.value ?? emptyMeta()
   const syncedRecord = openSyncedTexts(warning, storage)
@@ -133,7 +136,7 @@ export async function startSync({ storage, warning, fetch: request = globalThis.
       return 'connected'
     }
     const init = { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ doc, baseRev: meta.revs[address] ?? null } satisfies PutBody) }
-    const answer = await requestJson(request, `${base}/${encodeURIComponent(address)}`, init, parsePutReply, pushTimeoutMs)
+    const answer = await requestJson(request, `${STORES_PATH}/${encodeURIComponent(address)}`, init, parsePutReply, pushTimeoutMs)
     if (answer.kind === 'conflict') conflicts.add(address)
     if (answer.kind === 'refused') refused.add(address)
     if (answer.kind !== 'ok') return answer.kind
@@ -173,7 +176,7 @@ export async function startSync({ storage, warning, fetch: request = globalThis.
     const held: StoreRevs = {}
     for (const address of STORE_ADDRESSES) if (!unread.has(address) && meta.revs[address] !== undefined && storedText(storage, address) !== null) held[address] = meta.revs[address]
     const have = formatHave(held)
-    const url = have === '' ? base : `${base}?have=${encodeURIComponent(have)}`
+    const url = have === '' ? STORES_PATH : `${STORES_PATH}?have=${encodeURIComponent(have)}`
     const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (address, rev) => (meta.revs[address] === rev ? storedText(storage, address) : null)), pullTimeoutMs)
     return answer.kind === 'ok' ? answer.body : null
   }

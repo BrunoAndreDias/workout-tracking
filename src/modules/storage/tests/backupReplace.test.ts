@@ -5,6 +5,7 @@ import { ids } from '../../../domain/workoutFixtures.ts'
 import { fullStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
 import { EMPTY, filled, SUPINO_EXERCISE } from './backupFixtures.ts'
+import { recordWrites } from './recordWrites.ts'
 
 describe('replacing everything keeps a copy of what it replaces', () => {
   const copiesOf = (data: Record<string, string>) =>
@@ -16,12 +17,7 @@ describe('replacing everything keeps a copy of what it replaces', () => {
     const storage = filled()
     const page = openOn(storage)
     const old = { ...storage.data }
-    const writes: string[] = []
-    const write = storage.setItem
-    storage.setItem = (k: string, v: string) => {
-      writes.push(k)
-      write(k, v)
-    }
+    const writes = recordWrites(storage)
     expect(page.restore({ ...EMPTY, exercises: [SUPINO_EXERCISE] }, 'replace')).toEqual({ ok: true })
     expect(copiesOf(storage.data)).toEqual(STORE_ADDRESSES.map((key) => [key, old[key]]))
     expect(writes.slice(0, 4).every((k) => k.includes(':replaced:'))).toBe(true)

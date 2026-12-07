@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
+import { storedSessions } from '../../../domain/workoutFixtures.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
   Object.entries(data)
@@ -41,7 +42,7 @@ describe('a stored document of an older version', () => {
 
   it('keeps nothing for a current document or a store with no older version', () => {
     const storage = memoryStorage({
-      [STORE_ADDRESS.workoutSessions]: JSON.stringify({ version: 6, sessions: [] }),
+      [STORE_ADDRESS.workoutSessions]: JSON.stringify(storedSessions([])),
       [STORE_ADDRESS.exercises]: '{"version":1,"exercises":[]}',
     })
     const page = openOn(storage)

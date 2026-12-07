@@ -9,6 +9,7 @@ import { asHandler } from './json.ts'
 import { dbPath, openStores } from './storeApi.ts'
 import { resetDbPath } from './testReset.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { listenOnFreePort } from './tests/listen.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 
@@ -25,15 +26,13 @@ async function start() {
   const stores = openStores(file, () => clock.now)
   const api = apiHandler({ WORKOUT_TEST: '1', WORKOUT_DB: file }, { stores: () => stores, feedback: { enabled: false, run: async () => '' } })
   const server = createServer(asHandler(api))
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const url = await listenOnFreePort(server)
   close = () => {
     server.close()
     stores.close()
     rmSync(dir, { recursive: true, force: true })
   }
-  const address = server.address()
-  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
-  const base = `http://127.0.0.1:${address.port}/api/stores`
+  const base = `${url.origin}/api/stores`
   const put = (doc: string, baseRev: number | null) => fetch(`${base}/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc, baseRev }) })
   const query = (sql: string) => {
     const db = new DatabaseSync(file)

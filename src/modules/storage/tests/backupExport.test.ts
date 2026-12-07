@@ -3,6 +3,7 @@ import { STORE_ADDRESS } from '../addresses.ts'
 import { failingStorage } from '../memoryStorage.ts'
 import { exportBackupFrom } from '../session.ts'
 import { filled } from './backupFixtures.ts'
+import { storedSessions } from '../../../domain/workoutFixtures.ts'
 
 describe('exporting a Backup with no Storage Session, as the crash page does', () => {
   it('writes every Store as stored', () => {
@@ -19,7 +20,7 @@ describe('exporting a Backup with no Storage Session, as the crash page does', (
   })
 
   it('leaves out each Store the browser refuses to read and names it in Portuguese', () => {
-    const sessions = '{"version":5,"sessions":[]}'
+    const sessions = JSON.stringify(storedSessions([]))
     const storage = failingStorage({ [STORE_ADDRESS.equipment]: '{"version":1}', [STORE_ADDRESS.workoutSessions]: sessions })
     storage.failRead(STORE_ADDRESS.equipment, 'always')
     storage.failRead(STORE_ADDRESS.exercises, 'always')

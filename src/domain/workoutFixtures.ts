@@ -11,6 +11,7 @@ import { syncRuns } from './exerciseRuns.ts'
 import { workoutReducer } from './workoutReducer.ts'
 import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
 import type { WorkoutAction } from './workoutReducer.ts'
+import { WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
 
 export const date = (s: string) => {
   const parsed = parseIsoDate(s)
@@ -103,3 +104,9 @@ export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], b
 })
 
 export const trained = (on: string, dayId: string | null = null) => session(`s-${on}`, on, [{ exerciseId: SQUAT, sets: [done(5, 100)] }], dayId)
+
+export const storedSessions = (sessions: readonly unknown[]) => ({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions })
+
+export const storedPlans = (plans: readonly unknown[], activePlanId: unknown) => ({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans, activePlanId })
+
+export const newerVersion = (current: number) => current + 1

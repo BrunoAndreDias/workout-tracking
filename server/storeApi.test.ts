@@ -9,6 +9,7 @@ import { asHandler } from './json.ts'
 import { dbPath, openStores, storeEndpoint } from './storeApi.ts'
 import type { Stores } from './storeApi.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { listenOnFreePort } from './tests/listen.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 const EXERCISES = STORE_ADDRESS.exercises
@@ -29,14 +30,12 @@ function tempDir() {
 
 async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}): Promise<string> {
   const server = createServer(asHandler(storeEndpoint(() => stores, options)))
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const url = await listenOnFreePort(server)
   close = () => {
     server.close()
     stores.close()
   }
-  const address = server.address()
-  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
-  return `http://127.0.0.1:${address.port}/api/stores`
+  return `${url.origin}/api/stores`
 }
 
 async function start(options: { maxBodyBytes?: number } = {}) {

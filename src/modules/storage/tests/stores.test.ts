@@ -6,6 +6,7 @@ import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import { fullStorage, memoryStorage } from '../memoryStorage.ts'
 import { CASA, note, ids, date } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
+import { recordWrites } from './recordWrites.ts'
 
 function written(save: (page: StorageSession) => boolean): Record<string, string> {
   const storage = memoryStorage()
@@ -66,10 +67,8 @@ describe('the text each store writes', () => {
 
 describe('saving a store', () => {
   const storageWith = (initial: Record<string, string>) => {
-    const writes: string[] = []
     const storage = memoryStorage(initial)
-    const write = storage.setItem
-    storage.setItem = (key: string, text: string) => void (writes.push(key), write(key, text))
+    const writes = recordWrites(storage)
     return { writes, data: storage.data, page: openOn(storage) }
   }
   const EXERCISES_TEXT = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
@@ -128,10 +127,8 @@ describe('opening the stores as the app starts', () => {
   })
 
   it('writes a migrated store once when the app runs its start twice, as React StrictMode does', () => {
-    const writes: string[] = []
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V3 })
-    const write = storage.setItem
-    storage.setItem = (key: string, text: string) => void (writes.push(key), write(key, text))
+    const writes = recordWrites(storage)
     const page = openOn(storage)
     const opened = page.openAll()
     writes.length = 0

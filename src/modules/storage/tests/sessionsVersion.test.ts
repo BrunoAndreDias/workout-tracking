@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { note } from '../../../domain/workoutFixtures.ts'
+import { note, newerVersion, storedSessions } from '../../../domain/workoutFixtures.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import { openOn } from './pages.ts'
@@ -34,7 +34,7 @@ describe('workout sessions at the current version', () => {
   it('saves every optional key and reads each one back', () => {
     const storage = memoryStorage()
     const page = openOn(storage)
-    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 5, sessions: [FULL] })))
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(storedSessions([FULL]))))
     expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 6, sessions: [FULL] })
     expect(page.loadAll().workoutSessions).toEqual([FULL])
   })
@@ -64,7 +64,7 @@ describe('workout sessions at the current version', () => {
 
   it('reads an empty reason as none, and still refuses one that is not text', () => {
     const empty = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: '' }] }
-    const loaded = expectPresent(parseWorkoutSessions({ version: 5, sessions: [empty] }))
+    const loaded = expectPresent(parseWorkoutSessions(storedSessions([empty])))
     expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
   })
 
@@ -78,11 +78,11 @@ describe('workout sessions at the current version', () => {
 
   it('refuses a reason that is not text', () => {
     const bad = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: 7 }] }
-    expect(parseWorkoutSessions({ version: 5, sessions: [bad] })).toBeNull()
+    expect(parseWorkoutSessions(storedSessions([bad]))).toBeNull()
   })
 
   it('is refused, not rewritten, by a build that knows only an older version', () => {
-    const newer = JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION + 1, sessions: [{ ...FULL, later: true }] })
+    const newer = JSON.stringify({ version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [{ ...FULL, later: true }] })
     const storage = memoryStorage({ [ADDRESS]: newer })
     const page = openOn(storage)
     const opened = page.openAll()
@@ -97,7 +97,7 @@ describe('workout sessions at the current version', () => {
 
 describe('a document this build refuses', () => {
   it('leaves a newer Workout Plans document in place as the app starts with empty plans', () => {
-    const newer = JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION + 1, plans: [{ id: 'p1' }], activePlanId: 'p1' })
+    const newer = JSON.stringify({ version: newerVersion(WORKOUT_PLANS_SCHEMA_VERSION), plans: [{ id: 'p1' }], activePlanId: 'p1' })
     const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: newer })
     const page = openOn(storage)
     const opened = page.openAll()
@@ -107,11 +107,11 @@ describe('a document this build refuses', () => {
   })
 
   it('writes over a refused document once the user changes that store', () => {
-    const newer = JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION + 1, sessions: [] })
+    const newer = JSON.stringify({ version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [] })
     const storage = memoryStorage({ [ADDRESS]: newer })
     const page = openOn(storage)
     page.loadAll()
-    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions({ version: 5, sessions: [FULL] })))
+    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(storedSessions([FULL]))))
     expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 6, sessions: [FULL] })
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
   })

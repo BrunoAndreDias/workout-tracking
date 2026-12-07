@@ -99,7 +99,7 @@ export default function App({ access, session }: { access: StoreAccess; session:
       <div>
         <div className="page">
           <SyncLine sync={sync} />
-          {readOnly && <ReadOnlyLine serverDown={access.kind === 'serverDown'} />}
+          {access.kind !== 'synced' && <ReadOnlyLine access={access.kind} />}
 
           <main className="main">
             <ReadOnlyContext value={readOnly}>

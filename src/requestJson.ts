@@ -1,6 +1,6 @@
 export type Answer<T> =
   | { readonly kind: 'ok'; readonly status: number; readonly body: T }
-  | { readonly kind: 'conflict' | 'refused' | 'offline'; readonly status: number; readonly body: T | null }
+  | { readonly kind: 'conflict' | 'refused' | 'broken'; readonly status: number; readonly body: T | null }
   | { readonly kind: 'offline'; readonly status: 'unreachable' | 'timeout'; readonly body: null }
 
 const isTimeout = (error: unknown): boolean => error instanceof DOMException && error.name === 'TimeoutError'
@@ -23,5 +23,5 @@ export async function requestJson<T>(request: typeof fetch, url: string, init: R
   const { status } = res
   if (status === 409) return { kind: 'conflict', status, body }
   if (status >= 400 && status < 500) return { kind: 'refused', status, body }
-  return res.ok && body !== null ? { kind: 'ok', status, body } : { kind: 'offline', status, body }
+  return res.ok && body !== null ? { kind: 'ok', status, body } : { kind: 'broken', status, body }
 }

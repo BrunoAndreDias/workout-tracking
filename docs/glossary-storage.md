@@ -33,6 +33,7 @@ A bookkeeping parser that throws is a bug, not unreadable bookkeeping: the start
 A Store or bookkeeping record saved as empty text counts as never saved, when the app loads it, exports it, syncs it or keeps a copy of it before a replace.
 A change made in one browser that reaches the server after another device changed the same Store is a conflict, and so is a server copy the browser's full storage cannot take; the app then offers to reload the server's copy.
 A change the server refuses for any other reason, such as being too large, stays in this browser unsent until the next reload, and the app asks the user to export the data and reload ([ADR-0008](adr/0008-refused-changes-and-the-crash-page.md)).
+A server that answers with an error (a 5xx, or a reply the app cannot read) is not taken for an unreachable one: the app says the server answered with an error, logs the status once and asks again every minute, keeping the changes in this browser.
 An error in the app's own sync code is not taken for the server being unreachable: the app logs it, stops retrying on its own and asks the user to export the data and reload, while later changes are still sent ([ADR-0016](adr/0016-a-sync-error-is-not-offline.md)).
 _Avoid_: Table, collection
 

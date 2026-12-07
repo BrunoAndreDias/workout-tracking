@@ -3,6 +3,8 @@ export const quoted = (name: string) => `“${name}”`
 
 export const NO_SERVER = 'Sem ligação ao servidor.'
 export const NOTHING_TO_EXPORT = 'O servidor não respondeu: não há dados para exportar.'
+export const SERVER_ERROR = 'O servidor respondeu com um erro'
+export const NOTHING_TO_EXPORT_AFTER_ERROR = `${SERVER_ERROR}: não há dados para exportar.`
 export const EXPORT_DATA = 'Exportar dados'
 export const ALREADY_ADDED = 'Já adicionado'
 export const YOURS = 'Os teus'

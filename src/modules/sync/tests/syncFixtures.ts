@@ -11,11 +11,12 @@ export function fakeServer(initial: Record<string, Stored> = {}) {
     puts,
     up: true,
     answerPut: (_key: string): Response | null => null,
+    answerList: (): Response | null => null,
     fetch: async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
       if (!server.up) throw new TypeError('Failed to fetch')
       const [path, query] = String(url).split('?')
       server.pulls.push(String(url))
-      if (!init?.method && path === '/api/stores') return Response.json(answerList(Object.fromEntries(stores), new URLSearchParams(query).get('have')))
+      if (!init?.method && path === '/api/stores') return server.answerList() ?? Response.json(answerList(Object.fromEntries(stores), new URLSearchParams(query).get('have')))
       const key = decodeURIComponent(path.slice('/api/stores/'.length))
       const current = stores.get(key) ?? null
       if (!init?.method) return Response.json(currentReply(current))

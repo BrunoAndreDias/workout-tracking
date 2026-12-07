@@ -9,7 +9,7 @@ import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
 import { reloadPage } from './reloadPage.ts'
 import { useStorageSession } from './storageSessionContext.ts'
-import { EXPORT_DATA, NOTHING_TO_EXPORT } from './texts.ts'
+import { EXPORT_DATA, NOTHING_TO_EXPORT, NOTHING_TO_EXPORT_AFTER_ERROR } from './texts.ts'
 import type { StoreAccess } from '../modules/sync/sync.ts'
 
 export function BackupSection({ access }: { access: StoreAccess['kind'] }) {
@@ -35,6 +35,7 @@ export function BackupSection({ access }: { access: StoreAccess['kind'] }) {
 
   const exportData = () => {
     if (access === 'serverDown') return setError(NOTHING_TO_EXPORT)
+    if (access === 'serverBroken') return setError(NOTHING_TO_EXPORT_AFTER_ERROR)
     const exported = downloadBackup(() => session.exportBackup(new Date()))
     setError(exported.ok ? null : exported.error)
   }

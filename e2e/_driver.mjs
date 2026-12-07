@@ -33,12 +33,44 @@ export async function openPage(browser, { mobile = false, expectErrors = [], tod
   const record = (text) => (expectErrors.some((re) => matches(text, re)) ? expected : errors).push(text)
   page.on('pageerror', (e) => record(e.message))
   page.on('console', (m) => m.type() === 'error' && record(m.text()))
+  const dialogs = { next: [], every: null, wrong: [] }
+  DIALOGS.set(page, dialogs)
+  page.on('dialog', (d) => answerDialog(dialogs, d))
   const noErrors = (check = assert) => {
     check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' / ') : ''))
+    check(dialogs.wrong.length === 0, 'every dialog was expected' + (dialogs.wrong.length ? ': ' + dialogs.wrong.join(' / ') : ''))
+    check(dialogs.next.length === 0, 'every expected confirm appeared' + (dialogs.next.length ? ', missing: ' + dialogs.next.map((c) => c.text).join(' / ') : ''))
     const missing = expectErrors.filter((re) => !expected.some((text) => matches(text, re)))
     if (expectErrors.length) check(missing.length === 0, 'every expected console error appeared' + (missing.length ? ', missing: ' + missing.join(' ') : ''))
   }
   return { page, errors, expected, noErrors }
+}
+
+const DIALOGS = new WeakMap()
+
+function answerDialog(dialogs, d) {
+  const message = d.message()
+  const expected = dialogs.next.shift()
+  if (expected) {
+    const ok = typeof expected.text === 'string' ? message === expected.text : expected.text.test(message)
+    if (ok) console.log('ok: confirm', JSON.stringify(message))
+    else dialogs.wrong.push(`expected ${expected.text}, got ${JSON.stringify(message)}`)
+    return expected.accept ? d.accept() : d.dismiss()
+  }
+  if (dialogs.every) {
+    dialogs.every(message)
+    return d.accept()
+  }
+  dialogs.wrong.push(`unexpected ${d.type()} ${JSON.stringify(message)}`)
+  return d.dismiss()
+}
+
+export function confirmNext(page, text, { accept = true } = {}) {
+  DIALOGS.get(page).next.push({ text, accept })
+}
+
+export function acceptEveryConfirm(page, onConfirm) {
+  DIALOGS.get(page).every = onConfirm
 }
 
 export class FlowError extends Error {

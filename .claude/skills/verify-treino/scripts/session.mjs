@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { FAKE_MIC_ARGS, fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored } from '../../../../e2e/_driver.mjs'
+import { acceptEveryConfirm, FAKE_MIC_ARGS, fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored } from '../../../../e2e/_driver.mjs'
 
 export async function openApp({ feature, mobile = false, fresh = true, init, mic = false, expectErrors = [], url = process.env.APP_URL, runDir = process.env.RUN_DIR } = {}) {
   if (!url || !runDir) throw new Error('set APP_URL and RUN_DIR from launch.sh output')
@@ -17,10 +17,9 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
   if (init) await page.addInitScript(...(Array.isArray(init) ? init : [init]))
   const whisper = mic ? await fakeWhisper(page.context()) : null
   const confirms = []
-  page.on('dialog', (d) => {
-    confirms.push(d.message())
-    log(`confirm: ${d.message()} -> accepted`)
-    d.accept()
+  acceptEveryConfirm(page, (message) => {
+    confirms.push(message)
+    log(`confirm: ${message} -> accepted`)
   })
   await (fresh ? openFresh : loadApp)(page, url + '#treino')
   log(`open ${url} (${mobile ? 'mobile 390' : 'desktop 1280'})`)

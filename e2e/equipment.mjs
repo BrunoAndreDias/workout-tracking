@@ -3,7 +3,6 @@ import { addGym, appUrl, assert, closePicker, createWorkoutPlan, exactly, noHori
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser)
-page.on('dialog', (d) => d.accept())
 await openFresh(page, URL + '#treino')
 
 const DB_CURLS = 'Standing Dumbbell Curls'

@@ -4,6 +4,8 @@ The sync layer sorts every answer to a change into three classes: offline (no an
 
 When the app fails to start or a render throws, a hand-written root error boundary and a catch on `main.tsx`'s start show `Algo correu mal no Treino.` with `Exportar dados` and `Recarregar`. The export reads the stores straight from localStorage through `exportBackup`, so it works without the app's state and writes the same Backup file.
 
+[ADR-0041](0041-a-server-error-is-not-offline.md) takes a 5xx and a reply that is not the expected JSON out of offline: they are now `broken`.
+
 ## Consequences
 
 A store refused for good, such as one too large for the server, says `refused` at every start until the user exports, trims the data and imports it again. Nothing retries a refused change in the background, so a fixed server takes it only after a reload.

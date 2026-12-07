@@ -6,6 +6,8 @@ Offline stays what ADR-0008 lists: no answer, an abort or timeout, a 5xx, or a r
 
 `failed` behaves like `refused` ([ADR-0008](0008-refused-changes-and-the-crash-page.md)): it outranks `offline`, there is no retry timer, and only a reload leaves it. A later change, `online` or `visibilitychange` still sends every waiting store, because the error may have been a one-off and the user's changes should reach the server when they can. Retrying on a timer would repeat a bug every 15 s and fill the console. `conflict` outranks `failed`, since its `Recarregar` drops the conflicting changes and a plain reload would not. `failed` outranks `refused`, since it is not tied to one store.
 
+[ADR-0041](0041-a-server-error-is-not-offline.md) takes a 5xx and a reply that is not the expected JSON out of offline: they are now `broken`.
+
 ## Considered options
 
 - Keep `offline` and log the error. The console would show the bug, but the user would still be told the server is unreachable.

@@ -14,13 +14,13 @@ import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { formatPlanned, formatSetsDone, plural, quoted } from './format.ts'
+import { formatPlanned, formatSetsDone } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
-import { CARDIO, EXERCISE } from './texts.ts'
+import { CARDIO, END_FEEL, EXERCISE, noteOf, quoted, setCount } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -105,9 +105,9 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
           />
         )}
         <p className="hint muted">Sem kg é peso corporal. <CheckIcon inline /> marca a série feita como está.</p>
-        <div className="rating-row" role="group" aria-label="No fim do treino">
-          <span className="rating-label">No fim do treino</span>
-          <RatingScale label="No fim do treino" value={session.feel} onPick={(feel) => dispatch({ type: 'setSessionFeel', sessionId, feel })} />
+        <div className="rating-row" role="group" aria-label={END_FEEL}>
+          <span className="rating-label">{END_FEEL}</span>
+          <RatingScale label={END_FEEL} value={session.feel} onPick={(feel) => dispatch({ type: 'setSessionFeel', sessionId, feel })} />
         </div>
         {session.after && (
           <div className="after" role="group" aria-label="Depois do treino">
@@ -155,7 +155,7 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
       <div className="lift lift-done" role="group" aria-label={name}>
         <button type="button" className="lift-summary" aria-expanded="false" onClick={() => setReopened(true)}>
           <span className="lift-name">{name}</span>
-          <span className="lift-check"><CheckIcon inline />{plural(sets.length, 'série', 'séries')}</span>
+          <span className="lift-check"><CheckIcon inline />{setCount(sets.length)}</span>
         </button>
       </div>
     )
@@ -234,7 +234,7 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
           <PlusIcon />
           Série
         </button>
-        <button type="button" className="quiet-btn" aria-label={`Nota de ${name}`} aria-expanded={noteOpen} aria-controls={noteId} onClick={() => setNoteOpen(!noteOpen)}>
+        <button type="button" className="quiet-btn" aria-label={noteOf(name)} aria-expanded={noteOpen} aria-controls={noteId} onClick={() => setNoteOpen(!noteOpen)}>
           Nota
           {!noteOpen && exercise.note && <span className="notes-dot" aria-hidden="true" />}
         </button>
@@ -243,7 +243,7 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
         <TimedNoteField
           id={noteId}
           note={exercise.note}
-          label={`Nota de ${name}`}
+          label={noteOf(name)}
           placeholder="Dores, desconforto, como correu"
           onEdit={(text, now) => dispatch({ type: 'setExerciseNote', sessionId, exerciseId, text, now })}
         />

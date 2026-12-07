@@ -3,22 +3,60 @@ name: "Agent: merge main in, resolve the conflicts and merge the pull request"
 on:
   pull_request_target:
     types: [labeled]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent:merge') && 'agent-merge-queue' || format('ignore-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
+  pick:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent:merge'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pr: ${{ steps.pick.outputs.pr }}
+
+    steps:
+      - name: Take the pull request that has waited longest
+        id: pick
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          : > /tmp/queue.tsv
+          for n in $(gh pr list --state open --label "agent:merge" --limit 100 --json number --jq '.[].number'); do
+            at="$(gh api --paginate "repos/$GH_REPO/issues/$n/events" \
+              --jq '.[] | select(.event == "labeled" and .label.name == "agent:merge") | .created_at' | tail -n 1)"
+            printf '%s\t%s\n' "${at:-9999}" "$n" >> /tmp/queue.tsv
+          done
+          sort -o /tmp/queue.tsv /tmp/queue.tsv
+          cat /tmp/queue.tsv
+          pr="$(awk -F '\t' 'NR == 1 { print $2 }' /tmp/queue.tsv)"
+          if [ -z "$pr" ]; then
+            echo "The merge queue is empty."
+            exit 0
+          fi
+          gh pr edit "$pr" --remove-label "agent:merge"
+          echo "Merging #$pr. Still queued: $(awk -F '\t' 'NR > 1 { printf "#%s ", $2 }' /tmp/queue.tsv)"
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+
   merge:
-    if: github.event.label.name == 'agent:merge'
+    needs: pick
+    if: needs.pick.outputs.pr != ''
     concurrency:
-      group: agent-pr-${{ github.event.pull_request.number }}
+      group: agent-pr-${{ needs.pick.outputs.pr }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     env:
       GH_REPO: ${{ github.repository }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_NUMBER: ${{ needs.pick.outputs.pr }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
@@ -33,7 +71,6 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          gh pr edit "$PR_NUMBER" --remove-label "agent:merge"
           gh pr view "$PR_NUMBER" --json state,isCrossRepository,headRefName,headRefOid,baseRefName,isDraft > /tmp/pr.json
           {
             echo "BRANCH=$(jq -r .headRefName /tmp/pr.json)"
@@ -274,3 +311,26 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress"
+
+  next:
+    needs: [pick, merge]
+    if: always() && needs.pick.outputs.pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+
+    steps:
+      - name: Start the next merge when pull requests are still queued
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          queued="$(gh pr list --state open --label "agent:merge" --limit 100 --json number --jq 'length')"
+          if [ "$queued" = "0" ]; then
+            echo "The merge queue is empty."
+            exit 0
+          fi
+          echo "$queued pull request(s) still queued; starting the next merge run."
+          gh workflow run agent-merge.yml --ref main

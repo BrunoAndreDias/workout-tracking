@@ -12,7 +12,7 @@ runs:
 
     - name: Install dependencies
       shell: bash
-      run: npm ci
+      run: bash "${{ github.action_path }}/retry.sh" "Installing the dependencies" npm ci
 
     - name: Read the pinned versions
       shell: bash
@@ -20,7 +20,7 @@ runs:
 
     - name: Install Claude Code
       shell: bash
-      run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      run: bash "${{ github.action_path }}/retry.sh" "Installing Claude Code" npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
 
     - name: Install Matt Pocock's skills
       shell: bash
@@ -28,7 +28,8 @@ runs:
       env:
         DISABLE_TELEMETRY: "1"
       run: |
-        npx --yes "skills@$SKILLS_CLI_VERSION" add "mattpocock/skills@$MATT_SKILLS_REF" \
+        bash "${{ github.action_path }}/retry.sh" "Installing Matt Pocock's skills" \
+          npx --yes "skills@$SKILLS_CLI_VERSION" add "mattpocock/skills@$MATT_SKILLS_REF" \
           -g -a claude-code -s ${MATT_SKILLS//,/ } -y --copy
 
     - name: Check the skills are installed
@@ -64,7 +65,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        npx playwright install --with-deps chromium
+        bash "${{ github.action_path }}/retry.sh" "Installing Playwright Chromium" npx playwright install --with-deps chromium
         command -v lsof || { sudo apt-get update -qq && sudo apt-get install -y -qq lsof; }
 
     - name: Give the job a temp database

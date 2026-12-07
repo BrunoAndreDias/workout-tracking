@@ -6,6 +6,7 @@ import { addDays } from '../src/domain/dates.ts'
 import { createWorkoutPlan, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, synced, todayIso } from '../e2e/_driver.mjs'
 import { cliArgs, positiveInteger } from './cliArgs.ts'
 import { startTestServer } from './testServer.mjs'
+import { perfRecord } from './perfRecord.ts'
 import { METRICS, writeStatus } from './perfStatus.mjs'
 
 const USAGE = 'node scripts/perf.mjs [--runs 7] [--weeks 52] [--against <worktree dir>] [--no-write] [--no-build] [--label <text>] [--profile]'
@@ -268,11 +269,10 @@ try {
         const [a, b] = [results[0].metrics[key].median, results[1].metrics[key].median]
         console.log(`  ${label.padEnd(30)} ${b} → ${a}  (${b ? (((a - b) / b) * 100).toFixed(1) : '0'}%)`)
       }
-    } else if (failed) {
-      console.log('\nnot writing perf/: the run had page errors')
-    } else if (HISTORY_WEEKS !== RECORDED_WEEKS) {
-      console.log(`\nnot writing perf/: --weeks ${HISTORY_WEEKS} is not the recorded ${RECORDED_WEEKS}`)
-    } else if (!opts['no-write']) {
+    }
+    const record = perfRecord({ comparing: Boolean(against), failed, weeks: HISTORY_WEEKS, recordedWeeks: RECORDED_WEEKS, noWrite: opts['no-write'] })
+    if (!record.write && record.reason) console.log(`\nnot writing perf/: ${record.reason}`)
+    if (record.write) {
       const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
       const dirty = execFileSync('git', ['status', '--porcelain', '--', 'src', 'index.html', 'server', 'vite.config.ts'], { encoding: 'utf8' }).trim() !== ''
       const entry = { at: new Date().toISOString(), commit: dirty ? `${commit}+dirty` : commit, label: opts.label, cpuSlowdown: CPU_SLOWDOWN, ...results[0] }

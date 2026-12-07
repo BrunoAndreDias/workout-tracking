@@ -6,6 +6,7 @@ import { addDays } from '../src/domain/dates.ts'
 import { createWorkoutPlan, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, synced, todayIso } from '../e2e/_driver.mjs'
 import { cliArgs, positiveInteger } from './cliArgs.ts'
 import { startTestServer } from './testServer.mjs'
+import { perfRecord } from './perfRecord.ts'
 import { METRICS, writeStatus } from './perfStatus.mjs'
 
 const USAGE = 'node scripts/perf.mjs [--runs 7] [--weeks 52] [--against <worktree dir>] [--no-write] [--no-build] [--label <text>] [--profile]'
@@ -22,8 +23,8 @@ const { values: opts } = cliArgs(USAGE, {
     profile: { type: 'boolean', default: false },
   },
 })
-const RUNS = positiveInteger(USAGE, 'runs', opts.runs)
-const HISTORY_WEEKS = positiveInteger(USAGE, 'weeks', opts.weeks)
+const RUNS = positiveInteger(USAGE, '--runs', opts.runs)
+const HISTORY_WEEKS = positiveInteger(USAGE, '--weeks', opts.weeks)
 const here = process.cwd()
 const against = opts.against && resolve(opts.against)
 
@@ -259,6 +260,7 @@ try {
     await profileRun(sides[0].url)
   } else {
     const results = await measureAll(sides)
+    const failed = results.some((r) => r.errors.length)
     print(here, results[0])
     if (against) {
       print(against, results[1])
@@ -267,9 +269,10 @@ try {
         const [a, b] = [results[0].metrics[key].median, results[1].metrics[key].median]
         console.log(`  ${label.padEnd(30)} ${b} → ${a}  (${b ? (((a - b) / b) * 100).toFixed(1) : '0'}%)`)
       }
-    } else if (HISTORY_WEEKS !== RECORDED_WEEKS) {
-      console.log(`\nnot writing perf/: --weeks ${HISTORY_WEEKS} is not the recorded ${RECORDED_WEEKS}`)
-    } else if (!opts['no-write']) {
+    }
+    const record = perfRecord({ comparing: Boolean(against), failed, weeks: HISTORY_WEEKS, recordedWeeks: RECORDED_WEEKS, noWrite: opts['no-write'] })
+    if (!record.write && record.reason) console.log(`\nnot writing perf/: ${record.reason}`)
+    if (record.write) {
       const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
       const dirty = execFileSync('git', ['status', '--porcelain', '--', 'src', 'index.html', 'server', 'vite.config.ts'], { encoding: 'utf8' }).trim() !== ''
       const entry = { at: new Date().toISOString(), commit: dirty ? `${commit}+dirty` : commit, label: opts.label, cpuSlowdown: CPU_SLOWDOWN, ...results[0] }
@@ -282,6 +285,6 @@ try {
       writeStatus(kept, entry)
       console.log('\nwrote perf/latest.json, perf/history.jsonl and perf/STATUS.md')
     }
-    if (results.some((r) => r.errors.length)) process.exitCode = 1
+    if (failed) process.exitCode = 1
   }
 } finally { for (const s of sides) s.stop() }

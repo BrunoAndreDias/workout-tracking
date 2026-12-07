@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -8,9 +8,10 @@ import { USER_DEV_PORT } from '../server/userDevPort.ts'
 const dirs: string[] = []
 afterAll(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
 
-const run = (script: string, args: string[], env: Record<string, string> = {}) => {
+const run = (script: string, args: string[], env: Record<string, string> = {}, folders: string[] = []) => {
   const cwd = mkdtempSync(join(tmpdir(), 'cli-args-test-'))
   dirs.push(cwd)
+  folders.forEach((folder) => mkdirSync(join(cwd, folder)))
   const child = spawn(process.execPath, [resolve('scripts', script), ...args], { cwd, env: { ...process.env, APP_URL: '', WORKOUT_DB: '', E2E_PORT: '', ...env } })
   let stdout = ''
   let stderr = ''
@@ -69,5 +70,47 @@ describe.concurrent('the other CLIs', () => {
     const result = await run(script, args)
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(message)
+  })
+})
+
+describe.concurrent('the server CLIs', () => {
+  it.each([
+    ['testServer.mjs', ['--port', 'abc'], '--port needs a whole number from 1 to 65535, not "abc"'],
+    ['testServer.mjs', ['--port', '0'], '--port needs a whole number from 1 to 65535, not "0"'],
+    ['testServer.mjs', ['--port', '70000'], '--port needs a whole number from 1 to 65535, not "70000"'],
+    ['testServer.mjs', ['--prot', '5190'], "Unknown option '--prot'"],
+    ['show.mjs', ['--port', 'abc'], '--port needs a whole number from 1 to 65535, not "abc"'],
+    ['show.mjs', ['--no-opn'], "Unknown option '--no-opn'"],
+  ])('%s refuses %j before it starts a server', async (script, args, message) => {
+    const home = mkdtempSync(join(tmpdir(), 'cli-args-home-'))
+    dirs.push(home)
+    const result = await run(script, args, { HOME: home })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(message)
+    expect(result.stderr).toContain(`Usage: node scripts/${script}`)
+    expect(result.stdout).toBe('')
+    expect(result.written).toEqual([])
+  })
+})
+
+describe.concurrent('e2e.mjs input', () => {
+  it.each(['abc', '0', '1.5'])('refuses E2E_JOBS=%j', async (jobs) => {
+    const result = await run('e2e.mjs', [], { E2E_JOBS: jobs })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(`E2E_JOBS needs a whole number of 1 or more, not ${JSON.stringify(jobs)}`)
+  })
+
+  it.each(['abc', '70000'])('refuses E2E_PORT=%j before it starts a server', async (port) => {
+    const result = await run('e2e.mjs', [], { E2E_PORT: port })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(`E2E_PORT needs a whole number from 1 to 65535, not ${JSON.stringify(port)}`)
+    expect(result.written).toEqual([])
+  })
+
+  it('refuses a name no script has, with the usage line', async () => {
+    const result = await run('e2e.mjs', ['no-such-flow'], {}, ['e2e'])
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('no e2e script matches no-such-flow')
+    expect(result.stderr).toContain('Usage: node scripts/e2e.mjs')
   })
 })

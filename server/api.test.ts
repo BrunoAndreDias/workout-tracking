@@ -7,6 +7,7 @@ import { apiHandler } from './api.ts'
 import { asHandler } from './json.ts'
 import { openStores } from './storeApi.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { listenOnFreePort } from './tests/listen.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 
@@ -19,14 +20,12 @@ afterEach(() => {
 async function start(env: NodeJS.ProcessEnv, file: string) {
   const stores = openStores(file)
   const server = createServer(asHandler(apiHandler(env, { stores: () => stores, feedback: { enabled: false, run: async () => '' } })))
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const url = await listenOnFreePort(server)
   close = () => {
     server.close()
     stores.close()
   }
-  const address = server.address()
-  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
-  return `http://127.0.0.1:${address.port}/api/`
+  return `${url.origin}/api/`
 }
 
 function tempFile() {

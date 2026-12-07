@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { feedbackDeps, feedbackEndpoint, fileFeedback, githubRepoFromRemote } from './feedback.ts'
 import type { RunCommand } from './feedback.ts'
 import { asHandler } from './json.ts'
+import { listenOnFreePort } from './tests/listen.ts'
 
 const ISSUE_URL = 'https://github.com/alice/treino/issues/7'
 
@@ -114,11 +115,9 @@ describe('feedbackEndpoint', () => {
 
   async function listen(enabled: boolean, run: RunCommand) {
     const server = createServer(asHandler(feedbackEndpoint({ enabled, run })))
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const url = await listenOnFreePort(server)
     close = () => server.close()
-    const address = server.address()
-    if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
-    return `http://127.0.0.1:${address.port}`
+    return url.origin
   }
 
   const post = (url: string, body: string, headers: Record<string, string> = {}) =>

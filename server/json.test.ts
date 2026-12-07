@@ -2,6 +2,7 @@ import { createServer, request } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { asHandler, decodePath, endpoint, readBody, send } from './json.ts'
+import { listenOnFreePort } from './tests/listen.ts'
 
 let close = () => {}
 afterEach(() => {
@@ -11,12 +12,9 @@ afterEach(() => {
 
 async function listen(handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void) {
   const server = createServer((req, res) => void handler(req, res))
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const url = await listenOnFreePort(server)
   close = () => server.close()
-  const address = server.address()
-  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
-  const { port } = address
-  return `http://127.0.0.1:${port}/`
+  return url.href
 }
 
 describe('server replies', () => {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { staticHandler } from './static.ts'
+import { listenOnFreePort } from './tests/listen.ts'
 
 let close = () => {}
 const dirs: string[] = []
@@ -22,11 +23,8 @@ async function serve() {
   writeFileSync(join(dist, 'index.html'), '<p>Treino</p>')
   writeFileSync(join(dist, 'assets', 'index-abc123.js'), 'export {}')
   const server = createServer(staticHandler(dist, async (_req, res) => void res.writeHead(204).end()))
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = await listenOnFreePort(server)
   close = () => server.close()
-  const address = server.address()
-  if (typeof address !== 'object' || address === null) throw new Error('The test server has no TCP port')
-  const { port } = address
   return (path: string) =>
     new Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: string }>((resolve, reject) => {
       request({ host: '127.0.0.1', port, path }, (res) => {

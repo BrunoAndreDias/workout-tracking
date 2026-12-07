@@ -4,7 +4,7 @@ import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageSession } from '../../storage/session.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { created } from '../../../domain/workoutFixtures.ts'
-import { startSync } from '../sync.ts'
+import { startSync, SYNC_TIMINGS } from '../sync.ts'
 import { fakeServer } from './syncFixtures.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
@@ -34,7 +34,7 @@ describe('Workout Plans at version 5 and a copy still on version 4', () => {
     const server = fakeServer({ [PLANS]: { doc: V4_PLANS, rev: 3 } })
     const storage = memoryStorage()
     const warning = createStorageWarning()
-    const sync = await startSync({ storage, warning, fetch: server.fetch, debounceMs: 10 })
+    const sync = await startSync({ storage, warning, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10 })
     const page = createStorageSession(sync.storage, warning)
     expect(page.loadAll().workoutPlans).toEqual({ plans: [], activePlanId: null })
     expect(asideAs(storage, 'unreadable')).toEqual([V4_PLANS])
@@ -50,12 +50,12 @@ describe('Workout Plans at version 5 and a copy still on version 4', () => {
     const server = fakeServer()
     const first = memoryStorage()
     const firstWarning = createStorageWarning()
-    const firstSync = await startSync({ storage: first, warning: firstWarning, fetch: server.fetch, debounceMs: 10 })
+    const firstSync = await startSync({ storage: first, warning: firstWarning, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10 })
     createStorageSession(firstSync.storage, firstWarning).saveStore('workoutPlans', V5_STATE)
     await firstSync.flush()
     const later = memoryStorage({ [PLANS]: V4_PLANS })
     const warning = createStorageWarning()
-    const sync = await startSync({ storage: later, warning, fetch: server.fetch, debounceMs: 10 })
+    const sync = await startSync({ storage: later, warning, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10 })
     expect(createStorageSession(sync.storage, warning).loadAll().workoutPlans).toEqual(V5_STATE)
     expect(asideAs(later, 'unsynced')).toEqual([V4_PLANS])
   })

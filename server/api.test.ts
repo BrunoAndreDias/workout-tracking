@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiHandler } from './api.ts'
 import { asHandler } from './json.ts'
-import { openStores } from './storeApi.ts'
+import { MAX_BODY_BYTES, openStores } from './storeApi.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { listenOnFreePort } from './tests/listen.ts'
 
@@ -18,8 +18,8 @@ afterEach(() => {
 })
 
 async function start(env: NodeJS.ProcessEnv, file: string) {
-  const stores = openStores(file)
-  const server = createServer(asHandler(apiHandler(env, { stores: () => stores, feedback: { enabled: false, run: async () => '' } })))
+  const stores = openStores(file, () => new Date())
+  const server = createServer(asHandler(apiHandler(env, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback: { enabled: false, run: async () => '' } })))
   const url = await listenOnFreePort(server)
   close = () => {
     server.close()

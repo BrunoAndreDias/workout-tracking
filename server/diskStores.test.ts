@@ -38,7 +38,7 @@ describe('readDiskStores', () => {
 
   it('reads a database whose tables are empty as no Store and no snapshot', () => {
     const file = databaseFile()
-    const stores = openStores(file)
+    const stores = openStores(file, () => new Date())
     stores.put(STORE_ADDRESS.exercises, '{}', null)
     stores.close()
     const db = new DatabaseSync(file)

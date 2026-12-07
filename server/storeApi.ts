@@ -29,13 +29,13 @@ function toStored(row: unknown): Stored {
 
 const toStoredOrNull = (row: unknown): Stored | null => (row === undefined ? null : toStored(row))
 
-export function dbPath(env: NodeJS.ProcessEnv = process.env): string {
+export function dbPath(env: NodeJS.ProcessEnv): string {
   if (env.WORKOUT_DB) return env.WORKOUT_DB
   if (env.WORKOUT_TEST === '1') throw new Error('WORKOUT_TEST=1 needs its own WORKOUT_DB: tests never open the real database')
   return join(homedir(), '.workout-tracking', 'workout.sqlite')
 }
 
-export function openStores(path: string, now: () => Date = () => new Date()): Stores {
+export function openStores(path: string, now: () => Date): Stores {
   const open = () => {
     mkdirSync(dirname(path), { recursive: true })
     const db = new DatabaseSync(path)
@@ -95,9 +95,9 @@ export function openStores(path: string, now: () => Date = () => new Date()): St
   }
 }
 
-const MAX_BODY_BYTES = 64 * 1024 * 1024
+export const MAX_BODY_BYTES = 64 * 1024 * 1024
 
-export function storeEndpoint(stores: () => Stores, { maxBodyBytes = MAX_BODY_BYTES } = {}): Endpoint {
+export function storeEndpoint(stores: () => Stores, maxBodyBytes: number): Endpoint {
   return endpoint({ error: 'internal' }, async (req, res, url) => {
     const path = url.pathname
     if (path === '/api/stores') {

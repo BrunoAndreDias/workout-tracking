@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { allowWrites, appUrl, assert, clickAndReload, exportBackupFile, failExport, loadApp, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+import { allowWrites, appUrl, assert, clickAndReload, confirmNext, exportBackupFile, failExport, loadApp, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
 const URL = appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
@@ -37,8 +37,10 @@ assert(stored.equipment.gyms.map((g) => g.name).join() === 'Casa', 'the material
 
 const raw = () => page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), Object.values(STORE_ADDRESS))
 const copies = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':replaced:')).map((k) => [k.slice(0, k.indexOf(':replaced:')), localStorage.getItem(k)]))
+const SAME = '1 plano de treino, 1 treino, 1 local de treino'
+const REPLACE_ALL = `Substituir tudo?\n\nVais perder o que tens agora: ${SAME}.\nFicas com o que está no ficheiro: ${SAME}.`
 const replaceAllButton = () => {
-  page.once('dialog', (d) => d.accept())
+  confirmNext(page, REPLACE_ALL)
   return panel.getByRole('button', { name: 'Substituir tudo' })
 }
 const before = await raw()
@@ -63,6 +65,9 @@ await page.screenshot({ path: `${SHOTS}/backup-merge-clash.png` })
 
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 await panel.locator('.backup-summary').waitFor()
+confirmNext(page, REPLACE_ALL, { accept: false })
+await panel.getByRole('button', { name: 'Substituir tudo' }).click()
+assert(JSON.stringify(await raw()) === JSON.stringify(before) && await panel.count() === 1, 'Cancelar on the Substituir tudo confirm changes no store key and keeps the panel open')
 await refuseWrites(page, { prefixes: Object.values(STORE_ADDRESS).map((key) => `${key}:replaced:`) })
 await replaceAllButton().click()
 const copyRefused = 'Não foi possível guardar uma cópia dos dados atuais antes de os substituir: o armazenamento do navegador não tem espaço. Não foi alterado nada.'

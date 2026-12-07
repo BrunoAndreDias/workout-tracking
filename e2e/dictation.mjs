@@ -54,7 +54,6 @@ await context.route((u) => u.origin !== appOrigin && u.origin !== cacheOrigin &&
   await route.fulfill({ status: 307, headers: { ...cors, location: `${cacheOrigin}/${key}` } })
 })
 
-page.on('dialog', (d) => d.accept())
 page.on('crash', () => console.error('the page crashed'))
 await openFresh(page, URL + '#treino')
 

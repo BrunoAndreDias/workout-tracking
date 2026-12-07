@@ -3,7 +3,7 @@ import { emptyWorkouts, parseRepRange } from './workouts.ts'
 import type { PlannedExercise, WorkoutState } from './workouts.ts'
 import type { SetValues } from './workoutReducer.ts'
 import { parseWorkoutSessions } from './workoutStorage.ts'
-import { B, P, PUSH, S1, SUPINO, created, day, done, pending, run, session } from './workoutFixtures.ts'
+import { B, P, PUSH, S1, SUPINO, created, day, done, pending, run, session, storedSessions } from './workoutFixtures.ts'
 
 describe('the reducer refuses what the store would not read', () => {
   const start: WorkoutState = { ...emptyWorkouts(), sessions: [session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [pending(8, 60)] }])] }
@@ -54,7 +54,7 @@ describe('one limit for the field, the store and the suggestion', () => {
   })
 
   it('a stored set above 9999 kg makes the sessions unreadable', () => {
-    const stored = (kg: number) => ({ version: 5, sessions: [session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, kg)] }])] })
+    const stored = (kg: number) => storedSessions([session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, kg)] }])])
     expect(parseWorkoutSessions(stored(9999))).not.toBeNull()
     expect(parseWorkoutSessions(stored(10000))).toBeNull()
   })

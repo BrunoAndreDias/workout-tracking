@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { failingStorage, memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
+import { storedSessions } from '../../../domain/workoutFixtures.ts'
 
 const ADDRESS = STORE_ADDRESS.exercises
 const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
@@ -18,7 +19,7 @@ describe('a store never saved or saved as empty text', () => {
 
 describe('exporting a store the browser refuses to read', () => {
   it('leaves that store out, names it in Portuguese and exports the others', () => {
-    const sessions = '{"version":5,"sessions":[]}'
+    const sessions = JSON.stringify(storedSessions([]))
     const storage = failingStorage({ [ADDRESS]: SAVED, [STORE_ADDRESS.workoutSessions]: sessions })
     storage.failRead(ADDRESS, 'always')
     const { file, skipped } = openOn(storage).exportBackup(new Date())

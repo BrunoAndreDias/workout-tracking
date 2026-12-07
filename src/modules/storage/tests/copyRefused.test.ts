@@ -2,19 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { fullStorage } from '../memoryStorage.ts'
 import type { WorkoutSession } from '../../../domain/workouts.ts'
-import { ids, date } from '../../../domain/workoutFixtures.ts'
+import { ids, date, newerVersion, storedSessions } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 
 const ADDRESS = STORE_ADDRESS.workoutSessions
 const SESSIONS_V1 = JSON.stringify({ version: 1, sessions: [{ id: 's1', date: '2026-10-05', workoutDayId: null, exercises: [], notes: 'Bom treino' }] })
-const SESSIONS_V99 = JSON.stringify({ version: 99, sessions: [{ id: 's1' }] })
+const SESSIONS_NEWER = JSON.stringify({ version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [{ id: 's1' }] })
 const logged: WorkoutSession = { id: ids.session('s2'), date: date('2026-10-06'), workoutDayId: null, exercises: [{ exerciseId: ids.exercise('x1'), sets: [{ done: true, reps: 8, kg: 40, rir: null }] }] }
 
 const copies = (data: Record<string, string>, reason: string) => Object.keys(data).filter((k) => k.startsWith(`${ADDRESS}:${reason}:`))
 
 describe.each([
   ['migrated', SESSIONS_V1],
-  ['unreadable', SESSIONS_V99],
+  ['unreadable', SESSIONS_NEWER],
 ])('a %s document whose copy the storage refuses', (reason, original) => {
   const refusingCopies = () => {
     const storage = fullStorage({ [ADDRESS]: original })
@@ -63,7 +64,7 @@ describe('a store whose uncopied original another write replaced', () => {
     const page = openOn(storage)
     storage.refuse = (key) => key.startsWith(`${ADDRESS}:`)
     const loaded = page.loadAll().workoutSessions
-    storage.data[ADDRESS] = JSON.stringify({ version: 5, sessions: [] })
+    storage.data[ADDRESS] = JSON.stringify(storedSessions([]))
     expect(page.saveStore('workoutSessions', [...loaded, logged])).toBe(true)
   })
 })

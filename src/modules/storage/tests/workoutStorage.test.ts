@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { parseWorkoutPlans, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
+import { parseWorkoutPlans, parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { ids } from '../../../domain/workoutFixtures.ts'
+import { ids, newerVersion, storedPlans, storedSessions } from '../../../domain/workoutFixtures.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import { openOn } from './pages.ts'
 
@@ -21,7 +21,7 @@ const SESSION = {
   ],
   note: { text: 'Ombro ok', createdAt: '2026-10-06T19:30:00', updatedAt: '2026-10-06T19:41:00' },
 }
-const sessions = (...list: unknown[]) => ({ version: 5, sessions: list })
+const sessions = (...list: unknown[]) => storedSessions(list)
 const withSets = (sets: unknown[]) => sessions({ ...SESSION, exercises: [{ exerciseId: 'e1', sets }] })
 
 const ROW = { exerciseId: 'e1', role: 'main', sets: 4, reps: { min: 6, max: 6 } }
@@ -30,7 +30,7 @@ const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises
 const DAYS = [day('d1', [ROW]), day('d2'), day('d3')]
 const BLOCK = { id: 'b1', name: 'Bloco A', weeks: 2, light: true, days: DAYS, runs: [RUN] }
 const PLAN = { id: 'p1', name: 'Força', split: 'ppf', blocks: [BLOCK], start: { blockId: 'b1', since: '2026-10-05' } }
-const plans = (...list: unknown[]) => ({ version: 5, plans: list, activePlanId: 'p1' })
+const plans = (...list: unknown[]) => storedPlans(list, 'p1')
 const withBlock = (block: object) => plans({ ...PLAN, blocks: [{ ...BLOCK, ...block }] })
 
 const AFTER = [
@@ -122,7 +122,7 @@ describe('workout storage', () => {
   })
 
   it.each([
-    ['an unknown version', { version: 7, sessions: [] }],
+    ['an unknown version', { version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [] }],
     ['a bad date', sessions({ ...SESSION, date: '2026-02-30' })],
     ['negative kg', withSets([{ ...SET, kg: -1 }])],
     ['a done set with no reps', withSets([{ ...SET, reps: null }])],

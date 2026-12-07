@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { date, session } from '../../../domain/workoutFixtures.ts'
+import { date, session, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { chartRows } from '../index.ts'
 import { BENCH, benchSet, rowsOf } from './fixtures.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 
 describe('chartRows: planned sets', () => {
   it('lists the sets the plan asked for each week, from the Training Block the week fell in', () => {
@@ -35,7 +36,7 @@ describe('chartRows: stored documents', () => {
   })
 
   it('refuses a stored document its parser rejects, rather than charting part of it', () => {
-    expect(() => chartRows({ exercises: undefined, workoutPlans: undefined, workoutSessions: { version: 99, sessions: [] } }, date('2026-10-21'))).toThrow('Workout Sessions')
+    expect(() => chartRows({ exercises: undefined, workoutPlans: undefined, workoutSessions: { version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [] } }, date('2026-10-21'))).toThrow('Workout Sessions')
   })
 
   it('reads plans of a version Treino no longer converts as no plan, as Treino does', () => {

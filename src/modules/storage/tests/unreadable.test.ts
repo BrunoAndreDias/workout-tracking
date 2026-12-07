@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
+import { newerVersion } from '../../../domain/workoutFixtures.ts'
+import { EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
 
 const copies = (data: Record<string, string>, key: string) => Object.entries(data).filter(([k]) => k.startsWith(`${key}:unreadable:`))
 
 describe('an unreadable stored document', () => {
   it.each([
-    ['exercises', STORE_ADDRESS.exercises, '{"version":99,"exercises":[]}'],
-    ['workout plans', STORE_ADDRESS.workoutPlans, '{"version":99,"plans":[]}'],
-    ['workout sessions', STORE_ADDRESS.workoutSessions, '{"version":99,"sessions":[]}'],
-    ['material', STORE_ADDRESS.equipment, '{"version":99}'],
+    ['exercises', STORE_ADDRESS.exercises, JSON.stringify({ version: newerVersion(EXERCISES_SCHEMA_VERSION), exercises: [] })],
+    ['workout plans', STORE_ADDRESS.workoutPlans, JSON.stringify({ version: newerVersion(WORKOUT_PLANS_SCHEMA_VERSION), plans: [] })],
+    ['workout sessions', STORE_ADDRESS.workoutSessions, JSON.stringify({ version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [] })],
+    ['material', STORE_ADDRESS.equipment, JSON.stringify({ version: newerVersion(EQUIPMENT_SCHEMA_VERSION) })],
     ['workout sessions, corrupt JSON', STORE_ADDRESS.workoutSessions, '{nope'],
   ])('is preserved under an unreadable key for %s, once across reloads', (_label, key, raw) => {
     const storage = memoryStorage({ [key]: raw })
@@ -24,8 +27,8 @@ describe('an unreadable stored document', () => {
     expect(storage.data[key]).toBe(raw)
   })
 
-  it('a v99 sessions document loads as no sessions and its raw text survives', () => {
-    const raw = JSON.stringify({ version: 99, sessions: [{ id: 'a' }] })
+  it('a newer sessions document loads as no sessions and its raw text survives', () => {
+    const raw = JSON.stringify({ version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [{ id: 'a' }] })
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: raw })
     const page = openOn(storage)
     expect(page.loadAll().workoutSessions).toEqual([])

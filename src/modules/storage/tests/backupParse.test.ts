@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { parseBackup } from '../session.ts'
-import { SUPINO } from '../../../domain/workoutFixtures.ts'
+import { SUPINO, newerVersion, storedPlans } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
 import { filled, parsed, PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
+import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 
 describe('exporting and parsing a Backup', () => {
   it('round-trips every store through export and parse', () => {
@@ -58,7 +59,7 @@ describe('exporting and parsing a Backup', () => {
     ],
     [
       'an active plan that is not there',
-      { app: 'workout-tracking', version: 1, stores: { workoutPlans: { version: 5, plans: [PEITO], activePlanId: 'gone' } } },
+      { app: 'workout-tracking', version: 1, stores: { workoutPlans: storedPlans([PEITO], 'gone') } },
       'A cópia de segurança está danificada: os dados de planos de treino não são válidos. Não foi alterado nada.',
     ],
     [
@@ -80,7 +81,7 @@ describe('exporting and parsing a Backup', () => {
   describe('export reports what it left out', () => {
     it('lists a store whose document does not parse, and keeps the others', () => {
       const storage = filled()
-      storage.data[STORE_ADDRESS.workoutPlans] = JSON.stringify({ version: 99, plans: [] })
+      storage.data[STORE_ADDRESS.workoutPlans] = JSON.stringify({ version: newerVersion(WORKOUT_PLANS_SCHEMA_VERSION), plans: [] })
       const { file, skipped } = openOn(storage).exportBackup(new Date())
       expect(skipped).toEqual(['planos de treino'])
       expect(Object.keys(file.stores)).toEqual(['exercises', 'workoutSessions', 'equipment'])

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { parseWorkoutPlans, parseWorkoutSessions } from './workoutStorage.ts'
 import { expectPresent } from './expectPresent.ts'
+import { storedPlans } from './workoutFixtures.ts'
 
 const ROW = { exerciseId: 'e1', role: 'main', sets: 4, reps: { min: 6, max: 6 } }
 const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises })
 const PLAN = { id: 'p1', name: 'Força', split: 'ppf', blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, light: false, days: [day('d1', [ROW]), day('d2'), day('d3')], runs: [{ exerciseId: 'e1', weeks: 10, since: '2026-09-28' }] }] }
-const withStart = (start: unknown) => ({ version: 5, plans: [start === undefined ? PLAN : { ...PLAN, start }], activePlanId: 'p1' })
+const withStart = (start: unknown) => storedPlans([start === undefined ? PLAN : { ...PLAN, start }], 'p1')
 const readStart = (raw: unknown) => parseWorkoutPlans(raw)?.plans[0].start
 
 describe('a plan’s stored start', () => {

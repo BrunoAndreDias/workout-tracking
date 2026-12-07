@@ -12,7 +12,7 @@ import { nameLookup } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutState } from '../domain/workouts.ts'
 import { HALVES, regionsOf } from './bodyHalves.ts'
 import { FIGURE_BOX, MIRROR, SIDE_LABEL } from './bodyShape.ts'
-import { plural } from './format.ts'
+import { NO_SETS, setCount } from './texts.ts'
 
 declare module 'react' {
   interface CSSProperties {
@@ -21,7 +21,6 @@ declare module 'react' {
 }
 
 const ZONE_LABEL: Record<VolumeZone, string> = { below: 'abaixo', within: 'na zona', above: 'acima' }
-const sets = (n: number) => plural(n, 'série', 'séries')
 const percent = (n: number, of: number) => `${Math.round((n / of) * 100)}%`
 const VOLUME_FLOOR = 22
 
@@ -51,7 +50,7 @@ function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selectio
             data-selected={group === selected || undefined}
             onClick={() => onSelect(group === selected ? null : group)}
           >
-            <title>{`${REGIONS[region].label}: ${n === 0 ? 'sem séries' : sets(n)}`}</title>
+            <title>{`${REGIONS[region].label}: ${n === 0 ? NO_SETS : setCount(n)}`}</title>
           </path>
         )
       })}
@@ -91,7 +90,7 @@ function VolumeRow({ volume, top, total, scale, selected, onSelect }: Selection 
         <span className="volume-track" aria-hidden="true" style={{ '--low': at(REFERENCE_RANGE.low), '--high': at(REFERENCE_RANGE.high) }}>
           <span className="volume-bar" style={{ width: at(volume.sets) }} />
         </span>
-        <span className="volume-sets">{volume.sets === 0 ? 'sem séries' : sets(volume.sets)}</span>
+        <span className="volume-sets">{volume.sets === 0 ? NO_SETS : setCount(volume.sets)}</span>
         {zone ? <span className={`volume-zone zone-${zone}`}>{ZONE_LABEL[zone]}</span> : <span />}
         {picked && (
           <span className="volume-detail">
@@ -162,7 +161,7 @@ export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[];
           </p>
         </div>
       </div>
-      {ungrouped.length > 0 && <p className="muted muscles-note">Sem grupo muscular: {ungrouped.map((u) => `${u.name} (${sets(u.sets)})`).join(' · ')}</p>}
+      {ungrouped.length > 0 && <p className="muted muscles-note">Sem grupo muscular: {ungrouped.map((u) => `${u.name} (${setCount(u.sets)})`).join(' · ')}</p>}
       <div className="volume-notes">
         <h4 className="day-muscles-title">Onde podes olhar</h4>
         {notes.length > 0 ? (

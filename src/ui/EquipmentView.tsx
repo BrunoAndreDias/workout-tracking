@@ -9,9 +9,9 @@ import { isGymId, newId } from '../domain/ids.ts'
 import { nameMatcher } from '../domain/names.ts'
 import type { Exercise } from '../domain/workouts.ts'
 import { useEquipment } from './equipmentContext.ts'
-import { materialText, quoted } from './format.ts'
+import { materialText } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
-import { CREATED_BY_YOU, nothingFound, YOURS } from './texts.ts'
+import { CREATED_BY_YOU, NO_EQUIPMENT, nothingFound, quoted, YOURS } from './texts.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -189,7 +189,7 @@ function ExerciseNeeds({ name, sub }: { name: string; sub: string }) {
         )}
       </div>
       <ul className="equipment-needs" aria-label={`Material de ${name}`}>
-        {needs.length === 0 && <li className="muted hint">Sem material</li>}
+        {needs.length === 0 && <li className="muted hint">{NO_EQUIPMENT}</li>}
         {needs.map((id) => (
           <li key={id}>
             <button

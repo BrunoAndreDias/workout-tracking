@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { freshEquipment } from '../domain/equipment.ts'
 import type { AppData } from '../modules/storage/session.ts'
 import { CASA, created, date, material, P, session, trained, at } from '../domain/workoutFixtures.ts'
-import { describeBackup, formatAfterDay, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay, quoted } from './format.ts'
+import { describeBackup, formatAfterDay, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay } from './format.ts'
+import { quoted } from './texts.ts'
 
 describe('pt-PT formatting', () => {
   it('writes a planned exercise', () => {

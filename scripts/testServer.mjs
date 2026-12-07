@@ -4,8 +4,8 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { parseArgs } from 'node:util'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
+import { cliArgs, positiveInteger } from './cliArgs.ts'
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -149,10 +149,12 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { port: { type: 'string' }, dir: { type: 'string' }, detach: { type: 'boolean', default: false } } })
+  const USAGE = 'node scripts/testServer.mjs [--port <n>] [--dir <run dir>] [--detach]'
+  const { values } = cliArgs(USAGE, { options: { port: { type: 'string' }, dir: { type: 'string' }, detach: { type: 'boolean', default: false } } })
+  const port = values.port === undefined ? undefined : positiveInteger(USAGE, '--port', values.port)
   const dir = values.dir && resolve(values.dir)
   try {
-    const server = await startTestServer({ port: values.port, dir, detach: values.detach })
+    const server = await startTestServer({ port, dir, detach: values.detach })
     if (values.detach) {
       writeFileSync(join(dir, 'server.pid'), `${server.pid}\n`)
       writeFileSync(join(dir, 'server.port'), `${new URL(server.url).port}\n`)
@@ -162,7 +164,7 @@ if (import.meta.main) {
     console.log(server.url)
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { server.stop(); process.exit(0) })
   } catch (e) {
-    console.error(e.message)
+    console.error('testServer failed:', e)
     process.exit(1)
   }
 }

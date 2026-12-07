@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
-import { cliArgs, failUsage } from './cliArgs.ts'
+import { cliArgs, failUsage, positiveInteger } from './cliArgs.ts'
 import { prebundleTestDeps, startTestServer } from './testServer.mjs'
 
 const USAGE = 'node scripts/e2e.mjs [name ...]   (APP_URL and WORKOUT_DB run every script on that server instead of starting one; SHOTS sets the screenshot folder)'
@@ -11,17 +11,18 @@ const { APP_URL, WORKOUT_DB, SHOTS = 'e2e/shots', E2E_PORT, E2E_JOBS } = process
 if (APP_URL && !WORKOUT_DB) failUsage(USAGE, 'APP_URL needs WORKOUT_DB, the database of the server it names')
 if (APP_URL && E2E_PORT) failUsage(USAGE, 'APP_URL names a running server, so E2E_PORT has nothing to start')
 if (APP_URL && Number(new URL(APP_URL).port) === USER_DEV_PORT) failUsage(USAGE, `refusing ${APP_URL}: port ${USER_DEV_PORT} is the user's own dev server`)
+const jobsAsked = E2E_JOBS ? positiveInteger(USAGE, 'E2E_JOBS', E2E_JOBS) : undefined
 const scripts = readdirSync('e2e')
   .filter((f) => f.endsWith('.mjs') && !f.startsWith('_'))
   .filter((f) => names.length === 0 || names.includes(f.replace(/\.mjs$/, '')))
-if (scripts.length === 0) throw new Error(`no e2e script matches ${names.join(', ')}`)
+if (scripts.length === 0) failUsage(USAGE, `no e2e script matches ${names.join(', ')}`)
 
 const DURATIONS = 'e2e/.cache/durations.json'
 const lastDurations = existsSync(DURATIONS) ? JSON.parse(readFileSync(DURATIONS, 'utf8')) : {}
 const expected = (script) => lastDurations[script] ?? Infinity
 scripts.sort((a, b) => expected(b) - expected(a))
 
-const wanted = APP_URL || E2E_PORT ? 1 : Number(E2E_JOBS) || Math.min(6, Math.max(1, Math.floor(availableParallelism() / 2)))
+const wanted = APP_URL || E2E_PORT ? 1 : jobsAsked ?? Math.min(6, Math.max(1, Math.floor(availableParallelism() / 2)))
 const jobs = Math.min(wanted, scripts.length)
 
 mkdirSync(SHOTS, { recursive: true })

@@ -22,8 +22,8 @@ const { values: opts } = cliArgs(USAGE, {
     profile: { type: 'boolean', default: false },
   },
 })
-const RUNS = positiveInteger(USAGE, 'runs', opts.runs)
-const HISTORY_WEEKS = positiveInteger(USAGE, 'weeks', opts.weeks)
+const RUNS = positiveInteger(USAGE, '--runs', opts.runs)
+const HISTORY_WEEKS = positiveInteger(USAGE, '--weeks', opts.weeks)
 const here = process.cwd()
 const against = opts.against && resolve(opts.against)
 
@@ -259,6 +259,7 @@ try {
     await profileRun(sides[0].url)
   } else {
     const results = await measureAll(sides)
+    const failed = results.some((r) => r.errors.length)
     print(here, results[0])
     if (against) {
       print(against, results[1])
@@ -267,6 +268,8 @@ try {
         const [a, b] = [results[0].metrics[key].median, results[1].metrics[key].median]
         console.log(`  ${label.padEnd(30)} ${b} → ${a}  (${b ? (((a - b) / b) * 100).toFixed(1) : '0'}%)`)
       }
+    } else if (failed) {
+      console.log('\nnot writing perf/: the run had page errors')
     } else if (HISTORY_WEEKS !== RECORDED_WEEKS) {
       console.log(`\nnot writing perf/: --weeks ${HISTORY_WEEKS} is not the recorded ${RECORDED_WEEKS}`)
     } else if (!opts['no-write']) {
@@ -282,6 +285,6 @@ try {
       writeStatus(kept, entry)
       console.log('\nwrote perf/latest.json, perf/history.jsonl and perf/STATUS.md')
     }
-    if (results.some((r) => r.errors.length)) process.exitCode = 1
+    if (failed) process.exitCode = 1
   }
 } finally { for (const s of sides) s.stop() }

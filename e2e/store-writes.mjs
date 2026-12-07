@@ -35,10 +35,11 @@ const session = page.getByRole('region', { name: day, exact: true })
 const deleteSession = session.getByRole('button', { name: 'Eliminar treino' })
 const storedSessions = async () => (await readStored(page)).workoutSessions?.sessions.length ?? 0
 assert(await storedSessions() === 1, `starting ${day} writes its session`)
-confirmNext(page, `Eliminar o treino “${day}”?`, { accept: false })
+const DELETE_SESSION = `Eliminar o treino “${day}”?`
+confirmNext(page, DELETE_SESSION, { accept: false })
 await deleteSession.click()
 assert(await session.count() === 1 && await storedSessions() === 1, 'Cancelar on the confirm keeps the session')
-confirmNext(page, `Eliminar o treino “${day}”?`)
+confirmNext(page, DELETE_SESSION)
 await deleteSession.click()
 await session.waitFor({ state: 'detached' })
 assert(await storedSessions() === 0, 'Eliminar treino deletes the session once confirmed')

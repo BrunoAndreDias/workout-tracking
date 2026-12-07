@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { noteOf, quoted, setCount, swapOf, weeksDone } from './texts.ts'
+import { midSentence, noteOf, quoted, setCount, swapOf, weeksDone } from './texts.ts'
 
 describe('shared texts', () => {
   it('puts a name between curly quotes', () => {
     expect(quoted('Casa')).toBe('“Casa”')
+  })
+
+  it('lowers only the first letter of a text that goes inside a sentence', () => {
+    expect(midSentence('O servidor respondeu com um erro')).toBe('o servidor respondeu com um erro')
+    expect(midSentence('O Treino não respondeu')).toBe('o Treino não respondeu')
+    expect(midSentence('')).toBe('')
   })
 
   it('counts sets, singular only for one', () => {

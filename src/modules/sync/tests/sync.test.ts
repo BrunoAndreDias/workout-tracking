@@ -13,6 +13,8 @@ const EQUIPMENT = STORE_ADDRESS.equipment
 
 const revs = (storage: { data: Record<string, string> }) => JSON.parse(storage.data[DEVICE_ADDRESS.sync]).revs
 
+const expectServerErrors = () => vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
 })
@@ -186,21 +188,24 @@ describe('startSync', () => {
     expect(storage.data[EXERCISES]).toBe('{"s":2}')
   })
 
-  it('goes offline on a 200 answer that is not JSON, and still starts and sends later', async () => {
+  it('says broken on a 200 answer that is not JSON, and still starts and sends later', async () => {
+    const logged = expectServerErrors()
     const server = fakeServer()
     server.answerPut = () => new Response('<html>', { status: 200 })
     const storage = memoryStorage({ [EXERCISES]: '"local"' })
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
-    expect(sync.status()).toBe('offline')
+    expect(sync.status()).toBe('broken')
     await sync.flush()
-    expect(sync.status()).toBe('offline')
+    expect(sync.status()).toBe('broken')
     server.answerPut = () => null
     await sync.flush()
     expect(sync.status()).toBe('connected')
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"local"', rev: 1 })
+    expect(logged).toHaveBeenCalledTimes(1)
   })
 
-  it('goes offline on a 200 answer without a valid rev, and keeps the last good rev', async () => {
+  it('says broken on a 200 answer without a valid rev, and keeps the last good rev', async () => {
+    const logged = expectServerErrors()
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage()
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
@@ -208,13 +213,14 @@ describe('startSync', () => {
     for (const bad of [{ rev: -1 }, { rev: 1.5 }, { rev: '2' }, {}, null]) {
       server.answerPut = () => Response.json(bad)
       await sync.flush()
-      expect(sync.status()).toBe('offline')
+      expect(sync.status()).toBe('broken')
       expect(revs(storage)).toEqual({ [EXERCISES]: 1 })
     }
     server.answerPut = () => null
     await sync.flush()
     expect(sync.status()).toBe('connected')
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
+    expect(logged).toHaveBeenCalledTimes(1)
   })
 
   it('goes offline when a request never answers, after its timeout', async () => {
@@ -290,25 +296,30 @@ describe('startSync', () => {
     expect(again.status()).toBe('refused')
   })
 
-  it('goes offline on a 503 and retries until the server takes the change', async () => {
+  it('says broken on a 503 and retries at the broken pace until the server takes the change', async () => {
+    const logged = expectServerErrors()
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     server.answerPut = () => new Response('busy', { status: 503 })
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000 })
+    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000, brokenRetryMs: 3000 })
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)
-    expect(sync.status()).toBe('offline')
+    expect(sync.status()).toBe('broken')
     server.answerPut = () => null
     await vi.advanceTimersByTimeAsync(1000)
+    expect(sync.status()).toBe('broken')
+    await vi.advanceTimersByTimeAsync(2000)
     expect(sync.status()).toBe('connected')
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
+    expect(logged).toHaveBeenCalledTimes(1)
   })
 
   it.each([
     [[409, 413, 503], 'conflict'],
     [[413, 503], 'refused'],
-    [[503, 200], 'offline'],
+    [[503, 200], 'broken'],
     [[200], 'connected'],
   ] as const)('ranks the answers %j to one send as %s', async (codes, status) => {
+    const logged = expectServerErrors()
     const keys: string[] = [EXERCISES, PLANS, EQUIPMENT]
     const server = fakeServer(Object.fromEntries(keys.map((key) => [key, { doc: '"a"', rev: 1 }])))
     server.answerPut = (key) => {
@@ -319,6 +330,7 @@ describe('startSync', () => {
     codes.forEach((_code, i) => sync.storage.setItem(keys[i], '"b"'))
     await sync.flush()
     expect(sync.status()).toBe(status)
+    expect(logged).toHaveBeenCalledTimes(status === 'connected' ? 0 : 1)
   })
 
   it('shows a conflict over a refused change, and either over offline', async () => {

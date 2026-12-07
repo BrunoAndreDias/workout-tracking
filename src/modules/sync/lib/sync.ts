@@ -11,7 +11,7 @@ import type { PutBody, Stored, StoreList, StoreRevs } from '../../../storeProtoc
 import { requestJson } from '../../../requestJson.ts'
 import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
 
-type SyncStatus = 'connected' | 'offline' | 'conflict' | 'refused' | 'failed'
+type SyncStatus = 'connected' | 'offline' | 'broken' | 'conflict' | 'refused' | 'failed'
 
 interface SyncMeta {
   revs: Partial<Record<StoreAddress, number>>
@@ -29,11 +29,12 @@ export interface Sync {
 interface SyncTimings {
   readonly debounceMs: number
   readonly retryMs: number
+  readonly brokenRetryMs: number
   readonly pullTimeoutMs: number
   readonly pushTimeoutMs: number
 }
 
-export const SYNC_TIMINGS: SyncTimings = { debounceMs: 300, retryMs: 15_000, pullTimeoutMs: 4000, pushTimeoutMs: 20_000 }
+export const SYNC_TIMINGS: SyncTimings = { debounceMs: 300, retryMs: 15_000, brokenRetryMs: 60_000, pullTimeoutMs: 4000, pushTimeoutMs: 20_000 }
 
 interface SyncOptions extends SyncTimings {
   readonly storage: BrowserStorage
@@ -41,19 +42,20 @@ interface SyncOptions extends SyncTimings {
   readonly fetch: typeof fetch
 }
 
-const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, refused: 2, failed: 3, conflict: 4 }
+const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, broken: 2, refused: 3, failed: 4, conflict: 5 }
 
 const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'connected')
 
 const STORES_PATH = '/api/stores'
 
-export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly' } | { readonly kind: 'serverDown' }
+export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly' } | { readonly kind: 'serverDown' } | { readonly kind: 'serverBroken' }
 
-type ServerCopy = { readonly kind: 'read'; readonly storage: BrowserStorage } | { readonly kind: 'unreachable' }
+type ServerCopy = { readonly kind: 'read'; readonly storage: BrowserStorage } | { readonly kind: 'unreachable' } | { readonly kind: 'broken'; readonly status: number }
 
 export async function readServerCopy(request: typeof fetch, timeoutMs: number): Promise<ServerCopy> {
   const answer = await requestJson(request, STORES_PATH, {}, (body) => parseStoreList(body, () => null), timeoutMs)
-  if (answer.kind !== 'ok') return { kind: 'unreachable' }
+  if (answer.kind === 'offline') return { kind: 'unreachable' }
+  if (answer.kind !== 'ok') return { kind: 'broken', status: answer.status }
   const storage = memoryStorage()
   for (const [address, stored] of Object.entries(answer.body)) storage.setItem(address, stored.doc)
   return { kind: 'read', storage }
@@ -75,7 +77,7 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   return meta
 }
 
-export async function startSync({ storage, warning, fetch: request, debounceMs, retryMs, pullTimeoutMs, pushTimeoutMs }: SyncOptions): Promise<Sync> {
+export async function startSync({ storage, warning, fetch: request, debounceMs, retryMs, brokenRetryMs, pullTimeoutMs, pushTimeoutMs }: SyncOptions): Promise<Sync> {
   const metaRecord = openDeviceRecord(warning, storage, DEVICE_ADDRESS.sync, parseMeta, (value) => JSON.stringify(value))
   const meta = metaRecord.value ?? emptyMeta()
   const syncedRecord = openSyncedTexts(warning, storage)
@@ -100,6 +102,7 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   const listeners = new Set<() => void>()
   let status: SyncStatus = 'connected'
   let retry: ReturnType<typeof setTimeout> | undefined
+  let brokenLogged = false
 
   const saveMeta = () => {
     syncedRecord.save(synced)
@@ -114,9 +117,11 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
     delete synced[address]
   }
   const setStatus = (next: SyncStatus) => {
-    if (RANK[status] > RANK.offline && RANK[next] <= RANK[status]) return
+    if (RANK[next] < RANK.broken) brokenLogged = false
+    if (RANK[status] > RANK.broken && RANK[next] <= RANK[status]) return
     clearTimeout(retry)
     if (next === 'offline') retry = setTimeout(() => void flush(), retryMs)
+    if (next === 'broken') retry = setTimeout(() => void flush(), brokenRetryMs)
     if (status === next) return
     status = next
     for (const listener of listeners) listener()
@@ -124,6 +129,11 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   const fail = (error: unknown) => {
     console.error('Sync failed', error)
     setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
+  }
+  const logBroken = (answer: { readonly status: number; readonly body: unknown }): 'broken' => {
+    if (!brokenLogged) console.error('Sync: the server answered with an error', answer.status, answer.body)
+    brokenLogged = true
+    return 'broken'
   }
   const unpend = (address: StoreAddress) => {
     meta.pending = meta.pending.filter((pending) => pending !== address)
@@ -139,6 +149,7 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
     const answer = await requestJson(request, `${STORES_PATH}/${encodeURIComponent(address)}`, init, parsePutReply, pushTimeoutMs)
     if (answer.kind === 'conflict') conflicts.add(address)
     if (answer.kind === 'refused') refused.add(address)
+    if (answer.kind === 'broken') return logBroken(answer)
     if (answer.kind !== 'ok') return answer.kind
     inStep(address, answer.body.rev, doc)
     if (storage.getItem(address) === doc) unpend(address)
@@ -148,7 +159,10 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   async function pushPending() {
     const addresses = meta.pending.filter((pending) => !conflicts.has(pending) && !refused.has(pending) && !unread.has(pending))
     if (addresses.length === 0) {
-      if (status === 'offline') setStatus((await fetchRemote()) ? 'connected' : 'offline')
+      if (status === 'offline' || status === 'broken') {
+        const remote = await fetchRemote()
+        setStatus(remote.kind === 'list' ? 'connected' : remote.kind)
+      }
       return
     }
     const outcomes: SyncStatus[] = []
@@ -172,13 +186,22 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
     timer = setTimeout(() => void flush(), debounceMs)
   }
 
-  async function fetchRemote(): Promise<StoreList | null> {
+  async function fetchRemote(): Promise<{ readonly kind: 'list'; readonly list: StoreList } | { readonly kind: 'offline' | 'broken' }> {
     const held: StoreRevs = {}
     for (const address of STORE_ADDRESSES) if (!unread.has(address) && meta.revs[address] !== undefined && storedText(storage, address) !== null) held[address] = meta.revs[address]
     const have = formatHave(held)
     const url = have === '' ? STORES_PATH : `${STORES_PATH}?have=${encodeURIComponent(have)}`
     const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (address, rev) => (meta.revs[address] === rev ? storedText(storage, address) : null)), pullTimeoutMs)
-    return answer.kind === 'ok' ? answer.body : null
+    switch (answer.kind) {
+      case 'ok':
+        return { kind: 'list', list: answer.body }
+      case 'offline':
+        return { kind: 'offline' }
+      case 'conflict':
+      case 'refused':
+      case 'broken':
+        return { kind: logBroken(answer) }
+    }
   }
 
   const differs = (address: StoreAddress, text: string | null): boolean => {
@@ -202,11 +225,12 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
     return true
   }
 
-  const remote = await fetchRemote().catch((error: unknown) => {
+  const fetched = await fetchRemote().catch((error: unknown) => {
     fail(error)
     return null
   })
-  if (remote) {
+  if (fetched?.kind === 'list') {
+    const remote = fetched.list
     for (const address of STORE_ADDRESSES) {
       const read = readAtStart(address)
       if (read === null) continue
@@ -224,11 +248,11 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
       }
     }
     if (conflicts.size > 0) setStatus('conflict')
-  } else {
-    setStatus('offline')
+  } else if (fetched) {
+    setStatus(fetched.kind)
   }
   saveMeta()
-  if (remote) await flush()
+  if (fetched?.kind === 'list') await flush()
 
   return {
     storage: {

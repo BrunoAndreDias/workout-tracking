@@ -26,8 +26,15 @@ async function openStores(warning: StorageReport): Promise<{ access: StoreAccess
   const storage = browserStorage()
   if (!storage) {
     const copy = await readServerCopy(globalThis.fetch, SYNC_TIMINGS.pullTimeoutMs)
-    if (copy.kind === 'unreachable') return { access: { kind: 'serverDown' }, storage: memoryStorage(), exportable: null }
-    return { access: { kind: 'readOnly' }, storage: copy.storage, exportable: copy.storage }
+    switch (copy.kind) {
+      case 'unreachable':
+        return { access: { kind: 'serverDown' }, storage: memoryStorage(), exportable: null }
+      case 'broken':
+        console.error('Reading the server copy failed: the server answered with an error', copy.status)
+        return { access: { kind: 'serverBroken' }, storage: memoryStorage(), exportable: null }
+      case 'read':
+        return { access: { kind: 'readOnly' }, storage: copy.storage, exportable: copy.storage }
+    }
   }
   const sync = await startSync({ storage, warning, fetch: globalThis.fetch, ...SYNC_TIMINGS })
   window.addEventListener('online', () => void sync.flush())

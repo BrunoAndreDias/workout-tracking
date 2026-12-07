@@ -6,7 +6,7 @@ import { Notice } from './Notice.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
 import { reloadPage } from './reloadPage.ts'
 import { useStorageSession } from './storageSessionContext.ts'
-import { NO_SERVER } from './texts.ts'
+import { NO_SERVER, SERVER_ERROR } from './texts.ts'
 
 const EXPORT = 'Exporta os dados'
 
@@ -19,6 +19,12 @@ function SyncState({ sync }: { sync: Sync }) {
       return (
         <Notice tone="warning" className="sync-line">
           {NO_SERVER} As alterações ficam neste navegador até voltar.
+        </Notice>
+      )
+    case 'broken':
+      return (
+        <Notice tone="error" className="sync-line">
+          {SERVER_ERROR}. As alterações ficam neste navegador, e o Treino tenta outra vez a cada minuto.
         </Notice>
       )
     case 'refused':

@@ -31,7 +31,7 @@ Preconditions: a fresh `openApp`. Material sits under `Treino`; nothing else is 
 
 ## Gotchas
 
-- The store is `workout-tracking:equipment` (`app.stored().equipment`): `{ version: 1, custom, gyms, activeGymId, needs }`. `needs` is keyed by the Exercise's lower-cased name and holds only corrections.
+- The store is `workout-tracking:equipment` (`app.stored().equipment`): `{ version: 1, custom, gyms, activeGymId, needs }`. `needs` is keyed by the Exercise's lower-cased name and holds only corrections. A stored own Material or Local name is read trimmed, a blank one as `Material <n>` or `Local <n>`, and an own Material named like a built-in or earlier one, ignoring case, as `<name> (2)`; the stored text is kept under `workout-tracking:equipment:repaired:<time>` (ADR-0026).
 - Material ids are English (`barbell`, `dumbbells`); the user's own are `mat:<uuid>`. Labels on screen are Portuguese.
 - A flagged Exercise is never disabled; only one already in the day or session is.
 - Confirms (`app.confirms`): `Remover o local “<name>”?` and `Remover “<name>”? Sai dos locais e dos exercícios que o pedem.`

@@ -14,7 +14,8 @@ The app writes a Store only after the user changes it, or once as it opens to re
 Every stored document carries a version, and the app reads each older version forward instead of refusing it, keeping the old text under `:migrated:` first.
 Workout Plans are the exception. A plans document older than version 5, from before one Exercise Run per Exercise per Training Block, is refused and kept under `:unreadable:`, and the app starts with no plan. The document stays in place until the user saves a plan ([ADR-0037](adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
 A Workout Plan that does not fit its split refuses the whole document.
-A stored document is read whole or not at all: one item the app cannot read, two items sharing an id, or two Exercises sharing a name, ignoring case and surrounding spaces, refuses it.
+A stored document is read whole or not at all: one item the app cannot read, or two items sharing an id, refuses it.
+A name is read trimmed, a blank one as its default name, and an Exercise or Material named like an earlier one, ignoring case, with a suffix such as `Supino (2)`; the stored text is kept under `:repaired:` before a save writes over it ([ADR-0026](adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme, or put a Store back after applying a Backup failed.
 Only the storage itself refusing counts: a save that fails in the app's own code, such as turning a Store into its text, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was.
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.

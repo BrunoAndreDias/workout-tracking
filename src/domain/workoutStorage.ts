@@ -6,7 +6,7 @@ import { isExerciseId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWork
 import { isRecord } from './records.ts'
 import { acceptedVersion, latestVersion } from './schemaVersions.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutPlanId } from './types.ts'
-import { defaultBlockName, defaultDayName, defaultPlanName, nameKey, trimmedName } from './names.ts'
+import { defaultBlockName, defaultDayName, defaultExerciseName, defaultPlanName, trimmedName, withDefaultNames, withDistinctNames } from './names.ts'
 import { forSplit, hasSplitDays, isRole, isSplit } from './splits.ts'
 import { blockExercises } from './exerciseRuns.ts'
 import { afterEffectFits, afterEffectKey, isBlockWeeks, isCardioMinutes, isCardioPlace, isKg, isLoggedCardioMinutes, isRepRange, isReps, isRir, isRunWeeks, isSetCount } from './workouts.ts'
@@ -20,18 +20,6 @@ export const EXERCISES_SCHEMA_VERSION = latestVersion(EXERCISE_VERSIONS)
 export const WORKOUT_PLANS_SCHEMA_VERSION = latestVersion(PLAN_VERSIONS)
 export const WORKOUT_SESSIONS_SCHEMA_VERSION = latestVersion(SESSION_VERSIONS)
 
-function withDefaultNames<T extends { readonly name: string }>(items: readonly T[], defaultName: (index: number) => string): T[] {
-  const taken = new Set(items.map((item) => item.name))
-  return items.map((item, i) => {
-    if (item.name !== '') return item
-    let n = i
-    while (taken.has(defaultName(n))) n++
-    const name = defaultName(n)
-    taken.add(name)
-    return { ...item, name }
-  })
-}
-
 function parseList<T>(raw: unknown, parse: (raw: unknown, index: number) => T | null, key?: (item: T) => string): T[] | null {
   if (!Array.isArray(raw)) return null
   const items = []
@@ -44,14 +32,14 @@ function parseList<T>(raw: unknown, parse: (raw: unknown, index: number) => T | 
 }
 
 function parseExercise(raw: unknown): Exercise | null {
-  if (!isRecord(raw) || !isExerciseId(raw.id) || typeof raw.name !== 'string' || raw.name.trim() === '') return null
+  if (!isRecord(raw) || !isExerciseId(raw.id) || typeof raw.name !== 'string') return null
   return { id: raw.id, name: raw.name }
 }
 
 export function parseExercises(raw: unknown): Exercise[] | null {
   if (!isRecord(raw) || acceptedVersion(raw, EXERCISE_VERSIONS) === undefined) return null
   const exercises = parseList(raw.exercises, parseExercise, (e) => e.id)
-  return exercises && new Set(exercises.map((e) => nameKey(e.name))).size === exercises.length ? exercises : null
+  return exercises && withDistinctNames(exercises, defaultExerciseName, [])
 }
 
 const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isExerciseId(v)

@@ -26,6 +26,45 @@ export const defaultBlockName = (index: number) => `Bloco ${index < 26 ? String.
 
 export const defaultDayName = (index: number) => `Dia ${index + 1}`
 
+export const defaultExerciseName = (index: number) => `Exercício ${index + 1}`
+
+export const defaultMaterialName = (index: number) => `Material ${index + 1}`
+
+export const defaultGymName = (index: number) => `Local ${index + 1}`
+
+function freeName(taken: ReadonlySet<string>, key: (name: string) => string, candidate: (n: number) => string, from: number): string {
+  let n = from
+  while (taken.has(key(candidate(n)))) n++
+  return candidate(n)
+}
+
+export function withDefaultNames<T extends { readonly name: string }>(items: readonly T[], defaultName: (index: number) => string): T[] {
+  const taken = new Set(items.map((item) => item.name))
+  return items.map((item, i) => {
+    if (item.name !== '') return item
+    const name = freeName(taken, (n) => n, defaultName, i)
+    taken.add(name)
+    return { ...item, name }
+  })
+}
+
+export function withDistinctNames<T extends { readonly name: string }>(items: readonly T[], defaultName: (index: number) => string, reserved: readonly string[]): T[] {
+  const names = items.map((item) => trimmedName(item.name))
+  const reservedKeys = new Set(reserved.map(nameKey))
+  const kept = new Map<string, number>()
+  names.forEach((name, i) => {
+    if (name !== null && !reservedKeys.has(nameKey(name)) && !kept.has(nameKey(name))) kept.set(nameKey(name), i)
+  })
+  const taken = new Set([...reservedKeys, ...kept.keys()])
+  return items.map((item, i) => {
+    const name = names[i]
+    if (name !== null && kept.get(nameKey(name)) === i) return name === item.name ? item : { ...item, name }
+    const free = name === null ? freeName(taken, nameKey, defaultName, i) : freeName(taken, nameKey, (n) => `${name} (${n})`, 2)
+    taken.add(nameKey(free))
+    return { ...item, name: free }
+  })
+}
+
 export function resolveExercise(exercises: readonly Exercise[], name: string, newId: ExerciseId): { exercises: readonly Exercise[]; id: ExerciseId } | null {
   const trimmed = trimmedName(name)
   if (trimmed === null) return null

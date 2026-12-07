@@ -6,7 +6,7 @@ export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
 export type BrowserStorage = StorageLike & Pick<Storage, 'key' | 'length' | 'removeItem'>
 
-const COPY_REASONS = ['unreadable', 'unsynced', 'migrated', 'replaced'] as const
+const COPY_REASONS = ['unreadable', 'unsynced', 'migrated', 'repaired', 'replaced'] as const
 export type CopyReason = (typeof COPY_REASONS)[number]
 
 export function storedText(storage: Pick<Storage, 'getItem'>, key: string): string | null {

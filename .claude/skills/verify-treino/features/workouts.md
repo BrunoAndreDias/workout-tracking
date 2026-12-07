@@ -46,7 +46,7 @@ Preconditions:
 
 ## Gotchas
 
-- Exercises are matched by name ignoring case and surrounding spaces, so `Supino` and `supino ` are one Exercise. Catalog names are English; the rest of the UI is Portuguese.
+- Exercises are matched by name ignoring case and surrounding spaces, so `Supino` and `supino ` are one Exercise. A stored Exercise name is read trimmed; a blank one reads as `Exercício <n>` (its place in the list, skipping taken names), and one that clashes with an earlier one ignoring case as `<name> (2)` (the first free number), the stored text kept under `workout-tracking:exercises:repaired:<time>` (ADR-0026). Catalog names are English; the rest of the UI is Portuguese.
 - `.role-pick`'s text includes the hidden select's options; read `.role-label`.
 - A session's title follows the Workout Day's current name; a session whose day was deleted, or whose plan was dropped by the migration, reads `Dia de treino eliminado`, and keeps its sets.
 - Sessions before version 3 load with each set with reps done and each empty one pending, no RIR and no target. A kept target is `{ kg, reps, rir }` plus `rirMax` (above `rir`) for a range, without it the single RIR `rir`, and `light: true` when a light block's, without it not light. Sessions are stored at version 6 (version 5 loads with no `cardio`); version 3 and 4 load with all these keys but `reason` (a text, left out when none), the old text kept under `workout-tracking:workout-sessions:migrated:<time>`. A document of a version this build doesn't know is kept under `:unreadable:` and left in place: the app shows no sessions and doesn't write over it until one is logged.

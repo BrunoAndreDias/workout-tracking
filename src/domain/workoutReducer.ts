@@ -1,6 +1,6 @@
 import type { Rating } from './rating.ts'
 import { defaultBlockName, resolveExercise, trimmedName } from './names.ts'
-import { isExerciseId } from './ids.ts'
+import { hasId, isExerciseId } from './ids.ts'
 import { mint } from './brands.ts'
 import { editNote } from './notes.ts'
 import { syncRuns } from './exerciseRuns.ts'
@@ -122,15 +122,17 @@ const removeBlock =
     return { ...plan, blocks: [first, ...rest], start }
   }
 
-function newPlan(action: Extract<WorkoutAction, { type: 'createPlan' }>, name: string, exercises: readonly Exercise[]): { plan: WorkoutPlan; exercises: readonly Exercise[] } {
+function newPlan(action: Extract<WorkoutAction, { type: 'createPlan' }>, name: string, exercises: readonly Exercise[]): { plan: WorkoutPlan; exercises: readonly Exercise[] } | null {
   const { planId, blockId } = action
   const exerciseId = (catalogId: string) => mint(`${blockId}-${catalogId}`, isExerciseId)
-  const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } => {
+  const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } | null => {
     const made = templateBlock(split, blockId, nextBlockName([]), action.today, exercises, exerciseId)
-    return { plan: { id: planId, name, split, blocks: [made.block], start: null }, exercises: made.exercises }
+    return made && { plan: { id: planId, name, split, blocks: [made.block], start: null }, exercises: made.exercises }
   }
   return forSplit(action.split, make)
 }
+
+const blockTaken = (state: WorkoutState, blockId: WorkoutBlockId) => state.plans.some((p) => hasId(p.blocks, blockId))
 
 function updatePlan(state: WorkoutState, planId: WorkoutPlanId, fn: PlanFn): WorkoutState {
   return { ...state, plans: state.plans.map((p) => (p.id === planId ? withPlan(p, fn) : p)) }
@@ -201,9 +203,9 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
   switch (action.type) {
     case 'createPlan': {
       const name = trimmedName(action.name)
-      if (name === null) return state
-      const { plan, exercises } = newPlan(action, name, state.exercises)
-      return { ...state, exercises, plans: [...state.plans, plan], activePlanId: action.planId }
+      if (name === null || hasId(state.plans, action.planId) || blockTaken(state, action.blockId)) return state
+      const made = newPlan(action, name, state.exercises)
+      return made ? { ...state, exercises: made.exercises, plans: [...state.plans, made.plan], activePlanId: action.planId } : state
     }
     case 'renamePlan': {
       const name = trimmedName(action.name)
@@ -217,7 +219,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'activatePlan':
       return state.plans.some((p) => p.id === action.planId) ? { ...state, activePlanId: action.planId } : state
     case 'addBlock':
-      return updatePlan(state, action.planId, addBlock(action.blockId, action.copyOf))
+      return blockTaken(state, action.blockId) ? state : updatePlan(state, action.planId, addBlock(action.blockId, action.copyOf))
     case 'renameBlock': {
       const name = trimmedName(action.name)
       return name === null ? state : updateBlock(state, action.planId, action.blockId, (b) => ({ ...b, name }))
@@ -270,6 +272,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'removePlannedCardio':
       return updateDay(state, action, removeCardio)
     case 'startSession':
+      if (hasId(state.sessions, action.sessionId)) return state
       return { ...state, sessions: [...state.sessions, startSession(action.sessionId, action.date, action.dayId === null ? null : (findDay(state.plans, action.dayId) ?? null), action.suggestions)] }
     case 'addSessionExercise': {
       const resolved = resolveExercise(state.exercises, action.name, action.newExerciseId)

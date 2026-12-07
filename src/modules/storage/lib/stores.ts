@@ -2,6 +2,7 @@ import { freshEquipment } from '../../../domain/equipment.ts'
 import type { EquipmentState } from '../../../domain/equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../../../domain/equipmentStorage.ts'
 import { readJson } from './persistence.ts'
+import { isRecord } from '../../../domain/records.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
@@ -15,6 +16,7 @@ export interface StoreDef<T> {
   toDoc(value: T): object
   fresh(): T
   readonly cachesItems: boolean
+  readonly repairsNames: boolean
 }
 
 const store = <T>(def: StoreDef<T>): StoreDef<T> => def
@@ -33,6 +35,7 @@ export const STORES = {
     toDoc: (exercises) => ({ exercises }),
     fresh: () => [],
     cachesItems: false,
+    repairsNames: true,
   }),
   workoutPlans: store<WorkoutPlanState>({
     address: STORE_ADDRESS.workoutPlans,
@@ -42,6 +45,7 @@ export const STORES = {
     toDoc: ({ plans, activePlanId }) => ({ plans, activePlanId }),
     fresh: () => ({ plans: [], activePlanId: null }),
     cachesItems: false,
+    repairsNames: true,
   }),
   workoutSessions: store<readonly WorkoutSession[]>({
     address: STORE_ADDRESS.workoutSessions,
@@ -51,6 +55,7 @@ export const STORES = {
     toDoc: (sessions) => ({ sessions }),
     fresh: () => [],
     cachesItems: true,
+    repairsNames: false,
   }),
   equipment: store<EquipmentState>({
     address: STORE_ADDRESS.equipment,
@@ -60,6 +65,7 @@ export const STORES = {
     toDoc: ({ custom, gyms, activeGymId, needs }) => ({ custom, gyms, activeGymId, needs }),
     fresh: freshEquipment,
     cachesItems: false,
+    repairsNames: true,
   }),
 } satisfies Record<StoreName | keyof typeof STORE_ADDRESS, unknown>
 
@@ -87,6 +93,15 @@ export function serializeStore<T>(def: StoreDef<T>, value: T): string {
     .filter(([, field]) => field !== undefined)
     .map(([key, field]) => `${JSON.stringify(key)}:${Array.isArray(field) ? `[${field.map(itemJson).join(',')}]` : JSON.stringify(field)}`)
   return `{${fields.join(',')}}`
+}
+
+const keySorted = (_: string, v: unknown): unknown => (isRecord(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v)
+
+export function isRepaired<T>(def: StoreDef<T>, doc: unknown, value: T): boolean {
+  if (!def.repairsNames) return false
+  if (!isRecord(doc)) return true
+  const { version: _, ...stored } = doc
+  return JSON.stringify(stored, keySorted) !== JSON.stringify(def.toDoc(value), keySorted)
 }
 
 export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData {

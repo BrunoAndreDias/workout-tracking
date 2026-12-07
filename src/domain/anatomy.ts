@@ -1,7 +1,7 @@
 import type { Muscle } from './catalogEntries.ts'
 import { CATALOG_MUSCLES, REGION_IDS } from './catalogMuscles.ts'
 import type { Activation, Region } from './catalogMuscles.ts'
-import { catalogEntry } from './exerciseCatalog.ts'
+import { catalogEntry, MUSCLE_LABEL } from './exerciseCatalog.ts'
 
 export type Side = 'front' | 'back'
 
@@ -16,21 +16,21 @@ export const REGIONS: Readonly<Record<Region, RegionInfo>> = {
   'delt-front': { label: 'Ombro (frente)', group: 'shoulders', sides: ['front'] },
   'delt-side': { label: 'Ombro (lado)', group: 'shoulders', sides: ['front', 'back'] },
   'delt-rear': { label: 'Ombro (trás)', group: 'shoulders', sides: ['back'] },
-  'chest-upper': { label: 'Peito (parte de cima)', group: 'chest', sides: ['front'] },
-  chest: { label: 'Peito', group: 'chest', sides: ['front'] },
+  'chest-upper': { label: `${MUSCLE_LABEL.chest} (parte de cima)`, group: 'chest', sides: ['front'] },
+  chest: { label: MUSCLE_LABEL.chest, group: 'chest', sides: ['front'] },
   'upper-back': { label: 'Meio das costas', group: 'back', sides: ['back'] },
   lats: { label: 'Dorsais', group: 'back', sides: ['back'] },
-  biceps: { label: 'Bíceps', group: 'biceps', sides: ['front'] },
-  triceps: { label: 'Tríceps', group: 'triceps', sides: ['back'] },
-  forearms: { label: 'Antebraços', group: 'forearms', sides: ['front', 'back'] },
-  abs: { label: 'Abdominais', group: 'abs', sides: ['front'] },
+  biceps: { label: MUSCLE_LABEL.biceps, group: 'biceps', sides: ['front'] },
+  triceps: { label: MUSCLE_LABEL.triceps, group: 'triceps', sides: ['back'] },
+  forearms: { label: MUSCLE_LABEL.forearms, group: 'forearms', sides: ['front', 'back'] },
+  abs: { label: MUSCLE_LABEL.abs, group: 'abs', sides: ['front'] },
   obliques: { label: 'Oblíquos', group: 'abs', sides: ['front'] },
   'lower-back': { label: 'Lombar', group: 'back', sides: ['back'] },
-  glutes: { label: 'Glúteos', group: 'glutes', sides: ['back'] },
-  quads: { label: 'Quadríceps', group: 'quadriceps', sides: ['front'] },
+  glutes: { label: MUSCLE_LABEL.glutes, group: 'glutes', sides: ['back'] },
+  quads: { label: MUSCLE_LABEL.quadriceps, group: 'quadriceps', sides: ['front'] },
   adductors: { label: 'Adutores', group: null, sides: ['front'] },
-  hamstrings: { label: 'Posteriores da coxa', group: 'hamstrings', sides: ['back'] },
-  calves: { label: 'Gémeos', group: 'calves', sides: ['front', 'back'] },
+  hamstrings: { label: MUSCLE_LABEL.hamstrings, group: 'hamstrings', sides: ['back'] },
+  calves: { label: MUSCLE_LABEL.calves, group: 'calves', sides: ['front', 'back'] },
 }
 
 export const isRegion = (v: unknown): v is Region => typeof v === 'string' && Object.hasOwn(REGIONS, v)

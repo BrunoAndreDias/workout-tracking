@@ -10,6 +10,7 @@ import { findDay } from '../domain/workouts.ts'
 import { rangeText } from '../domain/numbers.ts'
 import type { Split, WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { templateDayNames } from '../domain/splits.ts'
+import { NO_EQUIPMENT, plural } from './texts.ts'
 
 const longDate = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -19,11 +20,7 @@ export const formatPlanned = ({ sets, reps }: { sets: number; reps: { min: numbe
 
 export const splitDayNames = (split: Split) => templateDayNames(split).join(' · ')
 
-export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
 export const formatSetsDone = (done: number, total: number) => `${done}/${plural(total, 'série feita', 'séries feitas')}`
-
-export const quoted = (name: string) => `“${name}”`
 
 export const describeBackup = ({ workoutPlans, workoutSessions, equipment }: AppData): string =>
   [
@@ -76,4 +73,4 @@ export function formatNoteTimes({ createdAt, updatedAt }: TimedNote): string {
 }
 
 export const materialText = (state: EquipmentState, ids: readonly EquipmentId[]): string =>
-  ids.length === 0 ? 'Sem material' : ids.map((id) => equipmentLabel(state, id)).join(', ')
+  ids.length === 0 ? NO_EQUIPMENT : ids.map((id) => equipmentLabel(state, id)).join(', ')

@@ -80,6 +80,12 @@ assert(await dialog.getByRole('button', { name: 'Escolher', exact: true }).count
 await dialog.getByRole('button', { name: 'Voltar à lista' }).click()
 assert((await search.inputValue()) === 'incline barbell', 'Voltar à lista keeps the query too')
 
+await search.fill('leg curls')
+await openDetail('Leg Curls')
+assert((await dialog.locator('.md-sub').textContent()).startsWith('Posteriores · '), 'Leg Curls belongs to Posteriores')
+assert((await regionNames('Alvo')).join('|') === 'Posteriores', 'and its body map names the hamstrings Posteriores too, not a second name')
+await dialog.getByRole('button', { name: 'Voltar à lista' }).click()
+
 await page.setViewportSize({ width: 390, height: 844 })
 await search.fill('lateral')
 await openDetail('Dumbbell Lateral Raises')

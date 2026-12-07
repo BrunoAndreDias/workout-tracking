@@ -8,7 +8,7 @@ import { BlockMuscles } from './BlockMuscles.tsx'
 import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
 import { InlineName } from './InlineName.tsx'
-import { SESSIONS_STAY } from './texts.ts'
+import { SESSIONS_STAY, START_HERE } from './texts.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -69,7 +69,7 @@ export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }:
             />
           </label>
           <button type="button" className="secondary" disabled={readOnly} onClick={startHere}>
-            Começar aqui
+            {START_HERE}
           </button>
         </div>
         <label className="block-light">

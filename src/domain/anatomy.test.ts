@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { activationByName, mainSide, REGIONS, workedOn, workedRegions } from './anatomy.ts'
 import { CATALOG } from './catalogEntries.ts'
+import { MUSCLE_LABEL } from './exerciseCatalog.ts'
 import { expectPresent } from './expectPresent.ts'
 
 describe('what each catalog Exercise works', () => {
@@ -35,5 +36,17 @@ describe('what each catalog Exercise works', () => {
 
   it('has nothing for an Exercise of the user’s own', () => {
     expect(activationByName('Supino')).toBe(undefined)
+  })
+})
+
+describe('the body map’s names', () => {
+  it.each(['chest', 'biceps', 'triceps', 'forearms', 'abs', 'glutes', 'quads', 'hamstrings', 'calves'] as const)('calls the %s region by its muscle group’s name in the Exercise catalog', (region) => {
+    const { group, label } = REGIONS[region]
+    expect(group).not.toBeNull()
+    expect(label).toBe(group && MUSCLE_LABEL[group])
+  })
+
+  it('calls the hamstrings Posteriores on the body map, as in the Exercise catalog', () => {
+    expect(REGIONS.hamstrings.label).toBe('Posteriores')
   })
 })

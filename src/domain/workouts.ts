@@ -2,6 +2,7 @@ import type { Rating } from './rating.ts'
 import type { TimedNote } from './notes.ts'
 import { MAX_TYPED } from './numbers.ts'
 import { isRecord } from './records.ts'
+import type { SplitTemplates } from './splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId, WorkoutSessionId } from './types.ts'
 
 export interface Exercise {
@@ -52,7 +53,9 @@ export interface WorkoutDay {
   readonly cardio?: PlannedCardio
 }
 
-export type DaysOf<S extends Split> = S extends 'ppf' ? readonly [WorkoutDay, WorkoutDay, WorkoutDay] : readonly [WorkoutDay, WorkoutDay, WorkoutDay, WorkoutDay]
+type Each<T, V> = { readonly [K in keyof T]: V }
+
+export type DaysOf<S extends Split> = S extends Split ? Each<SplitTemplates[S]['days'], WorkoutDay> : never
 
 export interface RirRange {
   readonly min: number

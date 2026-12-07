@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { expectPresent } from './expectPresent.ts'
 import type { CatalogId } from './catalogEntries.ts'
-import { blocksOf, daysOf, defaultRole, hasSplitDays, isRole, mapDays, splitForDayCount, SPLITS, templateBlock, templateDayNames, withPlan } from './splits.ts'
+import { blocksOf, daysOf, defaultRole, forSplit, hasSplitDays, isRole, mapDays, splitForDayCount, SPLITS, templateBlock, templateDayNames, withPlan } from './splits.ts'
 import { ids, date } from './workoutFixtures.ts'
-import { ROLES } from './workouts.ts'
+import { ROLES, SPLIT_IDS } from './workouts.ts'
+import type { Split } from './workouts.ts'
 
 const newId = (id: CatalogId) => ids.exercise(`x-${id}`)
 
@@ -69,6 +70,11 @@ describe('Training Splits', () => {
     expect(hasSplitDays('ppf', block.days)).toBe(true)
     expect(hasSplitDays('ul', block.days)).toBe(false)
     expect(hasSplitDays('ppf', block.days.slice(0, 2))).toBe(false)
+  })
+
+  it('hands every split to the maker as it is, so no split is built as another', () => {
+    const asGiven = <S extends Split>(split: S): Split => split
+    expect(SPLIT_IDS.map((split) => forSplit(split, asGiven))).toEqual(SPLIT_IDS)
   })
 
   it('reads a plan’s blocks and days, and maps a plan of either split to one of the same split', () => {

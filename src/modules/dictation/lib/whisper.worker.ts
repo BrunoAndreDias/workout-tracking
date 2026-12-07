@@ -27,8 +27,17 @@ function load() {
   return loading
 }
 
+function requestId(request: WorkerRequest): number | undefined {
+  switch (request.type) {
+    case 'warmUp':
+      return undefined
+    case 'transcribe':
+      return request.id
+  }
+}
+
 const failed = (request: WorkerRequest, err: unknown) =>
-  send({ type: 'error', id: request.type === 'transcribe' ? request.id : undefined, message: err instanceof Error ? err.message : String(err) })
+  send({ type: 'error', id: requestId(request), message: err instanceof Error ? err.message : String(err) })
 
 async function handle(request: WorkerRequest) {
   let asr: AutomaticSpeechRecognitionPipeline
@@ -37,7 +46,15 @@ async function handle(request: WorkerRequest) {
   } catch (err) {
     return failed(request, err)
   }
-  if (request.type === 'warmUp') return send({ type: 'ready' })
+  switch (request.type) {
+    case 'warmUp':
+      return send({ type: 'ready' })
+    case 'transcribe':
+      return transcribe(asr, request)
+  }
+}
+
+async function transcribe(asr: AutomaticSpeechRecognitionPipeline, request: Extract<WorkerRequest, { type: 'transcribe' }>) {
   let out: Awaited<ReturnType<AutomaticSpeechRecognitionPipeline>>
   try {
     out = await asr(request.audio, { language: 'portuguese', task: 'transcribe', chunk_length_s: 30 })

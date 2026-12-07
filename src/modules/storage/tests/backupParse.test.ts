@@ -53,8 +53,8 @@ describe('exporting and parsing a Backup', () => {
       'A cópia de segurança está danificada: os dados de treinos não são válidos. Não foi alterado nada.',
     ],
     [
-      'two exercises with the same name',
-      { app: 'workout-tracking', version: 1, stores: { exercises: { version: 1, exercises: [SUPINO_EXERCISE, { id: 'other', name: 'supino ' }] } } },
+      'two exercises with one id',
+      { app: 'workout-tracking', version: 1, stores: { exercises: { version: 1, exercises: [SUPINO_EXERCISE, { ...SUPINO_EXERCISE, name: 'Remo' }] } } },
       'A cópia de segurança está danificada: os dados de exercícios não são válidos. Não foi alterado nada.',
     ],
     [
@@ -69,7 +69,7 @@ describe('exporting and parsing a Backup', () => {
         version: 1,
         stores: {
           workoutSessions: { version: 1, sessions: [{ ...workout('s', SUPINO), exercises: [{ exerciseId: 'x', sets: [{ reps: 2.5, kg: null }] }] }] },
-          exercises: { version: 1, exercises: [SUPINO_EXERCISE, { id: 'other', name: 'supino ' }] },
+          exercises: { version: 1, exercises: [SUPINO_EXERCISE, { ...SUPINO_EXERCISE, name: 'Remo' }] },
         },
       },
       'A cópia de segurança está danificada: os dados de exercícios não são válidos. Não foi alterado nada.',

@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
 import { apiHandler } from './api.ts'
 import { asHandler } from './json.ts'
-import { dbPath, openStores } from './storeApi.ts'
+import { dbPath, MAX_BODY_BYTES, openStores } from './storeApi.ts'
 import { resetDbPath } from './testReset.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { listenOnFreePort } from './tests/listen.ts'
@@ -24,7 +24,7 @@ async function start() {
   const file = join(dir, 'workout.sqlite')
   const clock = { now: new Date(2026, 9, 6, 9, 0) }
   const stores = openStores(file, () => clock.now)
-  const api = apiHandler({ WORKOUT_TEST: '1', WORKOUT_DB: file }, { stores: () => stores, feedback: { enabled: false, run: async () => '' } })
+  const api = apiHandler({ WORKOUT_TEST: '1', WORKOUT_DB: file }, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback: { enabled: false, run: async () => '' } })
   const server = createServer(asHandler(api))
   const url = await listenOnFreePort(server)
   close = () => {

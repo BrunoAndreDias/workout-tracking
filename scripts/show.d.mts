@@ -1,8 +1,8 @@
 export interface ShowOptions {
-  from?: string
+  from: string
   dir: string
   port?: string | number
-  open?: boolean
+  open: boolean
 }
 
 export function copyDatabase(from: string, to: string): Promise<void>

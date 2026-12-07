@@ -15,7 +15,7 @@ export async function copyDatabase(from, to) {
   }
 }
 
-export async function showApp({ from = dbPath({}), dir, port, open = true }) {
+export async function showApp({ from, dir, port, open }) {
   mkdirSync(dir, { recursive: true })
   if (existsSync(from)) await copyDatabase(from, join(dir, 'workout.sqlite'))
   const server = await startTestServer({ port, dir, detach: true })
@@ -31,7 +31,7 @@ if (import.meta.main) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
   const dir = resolve('e2e/shots/show', stamp)
   try {
-    const url = await showApp({ dir, port: values.port, open: !values['no-open'] })
+    const url = await showApp({ from: dbPath({}), dir, port: values.port, open: !values['no-open'] })
     console.log(`RUN_DIR=${dir}\nAPP_URL=${url}`)
     process.exit(0)
   } catch (e) {

@@ -5,12 +5,12 @@ import { storeEndpoint } from './storeApi.ts'
 import type { Stores } from './storeApi.ts'
 import { resetDbPath, resetEndpoints } from './testReset.ts'
 
-type ApiDeps = { readonly stores: () => Stores; readonly feedback: FeedbackDeps }
+type ApiDeps = { readonly stores: () => Stores; readonly maxBodyBytes: number; readonly feedback: FeedbackDeps }
 
 export function apiHandler(env: NodeJS.ProcessEnv, deps: ApiDeps): Endpoint {
   const reset = env.WORKOUT_TEST === '1' ? resetEndpoints(resetDbPath(env)) : {}
   const feedback = feedbackEndpoint(deps.feedback)
-  const stores = storeEndpoint(deps.stores)
+  const stores = storeEndpoint(deps.stores, deps.maxBodyBytes)
   return (req, res, url) => {
     const resetRoute = reset[`${req.method} ${url.pathname}`]
     if (resetRoute) return resetRoute(req, res, url)

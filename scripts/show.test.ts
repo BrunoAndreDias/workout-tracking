@@ -12,11 +12,11 @@ describe('copyDatabase', () => {
   it('copies every store, and a write to the copy leaves the original as it was', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'show-test-'))
     dirs.push(dir)
-    const original = openStores(join(dir, 'user.sqlite'))
+    const original = openStores(join(dir, 'user.sqlite'), () => new Date())
     original.put('workout-plans', '["mine"]', null)
 
     await copyDatabase(join(dir, 'user.sqlite'), join(dir, 'copy.sqlite'))
-    const copy = openStores(join(dir, 'copy.sqlite'))
+    const copy = openStores(join(dir, 'copy.sqlite'), () => new Date())
     expect(copy.get('workout-plans')).toEqual({ doc: '["mine"]', rev: 1 })
 
     copy.put('workout-plans', '["changed"]', 1)

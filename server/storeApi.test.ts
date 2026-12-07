@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { asHandler } from './json.ts'
-import { dbPath, openStores, storeEndpoint } from './storeApi.ts'
+import { dbPath, MAX_BODY_BYTES, openStores, storeEndpoint } from './storeApi.ts'
 import type { Stores } from './storeApi.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { listenOnFreePort } from './tests/listen.ts'
@@ -28,8 +28,8 @@ function tempDir() {
   return dir
 }
 
-async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}): Promise<string> {
-  const server = createServer(asHandler(storeEndpoint(() => stores, options)))
+async function listen(stores: Stores, maxBodyBytes = MAX_BODY_BYTES): Promise<string> {
+  const server = createServer(asHandler(storeEndpoint(() => stores, maxBodyBytes)))
   const url = await listenOnFreePort(server)
   close = () => {
     server.close()
@@ -38,10 +38,10 @@ async function listen(stores: Stores, options: { maxBodyBytes?: number } = {}): 
   return `${url.origin}/api/stores`
 }
 
-async function start(options: { maxBodyBytes?: number } = {}) {
+async function start(maxBodyBytes = MAX_BODY_BYTES) {
   const file = join(tempDir(), 'workout.sqlite')
   const clock = { now: new Date(2026, 9, 6, 9, 0) }
-  const base = await listen(openStores(file, () => clock.now), options)
+  const base = await listen(openStores(file, () => clock.now), maxBodyBytes)
   const put = async (key: string, doc: string, baseRev: number | null) => {
     const res = await fetch(`${base}/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ doc, baseRev }) })
     return { status: res.status, body: await res.json() }
@@ -130,7 +130,7 @@ describe('store API', () => {
   })
 
   it('answers a body over the limit with 413 and keeps the store as it was', async () => {
-    const api = await start({ maxBodyBytes: 100 })
+    const api = await start(100)
     expect((await api.put(PLANS, '{"a":1}', null)).status).toBe(200)
     expect(await api.put(PLANS, JSON.stringify({ a: 'x'.repeat(200) }), 1)).toEqual({ status: 413, body: { error: 'body over 100 bytes' } })
     expect(await api.get()).toEqual({ [PLANS]: { doc: '{"a":1}', rev: 1 } })
@@ -226,7 +226,7 @@ describe('a database that does not exist yet', () => {
   it('is not created by a read, only by the first write', async () => {
     const dir = join(tempDir(), 'fresh')
     const file = join(dir, 'workout.sqlite')
-    const base = await listen(openStores(file))
+    const base = await listen(openStores(file, () => new Date()))
     expect(await (await fetch(base)).json()).toEqual({})
     expect(existsSync(file)).toBe(false)
     expect(existsSync(dir)).toBe(false)

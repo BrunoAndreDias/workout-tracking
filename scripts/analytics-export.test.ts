@@ -21,7 +21,7 @@ function seeded() {
   const dir = mkdtempSync(join(tmpdir(), 'analytics-export-test-'))
   dirs.push(dir)
   const from = join(dir, 'treino.sqlite')
-  const stores = openStores(from)
+  const stores = openStores(from, () => new Date())
   stores.put(STORE_ADDRESS.exercises, JSON.stringify(EXERCISES), null)
   stores.put(STORE_ADDRESS.workoutSessions, JSON.stringify(sessionsDoc(5)), null)
   stores.close()
@@ -52,7 +52,7 @@ describe('exportCharts', () => {
     expect(exportCharts(request)).toBe('unchanged')
     expect(statSync(request.to).mtimeMs).toBe(written)
 
-    const stores = openStores(request.from)
+    const stores = openStores(request.from, () => new Date())
     stores.put(STORE_ADDRESS.workoutSessions, JSON.stringify(sessionsDoc(8)), 1)
     stores.close()
     expect(exportCharts(request)).toBe('written')

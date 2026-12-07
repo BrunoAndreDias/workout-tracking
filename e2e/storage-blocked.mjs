@@ -23,7 +23,6 @@ async function addGymAndSync(page) {
 const browser = await chromium.launch()
 const blocked = await openPage(browser, { mobile: true, acceptDownloads: true })
 const page = blocked.page
-page.on('dialog', (d) => void d.accept())
 await seedStored(page, URL, seeded)
 await blockStorage(page)
 await loadApp(page, URL + DAY)

@@ -3,8 +3,10 @@ import { CROSS_ORIGIN_ISOLATION } from '../server/static.ts'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
+import { watchDialogs } from './_dialogs.mjs'
 
 export { toIsoDate }
+export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
 
@@ -33,8 +35,10 @@ export async function openPage(browser, { mobile = false, expectErrors = [], tod
   const record = (text) => (expectErrors.some((re) => matches(text, re)) ? expected : errors).push(text)
   page.on('pageerror', (e) => record(e.message))
   page.on('console', (m) => m.type() === 'error' && record(m.text()))
+  const dialogsAnswered = watchDialogs(page)
   const noErrors = (check = assert) => {
     check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' / ') : ''))
+    dialogsAnswered(check)
     const missing = expectErrors.filter((re) => !expected.some((text) => matches(text, re)))
     if (expectErrors.length) check(missing.length === 0, 'every expected console error appeared' + (missing.length ? ', missing: ' + missing.join(' ') : ''))
   }

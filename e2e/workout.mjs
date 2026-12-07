@@ -4,7 +4,6 @@ import { addExercise, appUrl, assert, closePicker, createWorkoutPlan, exactly, F
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY })
-page.on('dialog', (d) => d.accept())
 await openFresh(page, URL)
 
 const dayBefore = (n) => fromIsoDate(addDays(FIXED_TODAY, -n))

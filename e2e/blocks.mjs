@@ -1,10 +1,9 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addExercise, appUrl, assert, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser)
-page.on('dialog', (d) => d.accept())
 await openFresh(page, URL + '#treino')
 
 const blocks = page.getByRole('region', { name: 'Blocos' })
@@ -115,6 +114,11 @@ assert(await card('Bloco B').getAttribute('aria-current') === 'true', 'the plan 
 assert(await noHorizontalScroll(page), 'Plano de treino with two blocks has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/blocks-plan-mobile.png`, fullPage: true })
 
+const REMOVE_B = 'Remover o Bloco B e os seus dias? Os treinos registados ficam.'
+confirmNext(page, REMOVE_B, { accept: false })
+await page.getByRole('button', { name: 'Remover bloco' }).click()
+assert((await blocks.locator('.block-card-name').allTextContents()).join('|') === 'Bloco A|Bloco B', 'Cancelar on the confirm keeps Bloco B')
+confirmNext(page, REMOVE_B)
 await page.getByRole('button', { name: 'Remover bloco' }).click()
 assert((await blocks.locator('.block-card-name').allTextContents()).join('|') === 'Bloco A', 'Remover bloco removes the selected block')
 assert(await page.getByRole('button', { name: 'Remover bloco' }).count() === 0, 'and the last one stays')

@@ -2,7 +2,7 @@ import type { StoreAccess } from '../modules/sync/sync.ts'
 import { Notice } from './Notice.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
 import { reloadPage } from './reloadPage.ts'
-import { SERVER_ERROR } from './texts.ts'
+import { midSentence, SERVER_DOWN, SERVER_ERROR } from './texts.ts'
 
 const BLOCKED = 'Só leitura: este navegador não deixa o Treino guardar dados'
 
@@ -23,8 +23,8 @@ export function ReadOnlyLine({ access }: { access: Exclude<StoreAccess['kind'], 
         </Notice>
       )
     case 'serverDown':
-      return <NoData cause="o servidor não respondeu" />
+      return <NoData cause={midSentence(SERVER_DOWN)} />
     case 'serverBroken':
-      return <NoData cause={SERVER_ERROR.toLowerCase()} />
+      return <NoData cause={midSentence(SERVER_ERROR)} />
   }
 }

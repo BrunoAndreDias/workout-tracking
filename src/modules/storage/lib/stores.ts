@@ -14,17 +14,11 @@ export interface StoreDef<T> {
   parse(raw: unknown): T | null
   toDoc(value: T): object
   fresh(): T
-  serialize?(value: T): string
+  readonly cachesItems: boolean
 }
 
 const store = <T>(def: StoreDef<T>): StoreDef<T> => def
 
-const sessionText = new WeakMap<WorkoutSession, string>()
-const sessionJson = (session: WorkoutSession): string => {
-  let text = sessionText.get(session)
-  if (text === undefined) sessionText.set(session, (text = JSON.stringify(session)))
-  return text
-}
 
 export const STORE_NAMES = ['exercises', 'workoutPlans', 'workoutSessions', 'equipment'] as const
 
@@ -38,6 +32,7 @@ export const STORES = {
     parse: parseExercises,
     toDoc: (exercises) => ({ exercises }),
     fresh: () => [],
+    cachesItems: false,
   }),
   workoutPlans: store<WorkoutPlanState>({
     address: STORE_ADDRESS.workoutPlans,
@@ -46,6 +41,7 @@ export const STORES = {
     parse: parseWorkoutPlans,
     toDoc: ({ plans, activePlanId }) => ({ plans, activePlanId }),
     fresh: () => ({ plans: [], activePlanId: null }),
+    cachesItems: false,
   }),
   workoutSessions: store<readonly WorkoutSession[]>({
     address: STORE_ADDRESS.workoutSessions,
@@ -54,7 +50,7 @@ export const STORES = {
     parse: parseWorkoutSessions,
     toDoc: (sessions) => ({ sessions }),
     fresh: () => [],
-    serialize: (sessions) => `{"version":${WORKOUT_SESSIONS_SCHEMA_VERSION},"sessions":[${sessions.map(sessionJson).join(',')}]}`,
+    cachesItems: true,
   }),
   equipment: store<EquipmentState>({
     address: STORE_ADDRESS.equipment,
@@ -63,6 +59,7 @@ export const STORES = {
     parse: parseEquipment,
     toDoc: ({ custom, gyms, activeGymId, needs }) => ({ custom, gyms, activeGymId, needs }),
     fresh: freshEquipment,
+    cachesItems: false,
   }),
 } satisfies Record<StoreName | keyof typeof STORE_ADDRESS, unknown>
 
@@ -74,7 +71,23 @@ const STORE_DEFS: StoreDefs = STORES
 
 export const storeDef = <N extends StoreName>(name: N): StoreDef<AppData[N]> => STORE_DEFS[name]
 
-export const serializeStore = <T>(def: StoreDef<T>, value: T): string => def.serialize?.(value) ?? JSON.stringify({ version: def.version, ...def.toDoc(value) })
+const itemText = new WeakMap<object, string>()
+
+function itemJson(item: unknown): string {
+  if (typeof item !== 'object' || item === null) return JSON.stringify(item)
+  let text = itemText.get(item)
+  if (text === undefined) itemText.set(item, (text = JSON.stringify(item)))
+  return text
+}
+
+export function serializeStore<T>(def: StoreDef<T>, value: T): string {
+  const doc: Record<string, unknown> = { version: def.version, ...def.toDoc(value) }
+  if (!def.cachesItems) return JSON.stringify(doc)
+  const fields = Object.entries(doc)
+    .filter(([, field]) => field !== undefined)
+    .map(([key, field]) => `${JSON.stringify(key)}:${Array.isArray(field) ? `[${field.map(itemJson).join(',')}]` : JSON.stringify(field)}`)
+  return `{${fields.join(',')}}`
+}
 
 export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData {
   const at = <N extends StoreName>(name: N): AppData[N] => fn(name, storeDef(name))

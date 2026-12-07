@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-06T11:03:35.430Z",
-  "commit": "5b02f1a+dirty",
-  "label": "cross-origin isolated",
+  "at": "2026-12-07T07:31:49.348Z",
+  "commit": "b45a003",
+  "label": "sessions text built from toDoc",
   "cpuSlowdown": 4,
   "work": {
     "sessions": 208,
@@ -11,54 +11,54 @@
   "runs": 7,
   "metrics": {
     "coldLoadMs": {
-      "median": 162.7,
-      "min": 161.3,
-      "max": 166.2
+      "median": 156.3,
+      "min": 154.3,
+      "max": 158.5
     },
     "warmLoadMs": {
-      "median": 44.2,
-      "min": 42.6,
-      "max": 46.2
+      "median": 42.9,
+      "min": 40.8,
+      "max": 49.1
     },
     "fcpMs": {
-      "median": 168,
-      "min": 166.6,
-      "max": 172.4
+      "median": 163.4,
+      "min": 162,
+      "max": 164.8
     },
     "lcpMs": {
-      "median": 168,
-      "min": 166.6,
-      "max": 172.4
+      "median": 163.4,
+      "min": 162,
+      "max": 164.8
     },
     "startSessionMs": {
-      "median": 34.6,
-      "min": 34.1,
-      "max": 38.3
+      "median": 32.4,
+      "min": 31.7,
+      "max": 33.1
     },
     "tickMs": {
-      "median": 7.4,
-      "min": 6,
-      "max": 8.4
+      "median": 6.9,
+      "min": 5.9,
+      "max": 7.7
     },
     "typeKgMs": {
-      "median": 5.9,
-      "min": 5.3,
-      "max": 6.8
+      "median": 5.2,
+      "min": 4.6,
+      "max": 6.5
     },
     "planTabMs": {
-      "median": 31.4,
-      "min": 25.6,
-      "max": 38.7
+      "median": 28.1,
+      "min": 23.7,
+      "max": 32.2
     },
     "registoTabMs": {
-      "median": 13.8,
-      "min": 10.4,
-      "max": 15.7
+      "median": 16.4,
+      "min": 9.6,
+      "max": 21.3
     },
     "jsKB": {
-      "median": 114.6,
-      "min": 114.6,
-      "max": 114.6
+      "median": 114.7,
+      "min": 114.7,
+      "max": 114.7
     },
     "cssKB": {
       "median": 8.8,
@@ -71,9 +71,9 @@
       "max": 96.9
     },
     "apiKB": {
-      "median": 17.7,
-      "min": 17.7,
-      "max": 17.7
+      "median": 17.6,
+      "min": 17.6,
+      "max": 17.6
     }
   }
 }

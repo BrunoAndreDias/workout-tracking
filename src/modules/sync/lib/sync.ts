@@ -102,6 +102,7 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   const listeners = new Set<() => void>()
   let status: SyncStatus = 'connected'
   let retry: ReturnType<typeof setTimeout> | undefined
+  let brokenLogged = false
 
   const saveMeta = () => {
     syncedRecord.save(synced)
@@ -116,6 +117,7 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
     delete synced[address]
   }
   const setStatus = (next: SyncStatus) => {
+    if (RANK[next] < RANK.broken) brokenLogged = false
     if (RANK[status] > RANK.broken && RANK[next] <= RANK[status]) return
     clearTimeout(retry)
     if (next === 'offline') retry = setTimeout(() => void flush(), retryMs)
@@ -128,8 +130,9 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
     console.error('Sync failed', error)
     setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
   }
-  const broken = (answer: { readonly status: number; readonly body: unknown }): 'broken' => {
-    if (status !== 'broken') console.error('Sync: the server answered with an error', answer.status, answer.body)
+  const logBroken = (answer: { readonly status: number; readonly body: unknown }): 'broken' => {
+    if (!brokenLogged) console.error('Sync: the server answered with an error', answer.status, answer.body)
+    brokenLogged = true
     return 'broken'
   }
   const unpend = (address: StoreAddress) => {
@@ -146,7 +149,7 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
     const answer = await requestJson(request, `${STORES_PATH}/${encodeURIComponent(address)}`, init, parsePutReply, pushTimeoutMs)
     if (answer.kind === 'conflict') conflicts.add(address)
     if (answer.kind === 'refused') refused.add(address)
-    if (answer.kind === 'broken') return broken(answer)
+    if (answer.kind === 'broken') return logBroken(answer)
     if (answer.kind !== 'ok') return answer.kind
     inStep(address, answer.body.rev, doc)
     if (storage.getItem(address) === doc) unpend(address)
@@ -197,7 +200,7 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
       case 'conflict':
       case 'refused':
       case 'broken':
-        return { kind: broken(answer) }
+        return { kind: logBroken(answer) }
     }
   }
 

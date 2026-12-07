@@ -7,6 +7,7 @@ import { STORE_ADDRESS } from '../../storage/addresses.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 const EXERCISES = STORE_ADDRESS.exercises
+const EQUIPMENT = STORE_ADDRESS.equipment
 const TIMINGS = { ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000, brokenRetryMs: 5000 }
 
 let logged: unknown[][]
@@ -46,16 +47,51 @@ describe('startSync when the server answers with an error', () => {
     expect(sync.status()).toBe('connected')
   })
 
-  it('says broken for a 4xx on the list fetch, and for a list the client cannot read', async () => {
+  it('says broken for a 4xx or a 409 on the list fetch, and for a list the client cannot read', async () => {
     const server = fakeServer({ [PLANS]: { doc: '"p"', rev: 1 } })
     server.answerList = failing(400)
+    expect((await startSync({ storage: memoryStorage(), warning: createStorageWarning(), fetch: server.fetch, ...TIMINGS })).status()).toBe('broken')
+    server.answerList = failing(409)
     expect((await startSync({ storage: memoryStorage(), warning: createStorageWarning(), fetch: server.fetch, ...TIMINGS })).status()).toBe('broken')
     server.answerList = () => Response.json(['from a newer server'])
     expect((await startSync({ storage: memoryStorage(), warning: createStorageWarning(), fetch: server.fetch, ...TIMINGS })).status()).toBe('broken')
     expect(logged.map(([label, status]) => [label, status])).toEqual([
       ['Sync: the server answered with an error', 400],
+      ['Sync: the server answered with an error', 409],
       ['Sync: the server answered with an error', 200],
     ])
+  })
+
+  it('logs once when several stores answer 500 in one send, and again after the server answered', async () => {
+    const keys = [EXERCISES, PLANS, EQUIPMENT]
+    const server = fakeServer(Object.fromEntries(keys.map((key) => [key, { doc: '"a"', rev: 1 }])))
+    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), fetch: server.fetch, ...TIMINGS, debounceMs: 60_000 })
+    server.answerPut = failing(500)
+    for (const key of keys) sync.storage.setItem(key, '"b"')
+    await sync.flush()
+    await sync.flush()
+    expect(sync.status()).toBe('broken')
+    expect(logged).toHaveLength(1)
+    server.answerPut = () => null
+    await sync.flush()
+    expect(sync.status()).toBe('connected')
+    server.answerPut = failing(502)
+    sync.storage.setItem(PLANS, '"c"')
+    await sync.flush()
+    expect(logged.map(([, status]) => status)).toEqual([500, 502])
+  })
+
+  it('logs a 500 once under a refused change, whose line stays', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
+    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), fetch: server.fetch, ...TIMINGS, debounceMs: 60_000 })
+    server.answerPut = (key) => (key === PLANS ? new Response(null, { status: 413 }) : new Response(null, { status: 500 }))
+    sync.storage.setItem(PLANS, '"q"')
+    sync.storage.setItem(EXERCISES, '"b"')
+    await sync.flush()
+    await sync.flush()
+    await sync.flush()
+    expect(sync.status()).toBe('refused')
+    expect(logged.map(([, status]) => status)).toEqual([500])
   })
 
   it('shows a conflict over broken', async () => {

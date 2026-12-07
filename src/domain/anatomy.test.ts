@@ -40,9 +40,13 @@ describe('what each catalog Exercise works', () => {
 })
 
 describe('the body map’s names', () => {
-  it('calls a region that is a whole muscle group by the same name as the Exercise catalog', () => {
-    expect(REGIONS.hamstrings.label).toBe(MUSCLE_LABEL.hamstrings)
-    expect(REGIONS.quads.label).toBe(MUSCLE_LABEL.quadriceps)
-    expect(REGIONS.chest.label).toBe(MUSCLE_LABEL.chest)
+  it.each(['chest', 'biceps', 'triceps', 'forearms', 'abs', 'glutes', 'quads', 'hamstrings', 'calves'] as const)('calls the %s region by its muscle group’s name in the Exercise catalog', (region) => {
+    const { group, label } = REGIONS[region]
+    expect(group).not.toBeNull()
+    expect(label).toBe(group && MUSCLE_LABEL[group])
+  })
+
+  it('calls the hamstrings Posteriores on the body map, as in the Exercise catalog', () => {
+    expect(REGIONS.hamstrings.label).toBe('Posteriores')
   })
 })

@@ -1,18 +1,17 @@
 import { hasId } from '../../../domain/ids.ts'
 import { planReducer } from '../../../domain/planReducer.ts'
 import type { PlanAction } from '../../../domain/planReducer.ts'
-import { startSession } from '../../../domain/sessions.ts'
-import type { ExerciseSuggestion } from '../../../domain/sessions.ts'
 import type { IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
 import { findDay } from '../../../domain/workouts.ts'
 import type { WorkoutState } from '../../../domain/workouts.ts'
+import { newSession } from '../../workout-session/newSession.ts'
 import { changeSession } from '../../workout-session/sessionChange.ts'
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
 
 export type WorkoutAction =
   | PlanAction
   | SessionChange
-  | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; dayId: WorkoutDayId | null; suggestions: readonly ExerciseSuggestion[] }
+  | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; dayId: WorkoutDayId | null }
   | { type: 'deleteSession'; sessionId: WorkoutSessionId }
 
 function changeOneSession(state: WorkoutState, change: SessionChange): WorkoutState {
@@ -28,7 +27,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'startSession': {
       if (hasId(state.sessions, action.sessionId)) return state
       const day = action.dayId === null ? null : (findDay(state.plans, action.dayId) ?? null)
-      return { ...state, sessions: [...state.sessions, startSession(action.sessionId, action.date, day, action.suggestions)] }
+      return { ...state, sessions: [...state.sessions, newSession(state, day, action.date, action.sessionId)] }
     }
     case 'deleteSession':
       return { ...state, sessions: state.sessions.filter((s) => s.id !== action.sessionId) }

@@ -4,7 +4,6 @@ import type { IsoDate } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
 import { daysOf } from '../domain/splits.ts'
 import { findDay, nameLookup } from '../domain/workouts.ts'
-import { startSuggestions } from '../modules/suggested-target/startSuggestions.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange } from '../modules/block-state/index.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
@@ -65,8 +64,7 @@ export function WorkoutView({ date, today, onDate }: Props) {
     onDate(to)
   }
   const start = (day: WorkoutDay | null) => {
-    const dayId = day?.id ?? null
-    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId, suggestions: startSuggestions(state, dayId, date) })
+    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId: day?.id ?? null })
     setAdding(false)
   }
 

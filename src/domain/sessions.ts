@@ -1,8 +1,7 @@
 import { addDays } from './dates.ts'
-import type { ExerciseId, IsoDate, WorkoutSessionId } from './types.ts'
-import { cardioFromPlan } from './sessionCardio.ts'
-import { aimedAt, EMPTY_SET, isDone } from './workouts.ts'
-import type { DoneSet, PendingSet, RirTarget, SessionExercise, SetTarget, WorkoutDay, WorkoutSession } from './workouts.ts'
+import type { ExerciseId, IsoDate } from './types.ts'
+import { aimedAt, isDone } from './workouts.ts'
+import type { DoneSet, RirTarget, WorkoutSession } from './workouts.ts'
 
 export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): { sets: DoneSet[]; aimed: RirTarget | null } | null {
   let found: { sets: DoneSet[]; aimed: RirTarget | null } | null = null
@@ -16,22 +15,6 @@ export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: Ex
     foundDate = session.date
   }
   return found
-}
-
-export interface ExerciseSuggestion {
-  readonly exerciseId: ExerciseId
-  readonly target: SetTarget
-  readonly reason: string
-}
-
-export function startSession(id: WorkoutSessionId, date: IsoDate, day: WorkoutDay | null, suggestions: readonly ExerciseSuggestion[]): WorkoutSession {
-  const exercises = (day?.exercises ?? []).map((p): SessionExercise => {
-    const s = suggestions.find((x) => x.exerciseId === p.exerciseId)
-    if (!s) return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(EMPTY_SET) }
-    const set: PendingSet = { done: false, kg: s.target.kg, reps: s.target.reps, rir: null }
-    return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: s.target, reason: s.reason }
-  })
-  return { id, date, workoutDayId: day?.id ?? null, exercises, ...(day?.cardio && { cardio: cardioFromPlan(day.cardio) }) }
 }
 
 export const sessionsOn = (sessions: readonly WorkoutSession[], date: IsoDate): WorkoutSession[] => sessions.filter((s) => s.date === date)

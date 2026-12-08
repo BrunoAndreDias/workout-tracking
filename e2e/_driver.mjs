@@ -53,8 +53,12 @@ export class FlowError extends Error {
   }
 }
 
-export const readStored = (page) =>
-  page.evaluate((keys) => Object.fromEntries(keys.map(([name, key]) => [name, JSON.parse(localStorage.getItem(key) ?? 'null')])), Object.entries(STORE_ADDRESS))
+export const afterPaint = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))))
+
+export const readStored = async (page) => {
+  await afterPaint(page)
+  return page.evaluate((keys) => Object.fromEntries(keys.map(([name, key]) => [name, JSON.parse(localStorage.getItem(key) ?? 'null')])), Object.entries(STORE_ADDRESS))
+}
 
 export const storeKeyUrl = (url, key) => new URL(key ? `api/stores/${encodeURIComponent(key)}` : 'api/stores', url).href
 

@@ -18,6 +18,12 @@ describe('exercise notes', () => {
     ])
   })
 
+  it('changes nothing for a note left as it was or an Exercise the session does not have', () => {
+    const note = (exerciseId: ExerciseId, text: string): SessionChange => ({ type: 'setExerciseNote', sessionId: S1, exerciseId, text, now: at('2026-10-06T18:40:00') })
+    const s = log(start, [note(SUPINO, 'Bem')])
+    expect(log(s, [note(SUPINO, 'Bem'), note(REMO, ''), note(ids.exercise('agachamento'), 'Bem')])).toBe(s)
+  })
+
   it('removes the note, key and all, when cleared to blank', () => {
     const s = log(start, [
       { type: 'setExerciseNote', sessionId: S1, exerciseId: REMO, text: 'Bem', now: at('2026-10-06T18:40:00') },

@@ -16,9 +16,13 @@ function withMinutes(cardio: SessionCardio, minutes: number | null): SessionCard
 }
 
 function withDone(cardio: SessionCardio, done: boolean): SessionCardio {
+  if (cardio.done === done) return cardio
   if (!done) return { ...cardio, done: false }
   return tickedCardio(cardio) ?? cardio
 }
+
+const changedCardio = (session: WorkoutSession, cardio: SessionCardio, next: SessionCardio): WorkoutSession =>
+  next === cardio ? session : withCardio(session, next)
 
 export function changeCardio(session: WorkoutSession, change: SessionCardioChange): WorkoutSession {
   const { cardio } = session
@@ -29,7 +33,7 @@ export function changeCardio(session: WorkoutSession, change: SessionCardioChang
       if (!cardio || (change.minutes !== null && !isLoggedCardioMinutes(change.minutes))) return session
       return withCardio(session, withMinutes(cardio, change.minutes))
     case 'setSessionCardioDone':
-      return cardio ? withCardio(session, withDone(cardio, change.done)) : session
+      return cardio ? changedCardio(session, cardio, withDone(cardio, change.done)) : session
     case 'removeSessionCardio':
       return cardio ? withCardio(session, null) : session
   }

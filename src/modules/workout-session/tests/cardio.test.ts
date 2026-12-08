@@ -22,13 +22,16 @@ describe('a Cardio in a Workout Session', () => {
     const s = log(blank, [add, minutes(0)])
     expect(s.cardio?.minutes).toBe(0)
     expect(log(s, [minutes(600)]).cardio?.minutes).toBe(600)
-    expect(log(s, [minutes(2.5), minutes(-1)])).toEqual(s)
+    expect(log(s, [minutes(2.5), minutes(-1)])).toBe(s)
   })
 
   it('marks it done as it stands, and only once it has minutes', () => {
     const empty = log(blank, [add])
-    expect(log(empty, [markDone(true)])).toEqual(empty)
+    expect(log(empty, [markDone(true)])).toBe(empty)
+    expect(log(empty, [markDone(false)])).toBe(empty)
+    expect(log(blank, [markDone(true)])).toBe(blank)
     const s = log(empty, [minutes(20), markDone(true)])
+    expect(log(s, [markDone(true)])).toBe(s)
     expect(s.cardio).toEqual({ done: true, minutes: 20, at: 0 })
     expect(log(s, [minutes(35)]).cardio).toEqual({ done: true, minutes: 35, at: 0 })
     expect(log(s, [markDone(false)]).cardio).toEqual({ done: false, minutes: 20, at: 0 })

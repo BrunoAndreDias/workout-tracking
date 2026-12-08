@@ -36,17 +36,18 @@ export interface SessionChanged {
   readonly exercises: readonly Exercise[]
 }
 
-const updateExercise = (session: WorkoutSession, exerciseId: ExerciseId, fn: (exercise: SessionExercise) => SessionExercise): WorkoutSession => ({
-  ...session,
-  exercises: session.exercises.map((e) => (e.exerciseId === exerciseId ? fn(e) : e)),
-})
-
-function updateSets(session: WorkoutSession, exerciseId: ExerciseId, fn: (sets: readonly LoggedSet[]) => readonly LoggedSet[]): WorkoutSession {
+function updateExercise(session: WorkoutSession, exerciseId: ExerciseId, fn: (exercise: SessionExercise) => SessionExercise): WorkoutSession {
   const exercise = session.exercises.find((e) => e.exerciseId === exerciseId)
-  if (!exercise) return session
-  const sets = fn(exercise.sets)
-  return sets === exercise.sets ? session : updateExercise(session, exerciseId, (e) => ({ ...e, sets }))
+  const next = exercise && fn(exercise)
+  if (!next || next === exercise) return session
+  return { ...session, exercises: session.exercises.map((e) => (e === exercise ? next : e)) }
 }
+
+const updateSets = (session: WorkoutSession, exerciseId: ExerciseId, fn: (sets: readonly LoggedSet[]) => readonly LoggedSet[]): WorkoutSession =>
+  updateExercise(session, exerciseId, (e) => {
+    const sets = fn(e.sets)
+    return sets === e.sets ? e : { ...e, sets }
+  })
 
 function addExercise(session: WorkoutSession, change: Extract<SessionChange, { type: 'addSessionExercise' }>, history: SessionHistory): SessionChanged {
   const resolved = resolveExercise(history.exercises, change.name, change.newExerciseId)

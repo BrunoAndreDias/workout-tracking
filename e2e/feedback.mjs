@@ -10,7 +10,7 @@ await page.getByRole('region', { name: 'Dados' }).waitFor()
 
 const status = await page.request.get(new globalThis.URL('api/feedback', URL).href)
 assert(JSON.stringify(await status.json()) === '{"enabled":false}', 'under WORKOUT_TEST=1 the feedback endpoint says it is off')
-await answered
+await (await answered).finished()
 await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 assert(await page.getByRole('button', { name: 'Enviar feedback' }).count() === 0, 'under WORKOUT_TEST=1 there is no Enviar feedback button')
 

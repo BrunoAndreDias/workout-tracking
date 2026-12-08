@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, fakeWhisper, FAKE_MIC_ARGS, openFresh, openPage, openWorkoutTab, readStored, trackMicStreamsOnLoad } from './_driver.mjs'
+import { appUrl, assert, dictationSettled, fakeWhisper, FAKE_MIC_ARGS, holdRecording, micReleased, openFresh, openPage, openWorkoutTab, readStored, trackMicStreamsOnLoad } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
@@ -15,48 +15,65 @@ await page.context().route('**/__fake-whisper', async (route) => {
   await route.fallback()
 })
 await trackMicStreamsOnLoad(page)
+await page.addInitScript(() => {
+  window.e2eResults = 0
+  const AppWorker = window.Worker
+  window.Worker = class extends AppWorker {
+    constructor(...args) {
+      super(...args)
+      this.addEventListener('message', (e) => { if (e.data?.type === 'result') setTimeout(() => { window.e2eResults++ }) })
+    }
+  }
+})
 await openFresh(page, URL + '#treino')
 
 await page.getByRole('button', { name: 'Treino livre' }).click()
 const notes = page.getByLabel('Notas do treino', { exact: true })
-const dictateButton = () => notes.locator('xpath=..').getByRole('button', { name: 'Ditar nota' })
+const field = notes.locator('xpath=..')
+const dictateButton = () => field.getByRole('button', { name: 'Ditar nota' })
 await notes.fill('Bom treino.')
 
 await dictateButton().click()
-await page.getByRole('button', { name: 'Parar ditado' }).waitFor()
-await page.waitForTimeout(500)
+await holdRecording(field, 500)
 await openWorkoutTab(page, 'Material')
+await micReleased(page)
 await openWorkoutTab(page, 'Registo')
-await dictateButton().waitFor()
-await page.waitForTimeout(500)
+await dictationSettled(field)
 assert(await notes.inputValue() === 'Bom treino.', 'leaving the note while recording drops the recording')
-assert(asked === 0, 'a recording dropped before its stop is never transcribed')
 
 await dictateButton().click()
-await page.waitForTimeout(500)
+await holdRecording(field, 500)
 await page.getByRole('button', { name: 'Parar ditado' }).click()
 await page.waitForFunction(() => document.querySelector('[aria-label="Notas do treino"]').value.length > 12)
+await dictationSettled(field)
 assert(await notes.inputValue() === 'Bom treino. dois ovos', 'a dictation appends its text')
+assert(asked === 1, 'a recording dropped before its stop is never transcribed')
 
 await dictateButton().click()
-await page.waitForTimeout(500)
+await holdRecording(field, 500)
 await page.getByRole('button', { name: 'Parar ditado' }).click()
 await page.locator('.dictate-status').filter({ hasText: 'A transcrever…' }).waitFor()
 await openWorkoutTab(page, 'Material')
 release()
-await page.waitForTimeout(500)
+await page.waitForFunction(() => window.e2eResults === 2)
 await openWorkoutTab(page, 'Registo')
-await dictateButton().waitFor()
+await dictationSettled(field)
 assert(await notes.inputValue() === 'Bom treino. dois ovos', 'leaving the note while it transcribes drops the text')
 assert((await readStored(page)).workoutSessions.sessions[0].note.text === 'Bom treino. dois ovos', 'and the stored note keeps only the first dictation')
 
 await page.evaluate(() => { window.e2eHoldMic = true })
 await dictateButton().click()
 await page.waitForFunction(() => typeof window.e2eReleaseMic === 'function')
+assert(await field.locator('.dictate-btn').getAttribute('data-state') === 'starting', 'the button says starting while the microphone is asked for')
+assert(await dictateButton().isDisabled(), 'and a second tap cannot ask for a second microphone')
 await openWorkoutTab(page, 'Material')
 await page.evaluate(() => window.e2eReleaseMic())
-await page.waitForTimeout(500)
-assert(await page.evaluate(() => window.e2eStreams.every((s) => s.getTracks().every((t) => t.readyState === 'ended'))), 'leaving the note while the microphone is still being asked for leaves no microphone open')
+await micReleased(page)
+assert(await page.evaluate(() => window.e2eStreams.length) === 4, 'leaving the note while the microphone is still being asked for closes the microphone it opens')
+await openWorkoutTab(page, 'Registo')
+await dictationSettled(field)
+assert(await notes.inputValue() === 'Bom treino. dois ovos', 'no dropped dictation has changed the note by the end')
+assert(asked === 2, 'and only the two recordings that reached their stop were transcribed')
 
 noErrors()
 await browser.close()

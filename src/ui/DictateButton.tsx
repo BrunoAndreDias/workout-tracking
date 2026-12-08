@@ -6,7 +6,7 @@ import { useDictation } from './useDictation.ts'
 export function DictateButton({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const dictation = useDictation((text) => onChange(appendDictation(value, text)))
   if (!dictation.supported) return null
-  const { recording, busy, failed, status, toggle } = dictation
+  const { state, recording, busy, failed, status, toggle } = dictation
 
   return (
     <>
@@ -15,6 +15,7 @@ export function DictateButton({ value, onChange }: { value: string; onChange: (v
         className={`icon-btn dictate-btn${recording ? ' recording' : ''}`}
         aria-label={recording ? 'Parar ditado' : 'Ditar nota'}
         aria-pressed={recording}
+        data-state={state}
         disabled={busy}
         onClick={toggle}
       >

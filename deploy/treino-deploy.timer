@@ -1,8 +1,8 @@
 [Unit]
-Description=Check hourly for a new Treino on main
+Description=Check every 5 minutes for a new Treino on main
 
 [Timer]
-OnCalendar=hourly
+OnCalendar=*:0/5
 Persistent=true
 
 [Install]

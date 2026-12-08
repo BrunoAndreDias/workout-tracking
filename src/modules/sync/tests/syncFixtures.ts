@@ -45,7 +45,7 @@ function replyThatThrows(error: Error): Response {
 }
 
 export function throwOnNextPut(server: ReturnType<typeof fakeServer>, address: string): Error {
-  const error = new Error('a bug in the sync code')
+  const error = new Error('a reply whose status throws')
   const answer = server.answerPut
   server.answerPut = (key) => {
     if (key !== address) return answer(key)
@@ -56,7 +56,7 @@ export function throwOnNextPut(server: ReturnType<typeof fakeServer>, address: s
 }
 
 export function throwOnNextList(server: ReturnType<typeof fakeServer>): Error {
-  const error = new Error('a bug in the sync code')
+  const error = new Error('a reply whose status throws')
   const answer = server.answerList
   server.answerList = () => {
     server.answerList = answer

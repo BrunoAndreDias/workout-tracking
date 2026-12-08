@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { endpoint, send } from './json.ts'
 import type { Endpoint } from './json.ts'
 import { BUSY_TIMEOUT_PRAGMA, dbPath } from './storeApi.ts'
+import { storePath } from '../src/modules/store-server/serverRules.ts'
 
 function emptyDatabase(path: string) {
   if (!existsSync(path)) return
@@ -22,7 +23,7 @@ export function resetDbPath(env: NodeJS.ProcessEnv): string {
 export function resetEndpoints(path: string): Readonly<Record<string, Endpoint>> {
   return {
     'GET /api/test-server': endpoint({ error: 'internal' }, (_req, res) => send(res, 200, { db: path })),
-    'DELETE /api/stores': endpoint({ error: 'internal' }, (_req, res) => {
+    [`DELETE ${storePath()}`]: endpoint({ error: 'internal' }, (_req, res) => {
       emptyDatabase(path)
       send(res, 200, {})
     }),

@@ -1,13 +1,13 @@
-import { isRecord } from './domain/records.ts'
-import { isStoreAddress } from './modules/storage/addresses.ts'
-import type { StoreAddress } from './modules/storage/addresses.ts'
+import { isRecord } from '../../../domain/records.ts'
+import { isStoreAddress } from '../../storage/addresses.ts'
+import type { StoreAddress } from '../../storage/addresses.ts'
 
 export interface Stored {
   readonly doc: string
   readonly rev: number
 }
 
-export interface PutBody {
+interface PutBody {
   readonly doc: string
   readonly baseRev: number | null
 }
@@ -21,13 +21,21 @@ interface CurrentReply {
   readonly rev: number
 }
 
-export const currentReply = (stored: Stored | null): CurrentReply => stored ?? { doc: null, rev: 0 }
-
 export type StoreList = Partial<Record<StoreAddress, Stored>>
 
 type StoreListReply = Partial<Record<StoreAddress, Stored | PutReply>>
 
 export type StoreRevs = Partial<Record<StoreAddress, number>>
+
+type Listed = { readonly kind: 'doc'; readonly doc: string; readonly rev: number } | { readonly kind: 'unchanged'; readonly rev: number }
+
+export type Listing = Partial<Record<StoreAddress, Listed>>
+
+const STORES_PATH = '/api/stores'
+
+export const storePath = (address?: StoreAddress): string => (address === undefined ? STORES_PATH : `${STORES_PATH}/${encodeURIComponent(address)}`)
+
+export const currentReply = (stored: Stored | null): CurrentReply => stored ?? { doc: null, rev: 0 }
 
 export const isRev = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1
 
@@ -58,6 +66,8 @@ function parseJsonText(text: string): unknown {
   }
 }
 
+export const putBody = (doc: string, baseRev: number | null): string => JSON.stringify({ doc, baseRev } satisfies PutBody)
+
 export function parsePut(text: string): PutBody | null {
   const body = parseJsonText(text)
   if (!isRecord(body)) return null
@@ -72,17 +82,17 @@ export function parsePutReply(body: unknown): PutReply | null {
   return isRev(rev) ? { rev } : null
 }
 
-export function parseStoreList(raw: unknown, unchanged: (address: StoreAddress, rev: number) => string | null): StoreList | null {
+export function readListReply(raw: unknown, held: StoreRevs): Listing | null {
   if (!isRecord(raw)) return null
-  const list: StoreList = {}
+  const listing: Listing = {}
   for (const [address, value] of Object.entries(raw)) {
     if (!isStoreAddress(address) || !isRecord(value)) continue
     const { doc, rev } = value
     if (!isRev(rev)) continue
-    const known = typeof doc === 'string' ? doc : doc === undefined ? unchanged(address, rev) : null
-    if (known !== null) list[address] = { doc: known, rev }
+    if (typeof doc === 'string') listing[address] = { kind: 'doc', doc, rev }
+    else if (doc === undefined && held[address] === rev) listing[address] = { kind: 'unchanged', rev }
   }
-  return list
+  return listing
 }
 
 type PutDecision = { readonly outcome: 'write' | 'same-doc'; readonly rev: number } | { readonly outcome: 'conflict' }
@@ -93,23 +103,6 @@ export function decidePut(current: Stored | null, doc: string, baseRev: number |
   return { outcome: 'write', rev: (current?.rev ?? 0) + 1 }
 }
 
-export function answerList(stored: StoreList, have: string | null): StoreListReply {
-  const revs: Partial<Record<string, number>> = parseHave(have)
-  return Object.fromEntries(Object.entries(stored).map(([address, s]) => [address, revs[address] === s.rev ? ({ rev: s.rev } satisfies PutReply) : s]))
-}
-
-export interface FeedbackReply {
-  readonly issueUrl: string | null
-  readonly error: string | null
-}
-
-export function parseFeedbackReply(body: unknown): FeedbackReply | null {
-  if (!isRecord(body)) return null
-  const issueUrl = typeof body.issueUrl === 'string' && body.issueUrl !== '' ? body.issueUrl : null
-  const error = typeof body.error === 'string' ? body.error : null
-  return issueUrl === null && error === null ? null : { issueUrl, error }
-}
-
-export function parseFeedbackEnabled(body: unknown): boolean | null {
-  return isRecord(body) && typeof body.enabled === 'boolean' ? body.enabled : null
+export function answerList(stored: StoreList, held: StoreRevs): StoreListReply {
+  return Object.fromEntries(Object.entries(stored).map(([address, s]) => [address, isStoreAddress(address) && held[address] === s.rev ? ({ rev: s.rev } satisfies PutReply) : s]))
 }

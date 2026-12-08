@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { failingStorage, fullStorage, memoryStorage } from '../../storage/memoryStorage.ts'
 import { openDeviceRecord } from '../deviceRecord.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
-import { fakeServer } from './syncFixtures.ts'
+import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import type { StorageWarningReporter } from '../../storage/warning.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../../storage/addresses.ts'
@@ -35,26 +35,26 @@ describe('sync bookkeeping this build cannot read', () => {
     ['a version that is not a number', JSON.stringify({ version: null, revs: {} })],
     ['a version held as text', JSON.stringify({ version: '2', revs: {} })],
   ])('is kept aside before the start writes its own: %s', async (_, text) => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage({ [META]: text })
-    await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     expect(storage.data[`${META}:unreadable:${NOW}`]).toBe(text)
     expect(JSON.parse(storage.data[META]).revs).toEqual({ [EXERCISES]: 1 })
   })
 
   it('counts as never written when it is empty, so the start writes its own with no copy', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage({ [META]: '' })
-    await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     expect(JSON.parse(storage.data[META]).revs).toEqual({ [EXERCISES]: 1 })
     expect(Object.keys(storage.data).filter((key) => key.includes(':unreadable:'))).toEqual([])
   })
 
   it('is left as it is when a later build gave it a version, while changes still reach the server', async () => {
     const newer = JSON.stringify({ version: 2, revs: { [EXERCISES]: 1 }, pending: [], fresh: [], later: true })
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage({ [EXERCISES]: '"a"', [META]: newer })
-    const sync = await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     sync.storage.setItem(EXERCISES, '"b"')
     await sync.flush()
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
@@ -63,10 +63,10 @@ describe('sync bookkeeping this build cannot read', () => {
   })
 
   it('stays in place while the storage has no room for its copy, and says the storage is full until there is', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = fullStorage({ [META]: '{nope' })
     storage.refuse = (key) => key.startsWith(`${META}:unreadable:`)
-    const sync = await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     expect(storage.data[META]).toBe('{nope')
     expect(page.storageFull()).toBe(true)
     storage.refuse = () => false
@@ -77,10 +77,10 @@ describe('sync bookkeeping this build cannot read', () => {
   })
 
   it('is written with no copy once another tab has replaced it, after the storage had no room for the copy', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = fullStorage({ [META]: '{nope' })
     storage.refuse = (key) => key.startsWith(`${META}:unreadable:`)
-    const sync = await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     storage.refuse = () => false
     storage.data[META] = JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [], fresh: [] })
     sync.storage.setItem(EXERCISES, '"b"')
@@ -90,10 +90,10 @@ describe('sync bookkeeping this build cannot read', () => {
   })
 
   it('is never written once a later read of it throws, while changes still reach the server', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = failingStorage({ [META]: '{nope' })
     storage.refuse = (key) => key.startsWith(`${META}:unreadable:`)
-    const sync = await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     const error = storage.failRead(META, 'always')
     storage.refuse = () => false
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -107,11 +107,11 @@ describe('sync bookkeeping this build cannot read', () => {
   })
 
   it('is never written in a page whose read of it threw', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = failingStorage({ [META]: 'kept' })
     const error = storage.failRead(META, 'always')
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const sync = await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     sync.storage.setItem(EXERCISES, '"b"')
     await sync.flush()
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
@@ -122,16 +122,16 @@ describe('sync bookkeeping this build cannot read', () => {
 
 describe('sync bookkeeping this build writes', () => {
   it('carries its version, so a newer build that adds a key is not taken for this one', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage()
-    await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     expect(JSON.parse(storage.data[META])).toEqual({ version: 1, revs: { [EXERCISES]: 1 }, pending: [] })
   })
 
   it('still reads a record an earlier build wrote with no version, and keeps its pending changes', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage({ [EXERCISES]: '"b"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [EXERCISES] }) })
-    const sync = await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     await sync.flush()
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
     expect(JSON.parse(storage.data[META])).toEqual({ version: 1, revs: { [EXERCISES]: 2 }, pending: [] })
@@ -145,18 +145,18 @@ describe('a synced-text record this build cannot read', () => {
     ['an older version', JSON.stringify({ version: 0, stores: {} })],
     ['no version', JSON.stringify({ stores: {} })],
   ])('is kept aside before the start writes its own: %s', async (_, text) => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage({ [SYNCED]: text })
-    await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     expect(storage.data[`${SYNCED}:unreadable:${NOW}`]).toBe(text)
     expect(JSON.parse(storage.data[SYNCED]).stores).toHaveProperty([EXERCISES, 'rev'], 1)
   })
 
   it('is left as it is when a later build wrote it at a newer version', async () => {
     const newer = JSON.stringify({ version: 2, stores: { [EXERCISES]: { rev: 1, hash: 'later', more: true } } })
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = memoryStorage({ [EXERCISES]: '"a"', [SYNCED]: newer })
-    const sync = await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     sync.storage.setItem(EXERCISES, '"b"')
     await sync.flush()
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })

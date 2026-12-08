@@ -12,13 +12,13 @@ describe('browser events', () => {
     const server = serverWithData()
     const opened = open(memoryStorage(), server)
     const page = await opened.opening
-    server.up = false
+    server.down = true
     page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
     await vi.waitFor(() => expect(page.access.kind === 'synced' && page.access.sync.status()).toBe('offline'))
-    server.up = true
-    expect(server.puts).toEqual([])
+    server.down = false
+    expect(server.saves).toEqual([])
     opened[target].dispatchEvent(new Event(event))
-    await vi.waitFor(() => expect(server.puts).toEqual([STORE_ADDRESS.equipment]))
+    await vi.waitFor(() => expect(server.saves).toEqual([STORE_ADDRESS.equipment]))
     expect(server.stores.get(STORE_ADDRESS.equipment)?.doc).toContain('Rua')
   })
 })

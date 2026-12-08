@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
+import { httpStoreServer, storePath } from '../src/modules/store-server/storeServer.ts'
 import { watchDialogs } from './_dialogs.mjs'
 
 export { toIsoDate }
@@ -60,25 +61,30 @@ export const readStored = async (page) => {
   return page.evaluate((keys) => Object.fromEntries(keys.map(([name, key]) => [name, JSON.parse(localStorage.getItem(key) ?? 'null')])), Object.entries(STORE_ADDRESS))
 }
 
-export const storeKeyUrl = (url, key) => new URL(key ? `api/stores/${encodeURIComponent(key)}` : 'api/stores', url).href
+const storeServer = (url) => httpStoreServer({ fetch, origin: url })
 
-const storesUrl = (url, name) => storeKeyUrl(url, name && STORE_ADDRESS[name])
-
-const serverEntry = async (page, url, name) => (await (await page.request.get(storesUrl(url))).json())[STORE_ADDRESS[name]]
+const describeOutcome = (answer) => (answer.kind === 'broken' ? `broken (${answer.status})` : answer.kind)
 
 export async function fetchServerStores(url) {
-  const res = await fetch(storesUrl(url))
-  if (!res.ok) throw new FlowError(`GET ${storesUrl(url)} answered ${res.status}`, 'check the server log')
-  return res.json()
+  const answer = await storeServer(url).list({})
+  if (answer.kind !== 'ok') throw new FlowError(`listing the stores of ${url} ended ${describeOutcome(answer)}`, 'check the server log')
+  return answer.stores
 }
 
-export async function readServerStore(page, url, name) {
-  const entry = await serverEntry(page, url, name)
+export async function saveStore(url, address, doc, baseRev) {
+  const answer = await storeServer(url).save(address, doc, baseRev)
+  if (answer.kind !== 'ok') throw new FlowError(`saving ${address} to ${url} ended ${describeOutcome(answer)}`, 'check the server log')
+}
+
+const serverEntry = async (url, name) => (await fetchServerStores(url))[STORE_ADDRESS[name]]
+
+export async function readServerStore(_page, url, name) {
+  const entry = await serverEntry(url, name)
   return entry ? JSON.parse(entry.doc) : null
 }
 
 export async function resetServer(page, url) {
-  const res = await page.request.delete(storesUrl(url))
+  const res = await page.request.delete(new URL(storePath(), url).href)
   if (!res.ok()) throw new FlowError(`${url} refused to reset its stores (${res.status()})`, 'drive a test server: npm run e2e, or verify-treino launch.sh, both start a server through scripts/testServer.mjs with a temp WORKOUT_DB')
 }
 
@@ -110,9 +116,8 @@ export const synced = (page) =>
 
 export async function putStore(page, url, name, doc) {
   await synced(page)
-  const current = await serverEntry(page, url, name)
-  const res = await page.request.put(storesUrl(url, name), { data: { doc: JSON.stringify(doc), baseRev: current?.rev ?? null } })
-  if (!res.ok()) throw new FlowError(`the server refused ${name} (${res.status()})`, 'check the server log')
+  const current = await serverEntry(url, name)
+  await saveStore(url, STORE_ADDRESS[name], JSON.stringify(doc), current?.rev ?? null)
 }
 
 export function putSessions(page, url, sessions) {
@@ -124,9 +129,7 @@ export function putSessions(page, url, sessions) {
 export async function seedStored(page, url, state) {
   await resetServer(page, url)
   for (const name of STORE_NAMES) {
-    if (state[name] == null) continue
-    const res = await page.request.put(storesUrl(url, name), { data: { doc: JSON.stringify(state[name]), baseRev: null } })
-    if (!res.ok()) throw new FlowError(`the server refused ${name} (${res.status()})`, 'check the server log')
+    if (state[name] != null) await saveStore(url, STORE_ADDRESS[name], JSON.stringify(state[name]), null)
   }
 }
 
@@ -237,11 +240,13 @@ export const offlineLine = (page) => page.getByRole('status').filter({ hasText: 
 
 export const serverGyms = async (page, url) => ((await readServerStore(page, url, 'equipment'))?.gyms ?? []).map((g) => g.name).join('|')
 
-const STORE_REQUESTS = '**/api/stores**'
+export const STORE_REQUESTS = `**${storePath()}**`
+
+export const isStoreRequest = (request, name) => request.url().endsWith(storePath(STORE_ADDRESS[name]))
 
 export async function failStoreRequests(page, { method, store, status } = {}) {
   let failed = 0
-  const matches = (request) => (!method || request.method() === method) && (!store || request.url().endsWith(`/api/stores/${encodeURIComponent(STORE_ADDRESS[store])}`))
+  const matches = (request) => (!method || request.method() === method) && (!store || isStoreRequest(request, store))
   const handler = (route) => {
     if (!matches(route.request())) return route.continue()
     failed++

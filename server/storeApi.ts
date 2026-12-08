@@ -8,8 +8,8 @@ import { toIsoDate } from '../src/domain/dates.ts'
 import { isStoreAddress, STORE_ADDRESSES } from '../src/modules/storage/addresses.ts'
 import type { StoreAddress } from '../src/modules/storage/addresses.ts'
 import { isRecord } from '../src/domain/records.ts'
-import { answerList, currentReply, decidePut, isRev, parsePut } from '../src/storeProtocol.ts'
-import type { PutReply, Stored, StoreList } from '../src/storeProtocol.ts'
+import { answerList, currentReply, decidePut, isRev, parseHave, parsePut, storePath } from '../src/modules/store-server/serverRules.ts'
+import type { PutReply, Stored, StoreList } from '../src/modules/store-server/serverRules.ts'
 
 export const BUSY_TIMEOUT_PRAGMA = 'PRAGMA busy_timeout = 5000;'
 
@@ -122,13 +122,13 @@ export const MAX_BODY_BYTES = 64 * 1024 * 1024
 export function storeEndpoint(stores: () => Stores, maxBodyBytes: number): Endpoint {
   return endpoint({ error: 'internal' }, async (req, res, url) => {
     const path = url.pathname
-    if (path === '/api/stores') {
-      if (req.method === 'GET') return send(res, 200, answerList(stores().all(), url.searchParams.get('have')))
+    if (path === storePath()) {
+      if (req.method === 'GET') return send(res, 200, answerList(stores().all(), parseHave(url.searchParams.get('have'))))
       return send(res, 405, { error: 'method not allowed' })
     }
-    const match = /^\/api\/stores\/([^/]+)$/.exec(path)
-    if (!match) return send(res, 404, { error: 'not found' })
-    const address = decodePath(match[1])
+    const named = path.startsWith(`${storePath()}/`) ? path.slice(storePath().length + 1) : ''
+    if (named === '' || named.includes('/')) return send(res, 404, { error: 'not found' })
+    const address = decodePath(named)
     if (address === null) return send(res, 400, { error: 'bad store address' })
     if (!isStoreAddress(address)) return send(res, 404, { error: `unknown store ${address}`, stores: STORE_ADDRESSES })
     if (req.method === 'GET') return send(res, 200, currentReply(stores().get(address)))

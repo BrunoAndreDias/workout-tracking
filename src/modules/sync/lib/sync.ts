@@ -6,9 +6,8 @@ import { isRecord } from '../../../domain/records.ts'
 import type { StorageReport } from '../../storage/warning.ts'
 import { DEVICE_ADDRESS, isStoreAddress, STORE_ADDRESSES } from '../../storage/addresses.ts'
 import type { StoreAddress } from '../../storage/addresses.ts'
-import { formatHave, isRev, parsePutReply, parseStoreList } from '../../../storeProtocol.ts'
-import type { PutBody, Stored, StoreList, StoreRevs } from '../../../storeProtocol.ts'
-import { requestJson } from '../../../requestJson.ts'
+import { isRev } from '../../store-server/storeServer.ts'
+import type { Listing, Stored, StoreList, StoreRevs, StoreServer } from '../../store-server/storeServer.ts'
 import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
 
 type SyncStatus = 'connected' | 'offline' | 'broken' | 'conflict' | 'refused' | 'failed'
@@ -30,23 +29,19 @@ interface SyncTimings {
   readonly debounceMs: number
   readonly retryMs: number
   readonly brokenRetryMs: number
-  readonly pullTimeoutMs: number
-  readonly pushTimeoutMs: number
 }
 
-export const SYNC_TIMINGS: SyncTimings = { debounceMs: 300, retryMs: 15_000, brokenRetryMs: 60_000, pullTimeoutMs: 4000, pushTimeoutMs: 20_000 }
+export const SYNC_TIMINGS: SyncTimings = { debounceMs: 300, retryMs: 15_000, brokenRetryMs: 60_000 }
 
 interface SyncOptions extends SyncTimings {
   readonly storage: BrowserStorage
   readonly warning: StorageReport
-  readonly fetch: typeof fetch
+  readonly server: StoreServer
 }
 
 const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, broken: 2, refused: 3, failed: 4, conflict: 5 }
 
 const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'connected')
-
-const STORES_PATH = '/api/stores'
 
 type StoreRead = { readonly kind: 'read'; readonly text: string | null } | { readonly kind: 'unread' }
 
@@ -56,12 +51,12 @@ export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { r
 
 type ServerCopy = { readonly kind: 'read'; readonly storage: BrowserStorage } | { readonly kind: 'unreachable' } | { readonly kind: 'broken'; readonly status: number }
 
-export async function readServerCopy(request: typeof fetch, timeoutMs: number): Promise<ServerCopy> {
-  const answer = await requestJson(request, STORES_PATH, {}, (body) => parseStoreList(body, () => null), timeoutMs)
+export async function readServerCopy(server: StoreServer): Promise<ServerCopy> {
+  const answer = await server.list({})
   if (answer.kind === 'offline') return { kind: 'unreachable' }
-  if (answer.kind !== 'ok') return { kind: 'broken', status: answer.status }
+  if (answer.kind === 'broken') return { kind: 'broken', status: answer.status }
   const storage = memoryStorage()
-  for (const [address, stored] of Object.entries(answer.body)) storage.setItem(address, stored.doc)
+  for (const [address, listed] of Object.entries(answer.stores)) if (listed.kind === 'doc') storage.setItem(address, listed.doc)
   return { kind: 'read', storage }
 }
 
@@ -81,7 +76,7 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   return meta
 }
 
-export async function startSync({ storage, warning, fetch: request, debounceMs, retryMs, brokenRetryMs, pullTimeoutMs, pushTimeoutMs }: SyncOptions): Promise<Sync> {
+export async function startSync({ storage, warning, server, debounceMs, retryMs, brokenRetryMs }: SyncOptions): Promise<Sync> {
   const metaRecord = openDeviceRecord(warning, storage, DEVICE_ADDRESS.sync, parseMeta, (value) => JSON.stringify({ version: META_VERSION, ...value }))
   const meta = metaRecord.value ?? emptyMeta()
   const syncedRecord = openSyncedTexts(warning, storage)
@@ -155,13 +150,12 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
       unpend(address)
       return 'connected'
     }
-    const init = { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ doc, baseRev: meta.revs[address] ?? null } satisfies PutBody) }
-    const answer = await requestJson(request, `${STORES_PATH}/${encodeURIComponent(address)}`, init, parsePutReply, pushTimeoutMs)
+    const answer = await server.save(address, doc, meta.revs[address] ?? null)
     if (answer.kind === 'conflict') conflicts.add(address)
     if (answer.kind === 'refused') refused.add(address)
     if (answer.kind === 'broken') return logBroken(answer)
     if (answer.kind !== 'ok') return answer.kind
-    inStep(address, answer.body.rev, doc)
+    inStep(address, answer.rev, doc)
     if (readText(address) === doc) unpend(address)
     return 'connected'
   }
@@ -199,19 +193,26 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   async function fetchRemote(): Promise<{ readonly kind: 'list'; readonly list: StoreList } | { readonly kind: 'offline' | 'broken' }> {
     const held: StoreRevs = {}
     for (const address of STORE_ADDRESSES) if (meta.revs[address] !== undefined && readText(address) !== null) held[address] = meta.revs[address]
-    const have = formatHave(held)
-    const url = have === '' ? STORES_PATH : `${STORES_PATH}?have=${encodeURIComponent(have)}`
-    const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (address, rev) => (meta.revs[address] === rev ? readText(address) : null)), pullTimeoutMs)
+    const answer = await server.list(held)
     switch (answer.kind) {
       case 'ok':
-        return { kind: 'list', list: answer.body }
+        return { kind: 'list', list: filledIn(answer.stores) }
       case 'offline':
         return { kind: 'offline' }
-      case 'conflict':
-      case 'refused':
       case 'broken':
         return { kind: logBroken(answer) }
     }
+  }
+
+  function filledIn(listing: Listing): StoreList {
+    const list: StoreList = {}
+    for (const address of STORE_ADDRESSES) {
+      const listed = listing[address]
+      if (!listed) continue
+      const doc = listed.kind === 'doc' ? listed.doc : readText(address)
+      if (doc !== null) list[address] = { doc, rev: listed.rev }
+    }
+    return list
   }
 
   const differs = (address: StoreAddress, text: string | null): boolean => {

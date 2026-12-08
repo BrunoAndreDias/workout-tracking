@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
-import { createWorkoutPlan, fetchServerStores, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, storeKeyUrl, synced, todayIso } from '../e2e/_driver.mjs'
+import { createWorkoutPlan, fetchServerStores, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, saveStore, synced, todayIso } from '../e2e/_driver.mjs'
 import { cliArgs, positiveInteger } from './cliArgs.ts'
 import { startTestServer } from './testServer.mjs'
 import { perfRecord } from './perfRecord.ts'
@@ -80,8 +80,7 @@ async function restoreStores(url, seeded) {
   for (const [key, now] of Object.entries(await fetchServerStores(url))) {
     if (!seeded[key]) throw new Error(`the server holds ${key}, which the seed never wrote; this harness cannot delete a store`)
     if (now.doc === seeded[key].doc) continue
-    const res = await fetch(storeKeyUrl(url, key), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ doc: seeded[key].doc, baseRev: now.rev }) })
-    if (!res.ok) throw new Error(`could not restore ${key} (${res.status})`)
+    await saveStore(url, key, seeded[key].doc, now.rev)
   }
 }
 

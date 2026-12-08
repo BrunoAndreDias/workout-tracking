@@ -1,5 +1,5 @@
 import type { WorkoutSessionId } from '../domain/types.ts'
-import type { SessionCardio } from '../domain/workouts.ts'
+import type { CardioRow } from '../modules/workout-session/sessionCard.ts'
 import { CountField } from './CountField.tsx'
 import { CheckIcon, CloseIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -8,7 +8,7 @@ import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   sessionId: WorkoutSessionId
-  cardio: SessionCardio
+  cardio: CardioRow
 }
 
 export function SessionCardioRow({ sessionId, cardio }: Props) {
@@ -32,7 +32,7 @@ export function SessionCardioRow({ sessionId, cardio }: Props) {
           className="set-tick"
           aria-pressed={cardio.done}
           aria-label="Cardio feito"
-          disabled={readOnly || (!cardio.done && cardio.minutes === null)}
+          disabled={readOnly || !cardio.canTick}
           onClick={() => dispatch({ type: 'setSessionCardioDone', sessionId, done: !cardio.done })}
         >
           <CheckIcon />

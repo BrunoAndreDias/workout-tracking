@@ -2,6 +2,7 @@ import { withCardio } from '../../../domain/cardioRows.ts'
 import type { WorkoutSessionId } from '../../../domain/types.ts'
 import { isLoggedCardioMinutes } from '../../../domain/workouts.ts'
 import type { SessionCardio, WorkoutSession } from '../../../domain/workouts.ts'
+import { tickedCardio } from './tick.ts'
 
 export type SessionCardioChange =
   | { type: 'addSessionCardio'; sessionId: WorkoutSessionId }
@@ -16,7 +17,7 @@ function withMinutes(cardio: SessionCardio, minutes: number | null): SessionCard
 
 function withDone(cardio: SessionCardio, done: boolean): SessionCardio {
   if (!done) return { ...cardio, done: false }
-  return cardio.minutes === null ? cardio : { ...cardio, done: true, minutes: cardio.minutes }
+  return tickedCardio(cardio) ?? cardio
 }
 
 export function changeCardio(session: WorkoutSession, change: SessionCardioChange): WorkoutSession {

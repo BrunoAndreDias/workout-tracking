@@ -1,6 +1,7 @@
 import { roundKg } from '../../../domain/numbers.ts'
 import { EMPTY_SET, isKg, isReps, isRir } from '../../../domain/workouts.ts'
 import type { LoggedSet } from '../../../domain/workouts.ts'
+import { tickedSet } from './tick.ts'
 
 const changeAt = (sets: readonly LoggedSet[], index: number, fn: (set: LoggedSet) => LoggedSet): readonly LoggedSet[] =>
   sets.map((s, i) => (i === index ? fn(s) : s))
@@ -27,7 +28,7 @@ export function setDone(sets: readonly LoggedSet[], index: number, done: boolean
   return sets.map((s, i): LoggedSet => {
     if (i !== index || s.done === done) return s
     if (!done) return { ...s, done: false }
-    return s.reps === null ? s : { ...s, done: true, reps: s.reps }
+    return tickedSet(s) ?? s
   })
 }
 

@@ -1,14 +1,11 @@
 import { useId, useState } from 'react'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
-import { MUSCLES } from '../domain/catalogEntries.ts'
-import { doneMuscleSets } from '../domain/muscles.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
-import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
-import { doneSets, loggedCounts, nameLookup } from '../domain/workouts.ts'
-import { countedCardioMinutes } from '../domain/sessionCardio.ts'
-import { cardioRows } from '../domain/cardioRows.ts'
-import { rirInTarget } from '../modules/suggested-target/rirInTarget.ts'
-import type { PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
+import type { WorkoutSessionId } from '../domain/types.ts'
+import { nameLookup } from '../domain/workouts.ts'
+import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
+import { describeSession } from '../modules/workout-session/sessionCard.ts'
+import type { ExerciseRow } from '../modules/workout-session/sessionCard.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
@@ -33,14 +30,9 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
   const [picking, setPicking] = useState(false)
   const readOnly = useReadOnly()
   const nameOf = nameLookup(exercises)
-  const trained = doneMuscleSets([session], nameOf).muscles
-  const muscles = MUSCLES.filter((m) => (trained.get(m) ?? 0) > 0)
-  const planned = new Map<ExerciseId, PlannedExercise>(day?.exercises.map((p) => [p.exerciseId, p]))
+  const { rows, tally } = describeSession(session, day, nameOf)
+  const { done, total, cardioMinutes, muscles } = tally
   const sessionId = session.id
-  const total = session.exercises.reduce((n, e) => n + e.sets.length, 0)
-  const done = loggedCounts(session).sets
-  const cardioMinutes = countedCardioMinutes(session)
-  const current = session.exercises.find((e) => e.sets.some((s) => !s.done))?.exerciseId
   return (
     <section className="card session" aria-label={title}>
       <header className="session-head">
@@ -57,23 +49,9 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
         </button>
       </header>
 
-      {cardioRows(session).map((row) => {
-        if (row.kind === 'cardio') return <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} />
-        const { exercise } = row
-        const plan = planned.get(exercise.exerciseId)
-        const note = exercise.reason ?? null
-        return (
-          <Lift
-            key={exercise.exerciseId}
-            sessionId={sessionId}
-            exercise={exercise}
-            name={nameOf(exercise.exerciseId)}
-            plan={plan}
-            note={note}
-            current={exercise.exerciseId === current}
-          />
-        )
-      })}
+      {rows.map((row) =>
+        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} />,
+      )}
 
       <div className="session-foot">
         {(total > 0 || cardioMinutes > 0) && (
@@ -84,7 +62,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
               </p>
             )}
             {cardioMinutes > 0 && <p className="sets-done session-cardio">Cardio feito: {cardioMinutes} min</p>}
-            {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m]} ${trained.get(m)}`).join(' · ')}</p>}
+            {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m.muscle]} ${m.sets}`).join(' · ')}</p>}
           </div>
         )}
         <AddChoice
@@ -125,28 +103,18 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
   )
 }
 
-const RIR_CHIPS = [0, 1, 2, 3, 4, 5] as const
-const TOP_RIR = RIR_CHIPS[RIR_CHIPS.length - 1]
-
 interface LiftProps {
   sessionId: WorkoutSessionId
-  exercise: SessionExercise
-  name: string
-  plan: PlannedExercise | undefined
-  note: string | null
-  current: boolean
+  lift: ExerciseRow
 }
 
-function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
+function Lift({ sessionId, lift }: LiftProps) {
   const { dispatch } = useWorkouts()
-  const { exerciseId, sets, target } = exercise
-  const [noteOpen, setNoteOpen] = useState(exercise.note !== undefined)
+  const { exerciseId, name, sets, done, complete, chips, planned: plan, reason: note } = lift
+  const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
   const [reopened, setReopened] = useState(false)
   const readOnly = useReadOnly()
   const noteId = useId()
-  const done = doneSets(exercise)
-  const complete = sets.length > 0 && done === sets.length
-  const active = sets.findIndex((s) => !s.done)
 
   if (complete && !reopened) {
     return (
@@ -198,7 +166,7 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
               className="set-tick"
               aria-pressed={set.done}
               aria-label={`Série ${index + 1} de ${name} feita`}
-              disabled={readOnly || (!set.done && set.reps === null)}
+              disabled={readOnly || !set.canTick}
               onClick={() => dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })}
             >
               <CheckIcon />
@@ -209,22 +177,25 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
           </li>
         ))}
       </ol>
-      {current && active !== -1 && (
-        <div className="rir-chips" role="group" aria-label={`RIR da série ${active + 1} de ${name}`}>
+      {chips && (
+        <div className="rir-chips" role="group" aria-label={`RIR da série ${chips.index + 1} de ${name}`}>
           <span className="unit">RIR</span>
-          {RIR_CHIPS.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={target && rirInTarget(r, target) ? 'filter-chip rir-chip rir-target' : 'filter-chip rir-chip'}
-              aria-pressed={sets[active].rir === r}
-              disabled={readOnly}
-              aria-label={`RIR ${r === TOP_RIR ? `${TOP_RIR} ou mais` : r} na série ${active + 1} de ${name}`}
-              onClick={() => dispatch({ type: 'tapSetRir', sessionId, exerciseId, index: active, rir: r })}
-            >
-              {r === TOP_RIR ? `${TOP_RIR}+` : r}
-            </button>
-          ))}
+          {chips.chips.map(({ rir, chosen, inTarget }, i) => {
+            const top = i === chips.chips.length - 1
+            return (
+              <button
+                key={rir}
+                type="button"
+                className={inTarget ? 'filter-chip rir-chip rir-target' : 'filter-chip rir-chip'}
+                aria-pressed={chosen}
+                disabled={readOnly}
+                aria-label={`RIR ${top ? `${rir} ou mais` : rir} na série ${chips.index + 1} de ${name}`}
+                onClick={() => dispatch({ type: 'tapSetRir', sessionId, exerciseId, index: chips.index, rir })}
+              >
+                {top ? `${rir}+` : rir}
+              </button>
+            )
+          })}
         </div>
       )}
       <div className="lift-actions">
@@ -234,13 +205,13 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
         </button>
         <button type="button" className="quiet-btn" aria-label={noteOf(name)} aria-expanded={noteOpen} aria-controls={noteId} onClick={() => setNoteOpen(!noteOpen)}>
           Nota
-          {!noteOpen && exercise.note && <span className="notes-dot" aria-hidden="true" />}
+          {!noteOpen && lift.note && <span className="notes-dot" aria-hidden="true" />}
         </button>
       </div>
       {noteOpen && (
         <TimedNoteField
           id={noteId}
-          note={exercise.note}
+          note={lift.note}
           label={noteOf(name)}
           placeholder="Dores, desconforto, como correu"
           onEdit={(text, now) => dispatch({ type: 'setExerciseNote', sessionId, exerciseId, text, now })}

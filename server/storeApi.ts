@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -31,11 +31,16 @@ const toStoredOrNull = (row: unknown): Stored | null => (row === undefined ? nul
 
 const realDatabase = () => join(homedir(), '.workout-tracking', 'workout.sqlite')
 
-function canonical(path: string): string {
+const MAX_LINK_HOPS = 40
+
+function canonical(path: string, hops = 0): string {
   const absolute = resolve(path)
   if (existsSync(absolute)) return realpathSync(absolute)
   const parent = dirname(absolute)
-  return parent === absolute ? absolute : join(canonical(parent), basename(absolute))
+  if (parent === absolute) return absolute
+  const realParent = canonical(parent, hops)
+  const dangling = hops < MAX_LINK_HOPS && lstatSync(absolute, { throwIfNoEntry: false })?.isSymbolicLink()
+  return dangling ? canonical(resolve(realParent, readlinkSync(absolute)), hops + 1) : join(realParent, basename(absolute))
 }
 
 export const sameFile = (a: string, b: string): boolean => canonical(a) === canonical(b)

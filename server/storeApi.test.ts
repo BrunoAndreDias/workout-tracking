@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync, unlinkSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, symlinkSync, unlinkSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -260,6 +260,19 @@ describe('isRealDatabase', () => {
     unlinkSync(home.realDb)
     expect(isRealDatabase(home.realDb)).toBe(true)
     expect(isRealDatabase(home.linkedDir)).toBe(true)
+  })
+
+  it('knows a symlink to the real database before the file exists', () => {
+    const home = fakeHome()
+    remove = home.remove
+    unlinkSync(home.realDb)
+    expect(isRealDatabase(home.linkedDb)).toBe(true)
+    const relative = join(home.realDb, '..', 'relative.sqlite')
+    symlinkSync('workout.sqlite', relative)
+    expect(isRealDatabase(relative)).toBe(true)
+    const loop = join(home.realDb, '..', 'loop.sqlite')
+    symlinkSync('loop.sqlite', loop)
+    expect(isRealDatabase(loop)).toBe(false)
   })
 
   it('makes dbPath refuse a WORKOUT_DB that links to the real database under WORKOUT_TEST', () => {

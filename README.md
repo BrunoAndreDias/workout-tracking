@@ -108,7 +108,8 @@ npm run lint:dead-code   # fallow: no unreachable file, unused export or unused 
 npm run e2e              # every e2e/*.mjs against its own dev servers; screenshots in e2e/shots/
 npm run e2e -- workout   # one script
 npm run perf:smoke       # one perf run on two weeks of history against dist/; writes nothing
-npm run check            # all of the above plus vite build: run before every commit
+npm run check            # all of the above plus vite build; pre-push runs it unless it passed on the same tree
+npm run ship -- -m ".."  # commit, merge origin/main, check once, push and open the PR
 ```
 
 `npm run e2e` spreads the scripts over up to 6 dev servers, one for every two CPU cores. The servers start together, each with its own temp database, and they share one Vite cache, prebundled before they start. The slowest scripts of the last run go first, so the real dictation check is not left for the end; `e2e/.cache/durations.json` keeps the times, and a script with no time yet goes first. These variables change it:

@@ -18,9 +18,16 @@ export function httpStoreServer({ fetch: request, origin = '', listTimeoutMs = S
       const have = formatHave(held)
       const path = have === '' ? storePath() : `${storePath()}?have=${encodeURIComponent(have)}`
       const answer = await requestJson(request, url(path), {}, (body) => readListReply(body, held), listTimeoutMs)
-      if (answer.kind === 'offline') return { kind: 'offline' }
-      if (answer.kind === 'ok') return { kind: 'ok', stores: answer.body }
-      return { kind: 'broken', status: answer.status, body: answer.body }
+      switch (answer.kind) {
+        case 'ok':
+          return { kind: 'ok', stores: answer.body }
+        case 'offline':
+          return { kind: 'offline' }
+        case 'conflict':
+        case 'refused':
+        case 'broken':
+          return { kind: 'broken', status: answer.status, body: answer.body }
+      }
     },
     async save(address, doc, baseRev) {
       const init = { method: 'PUT', headers: { 'content-type': 'application/json' }, body: putBody(doc, baseRev) }

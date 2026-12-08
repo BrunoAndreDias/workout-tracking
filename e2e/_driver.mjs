@@ -59,17 +59,17 @@ export const readStored = (page) =>
 
 const storeServer = (url) => httpStoreServer({ fetch, origin: url })
 
-const ended = (answer) => (answer.kind === 'broken' ? `broken (${answer.status})` : answer.kind)
+const describeOutcome = (answer) => (answer.kind === 'broken' ? `broken (${answer.status})` : answer.kind)
 
 export async function fetchServerStores(url) {
   const answer = await storeServer(url).list({})
-  if (answer.kind !== 'ok') throw new FlowError(`listing the stores of ${url} ended ${ended(answer)}`, 'check the server log')
+  if (answer.kind !== 'ok') throw new FlowError(`listing the stores of ${url} ended ${describeOutcome(answer)}`, 'check the server log')
   return answer.stores
 }
 
 export async function saveStore(url, address, doc, baseRev) {
   const answer = await storeServer(url).save(address, doc, baseRev)
-  if (answer.kind !== 'ok') throw new FlowError(`saving ${address} to ${url} ended ${ended(answer)}`, 'check the server log')
+  if (answer.kind !== 'ok') throw new FlowError(`saving ${address} to ${url} ended ${describeOutcome(answer)}`, 'check the server log')
 }
 
 const serverEntry = async (url, name) => (await fetchServerStores(url))[STORE_ADDRESS[name]]

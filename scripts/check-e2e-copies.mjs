@@ -5,6 +5,7 @@ const DRIVER = 'e2e/_driver.mjs'
 const files = [
   ...readdirSync('e2e').filter((name) => name.endsWith('.mjs') && !name.startsWith('_')).map((name) => `e2e/${name}`),
   '.claude/skills/verify-treino/scripts/session.mjs',
+  'scripts/perf.mjs',
 ]
 const copies = e2eCopies(readFileSync(DRIVER, 'utf8'), Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')])))
 

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, fakeWhisper, FAKE_MIC_ARGS, openFresh, openPage, openWorkoutTab, readStored } from './_driver.mjs'
+import { appUrl, assert, fakeWhisper, FAKE_MIC_ARGS, openFresh, openPage, openWorkoutTab, readStored, trackMicStreamsOnLoad } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
@@ -14,16 +14,7 @@ await page.context().route('**/__fake-whisper', async (route) => {
   if (asked === 2) await held
   await route.fallback()
 })
-await page.addInitScript(() => {
-  const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
-  window.e2eStreams = []
-  navigator.mediaDevices.getUserMedia = async (constraints) => {
-    const stream = await ask(constraints)
-    window.e2eStreams.push(stream)
-    if (window.e2eHoldMic) await new Promise((ok) => { window.e2eReleaseMic = ok })
-    return stream
-  }
-})
+await trackMicStreamsOnLoad(page)
 await openFresh(page, URL + '#treino')
 
 await page.getByRole('button', { name: 'Treino livre' }).click()

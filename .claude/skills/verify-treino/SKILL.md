@@ -14,7 +14,7 @@ Read [`features/README.md`](features/README.md) before driving, then the feature
 Run from the repo root. Never use or stop port 5180: that is the user's own `npm run dev`, often already running.
 
 ```sh
-.claude/skills/verify-treino/scripts/launch.sh          # port 5190; pass another port if busy
+.claude/skills/verify-treino/scripts/launch.sh          # port 5190; pass another port if busy; add --fake-gh to file feedback
 ```
 
 It runs `node scripts/testServer.mjs --port <port> --dir "$RUN_DIR" --detach`, the same code that starts the `npm run check` servers: `vite --config scripts/testVite.config.ts --port <port> --strictPort --host 127.0.0.1` with `WORKOUT_TEST=1` and `WORKOUT_DB=$RUN_DIR/workout.sqlite`, refusing port 5180. It creates `$RUN_DIR`, waits until `GET /api/test-server` answers with that `WORKOUT_DB` (a server another process holds on the port never counts), leaves it running, writes `server.pid`, `server.port` and `vite.log` into `$RUN_DIR`, and prints (a vite that fails to start exits 1 and prints `vite.log` instead):
@@ -76,7 +76,7 @@ Full regressions already exist. Run them against your instance with `e2e.sh`, ne
 .claude/skills/verify-treino/scripts/e2e.sh "$RUN_DIR" backup crash       # only these
 ```
 
-It runs `doctor.sh` first, then `scripts/e2e.mjs`, the runner `npm run check` uses. It passes `APP_URL`, `WORKOUT_DB=$RUN_DIR/workout.sqlite` and `SHOTS=$RUN_DIR/e2e`, and `disk-store` reads `WORKOUT_DB`. Given `APP_URL`, `e2e.mjs` starts no server and runs the scripts one at a time on yours. It prints each script's output under an `== e2e/<name>` line and ends with the failed scripts, and `e2e.sh` saves the whole output in `$RUN_DIR/e2e.log`. It exits 1 if any script failed. `dictation` downloads the real Whisper model once, about 250 MB.
+It runs `doctor.sh` first, then `scripts/e2e.mjs`, the runner `npm run check` uses. It passes `APP_URL`, `WORKOUT_DB=$RUN_DIR/workout.sqlite` and `SHOTS=$RUN_DIR/e2e`, and `disk-store` reads `WORKOUT_DB`. Given `APP_URL`, `e2e.mjs` starts no server and runs the scripts one at a time on yours. It prints the output of each failed script under an `== e2e/<name>` line, or of every script with `E2E_VERBOSE=1`, and ends with the failed scripts, and `e2e.sh` saves the whole output in `$RUN_DIR/e2e.log`. It exits 1 if any script failed. `dictation` downloads the real Whisper model once, about 250 MB.
 
 Isolation: each run uses its own port and its own database, so its own origin, localStorage and stores, plus a fresh browser context. Two runs on different ports never share state, and none of them touches the user's browser, the user's dev server or the user's database in `~/.workout-tracking`. Two `openApp` calls in one drive share the server: the second one empties it unless you pass `{ fresh: false }`, which opens a second device on the same data.
 

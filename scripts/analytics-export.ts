@@ -1,7 +1,7 @@
 import { existsSync, renameSync, rmSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { dbPath } from '../server/storeApi.ts'
+import { isRealDatabase, sameFile } from '../server/storeApi.ts'
 import { mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { MUSCLE_LABEL } from '../src/domain/exerciseCatalog.ts'
 import { isRecord } from '../src/domain/records.ts'
@@ -90,9 +90,9 @@ function writeRows(db: DatabaseSync, rows: ChartRows, stamp: string): void {
 
 export function exportCharts({ from, to, env, today }: ExportRequest): 'written' | 'unchanged' {
   const [input, output] = [resolve(from), resolve(to)]
-  if (input === output) throw new Error('the chart database cannot be the Treino database')
-  if (output === resolve(dbPath({}))) throw new Error(`refusing to write over ${output}`)
-  if (env.WORKOUT_TEST === '1' && input === resolve(dbPath({}))) throw new Error('WORKOUT_TEST=1 never reads the real database')
+  if (sameFile(input, output)) throw new Error('the chart database cannot be the Treino database')
+  if (isRealDatabase(output)) throw new Error(`refusing to write over ${output}: it is the real database`)
+  if (env.WORKOUT_TEST === '1' && isRealDatabase(input)) throw new Error('WORKOUT_TEST=1 never reads the real database')
 
   const stores = readTreino(input)
   const stamp = JSON.stringify({ format: CHART_FORMAT, week: mondayOf(today), revs: Object.fromEntries(stores.map((s) => [s.key, s.rev])) })

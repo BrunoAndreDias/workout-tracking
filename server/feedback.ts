@@ -23,7 +23,11 @@ const execFileAsync = promisify(execFile)
 
 const runCommand: RunCommand = async (command, args) => (await execFileAsync(command, [...args])).stdout
 
-export const feedbackDeps = (env: NodeJS.ProcessEnv): FeedbackDeps => ({ enabled: env.WORKOUT_TEST !== '1', run: runCommand })
+export function feedbackDeps(env: NodeJS.ProcessEnv): FeedbackDeps {
+  const gh = env.WORKOUT_TEST === '1' ? env.WORKOUT_FAKE_GH || null : 'gh'
+  if (gh === null) return { enabled: false, run: runCommand }
+  return { enabled: true, run: (command, args) => runCommand(command === 'gh' ? gh : command, args) }
+}
 
 export function githubRepoFromRemote(remoteUrl: string): string | null {
   const match = /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/.exec(remoteUrl.trim())

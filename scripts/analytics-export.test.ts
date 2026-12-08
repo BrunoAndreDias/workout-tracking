@@ -1,11 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
 import { dbPath, openStores } from '../server/storeApi.ts'
 import { date } from '../src/domain/workoutFixtures.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { fakeHome } from '../server/tests/fakeHome.ts'
 import { exportCharts } from './analytics-export.ts'
 
 const dirs: string[] = []
@@ -74,5 +75,23 @@ describe('exportCharts', () => {
   it('refuses the default database under WORKOUT_TEST=1', () => {
     const request = seeded()
     expect(() => exportCharts({ ...request, from: dbPath({}), env: { WORKOUT_TEST: '1' } })).toThrow('WORKOUT_TEST=1')
+  })
+  it('refuses to write over a symlink to the real database, and to read one under WORKOUT_TEST=1', () => {
+    const request = seeded()
+    const home = fakeHome()
+    try {
+      expect(() => exportCharts({ ...request, to: home.linkedDb })).toThrow('refusing to write over')
+      expect(() => exportCharts({ ...request, to: home.linkedDir })).toThrow('refusing to write over')
+      expect(() => exportCharts({ ...request, from: home.linkedDb, env: { WORKOUT_TEST: '1' } })).toThrow('WORKOUT_TEST=1')
+    } finally {
+      home.remove()
+    }
+  })
+
+  it('refuses a chart database that links to the Treino database', () => {
+    const request = seeded()
+    const link = join(dirname(request.from), 'link.sqlite')
+    symlinkSync(request.from, link)
+    expect(() => exportCharts({ ...request, to: link })).toThrow('cannot be the Treino database')
   })
 })

@@ -1,5 +1,8 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { afterEach, describe, expect, it } from 'vitest'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { feedbackDeps, feedbackEndpoint, fileFeedback, githubRepoFromRemote } from './feedback.ts'
 import type { RunCommand } from './feedback.ts'
 import { asHandler } from './json.ts'
@@ -106,6 +109,32 @@ describe('feedbackDeps', () => {
   it('is off under WORKOUT_TEST=1 and on otherwise', () => {
     expect(feedbackDeps({ WORKOUT_TEST: '1' }).enabled).toBe(false)
     expect(feedbackDeps({}).enabled).toBe(true)
+  })
+
+  it('runs gh from PATH outside WORKOUT_TEST=1, even with WORKOUT_FAKE_GH set', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'path-gh-'))
+    try {
+      writeFileSync(join(dir, 'gh'), '#!/bin/sh\necho "path gh"\n', { mode: 0o755 })
+      writeFileSync(join(dir, 'fake'), '#!/bin/sh\necho "fake gh"\n', { mode: 0o755 })
+      vi.stubEnv('PATH', dir)
+      expect(await feedbackDeps({ WORKOUT_FAKE_GH: join(dir, 'fake') }).run('gh', [])).toBe('path gh\n')
+    } finally {
+      vi.unstubAllEnvs()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('is on under WORKOUT_TEST=1 with WORKOUT_FAKE_GH, and runs that script instead of gh', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fake-gh-'))
+    try {
+      const fakeGh = join(dir, 'gh')
+      writeFileSync(fakeGh, '#!/bin/sh\necho "fake $1"\n', { mode: 0o755 })
+      const deps = feedbackDeps({ WORKOUT_TEST: '1', WORKOUT_FAKE_GH: fakeGh })
+      expect(deps.enabled).toBe(true)
+      expect(await deps.run('gh', ['issue'])).toBe('fake issue\n')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
 

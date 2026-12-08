@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { decodePath, endpoint, readBody, send } from './json.ts'
 import type { Endpoint } from './json.ts'
@@ -29,10 +29,32 @@ function toStored(row: unknown): Stored {
 
 const toStoredOrNull = (row: unknown): Stored | null => (row === undefined ? null : toStored(row))
 
+const realDatabase = () => join(homedir(), '.workout-tracking', 'workout.sqlite')
+
+const MAX_LINK_HOPS = 40
+
+function canonical(path: string, hops = 0): string {
+  const absolute = resolve(path)
+  if (existsSync(absolute)) return realpathSync(absolute)
+  const parent = dirname(absolute)
+  if (parent === absolute) return absolute
+  const realParent = canonical(parent, hops)
+  const dangling = hops < MAX_LINK_HOPS && lstatSync(absolute, { throwIfNoEntry: false })?.isSymbolicLink()
+  return dangling ? canonical(resolve(realParent, readlinkSync(absolute)), hops + 1) : join(realParent, basename(absolute))
+}
+
+export const sameFile = (a: string, b: string): boolean => canonical(a) === canonical(b)
+
+export const isRealDatabase = (path: string): boolean => sameFile(path, realDatabase())
+
 export function dbPath(env: NodeJS.ProcessEnv): string {
-  if (env.WORKOUT_DB) return env.WORKOUT_DB
-  if (env.WORKOUT_TEST === '1') throw new Error('WORKOUT_TEST=1 needs its own WORKOUT_DB: tests never open the real database')
-  return join(homedir(), '.workout-tracking', 'workout.sqlite')
+  const test = env.WORKOUT_TEST === '1'
+  if (!env.WORKOUT_DB) {
+    if (test) throw new Error('WORKOUT_TEST=1 needs its own WORKOUT_DB: tests never open the real database')
+    return realDatabase()
+  }
+  if (test && isRealDatabase(env.WORKOUT_DB)) throw new Error(`WORKOUT_TEST=1 refuses WORKOUT_DB ${env.WORKOUT_DB}: it is the real database`)
+  return env.WORKOUT_DB
 }
 
 export function openStores(path: string, now: () => Date): Stores {

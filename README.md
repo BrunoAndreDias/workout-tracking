@@ -49,7 +49,7 @@ PORT=8080 WORKOUT_DB=/path/to/workout.sqlite npm run serve
 
 The server listens on this machine only. `HOST=0.0.0.0` opens it to your network, and it has no login, so anyone who can reach it reads and changes everything. Put it behind authentication before you do that.
 
-Tests never open your database. `npm run e2e` and the verify-treino skill start each dev server through `scripts/testServer.mjs`, which gives it a temp `WORKOUT_DB` and `WORKOUT_TEST=1`. Under `WORKOUT_TEST=1` the API has two more routes. `DELETE /api/stores` empties the temp database between flows. `GET /api/test-server` names the database, so the starter knows the server on the port is its own ([ADR-0035](docs/adr/0035-a-test-server-is-ready-when-it-names-its-database.md)). `npm run dev` and `npm run serve` have neither route ([ADR-0017](docs/adr/0017-the-test-server-owns-the-reset.md)).
+Tests never open your database. `isRealDatabase` (`server/storeApi.ts`) is the one check for it, and follows symlinks: `dbPath` refuses it under `WORKOUT_TEST=1`, and the analytics export never writes over it. `npm run e2e` and the verify-treino skill start each dev server through `scripts/testServer.mjs`, which gives it a temp `WORKOUT_DB` and `WORKOUT_TEST=1`. Under `WORKOUT_TEST=1` the API has two more routes. `DELETE /api/stores` empties the temp database between flows. `GET /api/test-server` names the database, so the starter knows the server on the port is its own ([ADR-0035](docs/adr/0035-a-test-server-is-ready-when-it-names-its-database.md)). `npm run dev` and `npm run serve` have neither route ([ADR-0017](docs/adr/0017-the-test-server-owns-the-reset.md)).
 
 ## On the iPhone
 
@@ -92,7 +92,7 @@ Every note has a mic button, on exercises, workouts and after-workout notes. The
 
 ## Feedback
 
-Under `npm run dev` and `npm run serve`, a round `Enviar feedback` button floats in the bottom-right corner of every tab. It files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore` for the software factory. The button is hidden under `WORKOUT_TEST=1`.
+Under `npm run dev` and `npm run serve`, a round `Enviar feedback` button floats in the bottom-right corner of every tab. It files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore` for the software factory. The button is hidden under `WORKOUT_TEST=1`, unless the test server was started with `--fake-gh`, which runs a script that prints a fake issue URL in place of `gh`. `npm run dev` and `npm run serve` ignore `WORKOUT_FAKE_GH` and always run `gh`.
 
 ## Checks
 
@@ -117,6 +117,7 @@ npm run check            # all of the above plus vite build: run before every co
 - `E2E_PORT` runs one server on that port, from 1 to 65535; anything else stops the run.
 - `APP_URL` with `WORKOUT_DB` runs every script on that server.
 - `SHOTS` moves the screenshots.
+- `E2E_VERBOSE=1` prints the output of every script. Without it, only a failed script's output shows, so a passing run stays a few lines long for the agents that read it.
 
 `npm install` sets `core.hooksPath` to `.githooks`. The pre-commit hook refuses a staged file over 5000 tokens, a boundary violation, an untested module or dead code. It also refuses a commit on a branch that is missing commits from `origin/main`. The pre-push hook refuses a branch whose open pull request targets anything but `main`, then runs `npm run check`. It skips the check when the tree is clean and `npm run check` already passed on the same commits.
 

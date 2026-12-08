@@ -55,9 +55,17 @@ export class FlowError extends Error {
 export const readStored = (page) =>
   page.evaluate((keys) => Object.fromEntries(keys.map(([name, key]) => [name, JSON.parse(localStorage.getItem(key) ?? 'null')])), Object.entries(STORE_ADDRESS))
 
-const storesUrl = (url, name) => new URL(name ? `api/stores/${encodeURIComponent(STORE_ADDRESS[name])}` : 'api/stores', url).href
+export const storeKeyUrl = (url, key) => new URL(key ? `api/stores/${encodeURIComponent(key)}` : 'api/stores', url).href
+
+const storesUrl = (url, name) => storeKeyUrl(url, name && STORE_ADDRESS[name])
 
 const serverEntry = async (page, url, name) => (await (await page.request.get(storesUrl(url))).json())[STORE_ADDRESS[name]]
+
+export async function fetchServerStores(url) {
+  const res = await fetch(storesUrl(url))
+  if (!res.ok) throw new FlowError(`GET ${storesUrl(url)} answered ${res.status}`, 'check the server log')
+  return res.json()
+}
 
 export async function readServerStore(page, url, name) {
   const entry = await serverEntry(page, url, name)
@@ -302,6 +310,21 @@ const WATCH_MIC = () => {
 }
 
 export const watchMic = (page) => page.addInitScript(WATCH_MIC)
+
+const TRACK_MIC = () => {
+  const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  window.e2eStreams = []
+  navigator.mediaDevices.getUserMedia = async (constraints) => {
+    const stream = await ask(constraints)
+    window.e2eStreams.push(stream)
+    if (window.e2eHoldMic) await new Promise((ok) => { window.e2eReleaseMic = ok })
+    return stream
+  }
+}
+
+export const trackMicStreams = (page) => page.evaluate(TRACK_MIC)
+
+export const trackMicStreamsOnLoad = (page) => page.addInitScript(TRACK_MIC)
 
 export const recordPastTheClipsSpeech = (page) =>
   page.waitForFunction(() => window.__mic.heard && performance.now() - window.__mic.lastLoud > 1500, null, { polling: 250, timeout: 60_000 })

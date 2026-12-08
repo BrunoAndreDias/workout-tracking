@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
-import { createWorkoutPlan, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, synced, todayIso } from '../e2e/_driver.mjs'
+import { createWorkoutPlan, fetchServerStores, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, storeKeyUrl, synced, todayIso } from '../e2e/_driver.mjs'
 import { cliArgs, positiveInteger } from './cliArgs.ts'
 import { startTestServer } from './testServer.mjs'
 import { perfRecord } from './perfRecord.ts'
@@ -73,22 +73,14 @@ async function seed(browser, url) {
   await putStore(page, url, 'workoutPlans', plans)
   await putSessions(page, url, sessions)
   await page.close()
-  return { stores: await serverStores(url), sessions: sessions.length, sets: sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.length, 0), 0) }
-}
-
-const storesApi = (url, key) => new URL(key ? `api/stores/${encodeURIComponent(key)}` : 'api/stores', url).href
-
-async function serverStores(url) {
-  const res = await fetch(storesApi(url))
-  if (!res.ok) throw new Error(`GET ${storesApi(url)} answered ${res.status}`)
-  return res.json()
+  return { stores: await fetchServerStores(url), sessions: sessions.length, sets: sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.length, 0), 0) }
 }
 
 async function restoreStores(url, seeded) {
-  for (const [key, now] of Object.entries(await serverStores(url))) {
+  for (const [key, now] of Object.entries(await fetchServerStores(url))) {
     if (!seeded[key]) throw new Error(`the server holds ${key}, which the seed never wrote; this harness cannot delete a store`)
     if (now.doc === seeded[key].doc) continue
-    const res = await fetch(storesApi(url, key), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ doc: seeded[key].doc, baseRev: now.rev }) })
+    const res = await fetch(storeKeyUrl(url, key), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ doc: seeded[key].doc, baseRev: now.rev }) })
     if (!res.ok) throw new Error(`could not restore ${key} (${res.status})`)
   }
 }

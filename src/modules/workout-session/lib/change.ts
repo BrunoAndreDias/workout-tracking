@@ -9,7 +9,7 @@ import type { Exercise, LoggedSet, PendingSet, SessionExercise, WorkoutSession }
 import { changeCardio } from './cardio.ts'
 import type { SessionCardioChange } from './cardio.ts'
 import { editAfterEffect, withOptional } from './optional.ts'
-import { addSet, setDone, setKg, setReps, tapRir } from './sets.ts'
+import { addSet, removeSet, setDone, setKg, setReps, tapRir } from './sets.ts'
 
 export type SessionChange =
   | { type: 'addSessionExercise'; sessionId: WorkoutSessionId; name: string; newExerciseId: ExerciseId }
@@ -77,7 +77,7 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
     case 'setSetDone':
       return updateSets(session, change.exerciseId, (sets) => setDone(sets, change.index, change.done))
     case 'removeSet':
-      return updateSets(session, change.exerciseId, (sets) => sets.filter((_, i) => i !== change.index))
+      return updateSets(session, change.exerciseId, (sets) => removeSet(sets, change.index))
     case 'setExerciseNote':
       return updateExercise(session, change.exerciseId, (e) => withOptional(e, 'note', editNote(e.note, change.text, change.now)))
     case 'setSessionNote':

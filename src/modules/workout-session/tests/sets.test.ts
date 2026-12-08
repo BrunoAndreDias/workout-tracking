@@ -66,7 +66,13 @@ describe('logging sets', () => {
   })
 
   it('a change to a set that is not there changes nothing', () => {
-    for (const change of [kg(3, 60), reps(3, 8), chip(3, 2), tick(3)]) expect(log(start, [change])).toEqual(start)
+    const removeMissing: SessionChange = { type: 'removeSet', ...at, index: 3 }
+    for (const change of [kg(3, 60), kg(-1, 60), reps(3, 8), chip(3, 2), tick(3), tick(3, false), removeMissing]) expect(log(start, [change])).toBe(start)
+  })
+
+  it('a tick that cannot land, or a mark the set already has, changes nothing', () => {
+    const noReps = log(start, [reps(0, null)])
+    for (const change of [tick(0), tick(1, false)]) expect(log(noReps, [change])).toBe(noReps)
   })
 
   it('editing a set keeps the target and its saved reason', () => {

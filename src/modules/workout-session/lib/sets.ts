@@ -3,8 +3,12 @@ import { EMPTY_SET, isKg, isReps, isRir } from '../../../domain/workouts.ts'
 import type { LoggedSet } from '../../../domain/workouts.ts'
 import { tickedSet } from './tick.ts'
 
-const changeAt = (sets: readonly LoggedSet[], index: number, fn: (set: LoggedSet) => LoggedSet): readonly LoggedSet[] =>
-  sets.map((s, i) => (i === index ? fn(s) : s))
+function changeAt(sets: readonly LoggedSet[], index: number, fn: (set: LoggedSet) => LoggedSet): readonly LoggedSet[] {
+  const old = sets[index]
+  if (!old) return sets
+  const next = fn(old)
+  return next === old ? sets : sets.map((s, i) => (i === index ? next : s))
+}
 
 export function setKg(sets: readonly LoggedSet[], index: number, kg: number | null): readonly LoggedSet[] {
   if (kg !== null && !isKg(kg)) return sets
@@ -25,12 +29,15 @@ export function tapRir(sets: readonly LoggedSet[], index: number, rir: number): 
 }
 
 export function setDone(sets: readonly LoggedSet[], index: number, done: boolean): readonly LoggedSet[] {
-  return sets.map((s, i): LoggedSet => {
-    if (i !== index || s.done === done) return s
+  return changeAt(sets, index, (s): LoggedSet => {
+    if (s.done === done) return s
     if (!done) return { ...s, done: false }
     return tickedSet(s) ?? s
   })
 }
+
+export const removeSet = (sets: readonly LoggedSet[], index: number): readonly LoggedSet[] =>
+  sets[index] ? sets.filter((_, i) => i !== index) : sets
 
 export function addSet(sets: readonly LoggedSet[]): readonly LoggedSet[] {
   const last = sets[sets.length - 1]

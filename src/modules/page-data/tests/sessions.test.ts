@@ -51,10 +51,12 @@ describe('the sessions on a page', () => {
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).sessions[1].exercises[0].sets[0]).toMatchObject({ kg: 65, reps: 6, done: true })
   })
 
-  it('a change to a session no one has changes nothing', async () => {
+  it('a change to a session or a set no one has changes nothing', async () => {
     const { page } = await startedPage()
     const before = page.current()
     page.changeWorkouts({ type: 'setSessionFeel', sessionId: ids.session('gone'), feel: 3 })
+    page.changeWorkouts({ type: 'setSetKg', sessionId: LATER, exerciseId: BENCH, index: 5, kg: 60 })
+    page.changeWorkouts({ type: 'removeSet', sessionId: LATER, exerciseId: BENCH, index: 5 })
     expect(page.current()).toBe(before)
   })
 

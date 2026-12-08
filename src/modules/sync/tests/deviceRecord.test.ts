@@ -114,6 +114,25 @@ describe('sync bookkeeping this build cannot read', () => {
   })
 })
 
+describe('sync bookkeeping this build writes', () => {
+  it('carries its version, so a newer build that adds a key is not taken for this one', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = memoryStorage()
+    await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    expect(JSON.parse(storage.data[META])).toEqual({ version: 1, revs: { [EXERCISES]: 1 }, pending: [] })
+  })
+
+  it('still reads a record an earlier build wrote with no version, and keeps its pending changes', async () => {
+    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = memoryStorage({ [EXERCISES]: '"b"', [META]: JSON.stringify({ revs: { [EXERCISES]: 1 }, pending: [EXERCISES] }) })
+    const sync = await startSync({ storage, warning: page, fetch: server.fetch, ...SYNC_TIMINGS })
+    await sync.flush()
+    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
+    expect(JSON.parse(storage.data[META])).toEqual({ version: 1, revs: { [EXERCISES]: 2 }, pending: [] })
+    expect(Object.keys(storage.data).filter((key) => key.includes(':unreadable:') || key.includes(':unsynced:'))).toEqual([])
+  })
+})
+
 describe('a synced-text record this build cannot read', () => {
   it.each([
     ['not JSON', '{nope'],

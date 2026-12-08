@@ -6,7 +6,7 @@ import { watchDialogs } from './_dialogs.mjs'
 
 export { toIsoDate }
 export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
-export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
+export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
 

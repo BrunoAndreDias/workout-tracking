@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, dictationSettled, failWhisperDownload, FAKE_MIC_ARGS, holdRecording, micReleased, openFresh, openPage, SHOTS, tapMic, trackMicStreams } from './_driver.mjs'
+import { appUrl, assert, dictationSettled, failWhisperDownload, FAKE_MIC_ARGS, holdRecording, micIsReleased, openFresh, openPage, SHOTS, tapMic, trackMicStreams } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
@@ -10,8 +10,7 @@ await openFresh(page, URL + '#treino')
 await page.getByRole('button', { name: 'Treino livre' }).click()
 const field = page.getByLabel('Notas do treino', { exact: true }).locator('xpath=..')
 await tapMic(field)
-await dictationSettled(field)
-assert(await field.locator('.dictate-btn').getAttribute('data-state') === 'idle', 'a tap too short to hold speech ends idle')
+assert(await dictationSettled(field) === 'idle', 'a tap too short to hold speech ends idle')
 assert(await page.getByRole('alert').count() === 0, 'a tap too short to hold speech says nothing, even when the model failed to load')
 await field.getByRole('button', { name: 'Ditar nota' }).click()
 await holdRecording(field, 500)
@@ -27,8 +26,8 @@ await page.evaluate(() => {
 })
 await field.getByRole('button', { name: 'Ditar nota' }).click()
 await page.waitForFunction(() => window.e2eStreams.length === 1)
-await dictationSettled(field)
-assert(await page.evaluate(() => window.e2eStreams[0].getTracks().every((t) => t.readyState === 'ended')), 'a recorder that cannot start has closed the microphone by the time the button is idle')
+assert(await dictationSettled(field) === 'idle', 'a recorder that cannot start goes back to idle')
+assert(await micIsReleased(page), 'and it has closed the microphone by the time it is idle')
 assert(await field.getByRole('button', { name: 'Ditar nota' }).isEnabled(), 'and the mic can be tapped again')
 
 noErrors()

@@ -29,14 +29,22 @@ export const tapMic = (field) => field.evaluate((box) => new Promise((stopped) =
   }, 1)
 }))
 
-export const dictationSettled = (field) => field.locator('.dictate-btn[data-state="idle"], .dictate-btn[data-state="error"]').waitFor()
+export async function dictationSettled(field) {
+  const settled = field.locator('.dictate-btn[data-state="idle"], .dictate-btn[data-state="error"]')
+  await settled.waitFor()
+  return settled.getAttribute('data-state')
+}
 
 export async function holdRecording(field, ms) {
   await field.locator('.dictate-btn[data-state="recording"]').waitFor()
   await field.page().waitForTimeout(ms)
 }
 
-export const micReleased = (page) => page.waitForFunction(() => window.e2eStreams.every((s) => s.getTracks().every((t) => t.readyState === 'ended')))
+const MIC_RELEASED = () => window.e2eStreams.every((s) => s.getTracks().every((t) => t.readyState === 'ended'))
+
+export const micReleased = (page) => page.waitForFunction(MIC_RELEASED)
+
+export const micIsReleased = (page) => page.evaluate(MIC_RELEASED)
 
 const WATCH_MIC = () => {
   const level = { heard: false, lastLoud: 0 }

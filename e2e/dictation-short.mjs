@@ -14,8 +14,7 @@ const field = notes.locator('xpath=..')
 await notes.fill('Bom treino.')
 
 async function addsNothing(what) {
-  await dictationSettled(field)
-  assert(await field.locator('.dictate-btn').getAttribute('data-state') === 'idle', `${what} ends idle`)
+  assert(await dictationSettled(field) === 'idle', `${what} ends idle`)
   assert(await page.getByRole('alert').count() === 0, `${what} shows no error`)
   assert(await field.locator('.dictate-status').textContent() === '', `${what} goes back to idle`)
   assert(await notes.inputValue() === 'Bom treino.', `${what} leaves the note unchanged`)

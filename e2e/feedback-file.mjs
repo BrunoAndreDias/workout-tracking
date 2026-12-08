@@ -5,8 +5,8 @@ import { startTestServer } from '../scripts/testServer.mjs'
 import { assert, openFresh, openPage, SHOTS } from './_driver.mjs'
 
 const server = await startTestServer({ fakeGh: true })
+const browser = await chromium.launch()
 try {
-  const browser = await chromium.launch()
   const { page, noErrors } = await openPage(browser, { mobile: true })
   await openFresh(page, server.url + '#treino')
   const button = page.getByRole('button', { name: 'Enviar feedback' })
@@ -27,7 +27,7 @@ try {
   await page.screenshot({ path: `${SHOTS}/feedback-file-filed.png` })
 
   noErrors()
-  await browser.close()
 } finally {
+  await browser.close()
   server.stop()
 }

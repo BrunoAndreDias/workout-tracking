@@ -9,16 +9,22 @@ mic.say('dois ovos')
 let release
 const held = new Promise((ok) => { release = ok })
 let asked = 0
-let answered
-const heldAnswered = new Promise((ok) => { answered = ok })
 await page.context().route('**/__fake-whisper', async (route) => {
   asked++
-  const mine = asked
-  if (mine === 2) await held
+  if (asked === 2) await held
   await route.fallback()
-  if (mine === 2) answered()
 })
 await trackMicStreamsOnLoad(page)
+await page.addInitScript(() => {
+  window.e2eResults = 0
+  const AppWorker = window.Worker
+  window.Worker = class extends AppWorker {
+    constructor(...args) {
+      super(...args)
+      this.addEventListener('message', (e) => { if (e.data?.type === 'result') setTimeout(() => { window.e2eResults++ }) })
+    }
+  }
+})
 await openFresh(page, URL + '#treino')
 
 await page.getByRole('button', { name: 'Treino livre' }).click()
@@ -49,7 +55,7 @@ await page.getByRole('button', { name: 'Parar ditado' }).click()
 await page.locator('.dictate-status').filter({ hasText: 'A transcrever…' }).waitFor()
 await openWorkoutTab(page, 'Material')
 release()
-await heldAnswered
+await page.waitForFunction(() => window.e2eResults === 2)
 await openWorkoutTab(page, 'Registo')
 await dictationSettled(field)
 assert(await notes.inputValue() === 'Bom treino. dois ovos', 'leaving the note while it transcribes drops the text')

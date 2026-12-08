@@ -8,6 +8,8 @@ Offline stays what ADR-0008 lists: no answer, an abort or timeout, a 5xx, or a r
 
 [ADR-0041](0041-a-server-error-is-not-offline.md) takes a 5xx and a reply that is not the expected JSON out of offline: they are now `broken`.
 
+[ADR-0042](0042-a-refused-read-in-sync-is-unread.md) takes a storage read the browser refuses out of `failed`: it names the Store in the unread line instead.
+
 ## Considered options
 
 - Keep `offline` and log the error. The console would show the bug, but the user would still be told the server is unreachable.

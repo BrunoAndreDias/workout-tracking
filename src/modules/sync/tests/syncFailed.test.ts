@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { failingStorage } from '../../storage/memoryStorage.ts'
+import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
-import { fakeServer } from './syncFixtures.ts'
+import { fakeServer, throwOnNextList, throwOnNextPut } from './syncFixtures.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 
@@ -21,13 +21,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('startSync when its own code throws', () => {
+describe('startSync when something outside its guarded calls throws', () => {
   it('says failed, logs the error and stops retrying when a send throws', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = memoryStorage()
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000 })
+    const error = throwOnNextPut(server, EXERCISES)
     sync.storage.setItem(EXERCISES, '"b"')
-    const error = storage.failRead(EXERCISES, 'next')
     await vi.advanceTimersByTimeAsync(10)
     expect(sync.status()).toBe('failed')
     expect(logged).toEqual([['Sync failed', error]])
@@ -36,10 +36,10 @@ describe('startSync when its own code throws', () => {
 
   it('keeps sending later changes, but says failed until the next start', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = memoryStorage()
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000 })
+    throwOnNextPut(server, EXERCISES)
     sync.storage.setItem(EXERCISES, '"b"')
-    storage.failRead(EXERCISES, 'next')
     await vi.advanceTimersByTimeAsync(10)
     sync.storage.setItem(PLANS, '"q"')
     await vi.advanceTimersByTimeAsync(10)
@@ -52,9 +52,9 @@ describe('startSync when its own code throws', () => {
 
   it('says failed, not offline, when reading the server’s answer at the start throws', async () => {
     const server = fakeServer({ [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = memoryStorage()
     await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS })
-    const error = storage.failRead(PLANS, { nth: 2 })
+    const error = throwOnNextList(server)
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, retryMs: 1000 })
     expect(sync.status()).toBe('failed')
     expect(logged).toEqual([['Sync failed', error]])
@@ -63,13 +63,13 @@ describe('startSync when its own code throws', () => {
 
   it('says failed, not offline, when asking a silent server again throws', async () => {
     const server = fakeServer({ [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = memoryStorage()
     await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS })
     server.up = false
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, retryMs: 1000 })
     expect(sync.status()).toBe('offline')
     server.up = true
-    const error = storage.failRead(PLANS, 'next')
+    const error = throwOnNextList(server)
     await vi.advanceTimersByTimeAsync(1000)
     expect(sync.status()).toBe('failed')
     expect(logged).toEqual([['Sync failed', error]])
@@ -77,10 +77,10 @@ describe('startSync when its own code throws', () => {
 
   it('shows a conflict over failed, and failed over offline', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = memoryStorage()
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(PLANS, '"q"')
-    storage.failRead(PLANS, 'next')
+    throwOnNextPut(server, PLANS)
     await sync.flush()
     server.up = false
     sync.storage.setItem(EXERCISES, '"b"')
@@ -94,12 +94,12 @@ describe('startSync when its own code throws', () => {
 
   it('shows a conflict found in the same send that then throws', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = memoryStorage()
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     sync.storage.setItem(PLANS, '"q"')
     server.stores.set(EXERCISES, { doc: '"other device"', rev: 2 })
-    const error = storage.failRead(PLANS, 'next')
+    const error = throwOnNextPut(server, PLANS)
     await sync.flush()
     expect(sync.status()).toBe('conflict')
     expect(logged).toEqual([['Sync failed', error]])
@@ -107,11 +107,11 @@ describe('startSync when its own code throws', () => {
 
   it('keeps the revision of a store sent before the error, so the next start takes a newer copy', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = memoryStorage()
     const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     sync.storage.setItem(PLANS, '"q"')
-    storage.failRead(PLANS, 'next')
+    throwOnNextPut(server, PLANS)
     await sync.flush()
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
     server.stores.set(EXERCISES, { doc: '"other device"', rev: 3 })

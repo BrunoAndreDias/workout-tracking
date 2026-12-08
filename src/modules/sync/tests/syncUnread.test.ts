@@ -41,15 +41,19 @@ describe('a store read that throws as sync starts', () => {
 })
 
 describe('a change whose earlier text cannot be read', () => {
-  it('is still kept and sent', async () => {
+  it('is kept, names the store unread, and is sent at the next start', async () => {
     const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10 })
+    const warning = createStorageWarning()
+    const sync = await startSync({ storage, warning, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 10 })
     storage.failRead(EXERCISES, 'next')
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)
     expect(storage.data[EXERCISES]).toBe('"b"')
-    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
+    expect(warning.unreadStores()).toEqual([EXERCISES])
+    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"a"', rev: 1 })
     expect(sync.status()).toBe('connected')
+    await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS })
+    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
   })
 })

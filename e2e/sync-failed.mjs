@@ -1,6 +1,5 @@
 import { chromium } from 'playwright'
-import { addGym, appUrl, assert, clickAndReload, failedLine, failReadAfterNextWrite, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, synced, SYNC_FAILED_ERROR } from './_driver.mjs'
-import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { addGym, appUrl, assert, breakNextSend, clickAndReload, failedLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, synced, SYNC_FAILED_ERROR } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -10,7 +9,7 @@ await openWorkoutTab(page, 'Material')
 await addGym(page, 'Casa')
 await synced(page)
 
-await failReadAfterNextWrite(page, STORE_ADDRESS.equipment)
+await breakNextSend(page)
 await addGym(page, 'Ginásio')
 const failed = failedLine(page)
 await failed.waitFor()

@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { Dispatch, Reducer } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
-import { equipmentReducer } from './domain/equipment.ts'
-import type { AppData, StorageSession } from './modules/storage/session.ts'
+import type { EquipmentAction } from './domain/equipment.ts'
+import type { PageData } from './modules/page-data/pageData.ts'
 import type { IsoDate } from './domain/types.ts'
-import { workoutReducer } from './domain/workoutReducer.ts'
+import type { WorkoutAction } from './domain/workoutReducer.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
 import { EquipmentContext } from './ui/equipmentContext.ts'
 import { FeedbackButton } from './ui/FeedbackButton.tsx'
@@ -14,7 +13,6 @@ import { StorageSessionContext } from './ui/storageSessionContext.ts'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutStoreContext } from './ui/workoutStoreContext.ts'
 import { WorkoutView } from './ui/WorkoutView.tsx'
-import type { StoreAccess } from './modules/sync/sync.ts'
 
 function dateFromHash(): IsoDate | null {
   const [id, arg] = window.location.hash.slice(1).split('/')
@@ -44,46 +42,35 @@ function useToday(): IsoDate {
   return today
 }
 
-function useStore<S, A extends { type: string }>(reducer: Reducer<S, A>, state: S, dispatch: Dispatch<A>, readOnly: boolean, viewType: A['type']): { state: S; dispatch: Dispatch<A> } {
-  const [viewed, setViewed] = useState<S | null>(null)
-  return useMemo(() => {
-    if (!readOnly) return { state, dispatch }
-    const view = (action: A) => {
-      if (action.type === viewType) setViewed((shown) => reducer(shown ?? state, action))
-    }
-    return { state: viewed ?? state, dispatch: view }
-  }, [reducer, state, dispatch, readOnly, viewType, viewed])
+function useCrashOnThrow<A>(change: (action: A) => void): (action: A) => void {
+  const [, crash] = useState<null>(null)
+  return useCallback(
+    (action: A) => {
+      try {
+        change(action)
+      } catch (error) {
+        crash(() => {
+          throw error
+        })
+      }
+    },
+    [change],
+  )
 }
 
-function useSaveAfterChange<N extends keyof AppData>(session: StorageSession, name: N, value: AppData[N], asOpened: boolean): void {
-  const changed = useRef(false)
-  useEffect(() => {
-    changed.current ||= !asOpened
-    if (changed.current) void session.saveStore(name, value)
-  }, [session, name, value, asOpened])
-}
-
-export default function App({ access, session }: { access: StoreAccess; session: StorageSession }) {
+export default function App({ page }: { page: PageData }) {
+  const { access } = page
   const sync = access.kind === 'synced' ? access.sync : null
-  const readOnly = sync === null
-  const [opened] = useState(() => session.openAll())
-  const stored = opened.data
-  const [workouts, dispatchWorkouts] = useReducer(workoutReducer, { exercises: stored.exercises, ...stored.workoutPlans, sessions: stored.workoutSessions })
-  const [equipment, dispatchEquipment] = useReducer(equipmentReducer, stored.equipment)
+  const view = useSyncExternalStore(page.subscribe, page.current)
   const [routeDate, setRouteDate] = useState(dateFromHash)
   const today = useToday()
   const date = routeDate ?? today
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
-  const workoutStore = useStore(workoutReducer, workouts, dispatchWorkouts, readOnly, 'activatePlan')
-  const equipmentStore = useStore(equipmentReducer, equipment, dispatchEquipment, readOnly, 'setActiveGym')
+  const dispatchWorkouts = useCrashOnThrow<WorkoutAction>(page.changeWorkouts)
+  const dispatchEquipment = useCrashOnThrow<EquipmentAction>(page.changeEquipment)
+  const workoutStore = useMemo(() => ({ state: view.workouts, dispatch: dispatchWorkouts }), [view.workouts, dispatchWorkouts])
+  const equipmentStore = useMemo(() => ({ state: view.equipment, dispatch: dispatchEquipment }), [view.equipment, dispatchEquipment])
 
-  useEffect(() => session.saveMigrated(opened), [session, opened])
-  useSaveAfterChange(session, 'exercises', workouts.exercises, workouts.exercises === stored.exercises)
-  const { plans, activePlanId } = workouts
-  const workoutPlans = useMemo(() => ({ plans, activePlanId }), [plans, activePlanId])
-  useSaveAfterChange(session, 'workoutPlans', workoutPlans, plans === stored.workoutPlans.plans && activePlanId === stored.workoutPlans.activePlanId)
-  useSaveAfterChange(session, 'workoutSessions', workouts.sessions, workouts.sessions === stored.workoutSessions)
-  useSaveAfterChange(session, 'equipment', equipment, equipment === stored.equipment)
   useEffect(() => {
     const onNavigate = () => setRouteDate(dateFromHash())
     window.addEventListener('popstate', onNavigate)
@@ -95,14 +82,14 @@ export default function App({ access, session }: { access: StoreAccess; session:
   }, [])
 
   return (
-    <StorageSessionContext value={session}>
+    <StorageSessionContext value={page.storage}>
       <div>
         <div className="page">
           <SyncLine sync={sync} />
           {access.kind !== 'synced' && <ReadOnlyLine access={access.kind} />}
 
           <main className="main">
-            <ReadOnlyContext value={readOnly}>
+            <ReadOnlyContext value={!page.allows.change}>
               <WorkoutStoreContext value={workoutStore}>
                 <EquipmentContext value={equipmentStore}>
                   <WorkoutView date={date} today={today} onDate={onDate} />
@@ -110,7 +97,7 @@ export default function App({ access, session }: { access: StoreAccess; session:
               </WorkoutStoreContext>
             </ReadOnlyContext>
           </main>
-          <BackupSection access={access.kind} />
+          <BackupSection page={page} />
           <FeedbackButton />
         </div>
       </div>

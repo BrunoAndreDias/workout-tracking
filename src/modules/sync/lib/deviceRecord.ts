@@ -10,13 +10,16 @@ export interface DeviceRecord<T> {
   readonly save: (value: T) => boolean
 }
 
+const logRefused = (address: DeviceAddress, error: unknown) => console.error(`Reading ${address} failed, so this page leaves it as it is`, error)
+
 type Read<T> = { kind: 'missing' } | { kind: 'read'; value: T } | { kind: 'unreadable'; text: string } | { kind: 'leftAsIs' }
 
 function readRecord<T>(storage: Pick<Storage, 'getItem'>, address: DeviceAddress, parse: (raw: unknown) => T | typeof NEWER | null): Read<T> {
   let text: string | null
   try {
     text = storedText(storage, address)
-  } catch {
+  } catch (error) {
+    logRefused(address, error)
     return { kind: 'leftAsIs' }
   }
   if (text === null) return { kind: 'missing' }
@@ -34,7 +37,8 @@ function readRecord<T>(storage: Pick<Storage, 'getItem'>, address: DeviceAddress
 function stillHolds(storage: Pick<Storage, 'getItem'>, address: DeviceAddress, text: string): boolean | null {
   try {
     return storage.getItem(address) === text
-  } catch {
+  } catch (error) {
+    logRefused(address, error)
     return null
   }
 }

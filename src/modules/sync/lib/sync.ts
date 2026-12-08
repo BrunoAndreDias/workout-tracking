@@ -48,6 +48,10 @@ const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((
 
 const STORES_PATH = '/api/stores'
 
+type StoreRead = { readonly kind: 'read'; readonly text: string | null } | { readonly kind: 'unread' }
+
+const UNREAD: StoreRead = { kind: 'unread' }
+
 export type StoreAccess = { readonly kind: 'synced'; readonly sync: Sync } | { readonly kind: 'readOnly' } | { readonly kind: 'serverDown' } | { readonly kind: 'serverBroken' }
 
 type ServerCopy = { readonly kind: 'read'; readonly storage: BrowserStorage } | { readonly kind: 'unreachable' } | { readonly kind: 'broken'; readonly status: number }
@@ -83,18 +87,22 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   const syncedRecord = openSyncedTexts(warning, storage)
   const synced = syncedRecord.value ?? {}
   const unread = new Set<StoreAddress>()
-  const readAtStart = (address: StoreAddress): { local: string | null } | null => {
-    if (unread.has(address)) return null
+  const readOrReport = (address: StoreAddress): StoreRead => {
+    if (unread.has(address)) return UNREAD
     try {
-      return { local: storedText(storage, address) }
+      return { kind: 'read', text: storedText(storage, address) }
     } catch {
       unread.add(address)
       warning.reportUnread(address)
-      return null
+      return UNREAD
     }
   }
+  const readText = (address: StoreAddress): string | null => {
+    const read = readOrReport(address)
+    return read.kind === 'read' ? read.text : null
+  }
   for (const address of STORE_ADDRESSES) {
-    const local = readAtStart(address)?.local ?? null
+    const local = readText(address)
     if (local !== null && !meta.pending.includes(address) && changedSince(synced, address, meta.revs[address], local)) meta.pending = [...meta.pending, address]
   }
   const conflicts = new Set<StoreAddress>()
@@ -140,7 +148,9 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   }
 
   async function push(address: StoreAddress): Promise<SyncStatus> {
-    const doc = storedText(storage, address)
+    const read = readOrReport(address)
+    if (read.kind === 'unread') return 'connected'
+    const doc = read.text
     if (doc === null) {
       unpend(address)
       return 'connected'
@@ -152,7 +162,7 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
     if (answer.kind === 'broken') return logBroken(answer)
     if (answer.kind !== 'ok') return answer.kind
     inStep(address, answer.body.rev, doc)
-    if (storage.getItem(address) === doc) unpend(address)
+    if (readText(address) === doc) unpend(address)
     return 'connected'
   }
 
@@ -188,10 +198,10 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
 
   async function fetchRemote(): Promise<{ readonly kind: 'list'; readonly list: StoreList } | { readonly kind: 'offline' | 'broken' }> {
     const held: StoreRevs = {}
-    for (const address of STORE_ADDRESSES) if (!unread.has(address) && meta.revs[address] !== undefined && storedText(storage, address) !== null) held[address] = meta.revs[address]
+    for (const address of STORE_ADDRESSES) if (meta.revs[address] !== undefined && readText(address) !== null) held[address] = meta.revs[address]
     const have = formatHave(held)
     const url = have === '' ? STORES_PATH : `${STORES_PATH}?have=${encodeURIComponent(have)}`
-    const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (address, rev) => (meta.revs[address] === rev ? storedText(storage, address) : null)), pullTimeoutMs)
+    const answer = await requestJson(request, url, {}, (body) => parseStoreList(body, (address, rev) => (meta.revs[address] === rev ? readText(address) : null)), pullTimeoutMs)
     switch (answer.kind) {
       case 'ok':
         return { kind: 'list', list: answer.body }
@@ -205,11 +215,8 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   }
 
   const differs = (address: StoreAddress, text: string | null): boolean => {
-    try {
-      return storedText(storage, address) !== (text || null)
-    } catch {
-      return true
-    }
+    const read = readOrReport(address)
+    return read.kind === 'unread' || read.text !== (text || null)
   }
 
   const takeReport = (address: StoreAddress) => `${address}:take` as const
@@ -232,9 +239,9 @@ export async function startSync({ storage, warning, fetch: request, debounceMs, 
   if (fetched?.kind === 'list') {
     const remote = fetched.list
     for (const address of STORE_ADDRESSES) {
-      const read = readAtStart(address)
-      if (read === null) continue
-      const { local } = read
+      const read = readOrReport(address)
+      if (read.kind === 'unread') continue
+      const local = read.text
       const server = remote[address]
       if (local !== null && meta.pending.includes(address)) continue
       if (server) {

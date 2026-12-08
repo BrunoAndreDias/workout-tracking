@@ -33,3 +33,34 @@ export function fakeServer(initial: Record<string, Stored> = {}) {
   }
   return server
 }
+
+function replyThatThrows(error: Error): Response {
+  const reply = Response.json({})
+  Object.defineProperty(reply, 'status', {
+    get: () => {
+      throw error
+    },
+  })
+  return reply
+}
+
+export function throwOnNextPut(server: ReturnType<typeof fakeServer>, address: string): Error {
+  const error = new Error('a reply whose status throws')
+  const answer = server.answerPut
+  server.answerPut = (key) => {
+    if (key !== address) return answer(key)
+    server.answerPut = answer
+    return replyThatThrows(error)
+  }
+  return error
+}
+
+export function throwOnNextList(server: ReturnType<typeof fakeServer>): Error {
+  const error = new Error('a reply whose status throws')
+  const answer = server.answerList
+  server.answerList = () => {
+    server.answerList = answer
+    return replyThatThrows(error)
+  }
+  return error
+}

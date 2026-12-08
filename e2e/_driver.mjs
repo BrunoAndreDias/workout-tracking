@@ -6,6 +6,7 @@ import { watchDialogs } from './_dialogs.mjs'
 
 export { toIsoDate }
 export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
+export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
@@ -313,9 +314,6 @@ export const storageFullLine = (page) => page.getByRole('alert').filter({ hasTex
 
 export const conflictLine = (page) => page.getByRole('alert').filter({ hasText: 'Os dados mudaram noutro dispositivo.' })
 
-export const blockStorage = (page) =>
-  page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new DOMException('The operation is insecure.', 'SecurityError') } }))
-
 export const failReadOnNextLoad = (page, key) =>
   onNextLoad(page, ([key, syncKey]) => {
     const { getItem, setItem } = Storage.prototype
@@ -344,24 +342,6 @@ export const failFirstReadOnNextLoad = (page, key) =>
       throw new DOMException('The operation is insecure.', 'SecurityError')
     }
   }, key)
-
-export const failReadAfterNextWrite = (page, key) =>
-  page.evaluate((key) => {
-    const { getItem, setItem } = Storage.prototype
-    let armed = false
-    Storage.prototype.setItem = function (k, v) {
-      if (k === key) armed = true
-      return setItem.call(this, k, v)
-    }
-    Storage.prototype.getItem = function (k) {
-      if (!armed || k !== key) return getItem.call(this, k)
-      Storage.prototype.getItem = getItem
-      Storage.prototype.setItem = setItem
-      throw new DOMException('e2e: read failed after write', 'InvalidStateError')
-    }
-  }, key)
-
-export const SYNC_FAILED_ERROR = /e2e: read failed after write/
 
 export const failedLine = (page) => page.getByRole('alert').filter({ hasText: 'Um erro do Treino parou o envio das alterações para o servidor.' })
 

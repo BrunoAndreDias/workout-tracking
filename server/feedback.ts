@@ -24,7 +24,7 @@ const execFileAsync = promisify(execFile)
 const runCommand: RunCommand = async (command, args) => (await execFileAsync(command, [...args])).stdout
 
 export function feedbackDeps(env: NodeJS.ProcessEnv): FeedbackDeps {
-  const gh = env.WORKOUT_FAKE_GH || (env.WORKOUT_TEST === '1' ? null : 'gh')
+  const gh = env.WORKOUT_TEST === '1' ? env.WORKOUT_FAKE_GH || null : 'gh'
   if (gh === null) return { enabled: false, run: runCommand }
   return { enabled: true, run: (command, args) => runCommand(command === 'gh' ? gh : command, args) }
 }

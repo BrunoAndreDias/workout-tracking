@@ -7,6 +7,7 @@ deploy() {
   APP=$APPS/treino
   SRC=$APPS/treino-src.git
   NEXT=$APPS/treino.next
+  FAILED=$APPS/treino.failed
   DB=$HOME/data/treino.sqlite
   BACKUPS=$HOME/backups
 
@@ -17,13 +18,21 @@ deploy() {
     echo "Treino is already on $REV"
     return 0
   fi
+  if [ "$(cat "$FAILED" 2>/dev/null || true)" = "$REV" ]; then
+    echo "$REV failed before; waiting for a new commit on main (delete $FAILED to retry)"
+    return 0
+  fi
 
   echo "Building $REV"
   rm -rf "$NEXT"
   mkdir -p "$NEXT"
   git -C "$SRC" archive main | tar -xf - -C "$NEXT"
   echo "$REV" > "$NEXT/REVISION"
-  (cd "$NEXT" && npm ci --include=dev --ignore-scripts --no-audit --no-fund --loglevel=error && npm run --silent build)
+  (cd "$NEXT" && npm ci --include=dev --ignore-scripts --no-audit --no-fund --loglevel=error && npm run --silent build) || {
+    echo "$REV" > "$FAILED"
+    echo "Treino stays on the old copy because $REV did not build" >&2
+    return 1
+  }
 
   SNAP=$BACKUPS/treino-predeploy-$(date +%Y%m%d-%H%M%S).sqlite
   node --no-warnings -e 'new (require("node:sqlite").DatabaseSync)(process.argv[1]).exec(`VACUUM INTO '"'"'${process.argv[2]}'"'"'`)' "$DB" "$SNAP"
@@ -36,12 +45,14 @@ deploy() {
     echo "Treino is running $REV"
   else
     echo "Treino did not come up on $REV; rolling back" >&2
+    echo "$REV" > "$FAILED"
     rm -rf "$NEXT"
     mv "$APP" "$NEXT"
     mv "$APP.old" "$APP"
     restart && healthy
     return 1
   fi
+  rm -f "$FAILED"
 
   mkdir -p "$HOME/.config/systemd/user"
   cp "$APP"/deploy/treino-deploy.service "$APP"/deploy/treino-deploy.timer "$HOME/.config/systemd/user/"

@@ -73,9 +73,9 @@ There is no service worker. The app needs the Mac's server for its data, so it d
 
 goku, an always-on laptop at home, runs the app for the iPhone. It listens on `127.0.0.1:4173` as the system service `treino`, and Tailscale serves it at `https://goku.tailf7cd1f.ts.net`. The database is `~/data/treino.sqlite` on goku.
 
-goku deploys itself. Every hour the user timer `treino-deploy.timer` runs `deploy/goku-deploy.sh`, which fetches `main` and stops if goku already runs that commit. Otherwise it builds the commit in `~/apps/treino.next` and copies the database to `~/backups/treino-predeploy-<time>.sqlite`, keeping the five newest. It then swaps the build in and restarts the app. If the app does not answer after the restart, it puts the old copy back. A failed build changes nothing. The previous copy stays in `~/apps/treino.old`, and `~/apps/treino/REVISION` names the running commit.
+goku deploys itself. Every 5 minutes the user timer `treino-deploy.timer` runs `deploy/goku-deploy.sh`, which fetches `main` and stops if goku already runs that commit. Otherwise it builds the commit in `~/apps/treino.next` and copies the database to `~/backups/treino-predeploy-<time>.sqlite`, keeping the five newest. It then swaps the build in and restarts the app. If the app does not answer after the restart, it puts the old copy back. A failed build changes nothing. A commit that failed either way is written to `~/apps/treino.failed` and skipped until a new one lands on `main`, so a broken `main` does not restart the app and push out the good snapshots every 5 minutes; delete the file to try it again. The previous copy stays in `~/apps/treino.old`, and `~/apps/treino/REVISION` names the running commit.
 
-`npm run deploy` runs the same script on goku now instead of waiting for the hour, and it installs the timer the first time. It deploys `main` from GitHub, not your working tree. `journalctl --user -u treino-deploy` on goku shows each run.
+`npm run deploy` runs the same script on goku now instead of waiting for the timer, and it installs the timer the first time. It deploys `main` from GitHub, not your working tree. `journalctl --user -u treino-deploy` on goku shows each run.
 
 ## Backup
 

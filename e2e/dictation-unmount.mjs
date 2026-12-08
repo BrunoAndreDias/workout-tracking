@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, fakeWhisper, FAKE_MIC_ARGS, openFresh, openPage, openWorkoutTab, readStored, trackMicStreamsOnLoad } from './_driver.mjs'
+import { appUrl, assert, dictationSettled, fakeWhisper, FAKE_MIC_ARGS, holdRecording, micReleased, openFresh, openPage, openWorkoutTab, readStored, trackMicStreamsOnLoad } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
@@ -9,44 +9,49 @@ mic.say('dois ovos')
 let release
 const held = new Promise((ok) => { release = ok })
 let asked = 0
+let answered
+const heldAnswered = new Promise((ok) => { answered = ok })
 await page.context().route('**/__fake-whisper', async (route) => {
   asked++
-  if (asked === 2) await held
+  const mine = asked
+  if (mine === 2) await held
   await route.fallback()
+  if (mine === 2) answered()
 })
 await trackMicStreamsOnLoad(page)
 await openFresh(page, URL + '#treino')
 
 await page.getByRole('button', { name: 'Treino livre' }).click()
 const notes = page.getByLabel('Notas do treino', { exact: true })
-const dictateButton = () => notes.locator('xpath=..').getByRole('button', { name: 'Ditar nota' })
+const field = notes.locator('xpath=..')
+const dictateButton = () => field.getByRole('button', { name: 'Ditar nota' })
 await notes.fill('Bom treino.')
 
 await dictateButton().click()
-await page.getByRole('button', { name: 'Parar ditado' }).waitFor()
-await page.waitForTimeout(500)
+await holdRecording(field, 500)
 await openWorkoutTab(page, 'Material')
+await micReleased(page)
 await openWorkoutTab(page, 'Registo')
-await dictateButton().waitFor()
-await page.waitForTimeout(500)
+await dictationSettled(field)
 assert(await notes.inputValue() === 'Bom treino.', 'leaving the note while recording drops the recording')
-assert(asked === 0, 'a recording dropped before its stop is never transcribed')
 
 await dictateButton().click()
-await page.waitForTimeout(500)
+await holdRecording(field, 500)
 await page.getByRole('button', { name: 'Parar ditado' }).click()
 await page.waitForFunction(() => document.querySelector('[aria-label="Notas do treino"]').value.length > 12)
+await dictationSettled(field)
 assert(await notes.inputValue() === 'Bom treino. dois ovos', 'a dictation appends its text')
+assert(asked === 1, 'a recording dropped before its stop is never transcribed')
 
 await dictateButton().click()
-await page.waitForTimeout(500)
+await holdRecording(field, 500)
 await page.getByRole('button', { name: 'Parar ditado' }).click()
 await page.locator('.dictate-status').filter({ hasText: 'A transcrever…' }).waitFor()
 await openWorkoutTab(page, 'Material')
 release()
-await page.waitForTimeout(500)
+await heldAnswered
 await openWorkoutTab(page, 'Registo')
-await dictateButton().waitFor()
+await dictationSettled(field)
 assert(await notes.inputValue() === 'Bom treino. dois ovos', 'leaving the note while it transcribes drops the text')
 assert((await readStored(page)).workoutSessions.sessions[0].note.text === 'Bom treino. dois ovos', 'and the stored note keeps only the first dictation')
 
@@ -55,8 +60,12 @@ await dictateButton().click()
 await page.waitForFunction(() => typeof window.e2eReleaseMic === 'function')
 await openWorkoutTab(page, 'Material')
 await page.evaluate(() => window.e2eReleaseMic())
-await page.waitForTimeout(500)
-assert(await page.evaluate(() => window.e2eStreams.every((s) => s.getTracks().every((t) => t.readyState === 'ended'))), 'leaving the note while the microphone is still being asked for leaves no microphone open')
+await micReleased(page)
+assert(await page.evaluate(() => window.e2eStreams.length) === 4, 'leaving the note while the microphone is still being asked for closes the microphone it opens')
+await openWorkoutTab(page, 'Registo')
+await dictationSettled(field)
+assert(await notes.inputValue() === 'Bom treino. dois ovos', 'no dropped dictation has changed the note by the end')
+assert(asked === 2, 'and only the two recordings that reached their stop were transcribed')
 
 noErrors()
 await browser.close()

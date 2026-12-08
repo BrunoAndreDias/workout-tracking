@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, fakeWhisper, FAKE_MIC_ARGS, openFresh, openPage, readStored, tapMic } from './_driver.mjs'
+import { appUrl, assert, dictationSettled, fakeWhisper, FAKE_MIC_ARGS, holdRecording, openFresh, openPage, readStored, tapMic } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
@@ -14,8 +14,8 @@ const field = notes.locator('xpath=..')
 await notes.fill('Bom treino.')
 
 async function addsNothing(what) {
-  await field.getByRole('button', { name: 'Ditar nota' }).waitFor()
-  await page.waitForTimeout(1000)
+  await dictationSettled(field)
+  assert(await field.locator('.dictate-btn').getAttribute('data-state') === 'idle', `${what} ends idle`)
   assert(await page.getByRole('alert').count() === 0, `${what} shows no error`)
   assert(await field.locator('.dictate-status').textContent() === '', `${what} goes back to idle`)
   assert(await notes.inputValue() === 'Bom treino.', `${what} leaves the note unchanged`)
@@ -25,7 +25,7 @@ async function addsNothing(what) {
 
 async function dictateFor(ms) {
   await field.getByRole('button', { name: 'Ditar nota' }).click()
-  await page.waitForTimeout(ms)
+  await holdRecording(field, ms)
   await field.getByRole('button', { name: 'Parar ditado' }).click()
 }
 

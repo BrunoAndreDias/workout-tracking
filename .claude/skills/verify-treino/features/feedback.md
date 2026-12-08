@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `feedback-hidden` under `WORKOUT_TEST=1`: no `Enviar feedback` button, `GET /api/feedback` answers `{"enabled":false}` and `POST /api/feedback` answers 404.
+- `feedback-hidden` under `WORKOUT_TEST=1`: no `Enviar feedback` button (in its place a hidden `span[data-feedback]`, `checking` until the answer, then `off`), `GET /api/feedback` answers `{"enabled":false}` and `POST /api/feedback` answers 404.
 - `feedback-file` posts `{ title, description, page }` to `/api/feedback`. The issue body starts with ``_Sent from the feedback button on `#treino`._`` (the page's hash), then the description, and the issue carries the label `agent:explore`.
 - `feedback-invalid` answers 400 with `Dá um título ao feedback.` or `Diz o que aconteceu.`; the panel shows `Não foi possível criar a issue: <error>` (role `alert`) and stays open.
 - `feedback-gh-failed` answers 502 when `gh` fails, with `O gh não criou a issue: <gh's stderr>` in the same alert, plus `Cria a etiqueta: \`gh label create agent:explore\`.` when the label is missing or `Corre \`gh auth status\` no Mac.` when gh is not logged in. A failing `git remote get-url origin` answers 500 with `O git não encontrou o origin: <stderr>`.
@@ -21,7 +21,7 @@
 
 Preconditions: `launch.sh` sets `WORKOUT_TEST=1`, so a verify run drives `feedback-hidden` as is (`e2e/feedback.mjs` drives it), and `feedback-button` only with `GET /api/feedback` stubbed in the browser (`e2e/feedback-button.mjs` drives it). It can never file a real issue.
 
-- **Hidden.** After `openApp`, `page.getByRole('button', { name: 'Enviar feedback' }).count()` is 0 once the page is idle, and `page.request.post(APP_URL + 'api/feedback', { data: { title: 'x', description: 'y' } })` answers 404. Under `WORKOUT_TEST=1` the 404 comes before the content-type and `Origin` checks.
+- **Hidden.** After `openApp`, `page.getByRole('button', { name: 'Enviar feedback' }).count()` is 0 once `[data-feedback="off"]` is attached, and `page.request.post(APP_URL + 'api/feedback', { data: { title: 'x', description: 'y' } })` answers 404. Under `WORKOUT_TEST=1` the 404 comes before the content-type and `Origin` checks.
 - **Filing.** Not drivable through `launch.sh`. To see the panel, start vite by hand on a free port with a temp `WORKOUT_DB`, no `WORKOUT_TEST`, and a fake `gh` first on `PATH` that prints an issue URL, so nothing reaches GitHub. Click `Enviar feedback`, fill `Título` and `O que aconteceu?`, click `Criar issue`: the dialog closes and nothing else changes.
 - **Seeing the button under `launch.sh`.** Stub only the browser's `GET /api/feedback` before the app loads: `page.route('**/api/feedback', (r) => r.request().method() === 'GET' ? r.fulfill({ json: { enabled: true } }) : r.fulfill({ status: 201, json: { issueUrl: 'https://example.test/issues/1' } }))`, then `reloadApp(page)`. The server still answers 404 to any real POST.
 

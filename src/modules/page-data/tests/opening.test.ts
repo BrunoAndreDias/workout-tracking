@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { STORE_ADDRESS } from '../../storage/addresses.ts'
+import { memoryStorage } from '../../storage/memoryStorage.ts'
+import { storedSessions } from '../../../domain/workoutFixtures.ts'
+import { CASA } from '../../../domain/workoutFixtures.ts'
+import { fakeServer, openPage, P1, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('opening Page Data', () => {
+  it('is synced in a browser with storage, takes the server copy and allows every change', async () => {
+    const storage = memoryStorage()
+    const page = await openPage(storage, serverWithData())
+    expect(page.access.kind).toBe('synced')
+    expect(page.allows).toEqual({ change: true, export: true, import: true })
+    expect(page.current().workouts.activePlanId).toBe(P1)
+    expect(page.current().equipment.activeGymId).toBe(CASA)
+    expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_DOC)
+  })
+
+  it('is read-only on the server copy when the browser blocks its storage', async () => {
+    const server = serverWithData()
+    const page = await openPage(null, server)
+    expect(page.access.kind).toBe('readOnly')
+    expect(page.allows).toEqual({ change: false, export: true, import: false })
+    expect(page.current().workouts.plans).toHaveLength(2)
+    expect(server.puts).toEqual([])
+  })
+
+  it('holds nothing when the browser blocks its storage and the server does not answer', async () => {
+    const server = serverWithData()
+    server.up = false
+    const page = await openPage(null, server)
+    expect(page.access.kind).toBe('serverDown')
+    expect(page.allows).toEqual({ change: false, export: false, import: false })
+    expect(page.current().workouts.plans).toEqual([])
+  })
+
+  it('holds nothing, and says so apart from an outage, when the server answers with an error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const server = serverWithData()
+    server.broken = true
+    const page = await openPage(null, server)
+    expect(page.access.kind).toBe('serverBroken')
+    expect(page.allows).toEqual({ change: false, export: false, import: false })
+    expect(page.current().workouts.plans).toEqual([])
+  })
+
+  it('writes no Store in a fresh browser until something changes', async () => {
+    const storage = memoryStorage()
+    const server = fakeServer()
+    await openPage(storage, server)
+    expect(Object.keys(storage.data).filter((key) => Object.values(STORE_ADDRESS).some((address) => key.startsWith(address)))).toEqual([])
+    expect(server.puts).toEqual([])
+  })
+
+  it('rewrites a Store of an older version once, keeping its old text aside', async () => {
+    const v1 = JSON.stringify({ version: 1, sessions: [{ id: 's1', date: '2026-10-05', workoutDayId: null, exercises: [], notes: 'Bom treino' }] })
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: v1 })
+    const server = fakeServer()
+    await openPage(storage, server)
+    const rewritten = storage.data[STORE_ADDRESS.workoutSessions]
+    expect(JSON.parse(rewritten).version).toBe(storedSessions([]).version)
+    await openPage(storage, server)
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(rewritten)
+    const copies = Object.entries(storage.data).filter(([key]) => key.startsWith(`${STORE_ADDRESS.workoutSessions}:migrated:`))
+    expect(copies.map(([, text]) => text)).toEqual([v1])
+  })
+})

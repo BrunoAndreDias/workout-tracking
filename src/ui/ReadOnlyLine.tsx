@@ -2,7 +2,8 @@ import type { StoreAccess } from '../modules/sync/sync.ts'
 import { Notice } from './Notice.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
 import { reloadPage } from './reloadPage.ts'
-import { midSentence, SERVER_DOWN, SERVER_ERROR } from './texts.ts'
+import { SERVER_DOWN, SERVER_ERROR } from '../modules/page-data/pageData.ts'
+import { midSentence } from './texts.ts'
 
 const BLOCKED = 'Só leitura: este navegador não deixa o Treino guardar dados'
 

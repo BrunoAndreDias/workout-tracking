@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { STORE_ADDRESS } from '../../storage/addresses.ts'
+import { ids } from '../../../domain/workoutFixtures.ts'
+import { EQUIPMENT_DOC, GINASIO, openPage, P1, P2, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
+
+describe('a read-only page', () => {
+  it('shows a switch of Workout Plan or Local, ignores every other change and saves nothing', async () => {
+    const server = serverWithData()
+    const page = await openPage(null, server)
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    page.changeWorkouts({ type: 'renamePlan', planId: P1, name: 'Outro' })
+    page.changeEquipment({ type: 'setActiveGym', gymId: GINASIO })
+    page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
+    const { workouts, equipment } = page.current()
+    expect(workouts.activePlanId).toBe(P2)
+    expect(workouts.plans.map((plan) => plan.name)).toEqual(['Força', 'Volume'])
+    expect(equipment.activeGymId).toBe(GINASIO)
+    expect(equipment.gyms).toHaveLength(2)
+    expect(server.puts).toEqual([])
+    expect(page.exportable?.getItem(STORE_ADDRESS.workoutPlans)).toBe(PLANS_DOC)
+    expect(page.exportable?.getItem(STORE_ADDRESS.equipment)).toBe(EQUIPMENT_DOC)
+  })
+
+  it('ignores every change on a page that holds nothing, and saves nothing', async () => {
+    const server = serverWithData()
+    server.up = false
+    const page = await openPage(null, server)
+    const before = page.current()
+    page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
+    page.changeEquipment({ type: 'setActiveGym', gymId: GINASIO })
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    expect(page.current()).toBe(before)
+    server.up = true
+    expect(server.puts).toEqual([])
+  })
+})

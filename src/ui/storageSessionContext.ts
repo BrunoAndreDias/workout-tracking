@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
-import type { StorageSession } from '../modules/storage/session.ts'
+import type { PageStorage } from '../modules/page-data/pageData.ts'
 
-export const StorageSessionContext = createContext<StorageSession | null>(null)
+export const StorageSessionContext = createContext<PageStorage | null>(null)
 
-export function useStorageSession(): StorageSession {
+export function useStorageSession(): PageStorage {
   const session = useContext(StorageSessionContext)
   if (!session) throw new Error('useStorageSession must be used inside a StorageSessionContext provider')
   return session

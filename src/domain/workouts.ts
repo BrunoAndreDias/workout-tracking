@@ -193,9 +193,6 @@ export const isReps = (v: unknown): v is number => isWhole(v, 0, MAX_TYPED)
 
 export const isRir = (v: unknown): v is number => isWhole(v, 0, MAX_RIR)
 
-export const isSetValues = (set: { readonly kg: unknown; readonly reps: unknown; readonly rir: unknown }): boolean =>
-  (set.kg === null || isKg(set.kg)) && (set.reps === null || isReps(set.reps)) && (set.rir === null || isRir(set.rir))
-
 export const isSetCount = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)
 
 export const isCardioMinutes = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)

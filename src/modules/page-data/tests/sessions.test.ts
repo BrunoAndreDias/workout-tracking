@@ -41,7 +41,8 @@ describe('the sessions on a page', () => {
   it('a session change reaches only its own session, and saves it', async () => {
     const { page, storage } = await startedPage()
     const [earlier, later] = sessionsOf(page)
-    page.changeWorkouts({ type: 'setSet', sessionId: LATER, exerciseId: BENCH, index: 0, set: { kg: 65, reps: 6, rir: null } })
+    page.changeWorkouts({ type: 'setSetKg', sessionId: LATER, exerciseId: BENCH, index: 0, kg: 65 })
+    page.changeWorkouts({ type: 'setSetReps', sessionId: LATER, exerciseId: BENCH, index: 0, reps: 6 })
     page.changeWorkouts({ type: 'setSetDone', sessionId: LATER, exerciseId: BENCH, index: 0, done: true })
     const [nowEarlier, nowLater, started] = sessionsOf(page)
     expect(nowLater.exercises[0].sets).toEqual([{ done: true, kg: 65, reps: 6, rir: null }])

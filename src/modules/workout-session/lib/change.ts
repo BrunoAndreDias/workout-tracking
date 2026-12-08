@@ -4,21 +4,20 @@ import { editNote } from '../../../domain/notes.ts'
 import type { Rating } from '../../../domain/rating.ts'
 import { lastDoneSets } from '../../../domain/sessions.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutSessionId } from '../../../domain/types.ts'
-import { EMPTY_SET, isSetValues } from '../../../domain/workouts.ts'
+import { EMPTY_SET } from '../../../domain/workouts.ts'
 import type { Exercise, LoggedSet, PendingSet, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
 import { changeCardio } from './cardio.ts'
 import type { SessionCardioChange } from './cardio.ts'
 import { editAfterEffect, withOptional } from './optional.ts'
-import { addSet, setDone, setValues } from './sets.ts'
-import type { SetValues } from './sets.ts'
-
-export type { SetValues }
+import { addSet, setDone, setKg, setReps, tapRir } from './sets.ts'
 
 export type SessionChange =
   | { type: 'addSessionExercise'; sessionId: WorkoutSessionId; name: string; newExerciseId: ExerciseId }
   | { type: 'removeSessionExercise'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
   | { type: 'addSet'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
-  | { type: 'setSet'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; set: SetValues }
+  | { type: 'setSetKg'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; kg: number | null }
+  | { type: 'setSetReps'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; reps: number | null }
+  | { type: 'tapSetRir'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; rir: number }
   | { type: 'setSetDone'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; done: boolean }
   | { type: 'removeSet'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number }
   | { type: 'setExerciseNote'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; text: string; now: LocalDateTime }
@@ -42,8 +41,12 @@ const updateExercise = (session: WorkoutSession, exerciseId: ExerciseId, fn: (ex
   exercises: session.exercises.map((e) => (e.exerciseId === exerciseId ? fn(e) : e)),
 })
 
-const updateSets = (session: WorkoutSession, exerciseId: ExerciseId, fn: (sets: readonly LoggedSet[]) => readonly LoggedSet[]): WorkoutSession =>
-  updateExercise(session, exerciseId, (e) => ({ ...e, sets: fn(e.sets) }))
+function updateSets(session: WorkoutSession, exerciseId: ExerciseId, fn: (sets: readonly LoggedSet[]) => readonly LoggedSet[]): WorkoutSession {
+  const exercise = session.exercises.find((e) => e.exerciseId === exerciseId)
+  if (!exercise) return session
+  const sets = fn(exercise.sets)
+  return sets === exercise.sets ? session : updateExercise(session, exerciseId, (e) => ({ ...e, sets }))
+}
 
 function addExercise(session: WorkoutSession, change: Extract<SessionChange, { type: 'addSessionExercise' }>, history: SessionHistory): SessionChanged {
   const resolved = resolveExercise(history.exercises, change.name, change.newExerciseId)
@@ -65,8 +68,12 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
       return removeExercise(session, change.exerciseId)
     case 'addSet':
       return updateSets(session, change.exerciseId, addSet)
-    case 'setSet':
-      return isSetValues(change.set) ? updateSets(session, change.exerciseId, (sets) => setValues(sets, change.index, change.set)) : session
+    case 'setSetKg':
+      return updateSets(session, change.exerciseId, (sets) => setKg(sets, change.index, change.kg))
+    case 'setSetReps':
+      return updateSets(session, change.exerciseId, (sets) => setReps(sets, change.index, change.reps))
+    case 'tapSetRir':
+      return updateSets(session, change.exerciseId, (sets) => tapRir(sets, change.index, change.rir))
     case 'setSetDone':
       return updateSets(session, change.exerciseId, (sets) => setDone(sets, change.index, change.done))
     case 'removeSet':

@@ -9,7 +9,6 @@ import { countedCardioMinutes } from '../domain/sessionCardio.ts'
 import { cardioRows } from '../domain/cardioRows.ts'
 import { rirInTarget } from '../modules/suggested-target/rirInTarget.ts'
 import type { PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
-import type { SetValues } from '../modules/workout-session/sessionChange.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
@@ -148,7 +147,6 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
   const done = doneSets(exercise)
   const complete = sets.length > 0 && done === sets.length
   const active = sets.findIndex((s) => !s.done)
-  const edit = (index: number, set: SetValues) => dispatch({ type: 'setSet', sessionId, exerciseId, index, set })
 
   if (complete && !reopened) {
     return (
@@ -188,11 +186,11 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
           <li key={index} className={set.done ? 'set-row set-done' : 'set-row'}>
             <span className="set-num">{index + 1}</span>
             <label className="set-field">
-              <CountField value={set.kg} required={false} decimal min={0} placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => edit(index, { kg, reps: set.reps, rir: set.rir })} />
+              <CountField value={set.kg} required={false} decimal min={0} placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => dispatch({ type: 'setSetKg', sessionId, exerciseId, index, kg })} />
               <span className="unit">kg ×</span>
             </label>
             <label className="set-field">
-              <CountField value={set.reps} required={false} decimal={false} min={0} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => edit(index, { kg: set.kg, reps, rir: set.rir })} />
+              <CountField value={set.reps} required={false} decimal={false} min={0} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
             </label>
             <span className="set-rir">{set.rir !== null && `RIR ${set.rir}`}</span>
             <button
@@ -222,7 +220,7 @@ function Lift({ sessionId, exercise, name, plan, note, current }: LiftProps) {
               aria-pressed={sets[active].rir === r}
               disabled={readOnly}
               aria-label={`RIR ${r === TOP_RIR ? `${TOP_RIR} ou mais` : r} na série ${active + 1} de ${name}`}
-              onClick={() => edit(active, { kg: sets[active].kg, reps: sets[active].reps, rir: sets[active].rir === r ? null : r })}
+              onClick={() => dispatch({ type: 'tapSetRir', sessionId, exerciseId, index: active, rir: r })}
             >
               {r === TOP_RIR ? `${TOP_RIR}+` : r}
             </button>

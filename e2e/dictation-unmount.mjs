@@ -58,6 +58,8 @@ assert((await readStored(page)).workoutSessions.sessions[0].note.text === 'Bom t
 await page.evaluate(() => { window.e2eHoldMic = true })
 await dictateButton().click()
 await page.waitForFunction(() => typeof window.e2eReleaseMic === 'function')
+assert(await field.locator('.dictate-btn').getAttribute('data-state') === 'starting', 'the button says starting while the microphone is asked for')
+assert(await dictateButton().isDisabled(), 'and a second tap cannot ask for a second microphone')
 await openWorkoutTab(page, 'Material')
 await page.evaluate(() => window.e2eReleaseMic())
 await micReleased(page)

@@ -124,7 +124,7 @@ export function useDictation(onText: (text: string) => void) {
   return {
     supported,
     recording: state.kind === 'recording',
-    busy: state.kind === 'loading' || state.kind === 'transcribing',
+    busy: state.kind === 'starting' || state.kind === 'loading' || state.kind === 'transcribing',
     failed: state.kind === 'error',
     state: state.kind,
     status: statusText(state),

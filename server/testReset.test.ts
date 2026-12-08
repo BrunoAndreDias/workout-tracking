@@ -9,6 +9,7 @@ import { asHandler } from './json.ts'
 import { dbPath, MAX_BODY_BYTES, openStores } from './storeApi.ts'
 import { resetDbPath } from './testReset.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { fakeHome } from './tests/fakeHome.ts'
 import { listenOnFreePort } from './tests/listen.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
@@ -91,5 +92,15 @@ describe('the database the reset empties', () => {
     expect(() => resetDbPath({ WORKOUT_TEST: '1' })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
     expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: dbPath({}) })).toThrow('real database')
     expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: join(homedir(), '.workout-tracking', '..', '.workout-tracking', 'workout.sqlite') })).toThrow('real database')
+  })
+
+  it('refuses a symlink to the real database', () => {
+    const home = fakeHome()
+    try {
+      expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: home.linkedDb })).toThrow('real database')
+      expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: home.linkedDir })).toThrow('real database')
+    } finally {
+      home.remove()
+    }
   })
 })

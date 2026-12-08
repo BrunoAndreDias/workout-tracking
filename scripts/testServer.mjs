@@ -64,7 +64,18 @@ function killGroup(pid) {
   }
 }
 
-const testEnv = (dbDir) => ({ ...process.env, WORKOUT_TEST: '1', WORKOUT_DB: join(dbDir, 'workout.sqlite') })
+export const FAKE_ISSUE_URL = 'https://github.com/example/treino/issues/1'
+
+function writeFakeGh(dbDir) {
+  const path = join(dbDir, 'fake-gh')
+  writeFileSync(path, `#!/bin/sh\nprintf '%s\\n' "$@" >> '${join(dbDir, 'gh-calls.log')}'\necho '${FAKE_ISSUE_URL}'\n`, { mode: 0o755 })
+  return path
+}
+
+const testEnv = (dbDir, fakeGh) => {
+  const { WORKOUT_FAKE_GH: _, ...env } = process.env
+  return { ...env, WORKOUT_TEST: '1', WORKOUT_DB: join(dbDir, 'workout.sqlite'), ...(fakeGh ? { WORKOUT_FAKE_GH: writeFakeGh(dbDir) } : {}) }
+}
 
 const viteBin = (cwd) => join(cwd, 'node_modules/.bin/vite')
 
@@ -73,7 +84,7 @@ const TEST_CONFIG = ['--config', 'scripts/testVite.config.ts']
 export function prebundleTestDeps(cwd) {
   const dbDir = mkdtempSync(join(tmpdir(), 'workout-test-'))
   try {
-    execFileSync(viteBin(cwd), ['optimize', ...TEST_CONFIG, '--logLevel', 'error'], { cwd, stdio: ['ignore', 'ignore', 'inherit'], env: testEnv(dbDir) })
+    execFileSync(viteBin(cwd), ['optimize', ...TEST_CONFIG, '--logLevel', 'error'], { cwd, stdio: ['ignore', 'ignore', 'inherit'], env: testEnv(dbDir, false) })
   } finally {
     rmSync(dbDir, { recursive: true, force: true })
   }
@@ -116,13 +127,13 @@ async function launch({ cwd, chosen, mode, env, dbDir, detach, timeoutMs }) {
   return { url, server }
 }
 
-export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite', dir, detach = false, timeoutMs = 30_000 } = {}) {
+export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite', dir, detach = false, fakeGh = false, timeoutMs = 30_000 } = {}) {
   if (port !== undefined && Number(port) === USER_DEV_PORT) throw new Error(`refusing port ${USER_DEV_PORT}: it is the user's own dev server`)
   if (detach && !dir) throw new Error('a detached test server needs a dir for its database and log')
   if (dir) mkdirSync(dir, { recursive: true })
   const dbDir = dir ?? mkdtempSync(join(tmpdir(), 'workout-test-'))
   const removeDb = () => !dir && rmSync(dbDir, { recursive: true, force: true })
-  const env = testEnv(dbDir)
+  const env = testEnv(dbDir, fakeGh)
   for (let attempt = 0; ; attempt++) {
     const chosen = String(port ?? (await freePort()))
     try {
@@ -149,12 +160,12 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
 }
 
 if (import.meta.main) {
-  const USAGE = 'node scripts/testServer.mjs [--port <n>] [--dir <run dir>] [--detach]'
-  const { values } = cliArgs(USAGE, { options: { port: { type: 'string' }, dir: { type: 'string' }, detach: { type: 'boolean', default: false } } })
+  const USAGE = 'node scripts/testServer.mjs [--port <n>] [--dir <run dir>] [--detach] [--fake-gh]'
+  const { values } = cliArgs(USAGE, { options: { port: { type: 'string' }, dir: { type: 'string' }, detach: { type: 'boolean', default: false }, 'fake-gh': { type: 'boolean', default: false } } })
   const port = optionalPort(USAGE, '--port', values.port)
   const dir = values.dir && resolve(values.dir)
   try {
-    const server = await startTestServer({ port, dir, detach: values.detach })
+    const server = await startTestServer({ port, dir, detach: values.detach, fakeGh: values['fake-gh'] })
     if (values.detach) {
       writeFileSync(join(dir, 'server.pid'), `${server.pid}\n`)
       writeFileSync(join(dir, 'server.port'), `${new URL(server.url).port}\n`)

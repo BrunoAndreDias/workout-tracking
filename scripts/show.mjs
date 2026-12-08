@@ -33,7 +33,7 @@ if (import.meta.main) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
   const dir = resolve('e2e/shots/show', stamp)
   try {
-    const url = await showApp({ from: dbPath({}), dir, port, open: !values['no-open'] })
+    const url = await showApp({ from: dbPath(process.env), dir, port, open: !values['no-open'] })
     console.log(`RUN_DIR=${dir}\nAPP_URL=${url}`)
     process.exit(0)
   } catch (e) {

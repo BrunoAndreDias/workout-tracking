@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
-import { startTestServer } from './testServer.mjs'
+import { FAKE_ISSUE_URL, startTestServer } from './testServer.mjs'
 
 const dirs: string[] = []
 const tempDir = () => {
@@ -15,6 +15,7 @@ const tempDir = () => {
 }
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
   dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }))
 })
 
@@ -81,6 +82,23 @@ describe('startTestServer', () => {
     expect(server.env.WORKOUT_TEST).toBe('1')
     expect(await (await fetch(`${server.url}api/test-server`)).json()).toEqual({ db: server.env.WORKOUT_DB })
     server.stop()
+  })
+
+  it('gives the server a fake gh only when asked, which prints an issue URL and records its arguments', async () => {
+    vi.stubEnv('WORKOUT_FAKE_GH', '/usr/bin/gh')
+    const cwd = fakeNodeVite(`${PORT_ARG}; ${ANSWERS_AS('process.env.WORKOUT_DB')}`)
+    const plain = await startTestServer({ cwd, dir: tempDir(), detach: true })
+    plain.stop()
+    expect(plain.env).not.toHaveProperty('WORKOUT_FAKE_GH')
+
+    const dir = tempDir()
+    const server = await startTestServer({ cwd, dir, detach: true, fakeGh: true })
+    server.stop()
+    const fakeGh = server.env.WORKOUT_FAKE_GH ?? ''
+    expect(fakeGh.startsWith(dir)).toBe(true)
+    const run = spawnSync(fakeGh, ['issue', 'create', '--title', 'Olá'], { encoding: 'utf8' })
+    expect(run.stdout).toBe(`${FAKE_ISSUE_URL}\n`)
+    expect(readFileSync(join(dir, 'gh-calls.log'), 'utf8')).toBe('issue\ncreate\n--title\nOlá\n')
   })
 
   it('is not ready on a banner alone', async () => {

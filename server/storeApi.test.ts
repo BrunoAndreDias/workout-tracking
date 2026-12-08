@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, unlinkSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,9 +6,10 @@ import { DatabaseSync } from 'node:sqlite'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { asHandler } from './json.ts'
-import { dbPath, MAX_BODY_BYTES, openStores, storeEndpoint } from './storeApi.ts'
+import { dbPath, isRealDatabase, MAX_BODY_BYTES, openStores, storeEndpoint } from './storeApi.ts'
 import type { Stores } from './storeApi.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { fakeHome } from './tests/fakeHome.ts'
 import { listenOnFreePort } from './tests/listen.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
@@ -242,5 +243,30 @@ describe('dbPath', () => {
     expect(dbPath({ WORKOUT_DB: '/tmp/x.sqlite', WORKOUT_TEST: '1' })).toBe('/tmp/x.sqlite')
     expect(() => dbPath({ WORKOUT_TEST: '1' })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
     expect(dbPath({}).endsWith('/.workout-tracking/workout.sqlite')).toBe(true)
+  })
+})
+
+describe('isRealDatabase', () => {
+  let remove = () => {}
+  afterEach(() => remove())
+
+  it('knows the real database by its path, through a symlink to it or to its folder, even before it exists', () => {
+    const home = fakeHome()
+    remove = home.remove
+    expect(isRealDatabase(home.realDb)).toBe(true)
+    expect(isRealDatabase(home.linkedDb)).toBe(true)
+    expect(isRealDatabase(home.linkedDir)).toBe(true)
+    expect(isRealDatabase(home.elsewhere)).toBe(false)
+    unlinkSync(home.realDb)
+    expect(isRealDatabase(home.realDb)).toBe(true)
+    expect(isRealDatabase(home.linkedDir)).toBe(true)
+  })
+
+  it('makes dbPath refuse a WORKOUT_DB that links to the real database under WORKOUT_TEST', () => {
+    const home = fakeHome()
+    remove = home.remove
+    expect(() => dbPath({ WORKOUT_TEST: '1', WORKOUT_DB: home.linkedDb })).toThrow('real database')
+    expect(() => dbPath({ WORKOUT_TEST: '1', WORKOUT_DB: home.linkedDir })).toThrow('real database')
+    expect(dbPath({ WORKOUT_DB: home.linkedDb })).toBe(home.linkedDb)
   })
 })

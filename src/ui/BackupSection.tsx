@@ -8,12 +8,10 @@ import { describeBackup } from './format.ts'
 import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
 import { reloadPage } from './reloadPage.ts'
-import { useStorageSession } from './storageSessionContext.ts'
-import { EXPORT_DATA, NOTHING_TO_EXPORT, NOTHING_TO_EXPORT_AFTER_ERROR } from './texts.ts'
-import type { StoreAccess } from '../modules/sync/sync.ts'
+import { EXPORT_DATA } from './texts.ts'
+import type { PageData } from '../modules/page-data/pageData.ts'
 
-export function BackupSection({ access }: { access: StoreAccess['kind'] }) {
-  const session = useStorageSession()
+export function BackupSection({ page }: { page: PageData }) {
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [incoming, setIncoming] = useState<AppData | null>(null)
@@ -34,16 +32,14 @@ export function BackupSection({ access }: { access: StoreAccess['kind'] }) {
   }
 
   const exportData = () => {
-    if (access === 'serverDown') return setError(NOTHING_TO_EXPORT)
-    if (access === 'serverBroken') return setError(NOTHING_TO_EXPORT_AFTER_ERROR)
-    const exported = downloadBackup(() => session.exportBackup(new Date()))
+    const exported = downloadBackup(() => page.exportBackup(new Date()))
     setError(exported.ok ? null : exported.error)
   }
 
   const apply = (mode: ApplyMode) => {
     if (!incoming) return
-    if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(session.loadAll())}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
-    const result = session.restore(incoming, mode)
+    if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(page.stored())}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
+    const result = page.importBackup(incoming, mode)
     if (!result.ok) return setError(result.error)
     reloadPage()
   }
@@ -54,7 +50,7 @@ export function BackupSection({ access }: { access: StoreAccess['kind'] }) {
         <button type="button" className="secondary" onClick={exportData}>
           {EXPORT_DATA}
         </button>
-        {access === 'synced' && (
+        {page.allows.import && (
           <>
             <button type="button" className="secondary" onClick={() => input.current?.click()}>
               Importar dados

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readDiskStores } from '../server/diskStores.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, synced } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
@@ -62,7 +62,7 @@ assert(gyms() === 'Casa|Rua|Parque', 'coming back into view sends a change the s
 await resetServer(a.page, URL)
 const empty = await device()
 let emptyPuts = 0
-await empty.page.route('**/api/stores/**', (route) => {
+await empty.page.route(STORE_REQUESTS, (route) => {
   if (route.request().method() === 'PUT') emptyPuts++
   return route.continue()
 })

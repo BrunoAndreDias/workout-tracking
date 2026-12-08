@@ -95,7 +95,7 @@ describe('the sessions on a read-only page', () => {
     page.changeWorkouts({ type: 'addSessionCardio', sessionId: LATER })
     page.changeWorkouts({ type: 'deleteSession', sessionId: EARLIER })
     expect(page.current()).toBe(before)
-    expect(server.puts).toEqual([])
+    expect(server.saves).toEqual([])
     expect(page.exportable?.getItem(STORE_ADDRESS.workoutSessions)).toBe(SESSIONS_DOC)
   })
 })

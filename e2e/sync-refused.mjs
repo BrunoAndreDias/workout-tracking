@@ -1,6 +1,5 @@
 import { chromium } from 'playwright'
-import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, failStoreRequests, FAILED_LOAD, noHorizontalScroll, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, synced } from './_driver.mjs'
+import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, failStoreRequests, FAILED_LOAD, isStoreRequest, noHorizontalScroll, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, synced } from './_driver.mjs'
 const URL = appUrl()
 const REFUSED = 'O servidor recusou uma alteração. Fica guardada neste navegador. Exporta os dados e recarrega.'
 
@@ -9,7 +8,7 @@ const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors:
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 
-const isPut = (request, name) => request.method() === 'PUT' && request.url().endsWith(`/api/stores/${encodeURIComponent(STORE_ADDRESS[name])}`)
+const isPut = (request, name) => request.method() === 'PUT' && isStoreRequest(request, name)
 const refusal = await failStoreRequests(page, { method: 'PUT', store: 'equipment', status: 400 })
 await addGym(page, 'Casa')
 const refused = page.getByRole('alert').filter({ hasText: REFUSED })

@@ -9,29 +9,27 @@ type Filing = { readonly state: 'idle' } | { readonly state: 'sending' } | { rea
 const FEEDBACK_TIMEOUT_MS = 20_000
 const ENABLED_TIMEOUT_MS = 4000
 
-type Availability = 'checking' | 'on' | 'off'
-
-function useFeedbackAvailability(): Availability {
-  const [availability, setAvailability] = useState<Availability>('checking')
+function useFeedbackAvailable(): boolean {
+  const [available, setAvailable] = useState(false)
   useEffect(() => {
     let live = true
-    void feedbackEnabled(globalThis.fetch, ENABLED_TIMEOUT_MS).then((enabled) => live && setAvailability(enabled ? 'on' : 'off'))
+    void feedbackEnabled(globalThis.fetch, ENABLED_TIMEOUT_MS).then((enabled) => live && setAvailable(enabled))
     return () => {
       live = false
     }
   }, [])
-  return availability
+  return available
 }
 
 export function FeedbackButton() {
-  const availability = useFeedbackAvailability()
+  const available = useFeedbackAvailable()
   const formId = useId()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [filing, setFiling] = useState<Filing>({ state: 'idle' })
 
-  if (availability !== 'on') return <span hidden data-feedback={availability} />
+  if (!available) return null
 
   const submit = async () => {
     setFiling({ state: 'sending' })

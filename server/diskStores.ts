@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { isRecord } from '../src/domain/records.ts'
-import { isRev } from '../src/storeProtocol.ts'
+import { isRev } from '../src/modules/store-server/serverRules.ts'
 
 interface DiskStore {
   readonly key: string

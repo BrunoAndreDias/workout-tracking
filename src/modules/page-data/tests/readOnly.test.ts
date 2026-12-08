@@ -16,21 +16,21 @@ describe('a read-only page', () => {
     expect(workouts.plans.map((plan) => plan.name)).toEqual(['Força', 'Volume'])
     expect(equipment.activeGymId).toBe(GINASIO)
     expect(equipment.gyms).toHaveLength(2)
-    expect(server.puts).toEqual([])
+    expect(server.saves).toEqual([])
     expect(page.exportable?.getItem(STORE_ADDRESS.workoutPlans)).toBe(PLANS_DOC)
     expect(page.exportable?.getItem(STORE_ADDRESS.equipment)).toBe(EQUIPMENT_DOC)
   })
 
   it('ignores every change on a page that holds nothing, and saves nothing', async () => {
     const server = serverWithData()
-    server.up = false
+    server.down = true
     const page = await openPage(null, server)
     const before = page.current()
     page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
     page.changeEquipment({ type: 'setActiveGym', gymId: GINASIO })
     page.changeWorkouts({ type: 'activatePlan', planId: P2 })
     expect(page.current()).toBe(before)
-    server.up = true
-    expect(server.puts).toEqual([])
+    server.down = false
+    expect(server.saves).toEqual([])
   })
 })

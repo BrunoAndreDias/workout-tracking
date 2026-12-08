@@ -3,7 +3,7 @@ import type { DeviceRecord } from './deviceRecord.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import type { SaveReport } from '../../storage/warning.ts'
 import { isRecord } from '../../../domain/records.ts'
-import { isRev } from '../../../storeProtocol.ts'
+import { isRev } from '../../store-server/storeServer.ts'
 import { DEVICE_ADDRESS, isStoreAddress } from '../../storage/addresses.ts'
 import type { StoreAddress } from '../../storage/addresses.ts'
 

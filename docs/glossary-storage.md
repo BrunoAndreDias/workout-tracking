@@ -9,6 +9,7 @@ One document the app keeps under its own key, such as the Workout Sessions or th
 The server's database is the copy that counts: it keeps each Store as opaque text with a revision number and never reads its contents.
 A browser opening the app names the revision of each copy it holds, and the server sends back only the Stores that changed since.
 A change sent again because its answer was lost carries the same document on an old revision, and the server takes it as already written, not as a conflict.
+The Store server module is the only code that knows the server's Store URLs and its rules for conflicts and listing; the server and the in-memory Store server that tests use import those rules from it ([ADR-0044](adr/0044-the-store-server-module-owns-the-store-conversation.md)).
 A browser's localStorage is its working copy, refreshed from the server each time the app opens.
 The app writes a Store only after the user changes it, or once as it opens to rewrite a document of an older version at the current one, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
 Every stored document carries a version, and the app reads each older version forward instead of refusing it, keeping the old text under `:migrated:` first.

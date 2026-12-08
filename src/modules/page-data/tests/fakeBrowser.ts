@@ -1,5 +1,5 @@
-import { answerList, currentReply, decidePut, parsePut } from '../../../storeProtocol.ts'
-import type { Stored } from '../../../storeProtocol.ts'
+import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
+import type { MemoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
 import { B, CASA, done, ids, material, pending, run, session, storedPlans, storedSessions, TODAY } from '../../../domain/workoutFixtures.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
@@ -7,46 +7,16 @@ import { createStorageWarning } from '../../storage/warning.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import { openPageData } from '../pageData.ts'
 
-export function fakeServer(initial: Record<string, Stored> = {}) {
-  const stores = new Map(Object.entries(initial))
-  const puts: string[] = []
-  const server = {
-    stores,
-    puts,
-    up: true,
-    broken: false,
-    fetch: async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
-      if (!server.up) throw new TypeError('Failed to fetch')
-      if (server.broken) return Response.json({ error: 'boom' }, { status: 500 })
-      const [path, query] = String(url).split('?')
-      if (!init?.method && path === '/api/stores') return Response.json(answerList(Object.fromEntries(stores), new URLSearchParams(query).get('have')))
-      const key = decodeURIComponent(path.slice('/api/stores/'.length))
-      const current = stores.get(key) ?? null
-      if (!init?.method) return Response.json(currentReply(current))
-      puts.push(key)
-      const body = parsePut(String(init.body))
-      if (!body) return Response.json({ error: 'bad body' }, { status: 400 })
-      const decision = decidePut(current, body.doc, body.baseRev)
-      if (decision.outcome === 'conflict') return Response.json(currentReply(current), { status: 409 })
-      stores.set(key, { doc: body.doc, rev: decision.rev })
-      return Response.json({ rev: decision.rev })
-    },
-  }
-  return server
-}
+const TIMINGS = { debounceMs: 1, retryMs: 60_000, brokenRetryMs: 60_000 }
 
-type FakeServer = ReturnType<typeof fakeServer>
-
-const TIMINGS = { debounceMs: 1, retryMs: 60_000, brokenRetryMs: 60_000, pullTimeoutMs: 1000, pushTimeoutMs: 1000 }
-
-export function open(storage: BrowserStorage | null, server: FakeServer) {
+export function open(storage: BrowserStorage | null, server: MemoryStoreServer) {
   const window = new EventTarget()
   const document = new EventTarget()
-  const opening = openPageData({ storage, fetch: server.fetch, timings: TIMINGS, window, document, onExportable: () => {} }, createStorageWarning())
+  const opening = openPageData({ storage, server, timings: TIMINGS, window, document, onExportable: () => {} }, createStorageWarning())
   return { opening, window, document }
 }
 
-export const openPage = (storage: BrowserStorage | null, server: FakeServer) => open(storage, server).opening
+export const openPage = (storage: BrowserStorage | null, server: MemoryStoreServer) => open(storage, server).opening
 
 export const P1 = ids.plan('p1')
 export const P2 = ids.plan('p2')
@@ -76,13 +46,13 @@ export const SESSIONS_DOC = JSON.stringify(
 )
 
 export const serverWithData = () =>
-  fakeServer({
+  memoryStoreServer({
     [STORE_ADDRESS.workoutPlans]: { doc: PLANS_DOC, rev: 1 },
     [STORE_ADDRESS.equipment]: { doc: EQUIPMENT_DOC, rev: 1 },
   })
 
 export const serverWithSessions = () =>
-  fakeServer({
+  memoryStoreServer({
     [STORE_ADDRESS.workoutPlans]: { doc: PLANS_DOC, rev: 1 },
     [STORE_ADDRESS.equipment]: { doc: EQUIPMENT_DOC, rev: 1 },
     [STORE_ADDRESS.workoutSessions]: { doc: SESSIONS_DOC, rev: 1 },

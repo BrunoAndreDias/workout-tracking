@@ -3,7 +3,7 @@ import { failingStorage } from '../../storage/memoryStorage.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
-import { fakeServer } from './syncFixtures.ts'
+import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 const EXERCISES = STORE_ADDRESS.exercises
@@ -23,10 +23,10 @@ afterEach(() => {
 
 describe('a store read the browser refuses while sync sends', () => {
   it('names the store unread instead of failing, and still sends the other stores', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
     const storage = failingStorage()
     const warning = createStorageWarning()
-    const sync = await startSync({ storage, warning, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage, warning, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     sync.storage.setItem(PLANS, '"q"')
     storage.failRead(EXERCISES, 'next')
@@ -40,24 +40,24 @@ describe('a store read the browser refuses while sync sends', () => {
   })
 
   it('never sends that store again in the page, and sends it at the next start', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = failingStorage()
-    const sync = await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     storage.failRead(EXERCISES, 'next')
     await sync.flush()
     sync.storage.setItem(EXERCISES, '"c"')
     await sync.flush()
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"a"', rev: 1 })
-    await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS })
+    await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"c"', rev: 2 })
   })
 
   it('names the store unread when the read after a send is refused, keeping the change pending', async () => {
-    const server = fakeServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     const storage = failingStorage()
     const warning = createStorageWarning()
-    const sync = await startSync({ storage, warning, fetch: server.fetch, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage, warning, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     storage.failRead(EXERCISES, { nth: 2 })
     await sync.flush()
@@ -73,13 +73,13 @@ describe('a store read the browser refuses while sync asks the server again', ()
     ['listing the stores it holds', 1],
     ['reading the server’s answer', 2],
   ])('while %s names the store unread instead of failing', async (_when, nth) => {
-    const server = fakeServer({ [PLANS]: { doc: '"p"', rev: 1 } })
+    const server = memoryStoreServer({ [PLANS]: { doc: '"p"', rev: 1 } })
     const storage = failingStorage()
-    await startSync({ storage, warning: createStorageWarning(), fetch: server.fetch, ...SYNC_TIMINGS })
-    server.up = false
+    await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
+    server.down = true
     const warning = createStorageWarning()
-    const sync = await startSync({ storage, warning, fetch: server.fetch, ...SYNC_TIMINGS, retryMs: 1000 })
-    server.up = true
+    const sync = await startSync({ storage, warning, server, ...SYNC_TIMINGS, retryMs: 1000 })
+    server.down = false
     storage.failRead(PLANS, { nth })
     await vi.advanceTimersByTimeAsync(1000)
     expect(sync.status()).toBe('connected')

@@ -91,7 +91,7 @@ describe('startTestServer', () => {
     plain.stop()
     expect(plain.env).not.toHaveProperty('WORKOUT_FAKE_GH')
 
-    const dir = tempDir()
+    const dir = join(tempDir(), "it's a run")
     const server = await startTestServer({ cwd, dir, detach: true, fakeGh: true })
     server.stop()
     const fakeGh = server.env.WORKOUT_FAKE_GH ?? ''

@@ -68,7 +68,7 @@ export const FAKE_ISSUE_URL = 'https://github.com/example/treino/issues/1'
 
 function writeFakeGh(dbDir) {
   const path = join(dbDir, 'fake-gh')
-  writeFileSync(path, `#!/bin/sh\nprintf '%s\\n' "$@" >> '${join(dbDir, 'gh-calls.log')}'\necho '${FAKE_ISSUE_URL}'\n`, { mode: 0o755 })
+  writeFileSync(path, `#!/bin/sh\nprintf '%s\\n' "$@" >> "$(dirname "$0")/gh-calls.log"\necho '${FAKE_ISSUE_URL}'\n`, { mode: 0o755 })
   return path
 }
 

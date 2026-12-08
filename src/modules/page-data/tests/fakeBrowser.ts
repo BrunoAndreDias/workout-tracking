@@ -9,10 +9,12 @@ import { openPageData } from '../pageData.ts'
 
 const TIMINGS = { debounceMs: 1, retryMs: 60_000, brokenRetryMs: 60_000 }
 
-export function open(storage: BrowserStorage | null, server: MemoryStoreServer) {
+const immediately = (run: () => void) => run()
+
+export function open(storage: BrowserStorage | null, server: MemoryStoreServer, afterPaint: (run: () => void) => void = immediately) {
   const window = new EventTarget()
   const document = new EventTarget()
-  const opening = openPageData({ storage, server, timings: TIMINGS, window, document, onExportable: () => {} }, createStorageWarning())
+  const opening = openPageData({ storage, server, timings: TIMINGS, window, document, afterPaint, onExportable: () => {} }, createStorageWarning())
   return { opening, window, document }
 }
 

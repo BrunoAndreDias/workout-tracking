@@ -75,7 +75,7 @@ _Avoid_: Storage health (for the whole), global storage state
 
 **Page Data**:
 The app's live data for one page load: the Exercises, Workout Plans, Workout Sessions and Material as they stand now, the mode the page opened in (synced, read-only on the server's copy, or holding nothing when the server did not answer) and what that mode allows.
-Every change the screens make goes to it. It applies the change and asks the Storage Session to save each Store that changed. In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
+Every change the screens make goes to it. It applies the change, and once the frame is painted asks the Storage Session to save each Store that changed ([ADR-0044](adr/0044-page-data-saves-after-the-frame.md)). In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
 It is not the Storage Session, which keeps how the Stores sit in the browser and knows nothing of what they hold, and it is not a Store.
 A reload starts new Page Data.
 _Avoid_: App state, store (for the whole)

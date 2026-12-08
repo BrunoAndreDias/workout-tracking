@@ -11,6 +11,7 @@ export interface Browser {
   readonly timings: typeof SYNC_TIMINGS
   readonly window: EventTarget
   readonly document: EventTarget
+  readonly afterPaint: (run: () => void) => void
   readonly onExportable: (storage: BrowserStorage | null) => void
 }
 

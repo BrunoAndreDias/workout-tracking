@@ -30,6 +30,10 @@ async function start() {
         timings: SYNC_TIMINGS,
         window,
         document,
+        afterPaint: (run) => {
+          requestAnimationFrame(() => setTimeout(run))
+          setTimeout(run, 1000)
+        },
         onExportable: (exportable) => (crashStorage = () => exportable),
       },
       createStorageWarning(),

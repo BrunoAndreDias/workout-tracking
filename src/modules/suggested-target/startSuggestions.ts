@@ -1,11 +1,16 @@
-import type { ExerciseSuggestion } from '../../domain/sessions.ts'
-import type { IsoDate, WorkoutDayId } from '../../domain/types.ts'
+import type { ExerciseId, IsoDate, WorkoutDayId } from '../../domain/types.ts'
 import { daysOf } from '../../domain/splits.ts'
 import type { SetTarget, WorkoutState } from '../../domain/workouts.ts'
 import { blockState } from '../block-state/index.ts'
 import { repRangeOf } from './lib/repRange.ts'
 import { roleRir } from './lib/rir.ts'
 import { suggest } from './lib/suggest.ts'
+
+interface ExerciseSuggestion {
+  readonly exerciseId: ExerciseId
+  readonly target: SetTarget
+  readonly reason: string
+}
 
 export function startSuggestions(state: WorkoutState, dayId: WorkoutDayId | null, date: IsoDate): ExerciseSuggestion[] {
   const plan = state.plans.find((p) => p.id === state.activePlanId)

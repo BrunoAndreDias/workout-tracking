@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Dispatch } from 'react'
 import type { WorkoutState } from '../domain/workouts.ts'
-import type { WorkoutAction } from '../domain/workoutReducer.ts'
+import type { WorkoutAction } from '../modules/page-data/pageData.ts'
 
 interface WorkoutStore {
   readonly state: WorkoutState

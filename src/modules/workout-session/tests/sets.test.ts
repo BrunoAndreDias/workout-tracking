@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { done, pending, SUPINO } from '../../../domain/workoutFixtures.ts'
+import type { WorkoutSession } from '../../../domain/workouts.ts'
+import type { SessionChange } from '../sessionChange.ts'
+import { log, on, S1 } from './sessionFixtures.ts'
+
+const start = on([{ exerciseId: SUPINO, sets: [pending(8, 60), pending(8, 60), pending(8, 60)] }])
+const sets = (s: WorkoutSession) => s.exercises[0].sets
+const at = { sessionId: S1, exerciseId: SUPINO }
+const tick = (index: number, isDone = true): SessionChange => ({ type: 'setSetDone', ...at, index, done: isDone })
+const kg = (index: number, value: number | null): SessionChange => ({ type: 'setSetKg', ...at, index, kg: value })
+const reps = (index: number, value: number | null): SessionChange => ({ type: 'setSetReps', ...at, index, reps: value })
+const chip = (index: number, rir: number): SessionChange => ({ type: 'tapSetRir', ...at, index, rir })
+
+describe('logging sets', () => {
+  it('one tap marks a set done as shown, again is the same, and un-marking keeps its values', () => {
+    expect(sets(log(start, [tick(0), tick(0)]))).toEqual([done(8, 60), pending(8, 60), pending(8, 60)])
+    expect(sets(log(start, [tick(0), tick(0, false)]))).toEqual(sets(start))
+  })
+
+  it('a set with no reps cannot be done', () => {
+    expect(sets(log(start, [reps(1, null), tick(1)]))[1]).toEqual(pending(null, 60))
+  })
+
+  it('a kg change leaves the reps and RIR alone', () => {
+    expect(sets(log(start, [chip(0, 2), kg(0, 62.5)]))[0]).toEqual(pending(8, 62.5, 2))
+    expect(sets(log(start, [kg(0, null)]))[0]).toEqual(pending(8, null))
+  })
+
+  it('a reps change leaves the kg and RIR alone', () => {
+    expect(sets(log(start, [chip(0, 2), reps(0, 6)]))[0]).toEqual(pending(6, 60, 2))
+  })
+
+  it('keeps kg to two decimals', () => {
+    expect(sets(log(start, [kg(0, 61.257)]))[0]).toEqual(pending(8, 61.26))
+  })
+
+  it('editing kg or reps never marks a set done, and keeps a done one done while it has reps', () => {
+    const s = log(start, [kg(0, 62.5), reps(0, 7), tick(1), kg(1, 65), reps(1, 9)])
+    expect(sets(s).slice(0, 2)).toEqual([pending(7, 62.5), done(9, 65)])
+  })
+
+  it('clearing the reps of a done set makes it pending', () => {
+    expect(sets(log(start, [tick(1), reps(1, null)]))[1]).toEqual(pending(null, 60))
+  })
+
+  it('a RIR chip sets that RIR, and tapping the chosen chip clears it', () => {
+    expect(sets(log(start, [chip(0, 2)]))[0]).toEqual(pending(8, 60, 2))
+    expect(sets(log(start, [chip(0, 2), chip(0, 3)]))[0]).toEqual(pending(8, 60, 3))
+    expect(sets(log(start, [chip(1, 2), chip(1, 2)]))).toEqual([pending(8, 60), pending(8, 60), pending(8, 60, 2)])
+  })
+
+  it('a picked RIR fills the next pending set that has none', () => {
+    const s = log(start, [tick(0), chip(0, 2), chip(1, 1)])
+    expect(sets(s)).toEqual([done(8, 60, 2), pending(8, 60, 1), pending(8, 60, 1)])
+    expect(sets(log(start, [tick(1), chip(0, 3)]))).toEqual([pending(8, 60, 3), done(8, 60), pending(8, 60, 3)])
+  })
+
+  it('a new set copies the last one, pending', () => {
+    expect(sets(log(start, [tick(2), { type: 'addSet', ...at }])).at(-1)).toEqual(pending(8, 60))
+  })
+
+  it('removing a set removes only that one', () => {
+    const s = log(start, [kg(0, 50), reps(0, 10), kg(2, 70), reps(2, 6), { type: 'removeSet', ...at, index: 1 }])
+    expect(sets(s)).toEqual([pending(10, 50), pending(6, 70)])
+  })
+
+  it('a change to a set that is not there changes nothing', () => {
+    const removeMissing: SessionChange = { type: 'removeSet', ...at, index: 3 }
+    for (const change of [kg(3, 60), kg(-1, 60), reps(3, 8), chip(3, 2), tick(3), tick(3, false), removeMissing]) expect(log(start, [change])).toBe(start)
+  })
+
+  it('a tick that cannot land, or a mark the set already has, changes nothing', () => {
+    const noReps = log(start, [reps(0, null)])
+    for (const change of [tick(0), tick(1, false)]) expect(log(noReps, [change])).toBe(noReps)
+  })
+
+  it('editing a set keeps the target and its saved reason', () => {
+    const reason = 'Última: 60 kg × 7 · alvo 2. Faz 8 com 60 kg.'
+    const aimed = on([{ exerciseId: SUPINO, sets: [pending(8, 60)], target: { kg: 60, reps: 8, rir: 2 }, reason }])
+    expect(log(aimed, [kg(0, 70), reps(0, 3)]).exercises[0]).toMatchObject({ target: { kg: 60, reps: 8, rir: 2 }, reason })
+  })
+})
+
+describe('a set refuses what the store would not read', () => {
+  const one = on([{ exerciseId: SUPINO, sets: [pending(8, 60)] }])
+
+  it('takes kg 0 to 9999, reps 0 to 9999 and RIR 0 to 10', () => {
+    expect(sets(log(one, [kg(0, 9999), reps(0, 9999), chip(0, 10)]))[0]).toEqual(pending(9999, 9999, 10))
+    expect(sets(log(one, [kg(0, 0), reps(0, 0), chip(0, 0)]))[0]).toEqual(pending(0, 0, 0))
+  })
+
+  it('refuses kg below 0, above 9999 or not finite', () => {
+    for (const value of [-1, 10000, Number.NaN, Number.POSITIVE_INFINITY]) expect(log(one, [kg(0, value)])).toBe(one)
+  })
+
+  it('refuses reps below 0, above 9999 or not whole', () => {
+    for (const value of [-1, 10000, 7.5]) expect(log(one, [reps(0, value)])).toBe(one)
+  })
+
+  it('refuses a RIR below 0, above 10 or not whole', () => {
+    for (const rir of [-1, 11, 1.5]) expect(log(one, [chip(0, rir)])).toBe(one)
+  })
+})

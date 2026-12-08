@@ -6,7 +6,7 @@ import { SPLITS } from '../domain/splits.ts'
 import { SPLIT_IDS } from '../domain/workouts.ts'
 import type { IsoDate } from '../domain/types.ts'
 import type { Split } from '../domain/workouts.ts'
-import type { WorkoutAction } from '../domain/workoutReducer.ts'
+import type { WorkoutAction } from '../modules/page-data/pageData.ts'
 import { splitDayNames } from './format.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 

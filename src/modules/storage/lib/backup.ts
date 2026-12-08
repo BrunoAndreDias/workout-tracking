@@ -11,7 +11,7 @@ import { mergeEquipment } from '../../../domain/equipment.ts'
 import { findExercise } from '../../../domain/names.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import { mapPlanExercises, withIdsMapped } from '../../../domain/workoutReducer.ts'
+import { mapPlanExercises, withIdsMapped } from '../../../domain/planReducer.ts'
 import type { Exercise } from '../../../domain/workouts.ts'
 import { APPLY_FAILED, clashError, COPY_FAILED, invalidStore, NO_STORES, NOT_A_BACKUP, RESTORE_FAILED, UNKNOWN_VERSION, UNREAD } from './messages.ts'
 

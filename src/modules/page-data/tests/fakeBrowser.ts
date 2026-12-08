@@ -1,7 +1,7 @@
 import { answerList, currentReply, decidePut, parsePut } from '../../../storeProtocol.ts'
 import type { Stored } from '../../../storeProtocol.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
-import { B, CASA, ids, material, run, storedPlans, TODAY } from '../../../domain/workoutFixtures.ts'
+import { B, CASA, done, ids, material, pending, run, session, storedPlans, storedSessions, TODAY } from '../../../domain/workoutFixtures.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
@@ -64,8 +64,26 @@ export const EQUIPMENT_DOC = JSON.stringify({
   ...material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addGym', gymId: GINASIO, name: 'Ginásio' }, { type: 'setActiveGym', gymId: CASA }),
 })
 
+export const PUSH = twoPlans.plans[0].blocks[0].days[0]
+export const BENCH = PUSH.exercises[0].exerciseId
+export const EARLIER = ids.session('s-earlier')
+export const LATER = ids.session('s-later')
+export const SESSIONS_DOC = JSON.stringify(
+  storedSessions([
+    session(EARLIER, '2026-10-01', [{ exerciseId: BENCH, sets: [done(7, 60, 2)] }], PUSH.id),
+    session(LATER, '2026-10-03', [{ exerciseId: BENCH, sets: [pending(8, 60)] }], PUSH.id),
+  ]),
+)
+
 export const serverWithData = () =>
   fakeServer({
     [STORE_ADDRESS.workoutPlans]: { doc: PLANS_DOC, rev: 1 },
     [STORE_ADDRESS.equipment]: { doc: EQUIPMENT_DOC, rev: 1 },
+  })
+
+export const serverWithSessions = () =>
+  fakeServer({
+    [STORE_ADDRESS.workoutPlans]: { doc: PLANS_DOC, rev: 1 },
+    [STORE_ADDRESS.equipment]: { doc: EQUIPMENT_DOC, rev: 1 },
+    [STORE_ADDRESS.workoutSessions]: { doc: SESSIONS_DOC, rev: 1 },
   })

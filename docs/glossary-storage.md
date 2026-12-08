@@ -68,6 +68,13 @@ _Avoid_: Key, storage key
 **Storage Session**:
 What one page load knows about its Stores beyond their text: the text each Store was read from and the copies the storage had no room for yet, read together with the warning of which saves failed and which Stores the browser refused to read.
 It holds the storage it was made with, so no call to it names a storage.
-`main.tsx` makes the warning first and hands it to the sync. It then makes the session on the sync's storage, or on the server's copy when the browser blocks its storage, and hands the session to the app.
+`main.tsx` makes the warning and hands it to Page Data, which hands it to the sync. Page Data then makes the session on the sync's storage, or on the server's copy when the browser blocks its storage, and opens and saves every Store through it. Only Page Data talks to the session.
 A reload starts a new session with none of the old page's state ([ADR-0022](adr/0022-one-storage-session-per-page-load.md)).
 _Avoid_: Storage health (for the whole), global storage state
+
+**Page Data**:
+The app's live data for one page load: the Exercises, Workout Plans, Workout Sessions and Material as they stand now, the mode the page opened in (synced, read-only on the server's copy, or holding nothing when the server did not answer) and what that mode allows.
+Every change the screens make goes to it. It applies the change and asks the Storage Session to save each Store that changed. In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
+It is not the Storage Session, which keeps how the Stores sit in the browser and knows nothing of what they hold, and it is not a Store.
+A reload starts new Page Data.
+_Avoid_: App state, store (for the whole)

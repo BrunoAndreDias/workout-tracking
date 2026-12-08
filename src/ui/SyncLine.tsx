@@ -6,7 +6,8 @@ import { Notice } from './Notice.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
 import { reloadPage } from './reloadPage.ts'
 import { useStorageSession } from './storageSessionContext.ts'
-import { NO_SERVER, SERVER_ERROR } from './texts.ts'
+import { SERVER_ERROR } from '../modules/page-data/pageData.ts'
+import { NO_SERVER } from './texts.ts'
 
 const EXPORT = 'Exporta os dados'
 

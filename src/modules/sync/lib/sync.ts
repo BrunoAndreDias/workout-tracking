@@ -82,7 +82,7 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
 }
 
 export async function startSync({ storage, warning, fetch: request, debounceMs, retryMs, brokenRetryMs, pullTimeoutMs, pushTimeoutMs }: SyncOptions): Promise<Sync> {
-  const metaRecord = openDeviceRecord(warning, storage, DEVICE_ADDRESS.sync, parseMeta, (value) => JSON.stringify(value))
+  const metaRecord = openDeviceRecord(warning, storage, DEVICE_ADDRESS.sync, parseMeta, (value) => JSON.stringify({ version: META_VERSION, ...value }))
   const meta = metaRecord.value ?? emptyMeta()
   const syncedRecord = openSyncedTexts(warning, storage)
   const synced = syncedRecord.value ?? {}

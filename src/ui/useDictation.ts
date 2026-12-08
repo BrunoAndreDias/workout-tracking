@@ -4,6 +4,7 @@ import type { Progress } from '../modules/dictation/transcriber.ts'
 
 type Dictation =
   | { kind: 'idle' }
+  | { kind: 'starting' }
   | { kind: 'recording' }
   | { kind: 'loading'; loaded: number; total: number }
   | { kind: 'transcribing' }
@@ -20,6 +21,7 @@ const mb = (bytes: number) => Math.round(bytes / 1e6)
 function statusText(d: Dictation): string {
   switch (d.kind) {
     case 'idle': return ''
+    case 'starting': return ''
     case 'recording': return 'A ouvir…'
     case 'loading': return d.total > 0 ? `A descarregar o modelo de voz: ${mb(d.loaded)} / ${mb(d.total)} MB (só da primeira vez)` : 'A preparar o modelo de voz…'
     case 'transcribing': return 'A transcrever…'
@@ -59,6 +61,7 @@ export function useDictation(onText: (text: string) => void) {
   const show = (next: Dictation) => { if (mounted.current) setState(next) }
 
   async function dictate() {
+    show({ kind: 'starting' })
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -121,12 +124,16 @@ export function useDictation(onText: (text: string) => void) {
   return {
     supported,
     recording: state.kind === 'recording',
-    busy: state.kind === 'loading' || state.kind === 'transcribing',
+    busy: state.kind === 'starting' || state.kind === 'loading' || state.kind === 'transcribing',
     failed: state.kind === 'error',
+    state: state.kind,
     status: statusText(state),
     toggle: () => {
       if (state.kind === 'recording') recorder.current?.stop()
-      else void dictate().catch((error: unknown) => console.error('Dictation failed', error))
+      else void dictate().catch((error: unknown) => {
+        console.error('Dictation failed', error)
+        show({ kind: 'idle' })
+      })
     },
   }
 }

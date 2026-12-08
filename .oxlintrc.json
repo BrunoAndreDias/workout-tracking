@@ -21,12 +21,14 @@
       {
         "assertionStyle": "never"
       }
-    ]
+    ],
+    "treino-db/one-real-database-check": "error"
   },
   "jsPlugins": [
     "./lint/no-comments.mjs",
     "./lint/server-replies.mjs",
-    "./lint/no-brand-casts.mjs"
+    "./lint/no-brand-casts.mjs",
+    "./lint/real-database.mjs"
   ],
   "overrides": [
     {
@@ -47,6 +49,17 @@
       ],
       "rules": {
         "treino-server/replies-through-json": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.test.ts",
+        "server/tests/**",
+        "server/storeApi.ts",
+        "lint/real-database.mjs"
+      ],
+      "rules": {
+        "treino-db/one-real-database-check": "off"
       }
     }
   ]

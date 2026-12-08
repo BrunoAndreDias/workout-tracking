@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, failWhisperDownload, FAKE_MIC_ARGS, openFresh, openPage, SHOTS, tapMic, trackMicStreams } from './_driver.mjs'
+import { appUrl, assert, dictationSettled, failWhisperDownload, FAKE_MIC_ARGS, holdRecording, micIsReleased, openFresh, openPage, SHOTS, tapMic, trackMicStreams } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
@@ -10,11 +10,10 @@ await openFresh(page, URL + '#treino')
 await page.getByRole('button', { name: 'Treino livre' }).click()
 const field = page.getByLabel('Notas do treino', { exact: true }).locator('xpath=..')
 await tapMic(field)
-await field.getByRole('button', { name: 'Ditar nota' }).waitFor()
-await page.waitForTimeout(1000)
+assert(await dictationSettled(field) === 'idle', 'a tap too short to hold speech ends idle')
 assert(await page.getByRole('alert').count() === 0, 'a tap too short to hold speech says nothing, even when the model failed to load')
 await field.getByRole('button', { name: 'Ditar nota' }).click()
-await page.waitForTimeout(500)
+await holdRecording(field, 500)
 await page.getByRole('button', { name: 'Parar ditado' }).click()
 const status = page.getByRole('alert').filter({ hasText: 'Não foi possível carregar o modelo de voz. Vê a ligação e tenta outra vez.' })
 await status.waitFor()
@@ -27,8 +26,9 @@ await page.evaluate(() => {
 })
 await field.getByRole('button', { name: 'Ditar nota' }).click()
 await page.waitForFunction(() => window.e2eStreams.length === 1)
-await page.waitForTimeout(500)
-assert(await page.evaluate(() => window.e2eStreams[0].getTracks().every((t) => t.readyState === 'ended')), 'a recorder that cannot start leaves no microphone open')
+assert(await dictationSettled(field) === 'idle', 'a recorder that cannot start goes back to idle')
+assert(await micIsReleased(page), 'and it has closed the microphone by the time it is idle')
+assert(await field.getByRole('button', { name: 'Ditar nota' }).isEnabled(), 'and the mic can be tapped again')
 
 noErrors()
 assert(expected.length === 2, 'each failure is logged once')

@@ -92,7 +92,7 @@ Every note has a mic button, on exercises, workouts and after-workout notes. The
 
 ## Feedback
 
-Under `npm run dev` and `npm run serve`, a round `Enviar feedback` button floats in the bottom-right corner of every tab. It files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore` for the software factory. The button is hidden under `WORKOUT_TEST=1`, unless the test server was started with `--fake-gh`, which runs a script that prints a fake issue URL in place of `gh`.
+Under `npm run dev` and `npm run serve`, a round `Enviar feedback` button floats in the bottom-right corner of every tab. It files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore` for the software factory. The button is hidden under `WORKOUT_TEST=1`, unless the test server was started with `--fake-gh`, which runs a script that prints a fake issue URL in place of `gh`. `npm run dev` and `npm run serve` ignore `WORKOUT_FAKE_GH` and always run `gh`.
 
 ## Checks
 

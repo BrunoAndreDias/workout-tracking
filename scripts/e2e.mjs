@@ -5,9 +5,9 @@ import { USER_DEV_PORT } from '../server/userDevPort.ts'
 import { cliArgs, failUsage, optionalPort, positiveInteger } from './cliArgs.ts'
 import { prebundleTestDeps, startTestServer } from './testServer.mjs'
 
-const USAGE = 'node scripts/e2e.mjs [name ...]   (APP_URL and WORKOUT_DB run every script on that server instead of starting one; SHOTS sets the screenshot folder)'
+const USAGE = 'node scripts/e2e.mjs [name ...]   (APP_URL and WORKOUT_DB run every script on that server instead of starting one; SHOTS sets the screenshot folder; E2E_VERBOSE=1 prints the output of scripts that pass too)'
 const { positionals: names } = cliArgs(USAGE, { options: {}, allowPositionals: true })
-const { APP_URL, WORKOUT_DB, SHOTS = 'e2e/shots', E2E_PORT, E2E_JOBS } = process.env
+const { APP_URL, WORKOUT_DB, SHOTS = 'e2e/shots', E2E_PORT, E2E_JOBS, E2E_VERBOSE } = process.env
 if (APP_URL && !WORKOUT_DB) failUsage(USAGE, 'APP_URL needs WORKOUT_DB, the database of the server it names')
 if (APP_URL && E2E_PORT) failUsage(USAGE, 'APP_URL names a running server, so E2E_PORT has nothing to start')
 if (APP_URL && Number(new URL(APP_URL).port) === USER_DEV_PORT) failUsage(USAGE, `refusing ${APP_URL}: port ${USER_DEV_PORT} is the user's own dev server`)
@@ -48,7 +48,7 @@ function run(script, server) {
   return new Promise((resolve) =>
     child.on('close', (code) => {
       durations[script] = (Date.now() - started) / 1000
-      process.stdout.write(`\n== e2e/${script} (${durations[script].toFixed(1)} s)\n${output}`)
+      if (code !== 0 || E2E_VERBOSE === '1') process.stdout.write(`\n== e2e/${script} (${durations[script].toFixed(1)} s)\n${output}`)
       resolve(code === 0)
     }),
   )

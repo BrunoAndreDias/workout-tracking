@@ -117,6 +117,7 @@ npm run check            # all of the above plus vite build: run before every co
 - `E2E_PORT` runs one server on that port, from 1 to 65535; anything else stops the run.
 - `APP_URL` with `WORKOUT_DB` runs every script on that server.
 - `SHOTS` moves the screenshots.
+- `E2E_VERBOSE=1` prints the output of every script. Without it, only a failed script's output shows, so a passing run stays a few lines long for the agents that read it.
 
 `npm install` sets `core.hooksPath` to `.githooks`. The pre-commit hook refuses a staged file over 5000 tokens, a boundary violation, an untested module or dead code. It also refuses a commit on a branch that is missing commits from `origin/main`. The pre-push hook refuses a branch whose open pull request targets anything but `main`, then runs `npm run check`. It skips the check when the tree is clean and `npm run check` already passed on the same commits.
 

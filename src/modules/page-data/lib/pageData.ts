@@ -63,34 +63,54 @@ function rulesFor(access: StoreAccess): ModeRules {
 const SWITCHES_IN_READ_ONLY: ReadonlySet<string> = new Set<WorkoutAction['type'] | EquipmentAction['type']>(['activatePlan', 'setActiveGym'])
 
 export async function openPageData(browser: Browser, warning: StorageWarningReporter): Promise<PageData> {
+  let unsaved = false
+  const saveNow = () => {
+    if (!unsaved) return
+    unsaved = false
+    saveChanged(saved, view)
+    saved = view
+  }
+  browser.window.addEventListener('pagehide', saveNow)
+  browser.document.addEventListener('visibilitychange', saveNow)
   const { access, storage, exportable } = await openAccess(browser, warning)
   browser.onExportable(exportable)
   const session = createStorageSession(storage, warning)
   const opened = session.openAll()
   const { exercises, workoutPlans, workoutSessions, equipment } = opened.data
   let view: PageView = { workouts: { exercises, ...workoutPlans, sessions: workoutSessions }, equipment }
+  let saved = view
   session.saveMigrated(opened)
   const rules = rulesFor(access)
   const allows: Allows = { change: rules.change, export: rules.exporting.ok, import: rules.import }
   const listeners = new Set<() => void>()
 
-  function saveChanged(next: PageView): void {
-    const was = view.workouts
-    const { workouts } = next
+  function saveChanged(from: PageView, to: PageView): void {
+    const was = from.workouts
+    const { workouts } = to
     if (workouts.exercises !== was.exercises) session.saveStore('exercises', workouts.exercises)
     if (workouts.plans !== was.plans || workouts.activePlanId !== was.activePlanId) session.saveStore('workoutPlans', { plans: workouts.plans, activePlanId: workouts.activePlanId })
     if (workouts.sessions !== was.sessions) session.saveStore('workoutSessions', workouts.sessions)
-    if (next.equipment !== view.equipment) session.saveStore('equipment', next.equipment)
+    if (to.equipment !== from.equipment) session.saveStore('equipment', to.equipment)
   }
 
   function apply(action: { readonly type: string }, change: (from: PageView) => PageView): void {
     if (!allows.change && !SWITCHES_IN_READ_ONLY.has(action.type)) return
     const next = change(view)
     if (next.workouts === view.workouts && next.equipment === view.equipment) return
-    if (allows.change) saveChanged(next)
     view = next
+    if (allows.change && !unsaved) {
+      unsaved = true
+      browser.afterPaint(saveNow)
+    }
     for (const listener of listeners) listener()
   }
+
+  const savedFirst =
+    <A extends unknown[], R>(read: (...args: A) => R) =>
+    (...args: A): R => {
+      saveNow()
+      return read(...args)
+    }
 
   return {
     access,
@@ -104,8 +124,8 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
     },
     changeWorkouts: (action) => apply(action, (from) => ({ ...from, workouts: workoutReducer(from.workouts, action) })),
     changeEquipment: (action) => apply(action, (from) => ({ ...from, equipment: equipmentReducer(from.equipment, action) })),
-    stored: session.loadAll,
-    exportBackup: (now) => (rules.exporting.ok ? succeed(session.exportBackup(now)) : rules.exporting),
-    importBackup: (incoming, mode) => (allows.import ? session.restore(incoming, mode) : fail(IMPORT_READ_ONLY)),
+    stored: savedFirst(session.loadAll),
+    exportBackup: savedFirst((now: Date) => (rules.exporting.ok ? succeed(session.exportBackup(now)) : rules.exporting)),
+    importBackup: savedFirst((incoming: AppData, mode: ApplyMode) => (allows.import ? session.restore(incoming, mode) : fail(IMPORT_READ_ONLY))),
   }
 }

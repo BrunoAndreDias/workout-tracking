@@ -39,10 +39,12 @@ type FakeServer = ReturnType<typeof fakeServer>
 
 const TIMINGS = { debounceMs: 1, retryMs: 60_000, brokenRetryMs: 60_000, pullTimeoutMs: 1000, pushTimeoutMs: 1000 }
 
-export function open(storage: BrowserStorage | null, server: FakeServer) {
+const immediately = (run: () => void) => run()
+
+export function open(storage: BrowserStorage | null, server: FakeServer, afterPaint: (run: () => void) => void = immediately) {
   const window = new EventTarget()
   const document = new EventTarget()
-  const opening = openPageData({ storage, fetch: server.fetch, timings: TIMINGS, window, document, onExportable: () => {} }, createStorageWarning())
+  const opening = openPageData({ storage, fetch: server.fetch, timings: TIMINGS, window, document, afterPaint, onExportable: () => {} }, createStorageWarning())
   return { opening, window, document }
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { failingStorage, memoryStorage } from '../../storage/memoryStorage.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
-import { openPage, P1, P2, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
+import { open, openPage, P1, P2, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
 
 function recordWrites(storage: Pick<Storage, 'setItem'>): string[] {
   const writes: string[] = []
@@ -68,5 +68,62 @@ describe('saving after a change', () => {
     expect(page.current().equipment.gyms.map((gym) => gym.name)).toEqual(['Rua'])
     expect(storeWrites(writes)).toEqual([])
     expect(page.storage.unreadStores()).toEqual([STORE_ADDRESS.equipment])
+  })
+})
+
+describe('saving after the frame is painted', () => {
+  async function openLater() {
+    const storage = memoryStorage()
+    const scheduled: (() => void)[] = []
+    const { opening, document, window } = open(storage, serverWithData(), (run) => scheduled.push(run))
+    const page = await opening
+    const writes = recordWrites(storage)
+    return { storage, page, writes, scheduled, document, window }
+  }
+
+  it('tells its listeners at once and writes the Store only when the scheduled save runs', async () => {
+    const { page, writes, scheduled } = await openLater()
+    let told = 0
+    page.subscribe(() => told++)
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    expect(told).toBe(1)
+    expect(storeWrites(writes)).toEqual([])
+    for (const run of scheduled) run()
+    expect(storeWrites(writes)).toEqual([STORE_ADDRESS.workoutPlans])
+  })
+
+  it('writes several changes made before the save runs once', async () => {
+    const { storage, page, writes, scheduled } = await openLater()
+    page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    page.changeWorkouts({ type: 'renamePlan', planId: P2, name: 'Volume 2' })
+    expect(scheduled).toHaveLength(1)
+    for (const run of scheduled) run()
+    expect(storeWrites(writes).toSorted()).toEqual([STORE_ADDRESS.equipment, STORE_ADDRESS.workoutPlans].toSorted())
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P2)
+  })
+
+  it('saves before the page is hidden or left', async () => {
+    const { page, writes, document, window } = await openLater()
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(storeWrites(writes)).toEqual([STORE_ADDRESS.workoutPlans])
+    page.changeWorkouts({ type: 'activatePlan', planId: P1 })
+    window.dispatchEvent(new Event('pagehide'))
+    expect(storeWrites(writes)).toEqual([STORE_ADDRESS.workoutPlans, STORE_ADDRESS.workoutPlans])
+  })
+
+  it('saves before reading the stores back, exporting or importing', async () => {
+    const { storage, page, scheduled } = await openLater()
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    expect(page.stored().workoutPlans.activePlanId).toBe(P2)
+    page.changeWorkouts({ type: 'activatePlan', planId: P1 })
+    page.exportBackup(new Date())
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P1)
+    const backup = page.stored()
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    page.importBackup(backup, 'replace')
+    for (const run of scheduled) run()
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P1)
   })
 })

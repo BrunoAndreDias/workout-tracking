@@ -8,9 +8,9 @@ import type { EquipmentAction } from './equipment.ts'
 import type { TimedNote } from './notes.ts'
 import { emptyWorkouts } from './workouts.ts'
 import { syncRuns } from './exerciseRuns.ts'
-import { workoutReducer } from './workoutReducer.ts'
+import { planReducer } from './planReducer.ts'
 import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
-import type { WorkoutAction } from './workoutReducer.ts'
+import type { PlanAction } from './planReducer.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
 
 export const date = (s: string) => {
@@ -67,13 +67,11 @@ export const HISTORY = [
   session('s4', '2026-10-09', [{ exerciseId: SUPINO, sets: [done(10, 70)] }]),
 ]
 
-export const run = (actions: WorkoutAction[], from: WorkoutState = emptyWorkouts()) => actions.reduce(workoutReducer, from)
+export const run = (actions: PlanAction[], from: WorkoutState = emptyWorkouts()) => actions.reduce(planReducer, from)
 
 export const P = ids.plan('p1')
 
 export const B = ids.block('b1')
-
-export const S1 = ids.session('s1')
 
 export const TODAY = date('2026-11-02')
 

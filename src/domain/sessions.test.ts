@@ -33,6 +33,12 @@ describe('sessions', () => {
     })
   })
 
+  it('a session from a day with a Cardio gets it pending at the planned minutes, in the same place', () => {
+    const day = { ...PEITO, cardio: { minutes: 25, at: 1 } }
+    expect(startSession(ids.session('c'), date('2026-10-06'), day, []).cardio).toEqual({ done: false, minutes: 25, at: 1 })
+    expect(startSession(ids.session('c'), date('2026-10-06'), PEITO, [])).not.toHaveProperty('cardio')
+  })
+
   it('a blank session starts with no exercises', () => {
     expect(startSession(ids.session('b'), date('2026-10-06'), null, [])).toEqual({ id: 'b', date: '2026-10-06', workoutDayId: null, exercises: [] })
   })

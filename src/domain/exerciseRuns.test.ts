@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseId } from './types.ts'
 import { blockExercises } from './exerciseRuns.ts'
-import type { WorkoutAction } from './workoutReducer.ts'
+import type { PlanAction } from './planReducer.ts'
 import type { WorkoutState } from './workouts.ts'
 import { B, created, date, ids, P, PUSH, run, TODAY } from './workoutFixtures.ts'
 
@@ -21,10 +21,10 @@ const PULL_UPS = idOf(created, 'Pull-Ups')
 const CURLS = idOf(created, 'Standing Barbell Curls')
 const runsOf = (s: WorkoutState, blockIndex: number) => s.plans[0].blocks[blockIndex].runs
 const runOf = (s: WorkoutState, exerciseId: ExerciseId) => runsOf(s, 0).find((r) => r.exerciseId === exerciseId)
-const setWeeks = (exerciseId: ExerciseId, weeks: number | null): WorkoutAction => ({ type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId, weeks })
-const add = (dayId: typeof PUSH.id, name: string): WorkoutAction => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId, name, role: 'isolation', newExerciseId: ids.exercise('new'), today: LATER })
-const swap = (dayId: typeof PUSH.id, exerciseId: ExerciseId, name: string): WorkoutAction => ({ type: 'swapPlannedExercise', planId: P, blockId: B, dayId, exerciseId, name, newExerciseId: ids.exercise('new'), today: LATER })
-const remove = (dayId: typeof PUSH.id, exerciseId: ExerciseId): WorkoutAction => ({ type: 'removePlannedExercise', planId: P, blockId: B, dayId, exerciseId })
+const setWeeks = (exerciseId: ExerciseId, weeks: number | null): PlanAction => ({ type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId, weeks })
+const add = (dayId: typeof PUSH.id, name: string): PlanAction => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId, name, role: 'isolation', newExerciseId: ids.exercise('new'), today: LATER })
+const swap = (dayId: typeof PUSH.id, exerciseId: ExerciseId, name: string): PlanAction => ({ type: 'swapPlannedExercise', planId: P, blockId: B, dayId, exerciseId, name, newExerciseId: ids.exercise('new'), today: LATER })
+const remove = (dayId: typeof PUSH.id, exerciseId: ExerciseId): PlanAction => ({ type: 'removePlannedExercise', planId: P, blockId: B, dayId, exerciseId })
 const runIdsMatchPlanned = (s: WorkoutState) =>
   s.plans.every((p) => p.blocks.every((b) => JSON.stringify(b.runs.map((r) => r.exerciseId).toSorted()) === JSON.stringify(blockExercises(b).toSorted())))
 
@@ -64,7 +64,7 @@ describe('one Exercise Run per Exercise per Training Block', () => {
   })
 
   it('Trocar swaps the Exercise on every day it is planned and moves its run to the new Exercise from today', () => {
-    const trocar: WorkoutAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PULL_UPS, name: 'Lat Pulldowns', newExerciseId: ids.exercise('lat'), today: LATER }
+    const trocar: PlanAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PULL_UPS, name: 'Lat Pulldowns', newExerciseId: ids.exercise('lat'), today: LATER }
     const s = run([setWeeks(PULL_UPS, 10), trocar], created)
     const lat = idOf(s, 'Lat Pulldowns')
     expect([s.plans[0].blocks[0].days[1], s.plans[0].blocks[0].days[2]].map((d) => d.exercises.some((p) => p.exerciseId === lat))).toEqual([true, true])
@@ -73,7 +73,7 @@ describe('one Exercise Run per Exercise per Training Block', () => {
   })
 
   it('Trocar into an Exercise a day already plans removes the old one from that day too, so it is gone from every day with its run', () => {
-    const trocar: WorkoutAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PRESS, name: 'Standing Barbell Curls', newExerciseId: ids.exercise('x'), today: LATER }
+    const trocar: PlanAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PRESS, name: 'Standing Barbell Curls', newExerciseId: ids.exercise('x'), today: LATER }
     const s = run([trocar], created)
     const [push, , full] = s.plans[0].blocks[0].days
     expect(push.exercises.map((p) => p.exerciseId)).toEqual([BENCH, CURLS, ...PUSH.exercises.slice(2).map((p) => p.exerciseId)])
@@ -82,7 +82,7 @@ describe('one Exercise Run per Exercise per Training Block', () => {
   })
 
   it('Trocar into an Exercise the block already plans joins its run', () => {
-    const trocar: WorkoutAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PRESS, name: 'Hanging Leg Raises', newExerciseId: ids.exercise('x'), today: LATER }
+    const trocar: PlanAction = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PRESS, name: 'Hanging Leg Raises', newExerciseId: ids.exercise('x'), today: LATER }
     const raises = idOf(created, 'Hanging Leg Raises')
     expect(runOf(run([setWeeks(raises, 5), trocar], created), raises)).toEqual({ exerciseId: raises, weeks: 5, since: TODAY })
   })
@@ -101,7 +101,7 @@ describe('one Exercise Run per Exercise per Training Block', () => {
   })
 
   it('a block never keeps a run for an Exercise none of its days plans, and never lacks one for an Exercise they plan', () => {
-    const actions: WorkoutAction[] = [
+    const actions: PlanAction[] = [
       add(PUSH.id, 'Leg Extensions'),
       swap(PULL.id, ROWS, 'Seated Cable Rows'),
       swap(FULL.id, BENCH, 'Seated Cable Rows'),

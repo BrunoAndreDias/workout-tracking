@@ -15,3 +15,4 @@ We chose a copy over pointing Grafana at Treino's database because a reader ther
 - The charts are up to 5 minutes behind the app.
 - A stored document the parsers refuse stops the export with an error, and the charts keep the last good copy. Plans older than version 5 are the exception: Treino no longer converts them and starts with no plan, so the export reads them as no plan too.
 - A new chart column bumps `CHART_FORMAT` in the export, so the next run rebuilds even when no store changed.
+- The dashboard copies no rule of the app. The export writes what a query would otherwise repeat, such as the Role order (`role_order`) and the Exercise picker (`exercise_picks`), so a change in the app changes the chart database, not a query no test reads.

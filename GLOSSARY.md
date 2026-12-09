@@ -86,6 +86,7 @@ _Avoid_: Workout template
 
 **Planned Exercise**:
 An Exercise in a Workout Day with its role, number of sets, a rep range, such as 3 × 8–12, and the length of its Exercise's run in the block. A single target is a range whose minimum and maximum are equal. Swapping it for another Exercise keeps its role, sets, reps and place; the new Exercise joins its run in the block, or starts one as long as the old one's.
+Removing it from its run's last day asks first once the run has weeks done.
 
 **Exercise Run** (semanas do exercício):
 How long an Exercise stays in its place before the app asks to review it: a length in training weeks, 1 to 52, or no limit, counted from the date it was added or swapped in, or the plan was created.
@@ -134,8 +135,9 @@ It starts from a Workout Day of the active plan's current Training Block or blan
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
+Removing logged data asks first: an Exercise with a set, note or After-effect, a set done or with a value, a Cardio with minutes.
 A session can also hold one Cardio, a row among its Exercises: starting from a day with a Cardio gives it pending at the planned minutes, and "Adicionar" offers "Exercício" and "Cardio" (gone while the session has one), adding it with no minutes. Its minutes are whole, 0 allowed, and one tap marks it done; logging it never changes the plan.
-It counts only when done at 1 minute or more, and then only for the calendar: never toward the training weeks, the muscle groups trained, the Reference Range or a Suggested Target.
+It counts only when done at 1 minute or more, and then only for the calendar.
 A session also has free-text notes: one Timed Note about the workout as a whole, and an Exercise Note for each of its Exercises.
 The session names the muscle groups its done sets trained, with their sets.
 At its end the user may rate how it felt ("No fim do treino") on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects.
@@ -158,7 +160,6 @@ Time spent on cardio, in whole minutes, with no activity, distance, pace or inte
 It is not an Exercise: it has no muscle group, Role, sets, reps, Exercise Run or Material.
 A Workout Day may plan one, such as 10 minutes or a full hour, and a Workout Session may hold one, so a session can mix strength and cardio or be cardio only.
 A Workout Day or a Workout Session holds at most one.
-Starting a session from a day fills its Cardio with the planned minutes, pending until the user's tap marks it done; the minutes logged never change the plan.
 A Workout Day plans it at 1 minute or more, never 0. A Workout Session logs it pending or done, and it counts only when done at 1 minute or more: there is no least or greatest number of minutes beyond one.
 Cardio is not training volume: it never counts toward a Training Block's weeks, the muscle groups trained, the sets of the Reference Range or a Suggested Target.
 A cardio-only session reads "Cardio" in the calendar, and a session that mixes both reads as its Workout Day.

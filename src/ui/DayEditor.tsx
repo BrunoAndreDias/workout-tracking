@@ -21,6 +21,7 @@ import { MissingLine } from './MissingLine.tsx'
 import { CaretIcon, CloseIcon, SwapIcon } from './icons.tsx'
 import { RangeField } from './RangeField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { confirmRemoval, removePlannedQuestion } from './removals.ts'
 import { CARDIO, CARDIO_MINUTES, EXERCISE, setCount, swapOf, weeksDone } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -164,7 +165,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
                 <button type="button" className="icon-btn planned-swap" aria-label={swapOf(name)} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>
                   <SwapIcon />
                 </button>
-                <button type="button" className="icon-btn" aria-label={`Remover ${name} de ${day.name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removePlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId })}>
+                <button type="button" className="icon-btn" aria-label={`Remover ${name} de ${day.name}`} disabled={readOnly} onClick={() => confirmRemoval(removePlannedQuestion(name, day, run)) && dispatch({ type: 'removePlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId })}>
                   <CloseIcon />
                 </button>
               </li>

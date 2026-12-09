@@ -36,6 +36,7 @@ export interface ExerciseRow {
   readonly planned: PlannedExercise | null
   readonly reason: string | null
   readonly note: TimedNote | undefined
+  readonly afterEffects: number
 }
 
 export interface CardioRow {
@@ -66,7 +67,7 @@ function chipsFor(exercise: SessionExercise): RirChips | null {
   return { index, chips: RIR_CHIPS.map((rir) => ({ rir, chosen: set.rir === rir, inTarget: target !== undefined && rirInTarget(rir, target) })) }
 }
 
-function exerciseRow(exercise: SessionExercise, current: boolean, planned: PlannedExercise | undefined, nameOf: (id: ExerciseId) => string): ExerciseRow {
+function exerciseRow(exercise: SessionExercise, current: boolean, planned: PlannedExercise | undefined, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
   const { exerciseId, sets } = exercise
   const done = doneSets(exercise)
   return {
@@ -80,6 +81,7 @@ function exerciseRow(exercise: SessionExercise, current: boolean, planned: Plann
     planned: planned ?? null,
     reason: exercise.reason ?? null,
     note: exercise.note,
+    afterEffects,
   }
 }
 
@@ -102,7 +104,7 @@ export function describeSession(session: WorkoutSession, day: WorkoutDay | undef
   const rows = cardioRows(session).map((row): CardRow => {
     if (row.kind === 'cardio') return { kind: 'cardio', cardio: { done: row.cardio.done, minutes: row.cardio.minutes, canTick: canTickCardio(row.cardio) } }
     const { exercise } = row
-    return { kind: 'exercise', exercise: exerciseRow(exercise, exercise.exerciseId === current, planned.get(exercise.exerciseId), nameOf) }
+    return { kind: 'exercise', exercise: exerciseRow(exercise, exercise.exerciseId === current, planned.get(exercise.exerciseId), session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
   })
   return { rows, tally: tally(session, nameOf) }
 }

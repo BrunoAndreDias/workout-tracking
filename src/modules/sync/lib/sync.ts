@@ -96,10 +96,6 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
     const read = readOrReport(address)
     return read.kind === 'read' ? read.text : null
   }
-  for (const address of STORE_ADDRESSES) {
-    const local = readText(address)
-    if (local !== null && !meta.pending.includes(address) && changedSince(synced, address, meta.revs[address], local)) meta.pending = [...meta.pending, address]
-  }
   const conflicts = new Set<StoreAddress>()
   const refused = new Set<StoreAddress>()
   const listeners = new Set<() => void>()
@@ -233,10 +229,15 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
     return true
   }
 
-  const fetched = await fetchRemote().catch((error: unknown) => {
+  const fetching = fetchRemote().catch((error: unknown) => {
     fail(error)
     return null
   })
+  for (const address of STORE_ADDRESSES) {
+    const local = readText(address)
+    if (local !== null && !meta.pending.includes(address) && changedSince(synced, address, meta.revs[address], local)) meta.pending = [...meta.pending, address]
+  }
+  const fetched = await fetching
   if (fetched?.kind === 'list') {
     const remote = fetched.list
     for (const address of STORE_ADDRESSES) {

@@ -37,7 +37,7 @@ describe('saving after a change', () => {
     expect(storeWrites(writes)).toEqual([])
   })
 
-  it('writes the very text a Store was read from when a change returns it to how it opened, and sends nothing for it', async () => {
+  it('writes the very text a Store was read from when a change returns it to how it opened, and the server keeps its revision', async () => {
     const storage = memoryStorage()
     const server = serverWithData()
     const page = await openPage(storage, server)
@@ -45,7 +45,8 @@ describe('saving after a change', () => {
     page.changeWorkouts({ type: 'activatePlan', planId: P1 })
     expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_DOC)
     page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
-    await vi.waitFor(() => expect(server.stores.get(STORE_ADDRESS.equipment)?.rev).toBe(2))
+    const laterSaveLanded = () => expect(server.stores.get(STORE_ADDRESS.equipment)?.rev).toBe(2)
+    await vi.waitFor(laterSaveLanded)
     expect(server.stores.get(STORE_ADDRESS.workoutPlans)).toEqual({ doc: PLANS_DOC, rev: 1 })
   })
 

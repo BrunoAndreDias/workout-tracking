@@ -19,9 +19,9 @@ await page.addInitScript(() => {
   window.e2eResults = 0
   const AppWorker = window.Worker
   window.Worker = class extends AppWorker {
-    constructor(...args) {
-      super(...args)
-      this.addEventListener('message', (e) => { if (e.data?.type === 'result') setTimeout(() => { window.e2eResults++ }) })
+    addEventListener(type, listener, options) {
+      super.addEventListener(type, listener, options)
+      if (type === 'message') super.addEventListener('message', (e) => { if (e.data?.type === 'result') window.e2eResults++ })
     }
   }
 })

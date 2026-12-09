@@ -1,17 +1,39 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, openFresh, openPage, SHOTS } from './_driver.mjs'
+import { appUrl, assert, longDate, openFresh, openPage, SHOTS } from './_driver.mjs'
 const URL = appUrl()
+
+async function waitForALaterRender(page) {
+  await page.evaluate(() => { window.location.hash = 'treino/2026-05-01' })
+  await page.locator('.date-title').filter({ hasText: longDate.format(new Date(2026, 4, 1)) }).first().waitFor()
+}
 
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true })
-const answered = page.waitForResponse((r) => r.request().method() === 'GET' && new globalThis.URL(r.url()).pathname === '/api/feedback')
+await page.addInitScript(() => {
+  window.e2eFeedbackRead = new Promise((read) => {
+    const appFetch = window.fetch
+    window.fetch = async (...args) => {
+      const res = await appFetch(...args)
+      if (new URL(res.url).pathname !== '/api/feedback') return res
+      const json = res.json.bind(res)
+      res.json = async () => {
+        try {
+          return await json()
+        } finally {
+          read()
+        }
+      }
+      return res
+    }
+  })
+})
 await openFresh(page, URL)
 await page.getByRole('region', { name: 'Dados' }).waitFor()
 
 const status = await page.request.get(new globalThis.URL('api/feedback', URL).href)
 assert(JSON.stringify(await status.json()) === '{"enabled":false}', 'under WORKOUT_TEST=1 the feedback endpoint says it is off')
-await (await answered).finished()
-await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+await page.evaluate(() => window.e2eFeedbackRead)
+await waitForALaterRender(page)
 assert(await page.getByRole('button', { name: 'Enviar feedback' }).count() === 0, 'under WORKOUT_TEST=1 there is no Enviar feedback button')
 
 const filed = await page.request.post(new globalThis.URL('api/feedback', URL).href, { data: { title: 'Teste', description: 'Não deve criar nada.' } })

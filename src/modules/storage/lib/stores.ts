@@ -96,13 +96,19 @@ export function serializeStore<T>(def: StoreDef<T>, value: T): string {
   return `{${fields.join(',')}}`
 }
 
-const keySorted = (_: string, v: unknown): unknown => (isRecord(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v)
+function sameJson(parsed: unknown, value: unknown): boolean {
+  if (Array.isArray(parsed)) return Array.isArray(value) && parsed.length === value.length && parsed.every((item, i) => sameJson(item, value[i] ?? null))
+  if (!isRecord(parsed)) return parsed === value
+  if (!isRecord(value)) return false
+  const keys = Object.keys(value).filter((key) => value[key] !== undefined)
+  return keys.length === Object.keys(parsed).length && keys.every((key) => Object.hasOwn(parsed, key) && sameJson(parsed[key], value[key]))
+}
 
 export function isRepaired<T>(def: StoreDef<T>, doc: unknown, value: T): boolean {
   if (!def.repairsNames) return false
   if (!isRecord(doc)) return true
   const { version: _, ...stored } = doc
-  return JSON.stringify(stored, keySorted) !== JSON.stringify(def.toDoc(value), keySorted)
+  return !sameJson(stored, def.toDoc(value))
 }
 
 export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData {

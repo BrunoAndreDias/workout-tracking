@@ -56,17 +56,14 @@ function readTreino(path: string): StoreRow[] {
   }
 }
 
-const noStampTable = (error: unknown): boolean => error instanceof Error && error.message.includes('no such table: export_meta')
-
 function lastStamp(path: string): string | null {
   if (!existsSync(path)) return null
   const db = new DatabaseSync(path, { readOnly: true })
   try {
+    const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'export_meta'").get()
+    if (table === undefined) return null
     const row = db.prepare("SELECT value FROM export_meta WHERE key = 'stamp'").get()
     return isRecord(row) && typeof row.value === 'string' ? row.value : null
-  } catch (error) {
-    if (noStampTable(error)) return null
-    throw error
   } finally {
     db.close()
   }

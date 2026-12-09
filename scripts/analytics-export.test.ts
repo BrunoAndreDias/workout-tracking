@@ -69,6 +69,13 @@ describe('exportCharts', () => {
     expect(query(request.to, 'SELECT reps FROM sets')).toEqual([{ reps: 5 }])
   })
 
+  it('rebuilds an empty chart database file', () => {
+    const request = seeded()
+    writeFileSync(request.to, '')
+    expect(exportCharts(request)).toBe('written')
+    expect(query(request.to, 'SELECT reps FROM sets')).toEqual([{ reps: 5 }])
+  })
+
   it('stops on a chart database it cannot read, instead of rebuilding it without a word', () => {
     const request = seeded()
     writeFileSync(request.to, 'not a database, but not ours to throw away either')

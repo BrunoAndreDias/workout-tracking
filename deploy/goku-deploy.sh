@@ -71,9 +71,20 @@ restart() {
   return 1
 }
 
+port() (
+  set -f
+  for VAR in $(systemctl show -p Environment --value treino); do
+    case $VAR in
+      PORT=*) echo "${VAR#PORT=}"; return 0 ;;
+    esac
+  done
+  echo 4173
+)
+
 healthy() {
+  URL=http://127.0.0.1:$(port)
   for _ in $(seq 1 15); do
-    curl -sf -o /dev/null http://127.0.0.1:4173/ && curl -sf -o /dev/null http://127.0.0.1:4173/api/stores && return 0
+    curl -sf -o /dev/null "$URL/" && curl -sf -o /dev/null "$URL/api/stores" && return 0
     sleep 1
   done
   return 1

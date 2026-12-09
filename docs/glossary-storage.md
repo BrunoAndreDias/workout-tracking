@@ -42,6 +42,7 @@ _Avoid_: Table, collection
 **Backup**:
 One JSON file holding every store the app keeps, and still the one portable copy of the data: Exercises, Workout Plans, Workout Sessions and Material (the Locais, the user's own Material and their corrections), each in the form the app saves it.
 Importing either merges it in or replaces everything.
+A merge treats a Material of the file named like one of the user's own, ignoring case, as that Material: the file's Locais and corrections list the user's one, and no second Material comes in ([ADR-0047](adr/0047-a-merged-material-of-the-same-name-is-that-material.md)).
 Restoring a Backup is one action of the Storage Session. It takes the file's data and merge or replace, and returns the outcome. The Backup screen only asks before a replace, shows a refusal or reloads.
 The Apple Watch values and workouts of a Backup from an older version of this app are ignored.
 A Backup from the meal-planning app is rejected like any other file that is not this app's.

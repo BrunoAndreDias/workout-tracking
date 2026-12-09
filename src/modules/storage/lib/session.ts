@@ -1,4 +1,4 @@
-import { preserveCopy, saveItem } from './persistence.ts'
+import { preserveCopy, refusedByStorage, saveItem } from './persistence.ts'
 import type { CopyReason, BrowserStorage } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import type { StorageWarning, StorageWarningReporter } from './warning.ts'
@@ -55,14 +55,17 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
   }
 
   function keepCopyAndRead(address: StoreAddress): { text: string | null } | null {
+    let text: string | null
     try {
-      const original = uncopied.get(address)
-      if (original && storage.getItem(address) === original.text && !preserveCopy(storage, address, original.text, original.reason)) return null
-      uncopied.delete(address)
-      return { text: storage.getItem(address) }
-    } catch {
+      text = storage.getItem(address)
+    } catch (error) {
+      refusedByStorage(error)
       return null
     }
+    const original = uncopied.get(address)
+    if (original && text === original.text && !preserveCopy(storage, address, original.text, original.reason)) return null
+    uncopied.delete(address)
+    return { text }
   }
 
   function save<T>(def: StoreDef<T>, value: T): boolean {

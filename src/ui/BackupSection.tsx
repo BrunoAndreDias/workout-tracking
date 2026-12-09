@@ -9,6 +9,7 @@ import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
 import { reloadPage } from './reloadPage.ts'
 import { EXPORT_DATA } from './texts.ts'
+import { useCrashOnThrow } from './useCrashOnThrow.ts'
 import type { PageData } from '../modules/page-data/pageData.ts'
 
 export function BackupSection({ page }: { page: PageData }) {
@@ -31,10 +32,10 @@ export function BackupSection({ page }: { page: PageData }) {
     else setError(result.error)
   }
 
-  const exportData = () => {
+  const exportData = useCrashOnThrow(() => {
     const exported = downloadBackup(() => page.exportBackup(new Date()))
     setError(exported.ok ? null : exported.error)
-  }
+  })
 
   const apply = (mode: ApplyMode) => {
     if (!incoming) return

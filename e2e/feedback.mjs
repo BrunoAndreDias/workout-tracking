@@ -2,6 +2,11 @@ import { chromium } from 'playwright'
 import { appUrl, assert, longDate, openFresh, openPage, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 
+async function waitForALaterRender(page) {
+  await page.evaluate(() => { window.location.hash = 'treino/2026-05-01' })
+  await page.locator('.date-title').filter({ hasText: longDate.format(new Date(2026, 4, 1)) }).first().waitFor()
+}
+
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true })
 await page.addInitScript(() => {
@@ -28,8 +33,7 @@ await page.getByRole('region', { name: 'Dados' }).waitFor()
 const status = await page.request.get(new globalThis.URL('api/feedback', URL).href)
 assert(JSON.stringify(await status.json()) === '{"enabled":false}', 'under WORKOUT_TEST=1 the feedback endpoint says it is off')
 await page.evaluate(() => window.e2eFeedbackRead)
-await page.evaluate(() => { window.location.hash = 'treino/2026-05-01' })
-await page.locator('.date-title').filter({ hasText: longDate.format(new Date(2026, 4, 1)) }).first().waitFor()
+await waitForALaterRender(page)
 assert(await page.getByRole('button', { name: 'Enviar feedback' }).count() === 0, 'under WORKOUT_TEST=1 there is no Enviar feedback button')
 
 const filed = await page.request.post(new globalThis.URL('api/feedback', URL).href, { data: { title: 'Teste', description: 'Não deve criar nada.' } })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../addresses.ts'
 import { fullStorage, memoryStorage } from '../memoryStorage.ts'
-import { browserStorageOf, refusedByStorage, saveItem } from '../storageText.ts'
+import { browserStorageOf, preserveCopy, refusedByStorage, saveItem } from '../storageText.ts'
 import type { BrowserStorage } from '../storageText.ts'
 import { createStorageWarning } from '../warning.ts'
 import { exportBackupFrom } from '../session.ts'
@@ -61,6 +61,19 @@ describe('a throw that is not the browser refusing', () => {
     storage.key = bug
     expect(() => page.saveStore('workoutSessions', loaded)).toThrow('bug')
     expect(page.storageFull()).toBe(false)
+  })
+
+  it('reaches the caller of a copy when pruning the older copies throws it, and a refused prune keeps the copy', () => {
+    const older = { [`${SESSIONS}:unsynced:2026-01-01T00:00:00.000Z`]: 'a', [`${SESSIONS}:unsynced:2026-01-02T00:00:00.000Z`]: 'b' }
+    const buggy = memoryStorage(older)
+    buggy.removeItem = bug
+    expect(() => preserveCopy(buggy, SESSIONS, 'c', 'unsynced')).toThrow('bug')
+    const refusing = memoryStorage(older)
+    refusing.removeItem = () => {
+      throw new DOMException('denied', 'SecurityError')
+    }
+    expect(preserveCopy(refusing, SESSIONS, 'c', 'unsynced')).toBe(true)
+    expect(Object.values(refusing.data)).toContain('c')
   })
 
   it('reaches the caller of a restore instead of naming a store as unread', () => {

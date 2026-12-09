@@ -27,5 +27,9 @@ export function InlineName({ name, onRename, label, className }: Props) {
     )
   }
 
-  return <input className={`inline-name-input ${className ?? ''}`} aria-label={label} {...rename.inputProps} />
+  return (
+    <form className="inline-name-form" {...rename.formProps}>
+      <input className={`inline-name-input ${className ?? ''}`} aria-label={label} enterKeyHint="done" onBlur={rename.cancel} {...rename.inputProps} />
+    </form>
+  )
 }

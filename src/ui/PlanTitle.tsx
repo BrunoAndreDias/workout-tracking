@@ -27,14 +27,14 @@ export function PlanTitle({ name, onRename, onDelete }: Props) {
   }
 
   return (
-    <div className="plan-title-form">
-      <input className="field-input plan-title-input" aria-label="Nome do plano de treino" {...rename.inputProps} />
-      <button type="button" className="primary" onClick={rename.commit}>
+    <form className="plan-title-form" {...rename.formProps}>
+      <input className="field-input plan-title-input" aria-label="Nome do plano de treino" enterKeyHint="done" {...rename.inputProps} />
+      <button type="submit" className="primary">
         Guardar
       </button>
-      <button type="button" className="secondary" onMouseDown={(e) => e.preventDefault()} onClick={rename.cancel}>
+      <button type="button" className="secondary" onClick={rename.cancel}>
         Cancelar
       </button>
-    </div>
+    </form>
   )
 }

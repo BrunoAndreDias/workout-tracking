@@ -38,17 +38,31 @@ describe('Workout Plans', () => {
     expect(new Set(two.exercises.map((e) => e.name)).size).toBe(two.exercises.length)
   })
 
-  it('adds an Exercise with a role and its rep range, reusing one named the same ignoring case', () => {
+  it('adds an Exercise with its starting role’s rep range, reusing one named the same ignoring case', () => {
     const s = run(
       [
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: ' Supino ', role: 'secondary', newExerciseId: ids.exercise('e1'), today: TODAY },
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: 'supino', role: 'isolation', newExerciseId: ids.exercise('e2'), today: TODAY },
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: '  ', role: 'isolation', newExerciseId: ids.exercise('e3'), today: TODAY },
+        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: ' Supino ', newExerciseId: ids.exercise('e1'), today: TODAY },
+        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: 'supino', newExerciseId: ids.exercise('e2'), today: TODAY },
+        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: '  ', newExerciseId: ids.exercise('e3'), today: TODAY },
       ],
       created,
     )
-    expect(day(s).exercises.slice(PUSH.exercises.length)).toEqual([{ exerciseId: 'e1', role: 'secondary', sets: 3, reps: { min: 8, max: 10 } }])
+    expect(day(s).exercises.slice(PUSH.exercises.length)).toEqual([{ exerciseId: 'e1', role: 'isolation', sets: 3, reps: { min: 10, max: 15 } }])
     expect(s.exercises.at(-1)).toEqual({ id: 'e1', name: 'Supino' })
+  })
+
+  it('picks an added Exercise’s starting role from its name: Abs for core work, Secundário for a catalog compound, Isolamento otherwise', () => {
+    const names = ['Planks', 'Leg Press', 'Hammer Curls', 'Remo do Bruno']
+    const s = run(
+      names.map((name, i): PlanChange => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name, newExerciseId: ids.exercise(`n${i}`), today: TODAY })),
+      created,
+    )
+    expect(day(s).exercises.slice(PUSH.exercises.length).map((p) => [p.role, p.reps])).toEqual([
+      ['abs', { min: 10, max: 15 }],
+      ['secondary', { min: 8, max: 10 }],
+      ['isolation', { min: 10, max: 15 }],
+      ['isolation', { min: 10, max: 15 }],
+    ])
   })
 
   it('swapping keeps the role, sets, reps and place, and does nothing when the new Exercise is already in the day', () => {

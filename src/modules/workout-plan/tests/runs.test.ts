@@ -23,7 +23,7 @@ const CURLS = idOf(created, 'Standing Barbell Curls')
 const runsOf = (s: Plans, blockIndex: number) => s.plans[0].blocks[blockIndex].runs
 const runOf = (s: Plans, exerciseId: ExerciseId) => runsOf(s, 0).find((r) => r.exerciseId === exerciseId)
 const setWeeks = (exerciseId: ExerciseId, weeks: number | null): PlanChange => ({ type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId, weeks })
-const add = (dayId: typeof PUSH.id, name: string): PlanChange => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId, name, role: 'isolation', newExerciseId: ids.exercise('new'), today: LATER })
+const add = (dayId: typeof PUSH.id, name: string): PlanChange => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId, name, newExerciseId: ids.exercise('new'), today: LATER })
 const swap = (dayId: typeof PUSH.id, exerciseId: ExerciseId, name: string): PlanChange => ({ type: 'swapPlannedExercise', planId: P, blockId: B, dayId, exerciseId, name, newExerciseId: ids.exercise('new'), today: LATER })
 const remove = (dayId: typeof PUSH.id, exerciseId: ExerciseId): PlanChange => ({ type: 'removePlannedExercise', planId: P, blockId: B, dayId, exerciseId })
 const runIdsMatchPlanned = (s: Plans) =>

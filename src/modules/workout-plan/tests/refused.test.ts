@@ -29,7 +29,7 @@ describe('a plan change refuses a new id already taken', () => {
   it('a new Exercise whose id is taken, wherever one is named', () => {
     const name = 'Exercício novo'
     const where = { planId: P, blockId: B, dayId: PUSH.id }
-    expect(run([{ type: 'addPlannedExercise', ...where, name, role: 'isolation', newExerciseId: BENCH, today: TODAY }], created)).toBe(created)
+    expect(run([{ type: 'addPlannedExercise', ...where, name, newExerciseId: BENCH, today: TODAY }], created)).toBe(created)
     expect(run([{ type: 'swapPlannedExercise', ...where, exerciseId: BENCH, name, newExerciseId: OTHER, today: TODAY }], created)).toBe(created)
     expect(run([{ type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: BENCH, name, newExerciseId: OTHER, today: TODAY }], created)).toBe(created)
   })

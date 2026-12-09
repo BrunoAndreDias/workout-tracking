@@ -5,9 +5,10 @@ import { defaultBlockName, resolveExercise, trimmedName } from '../../../domain/
 import { DEFAULT_SETS, forSplit, mapDays, ROLE_REPS, ROLE_WEEKS, withPlan } from '../../../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../../../domain/types.ts'
 import { isBlockWeeks, isCardioMinutes, isRepRange, isRunWeeks, isSetCount } from '../../../domain/workouts.ts'
-import type { BlockOf, Exercise, ExerciseRun, PlannedExercise, PlanOf, Role, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
+import type { BlockOf, Exercise, ExerciseRun, PlannedExercise, PlanOf, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { addCardio, removeCardio, setCardioMinutes } from './cardio.ts'
 import { mapBlocks } from './blocks.ts'
+import { startingRole } from './role.ts'
 import { syncRuns } from './runs.ts'
 import { blockDayId, templateBlock } from './template.ts'
 
@@ -28,7 +29,7 @@ export type PlanChange =
   | { type: 'setBlockLight'; planId: WorkoutPlanId; blockId: WorkoutBlockId; light: boolean }
   | { type: 'removeBlock'; planId: WorkoutPlanId; blockId: WorkoutBlockId }
   | { type: 'setCycleStart'; planId: WorkoutPlanId; blockId: WorkoutBlockId; since: IsoDate }
-  | { type: 'addPlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; name: string; role: Role; newExerciseId: ExerciseId; today: IsoDate }
+  | { type: 'addPlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | { type: 'swapPlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | { type: 'setPlannedExercise'; planId: WorkoutPlanId; blockId: WorkoutBlockId; dayId: WorkoutDayId; planned: PlannedExercise }
   | { type: 'setExerciseRunWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number | null }
@@ -162,9 +163,10 @@ function applyChange(state: Plans, change: PlanChange): Plans {
     case 'addPlannedExercise': {
       const resolved = resolveExercise(state.exercises, change.name, change.newExerciseId)
       if (!resolved) return state
-      const planned: PlannedExercise = { exerciseId: resolved.id, role: change.role, sets: DEFAULT_SETS, reps: ROLE_REPS[change.role] }
+      const role = startingRole(change.name)
+      const planned: PlannedExercise = { exerciseId: resolved.id, role, sets: DEFAULT_SETS, reps: ROLE_REPS[role] }
       const add = onDay(change.dayId, (d) => (d.exercises.some((p) => p.exerciseId === resolved.id) ? d : { ...d, exercises: [...d.exercises, planned] }))
-      return updateBlockDays({ ...state, exercises: resolved.exercises }, change.planId, change.blockId, add, () => [{ exerciseId: resolved.id, weeks: ROLE_WEEKS[change.role], since: change.today }])
+      return updateBlockDays({ ...state, exercises: resolved.exercises }, change.planId, change.blockId, add, () => [{ exerciseId: resolved.id, weeks: ROLE_WEEKS[role], since: change.today }])
     }
     case 'swapPlannedExercise': {
       const resolved = resolveExercise(state.exercises, change.name, change.newExerciseId)

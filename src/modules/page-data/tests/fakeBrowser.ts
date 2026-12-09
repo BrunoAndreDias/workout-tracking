@@ -27,8 +27,8 @@ export const P1 = ids.plan('p1')
 export const P2 = ids.plan('p2')
 export const GINASIO = ids.gym('gym-ginasio')
 
-const NO_PLANS: PlansChanged = { plans: { plans: [], activePlanId: null }, exercises: [] }
-const plansAfter = (changes: PlanChange[]) => changes.reduce((s, change) => changePlans(s.plans, s.exercises, change), NO_PLANS)
+const NO_PLANS: PlansChanged = { kind: 'accepted', plans: { plans: [], activePlanId: null }, exercises: [] }
+const plansAfter = (changes: PlanChange[]) => changes.reduce<PlansChanged>((s, change) => changePlans(s.plans, s.exercises, change), NO_PLANS)
 
 const twoPlans = plansAfter([
   { type: 'createPlan', planId: P1, blockId: B, name: 'Força', split: 'ppf', today: TODAY },

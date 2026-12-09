@@ -24,6 +24,10 @@ function changeOneSession(state: WorkoutState, change: SessionChange): WorkoutSt
 
 function changeAllPlans(state: WorkoutState, change: PlanChange): WorkoutState {
   const next = changePlans(state, state.exercises, change)
+  if (next.kind === 'refused') {
+    console.error(`Plan change ${next.reason.change} refused`, next.reason.rule)
+    return state
+  }
   if (next.plans === state && next.exercises === state.exercises) return state
   return { ...state, ...next.plans, exercises: next.exercises }
 }

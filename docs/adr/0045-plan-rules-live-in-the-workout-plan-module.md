@@ -7,7 +7,7 @@ The plan rules now live in a deep module, `src/modules/workout-plan/`. It holds 
 The module has one check that decides whether a set of Workout Plans would read. It covers every invariant the reader enforces:
 
 - plan ids are unique, and block ids are unique across every plan;
-- day ids are unique in a plan;
+- day ids are unique across every plan, as block ids are, so the day id a Workout Session keeps names one day;
 - each plan has at least one block, and each block has its split's days;
 - each block's Exercise Runs match its Planned Exercises;
 - an Exercise appears at most once in a day;
@@ -19,6 +19,10 @@ The module has one check that decides whether a set of Workout Plans would read.
 Reading the plans document parses the shape of each value, repairs blank names ([ADR-0026](0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)), and then runs the check. Applying a plan change runs the same check on the result. A change whose result would not read is refused, and the plans and Exercises come back as the same objects. The few checks left inside a change refuse only what the whole check would refuse, such as removing a plan's only block, which the plan type cannot hold. The one other refusal is a new Exercise id that is already taken, a rule of the Exercises document.
 
 The plan change entry point returns `accepted` with the new plans and Exercises, or `refused` with the unchanged ones and a reason: the change's type and the rule it broke. Page Data writes one `console.error` for each refused plan change, naming the change and the rule, and keeps its state. The user sees nothing new on screen. The browser checks fail on any console error nobody expected, so a screen that sends a change the module refuses fails a check.
+
+Day ids used to be unique only within a plan, though GLOSSARY.md already said they were unique across every plan. The reader now refuses a document in which two plans share a day id. A plan change never made one: a new block's day ids start with the block's id, and block ids were already unique across every plan. Only a Backup merge could, which the next paragraph closes.
+
+A Backup merge adds the file's plans through the module's third entry point, plans merge. It takes the current plans, the file's plans and the Exercise-id mapping the merge worked out, adds the plans whose ids are new with their Exercise ids mapped, and runs the same check. When the combined plans would not read, for example because a file's block or day reuses an id the user already has, the merge refuses the whole file and writes no Store. The import panel then shows `Não foi possível juntar: os planos de treino do ficheiro entram em conflito com os teus. Não foi alterado nada.`, next to the refusal for two Exercises that would become one ([ADR-0013](0013-a-merge-refuses-two-exercises-that-become-one.md)). Before, such a merge saved plans that the next load refused whole.
 
 ## Considered options
 

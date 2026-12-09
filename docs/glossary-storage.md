@@ -50,6 +50,7 @@ A merge adds the Exercises, Workout Plans and Workout Sessions the user does not
 Locais and the user's own Material are added by id, and a Material correction only for an Exercise the user has not corrected; the active Local stays, or becomes the file's when the user has none.
 An incoming Exercise named like one the user has, ignoring case, becomes that one, in its sets and its After-effects alike.
 A merge refuses a file in which two Exercises would become the same one of the user's, names them and changes nothing ([ADR-0013](adr/0013-a-merge-refuses-two-exercises-that-become-one.md)).
+A merge also refuses a file whose Workout Plans, added to the user's, would not read, such as a plan whose block or day reuses an id the user already has. It says so and changes nothing ([ADR-0045](adr/0045-plan-rules-live-in-the-workout-plan-module.md)).
 A file that is invalid in any store the app keeps is rejected whole and changes nothing.
 Replacing everything first keeps each Store's current text aside under `<key>:replaced:<time>`, and when the storage has no room for those copies it refuses the replace and changes no Store, keeping the copies already made.
 Applying a Backup writes every Store or none: when one write fails, every key goes back to its old value, and a key that did not exist is removed.

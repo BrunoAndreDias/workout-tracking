@@ -63,6 +63,16 @@ assert(await refused.textContent() === 'Não foi possível juntar: os exercício
 assert(JSON.stringify(await raw()) === JSON.stringify(before), 'a refused merge changes no store key')
 await page.screenshot({ path: `${SHOTS}/backup-merge-clash.png` })
 
+const plansClash = `${SHOTS}/backup-plans-clash.json`
+const filePlans = fixture.stores.workoutPlans
+writeFileSync(plansClash, JSON.stringify({ ...fixture, stores: { ...fixture.stores, workoutPlans: { ...filePlans, plans: filePlans.plans.map((p) => ({ ...p, id: 'wp-file' })), activePlanId: 'wp-file' } } }))
+await data.getByLabel('Ficheiro de dados').setInputFiles(plansClash)
+await panel.locator('.backup-summary').waitFor()
+await panel.getByRole('button', { name: 'Juntar aos meus dados' }).click()
+await refused.filter({ hasText: 'planos de treino' }).waitFor()
+assert(await refused.textContent() === 'Não foi possível juntar: os planos de treino do ficheiro entram em conflito com os teus. Não foi alterado nada.', 'a merge whose Workout Plans reuse a block or day id the user has is refused in the open panel')
+assert(JSON.stringify(await raw()) === JSON.stringify(before), 'a merge refused for its plans changes no store key')
+
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 await panel.locator('.backup-summary').waitFor()
 confirmNext(page, REPLACE_ALL, { accept: false })

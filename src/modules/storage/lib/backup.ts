@@ -12,9 +12,9 @@ import { findExercise } from '../../../domain/names.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import { withIdsMapped } from '../../../domain/ids.ts'
-import { mapPlanExercises } from '../../workout-plan/planChange.ts'
+import { mergePlans } from '../../workout-plan/plansMerge.ts'
 import type { Exercise } from '../../../domain/workouts.ts'
-import { APPLY_FAILED, clashError, COPY_FAILED, invalidStore, NO_STORES, NOT_A_BACKUP, RESTORE_FAILED, UNKNOWN_VERSION, UNREAD } from './messages.ts'
+import { APPLY_FAILED, clashError, COPY_FAILED, invalidStore, NO_STORES, NOT_A_BACKUP, PLANS_CLASH, RESTORE_FAILED, UNKNOWN_VERSION, UNREAD } from './messages.ts'
 
 const BACKUP_APP = 'workout-tracking'
 const BACKUP_VERSION = 1
@@ -103,9 +103,8 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
     if (first && mine) return fail(clashError(first, mine, mine))
   }
   const mapId = (id: ExerciseId) => same.get(id) ?? id
-
-  const addedPlans = newPlans.map((p) => mapPlanExercises(p, mapId))
-  const plans = [...current.workoutPlans.plans, ...addedPlans]
+  const plans = mergePlans(current.workoutPlans, incoming.workoutPlans.plans, mapId)
+  if (plans.kind === 'refused') return fail(PLANS_CLASH)
   const addedSessions = newSessions.map((s) => {
     const session = { ...s, exercises: withIdsMapped(s.exercises, mapId) }
     if (!s.after) return session
@@ -113,7 +112,7 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
   })
   return succeed({
     exercises,
-    workoutPlans: { plans, activePlanId: current.workoutPlans.activePlanId ?? plans[0]?.id ?? null },
+    workoutPlans: plans.plans,
     workoutSessions: [...current.workoutSessions, ...addedSessions],
   })
 }

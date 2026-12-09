@@ -12,6 +12,7 @@ const plans = (...list: unknown[]) => storedPlans(list, 'p1')
 const withBlock = (block: object) => plans({ ...PLAN, blocks: [{ ...BLOCK, ...block }] })
 const withStart = (start: unknown) => storedPlans([start === undefined ? { ...PLAN, start: undefined } : { ...PLAN, start }], 'p1')
 const readStart = (raw: unknown) => parseWorkoutPlans(raw)?.plans[0].start
+const inB2 = (days: readonly { id: string }[]) => days.map((d) => ({ ...d, id: `b2-${d.id}` }))
 
 describe('the plans document', () => {
   it('reads a block’s one Exercise Run per Exercise, an Exercise on two days included, and a run with no limit', () => {
@@ -22,7 +23,7 @@ describe('the plans document', () => {
 
   it('reads plan, block and day names trimmed, and a blank one as its default name', () => {
     const blank = { ...PLAN, name: '  ', blocks: [{ ...BLOCK, name: '', days: [{ ...DAYS[0], name: ' ' }, DAYS[1], { ...DAYS[2], name: ' Pernas ' }] }] }
-    const read = parseWorkoutPlans(plans({ ...PLAN, name: ' Força ' }, { ...blank, id: 'p2', blocks: [{ ...blank.blocks[0], id: 'b2' }], start: null }))
+    const read = parseWorkoutPlans(plans({ ...PLAN, name: ' Força ' }, { ...blank, id: 'p2', blocks: [{ ...blank.blocks[0], id: 'b2', days: inB2(blank.blocks[0].days) }], start: null }))
     expect(read?.plans.map((p) => [p.name, p.blocks.map((b) => [b.name, b.days.map((d) => d.name)])])).toEqual([
       ['Força', [['Bloco A', ['d1', 'd2', 'd3']]]],
       ['Plano de treino 2', [['Bloco A', ['Dia 1', 'd2', 'Pernas']]]],
@@ -31,14 +32,10 @@ describe('the plans document', () => {
 
   it('gives a blank name a default no other plan, block or day in its list has', () => {
     const days = [{ ...DAYS[0], name: '' }, { ...DAYS[1], name: 'Dia 1' }, DAYS[2]]
-    const read = parseWorkoutPlans(plans({ ...PLAN, name: 'Plano de treino 1' }, { ...PLAN, id: 'p2', name: '', blocks: [{ ...BLOCK, id: 'b2', name: '', days }, { ...BLOCK, id: 'b3', name: 'Bloco A', days: [day('x1'), day('x2'), day('x3')], runs: [] }], start: null }))
+    const read = parseWorkoutPlans(plans({ ...PLAN, name: 'Plano de treino 1' }, { ...PLAN, id: 'p2', name: '', blocks: [{ ...BLOCK, id: 'b2', name: '', days: inB2(days) }, { ...BLOCK, id: 'b3', name: 'Bloco A', days: [day('x1'), day('x2'), day('x3')], runs: [] }], start: null }))
     expect(read?.plans[1].name).toBe('Plano de treino 2')
     expect(read?.plans[1].blocks.map((b) => b.name)).toEqual(['Bloco B', 'Bloco A'])
     expect(read?.plans[1].blocks[0].days.map((d) => d.name)).toEqual(['Dia 2', 'Dia 1', 'd3'])
-  })
-
-  it('reads one day id in two plans', () => {
-    expect(parseWorkoutPlans(plans(PLAN, { ...PLAN, id: 'p2', blocks: [{ ...BLOCK, id: 'b2' }], start: null }))?.plans.map((p) => p.id)).toEqual(['p1', 'p2'])
   })
 
   it.each([
@@ -68,6 +65,7 @@ describe('the plans document', () => {
     ['no blocks', plans({ ...PLAN, blocks: [], start: null })],
     ['two blocks with one id', plans({ ...PLAN, blocks: [BLOCK, { ...BLOCK, days: [day('x1'), day('x2'), day('x3')], runs: [] }] })],
     ['one day id in two blocks', plans({ ...PLAN, blocks: [BLOCK, { ...BLOCK, id: 'b2' }] })],
+    ['one day id in two plans', plans(PLAN, { ...PLAN, id: 'p2', blocks: [{ ...BLOCK, id: 'b2' }], start: null })],
     ['0 weeks', withBlock({ weeks: 0 })],
     ['53 weeks', withBlock({ weeks: 53 })],
     ['a block with no light key', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, days: DAYS, runs: [RUN] }] })],

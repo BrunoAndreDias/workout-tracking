@@ -7,7 +7,7 @@ import type { BlockOf, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '
 export const PLAN_RULES = {
   planIds: 'plan ids are unique',
   blockIds: 'block ids are unique',
-  dayIds: 'day ids are unique in a plan',
+  dayIds: 'day ids are unique across every plan',
   aBlock: 'a plan has at least one block',
   splitDays: 'each block has its split’s days',
   runs: 'each block’s Exercise Runs match its Planned Exercises',
@@ -60,7 +60,6 @@ function planRule(plan: WorkoutPlan): PlanRule | null {
   if (isBlank(plan.name)) return PLAN_RULES.names
   const blocks: readonly BlockOf<Split>[] = plan.blocks
   if (blocks.length === 0) return PLAN_RULES.aBlock
-  if (!isUnique(blocks.flatMap((b) => b.days.map((d) => d.id)))) return PLAN_RULES.dayIds
   for (const block of blocks) {
     const broken = blockRule(plan.split, block)
     if (broken) return broken
@@ -71,6 +70,7 @@ function planRule(plan: WorkoutPlan): PlanRule | null {
 export function brokenPlanRule({ plans, activePlanId }: WorkoutPlanState): PlanRule | null {
   if (!isUnique(plans.map((p) => p.id))) return PLAN_RULES.planIds
   if (!isUnique(plans.flatMap((p) => p.blocks.map((b) => b.id)))) return PLAN_RULES.blockIds
+  if (!isUnique(plans.flatMap((p) => p.blocks.flatMap((b) => b.days.map((d) => d.id))))) return PLAN_RULES.dayIds
   if (plans.length > 0 ? !plans.some((p) => p.id === activePlanId) : activePlanId !== null) return PLAN_RULES.activePlan
   for (const plan of plans) {
     const broken = planRule(plan)

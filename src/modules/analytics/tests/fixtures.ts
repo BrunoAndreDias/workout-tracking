@@ -35,9 +35,9 @@ const PLAN: PlanOf<'ppf'> = {
 }
 
 const stored = (sessions: readonly WorkoutSession[]) => ({
-  exercises: { version: 1, exercises: EXERCISES },
-  workoutPlans: { version: 6, plans: [PLAN], activePlanId: PLAN.id },
-  workoutSessions: { version: 6, sessions },
+  exercises: JSON.stringify({ version: 1, exercises: EXERCISES }),
+  workoutPlans: JSON.stringify({ version: 6, plans: [PLAN], activePlanId: PLAN.id }),
+  workoutSessions: JSON.stringify({ version: 6, sessions }),
 })
 
 export const rowsOf = (sessions: readonly WorkoutSession[], today = '2026-10-21') => chartRows(stored(sessions), date(today))

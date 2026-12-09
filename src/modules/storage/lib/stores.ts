@@ -1,12 +1,12 @@
 import { freshEquipment } from '../../../domain/equipment.ts'
 import type { EquipmentState } from '../../../domain/equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../../../domain/equipmentStorage.ts'
-import { readJson } from './persistence.ts'
+import { presentText, refusedByStorage, storedText } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
-import { parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { isRetiredPlans, parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 
 export interface StoreDef<T> {
@@ -16,12 +16,14 @@ export interface StoreDef<T> {
   parse(raw: unknown): T | null
   toDoc(value: T): object
   fresh(): T
+  isRetired(raw: unknown): boolean
   readonly cachesItems: boolean
   readonly repairsNames: boolean
 }
 
 const store = <T>(def: StoreDef<T>): StoreDef<T> => def
 
+const neverRetired = (): boolean => false
 
 export const STORE_NAMES = ['exercises', 'workoutPlans', 'workoutSessions', 'equipment'] as const
 
@@ -35,6 +37,7 @@ export const STORES = {
     parse: parseExercises,
     toDoc: (exercises) => ({ exercises }),
     fresh: () => [],
+    isRetired: neverRetired,
     cachesItems: false,
     repairsNames: true,
   }),
@@ -45,6 +48,7 @@ export const STORES = {
     parse: parseWorkoutPlans,
     toDoc: plansToDoc,
     fresh: () => ({ plans: [], activePlanId: null }),
+    isRetired: isRetiredPlans,
     cachesItems: false,
     repairsNames: true,
   }),
@@ -55,6 +59,7 @@ export const STORES = {
     parse: parseWorkoutSessions,
     toDoc: (sessions) => ({ sessions }),
     fresh: () => [],
+    isRetired: neverRetired,
     cachesItems: true,
     repairsNames: false,
   }),
@@ -65,6 +70,7 @@ export const STORES = {
     parse: parseEquipment,
     toDoc: ({ custom, gyms, activeGymId, needs }) => ({ custom, gyms, activeGymId, needs }),
     fresh: freshEquipment,
+    isRetired: neverRetired,
     cachesItems: false,
     repairsNames: true,
   }),
@@ -104,7 +110,7 @@ function sameJson(parsed: unknown, value: unknown): boolean {
   return keys.length === Object.keys(parsed).length && keys.every((key) => Object.hasOwn(parsed, key) && sameJson(parsed[key], value[key]))
 }
 
-export function isRepaired<T>(def: StoreDef<T>, doc: unknown, value: T): boolean {
+function isRepaired<T>(def: StoreDef<T>, doc: unknown, value: T): boolean {
   if (!def.repairsNames) return false
   if (!isRecord(doc)) return true
   const { version: _, ...stored } = doc
@@ -116,17 +122,46 @@ export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
   return { exercises: at('exercises'), workoutPlans: at('workoutPlans'), workoutSessions: at('workoutSessions'), equipment: at('equipment') }
 }
 
-export type StoreRead<T> =
-  | { readonly kind: 'failed' }
-  | { readonly kind: 'absent' }
+type DocumentRead<T> =
+  | { readonly kind: 'absent'; readonly value: T }
+  | { readonly kind: 'retired'; readonly value: T; readonly text: string }
   | { readonly kind: 'unreadable'; readonly text: string }
-  | { readonly kind: 'read'; readonly doc: unknown; readonly value: T; readonly text: string }
+  | { readonly kind: 'read'; readonly doc: unknown; readonly value: T; readonly text: string; readonly migrated: boolean; readonly repaired: boolean }
+
+function parsedJson(text: string): { readonly doc: unknown } | null {
+  try {
+    return { doc: JSON.parse(text) }
+  } catch {
+    return null
+  }
+}
+
+function readStoreText<T>(def: StoreDef<T>, stored: string | null): DocumentRead<T> {
+  const text = presentText(stored)
+  if (text === null) return { kind: 'absent', value: def.fresh() }
+  const parsed = parsedJson(text)
+  if (parsed === null) return { kind: 'unreadable', text }
+  const { doc } = parsed
+  if (def.isRetired(doc)) return { kind: 'retired', value: def.fresh(), text }
+  const value = def.parse(doc)
+  if (value === null) return { kind: 'unreadable', text }
+  const migrated = isRecord(doc) && doc.version !== def.version
+  return { kind: 'read', doc, value, text, migrated, repaired: !migrated && isRepaired(def, doc, value) }
+}
+
+export const readStoredDocument = <N extends StoreName>(name: N, text: string | null): DocumentRead<AppData[N]> => readStoreText(storeDef(name), text)
+
+export type StoreRead<T> = { readonly kind: 'failed' } | DocumentRead<T>
 
 export function readStoreDocument<T>(storage: Pick<Storage, 'getItem'>, def: StoreDef<T>): StoreRead<T> {
-  const read = readJson(storage, def.address)
-  if (read.kind !== 'parsed') return read
-  const value = def.parse(read.doc)
-  return value === null ? { kind: 'unreadable', text: read.text } : { kind: 'read', doc: read.doc, value, text: read.text }
+  let text: string | null
+  try {
+    text = storedText(storage, def.address)
+  } catch (error) {
+    refusedByStorage(error)
+    return { kind: 'failed' }
+  }
+  return readStoreText(def, text)
 }
 
 export interface OpenedStores {

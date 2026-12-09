@@ -39,6 +39,7 @@ function exportedDocument(storage: Pick<Storage, 'getItem'>, name: StoreName): E
     case 'absent':
       return { kind: 'absent' }
     case 'failed':
+    case 'retired':
     case 'unreadable':
       return { kind: 'leftOut' }
     case 'read':

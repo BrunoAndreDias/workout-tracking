@@ -1,6 +1,7 @@
 import { existsSync, renameSync, rmSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { readDiskStores } from '../server/diskStores.ts'
 import { isRealDatabase, sameFile } from '../server/storeApi.ts'
 import { mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { MUSCLE_LABEL } from '../src/domain/exerciseCatalog.ts'
@@ -33,27 +34,11 @@ interface ExportRequest {
   readonly today: IsoDate
 }
 
-interface StoreRow {
-  readonly key: string
-  readonly doc: string
-  readonly rev: number
-}
-
 const flag = (b: boolean): number => (b ? 1 : 0)
 
-function toStoreRow(row: unknown): StoreRow {
-  if (isRecord(row) && typeof row.key === 'string' && typeof row.doc === 'string' && typeof row.rev === 'number') return { key: row.key, doc: row.doc, rev: row.rev }
-  throw new Error('a stores row is not { key, doc, rev }')
-}
-
-function readTreino(path: string): StoreRow[] {
+function readTreino(path: string) {
   if (!existsSync(path)) throw new Error(`no Treino database at ${path}`)
-  const db = new DatabaseSync(path, { readOnly: true })
-  try {
-    return db.prepare('SELECT key, doc, rev FROM stores ORDER BY key').all().map(toStoreRow)
-  } finally {
-    db.close()
-  }
+  return readDiskStores(path).stores
 }
 
 function lastStamp(path: string): string | null {
@@ -96,11 +81,8 @@ export function exportCharts({ from, to, env, today }: ExportRequest): 'written'
   const stamp = JSON.stringify({ format: CHART_FORMAT, week: mondayOf(today), revs: Object.fromEntries(stores.map((s) => [s.key, s.rev])) })
   if (lastStamp(output) === stamp) return 'unchanged'
 
-  const doc = (address: string): unknown => {
-    const row = stores.find((s) => s.key === address)
-    return row && JSON.parse(row.doc)
-  }
-  const rows = chartRows({ exercises: doc(STORE_ADDRESS.exercises), workoutPlans: doc(STORE_ADDRESS.workoutPlans), workoutSessions: doc(STORE_ADDRESS.workoutSessions) }, today)
+  const text = (address: string): string | null => stores.find((s) => s.key === address)?.doc ?? null
+  const rows = chartRows({ exercises: text(STORE_ADDRESS.exercises), workoutPlans: text(STORE_ADDRESS.workoutPlans), workoutSessions: text(STORE_ADDRESS.workoutSessions) }, today)
 
   const temp = join(dirname(output), `.${basename(output)}.${process.pid}.tmp`)
   rmSync(temp, { force: true })

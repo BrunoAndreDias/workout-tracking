@@ -1,5 +1,4 @@
-import { parseExercises, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
-import { isRetiredPlans, parseWorkoutPlans } from '../../workout-plan/plansDocument.ts'
+import { readStoredDocument } from '../../storage/storedDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 import type { StoredDocuments } from './rows.ts'
 
@@ -9,15 +8,22 @@ interface ReadStores {
   readonly sessions: readonly WorkoutSession[]
 }
 
-function read<T>(doc: unknown, label: string, parse: (raw: unknown) => T | null, fresh: T): T {
-  if (doc === undefined) return fresh
-  const value = parse(doc)
-  if (value === null) throw new Error(`the stored ${label} could not be read`)
-  return value
+const LABEL = { exercises: 'Exercises', workoutPlans: 'Workout Plans', workoutSessions: 'Workout Sessions' } as const
+
+function read<N extends keyof typeof LABEL>(name: N, text: string | null) {
+  const stored = readStoredDocument(name, text)
+  switch (stored.kind) {
+    case 'absent':
+    case 'retired':
+    case 'read':
+      return stored.value
+    case 'unreadable':
+      throw new Error(`the stored ${LABEL[name]} could not be read`)
+  }
 }
 
 export const readStores = (docs: StoredDocuments): ReadStores => ({
-  exercises: read(docs.exercises, 'Exercises', parseExercises, []),
-  plans: read(isRetiredPlans(docs.workoutPlans) ? undefined : docs.workoutPlans, 'Workout Plans', parseWorkoutPlans, { plans: [], activePlanId: null }),
-  sessions: read(docs.workoutSessions, 'Workout Sessions', parseWorkoutSessions, []),
+  exercises: read('exercises', docs.exercises),
+  plans: read('workoutPlans', docs.workoutPlans),
+  sessions: read('workoutSessions', docs.workoutSessions),
 })

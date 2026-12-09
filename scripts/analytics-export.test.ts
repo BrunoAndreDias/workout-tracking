@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -81,6 +81,24 @@ describe('exportCharts', () => {
     writeFileSync(request.to, 'not a database, but not ours to throw away either')
     expect(() => exportCharts(request)).toThrow(/file is not a database/)
     expect(readFileSync(request.to, 'utf8')).toBe('not a database, but not ours to throw away either')
+  })
+
+  it('refuses a stores row whose rev the server would refuse, before writing anything', () => {
+    const request = seeded()
+    const db = new DatabaseSync(request.from)
+    db.prepare('UPDATE stores SET rev = 1.5 WHERE key = ?').run(STORE_ADDRESS.exercises)
+    db.close()
+    expect(() => exportCharts(request)).toThrow('a stores row is not')
+    expect(existsSync(request.to)).toBe(false)
+  })
+
+  it('charts an empty stored document as an absent store, as Treino does', () => {
+    const request = seeded()
+    const db = new DatabaseSync(request.from)
+    db.prepare("UPDATE stores SET doc = '' WHERE key = ?").run(STORE_ADDRESS.exercises)
+    db.close()
+    expect(exportCharts(request)).toBe('written')
+    expect(query(request.to, 'SELECT id FROM exercises')).toEqual([])
   })
 
   it('leaves the Treino database unchanged byte for byte', () => {

@@ -122,13 +122,13 @@ export function preserveCopy(storage: BrowserStorage, key: string, text: string,
 function reportWrite(warning: SaveReport, reportAs: SaveTarget, write: () => void): boolean {
   try {
     write()
-    warning.reportSave(reportAs, true)
-    return true
   } catch (error) {
     refusedByStorage(error)
     warning.reportSave(reportAs, false)
     return false
   }
+  warning.reportSave(reportAs, true)
+  return true
 }
 
 export function saveItem(warning: SaveReport, storage: StorageLike | null, address: StoreAddress | DeviceAddress, text: string, reportAs: SaveTarget): boolean {

@@ -9,6 +9,19 @@ export type BrowserStorage = StorageLike & Pick<Storage, 'key' | 'length' | 'rem
 const COPY_REASONS = ['unreadable', 'unsynced', 'migrated', 'repaired', 'replaced'] as const
 export type CopyReason = (typeof COPY_REASONS)[number]
 
+export function refusedByStorage(error: unknown): void {
+  if (!(error instanceof DOMException)) throw error
+}
+
+export function browserStorageOf(host: { readonly localStorage: BrowserStorage | undefined }): BrowserStorage | null {
+  try {
+    return host.localStorage ?? null
+  } catch (error) {
+    refusedByStorage(error)
+    return null
+  }
+}
+
 export function storedText(storage: Pick<Storage, 'getItem'>, key: string): string | null {
   return storage.getItem(key) || null
 }
@@ -19,7 +32,8 @@ export function readJson(storage: Pick<Storage, 'getItem'>, key: string): JsonRe
   let text: string | null
   try {
     text = storedText(storage, key)
-  } catch {
+  } catch (error) {
+    refusedByStorage(error)
     return { kind: 'failed' }
   }
   if (text === null) return { kind: 'absent' }
@@ -69,10 +83,6 @@ function pruneCopies(storage: BrowserStorage, key: string, roomFor: string | nul
   for (const [group, copies] of groups) for (const copy of copies.sort(newestFirst).slice(group === roomFor ? KEPT_COPIES - 1 : KEPT_COPIES)) storage.removeItem(copy.key)
 }
 
-function refusedByStorage(error: unknown): void {
-  if (!(error instanceof DOMException)) throw error
-}
-
 function writeCopy(storage: BrowserStorage, key: string, group: string, copyKey: string, text: string): void {
   try {
     storage.setItem(copyKey, text)
@@ -114,7 +124,8 @@ function reportWrite(warning: SaveReport, reportAs: SaveTarget, write: () => voi
     write()
     warning.reportSave(reportAs, true)
     return true
-  } catch {
+  } catch (error) {
+    refusedByStorage(error)
     warning.reportSave(reportAs, false)
     return false
   }

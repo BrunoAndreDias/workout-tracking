@@ -17,14 +17,13 @@ describe('downloading a Backup', () => {
     expect(downloadBackup(() => succeed(exportBackupFrom(memoryStorage(), new Date())))).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
   })
 
-  it('refuses the whole export and logs when building the Backup throws', () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('lets a throw while building the Backup reach the caller, since it is a bug, and downloads nothing', () => {
+    const create = vi.spyOn(URL, 'createObjectURL')
     const exporting = () => {
       throw new TypeError('parser bug')
     }
-    expect(downloadBackup(exporting)).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
-    expect(log).toHaveBeenCalledWith('Export could not build the backup', expect.any(TypeError))
-    log.mockRestore()
+    expect(() => downloadBackup(exporting)).toThrow('parser bug')
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('clicks a link to the file once the browser takes it', () => {

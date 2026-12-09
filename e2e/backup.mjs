@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { allowWrites, appUrl, assert, clickAndReload, confirmNext, exportBackupFile, failExport, loadApp, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+import { allowWrites, appUrl, assert, clickAndReload, confirmNext, EXERCISES_SCHEMA_VERSION, exportBackupFile, failExport, loadApp, openFresh, openPage, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
 const URL = appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
@@ -64,7 +64,7 @@ const sets = (...kg) => kg.map((k) => ({ done: true, reps: 8, kg: k, rir: null }
 writeFileSync(clash, JSON.stringify({
   ...fixture,
   stores: {
-    exercises: { version: 1, exercises: [{ id: 'ex-supino', name: 'Supino inclinado' }, { id: 'ex-outro', name: 'SUPINO' }] },
+    exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'ex-supino', name: 'Supino inclinado' }, { id: 'ex-outro', name: 'SUPINO' }] },
     workoutSessions: { version: 3, sessions: [{ id: 'ws-clash', date: '2026-05-03', workoutDayId: null, exercises: [{ exerciseId: 'ex-supino', sets: sets(40) }, { exerciseId: 'ex-outro', sets: sets(70, 70) }] }] },
   },
 }))
@@ -111,10 +111,10 @@ await clickAndReload(page, replaceAllButton())
 const kept = await copies()
 assert(Object.values(STORE_ADDRESS).every((key, i) => before[i] === null || kept.some(([k, text]) => k === key && text === before[i])), 'a replace keeps the text of every store it replaced under <key>:replaced:<time>')
 
-await page.evaluate((key) => {
+await page.evaluate(([key, doc]) => {
   for (const day of ['01', '02', '03']) localStorage.setItem(`${key}:replaced:2020-01-${day}T00:00:00.000Z`, `old ${day}`)
-  localStorage.setItem(key, JSON.stringify({ version: 1, exercises: [] }))
-}, STORE_ADDRESS.exercises)
+  localStorage.setItem(key, doc)
+}, [STORE_ADDRESS.exercises, JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [] })])
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 await panel.locator('.backup-summary').waitFor()
 await clickAndReload(page, replaceAllButton())

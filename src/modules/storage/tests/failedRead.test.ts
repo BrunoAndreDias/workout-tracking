@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import { failingStorage } from '../memoryStorage.ts'
 import { session, ids } from '../../../domain/workoutFixtures.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { openOn } from './pages.ts'
 
 const ADDRESS = STORE_ADDRESS.exercises
 const SESSIONS = STORE_ADDRESS.workoutSessions
-const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
+const SAVED = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"}]}`
 const bench = [{ id: ids.exercise('x1'), name: 'Supino' }]
 const row = [{ id: ids.exercise('x2'), name: 'Remada' }]
 

@@ -6,7 +6,7 @@ import { SUPINO, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
 import { filled, parsed, PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 
 describe('exporting and parsing a Backup', () => {
   it('round-trips every store through export and parse', () => {
@@ -55,7 +55,7 @@ describe('exporting and parsing a Backup', () => {
     ],
     [
       'two exercises with one id',
-      { app: 'workout-tracking', version: 1, stores: { exercises: { version: 1, exercises: [SUPINO_EXERCISE, { ...SUPINO_EXERCISE, name: 'Remo' }] } } },
+      { app: 'workout-tracking', version: 1, stores: { exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [SUPINO_EXERCISE, { ...SUPINO_EXERCISE, name: 'Remo' }] } } },
       'A cópia de segurança está danificada: os dados de exercícios não são válidos. Não foi alterado nada.',
     ],
     [
@@ -70,7 +70,7 @@ describe('exporting and parsing a Backup', () => {
         version: 1,
         stores: {
           workoutSessions: { version: 1, sessions: [{ ...workout('s', SUPINO), exercises: [{ exerciseId: 'x', sets: [{ reps: 2.5, kg: null }] }] }] },
-          exercises: { version: 1, exercises: [SUPINO_EXERCISE, { ...SUPINO_EXERCISE, name: 'Remo' }] },
+          exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [SUPINO_EXERCISE, { ...SUPINO_EXERCISE, name: 'Remo' }] },
         },
       },
       'A cópia de segurança está danificada: os dados de exercícios não são válidos. Não foi alterado nada.',

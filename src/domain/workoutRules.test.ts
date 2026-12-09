@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { parseRepRange } from './workouts.ts'
-import { parseExercises, parseWorkoutSessions } from './workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutSessions } from './workoutStorage.ts'
 import { resolveExercise } from './names.ts'
 import { equipmentReducer, freshEquipment } from './equipment.ts'
-import { parseEquipment } from './equipmentStorage.ts'
+import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
 import { SUPINO, done, ids, session, storedSessions } from './workoutFixtures.ts'
 
 describe('one limit for the field, the store and the suggestion', () => {
@@ -22,7 +22,7 @@ describe('one limit for the field, the store and the suggestion', () => {
     const typed = ' Elásticos  '
     const kept = resolveExercise([], typed, SUPINO)?.exercises[0].name
     const material = equipmentReducer(freshEquipment(), { type: 'addCustom', id: ids.material('mat:e'), name: typed }).custom[0].name
-    expect(parseExercises({ version: 1, exercises: [{ id: SUPINO, name: typed }] })?.[0].name).toBe(kept)
-    expect(parseEquipment({ ...freshEquipment(), version: 1, custom: [{ id: 'mat:e', name: typed }] })?.custom[0].name).toBe(material)
+    expect(parseExercises({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: SUPINO, name: typed }] })?.[0].name).toBe(kept)
+    expect(parseEquipment({ ...freshEquipment(), version: EQUIPMENT_SCHEMA_VERSION, custom: [{ id: 'mat:e', name: typed }] })?.custom[0].name).toBe(material)
   })
 })

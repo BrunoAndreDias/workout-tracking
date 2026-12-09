@@ -5,7 +5,7 @@ import type { StorageSession } from '../session.ts'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import { fullStorage, memoryStorage } from '../memoryStorage.ts'
 import { CASA, note, ids, date } from '../../../domain/workoutFixtures.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { openOn } from './pages.ts'
 import { recordWrites } from './recordWrites.ts'
 
@@ -72,7 +72,7 @@ describe('saving a store', () => {
     const writes = recordWrites(storage)
     return { writes, data: storage.data, page: openOn(storage) }
   }
-  const EXERCISES_TEXT = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
+  const EXERCISES_TEXT = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"}]}`
 
   it('leaves a store read at the current version as it was read, until it changes', () => {
     const { writes, data, page } = storageWith({ [STORE_ADDRESS.exercises]: EXERCISES_TEXT })
@@ -81,26 +81,26 @@ describe('saving a store', () => {
     expect(writes).toEqual([])
     expect(data[STORE_ADDRESS.exercises]).toBe(EXERCISES_TEXT)
     page.saveStore('exercises', [...exercises, { id: ids.exercise('x2'), name: 'Remada' }])
-    expect(data[STORE_ADDRESS.exercises]).toBe('{"version":1,"exercises":[{"id":"x1","name":"Supino"},{"id":"x2","name":"Remada"}]}')
+    expect(data[STORE_ADDRESS.exercises]).toBe(`{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"},{"id":"x2","name":"Remada"}]}`)
   })
 
   it('writes the default to a storage that lacks the store, as when the user changes a store back to it', () => {
     const storage = memoryStorage()
     const page = openOn(storage)
     expect(page.saveStore('exercises', [])).toBe(true)
-    expect(storage.data).toEqual({ [STORE_ADDRESS.exercises]: '{"version":1,"exercises":[]}' })
+    expect(storage.data).toEqual({ [STORE_ADDRESS.exercises]: `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[]}` })
   })
 
   it('writes the default over a stored document, as when the user removes the last item', () => {
     const { data, page } = storageWith({ [STORE_ADDRESS.exercises]: EXERCISES_TEXT })
     expect(page.saveStore('exercises', [])).toBe(true)
-    expect(data[STORE_ADDRESS.exercises]).toBe('{"version":1,"exercises":[]}')
+    expect(data[STORE_ADDRESS.exercises]).toBe(`{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[]}`)
   })
 
   it('writes the read value again once the stored text is another', () => {
     const { data, page } = storageWith({ [STORE_ADDRESS.exercises]: EXERCISES_TEXT })
     const exercises = page.loadAll().exercises
-    data[STORE_ADDRESS.exercises] = '{"version":1,"exercises":[]}'
+    data[STORE_ADDRESS.exercises] = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[]}`
     page.saveStore('exercises', exercises)
     expect(data[STORE_ADDRESS.exercises]).toBe(EXERCISES_TEXT)
   })
@@ -108,7 +108,7 @@ describe('saving a store', () => {
 
 describe('opening the stores as the app starts', () => {
   const SESSIONS_V3 = JSON.stringify({ version: 3, sessions: [] })
-  const EXERCISES_TEXT = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
+  const EXERCISES_TEXT = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"}]}`
 
   it('reports the stores read from an older version, and only those', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V3, [STORE_ADDRESS.exercises]: EXERCISES_TEXT, [STORE_ADDRESS.equipment]: '{' })

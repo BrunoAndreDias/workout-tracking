@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { parseEquipment } from './equipmentStorage.ts'
-import { parseExercises } from './workoutStorage.ts'
+import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, parseExercises } from './workoutStorage.ts'
 
-const exercises = (...names: string[]) => ({ version: 1, exercises: names.map((name, i) => ({ id: `e${i + 1}`, name })) })
+const exercises = (...names: string[]) => ({ version: EXERCISES_SCHEMA_VERSION, exercises: names.map((name, i) => ({ id: `e${i + 1}`, name })) })
 const equipment = (custom: string[], gyms: string[]) => ({
-  version: 1,
+  version: EQUIPMENT_SCHEMA_VERSION,
   custom: custom.map((name, i) => ({ id: `mat:m${i + 1}`, name })),
   gyms: gyms.map((name, i) => ({ id: `g${i + 1}`, name, has: [] })),
   activeGymId: null,
@@ -25,7 +25,7 @@ describe('a stored Exercise name', () => {
   })
 
   it('still refuses two Exercises with one id', () => {
-    expect(parseExercises({ version: 1, exercises: [{ id: 'e1', name: 'Supino' }, { id: 'e1', name: 'Remo' }] })).toBeNull()
+    expect(parseExercises({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', name: 'Supino' }, { id: 'e1', name: 'Remo' }] })).toBeNull()
   })
 })
 

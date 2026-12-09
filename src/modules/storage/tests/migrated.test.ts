@@ -3,7 +3,7 @@ import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
   Object.entries(data)
@@ -44,7 +44,7 @@ describe('a stored document of an older version', () => {
   it('keeps nothing for a current document or a store with no older version', () => {
     const storage = memoryStorage({
       [STORE_ADDRESS.workoutSessions]: JSON.stringify(storedSessions([])),
-      [STORE_ADDRESS.exercises]: '{"version":1,"exercises":[]}',
+      [STORE_ADDRESS.exercises]: `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[]}`,
     })
     const page = openOn(storage)
     page.loadAll()

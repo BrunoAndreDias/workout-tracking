@@ -17,6 +17,7 @@ export function useRenameDraft(name: string, onRename: (name: string) => void) {
       },
       onKeyDown: (e: KeyboardEvent<HTMLFormElement>) => {
         if (e.key !== 'Escape') return
+        e.preventDefault()
         e.stopPropagation()
         cancel()
       },

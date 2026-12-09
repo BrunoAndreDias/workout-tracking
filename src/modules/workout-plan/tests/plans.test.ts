@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { findDay } from './workouts.ts'
-import type { PlanAction } from './planReducer.ts'
-import { date, run, P, B, TODAY, created, PUSH, BENCH, day, ids } from './workoutFixtures.ts'
-import { expectPresent } from './expectPresent.ts'
+import { findDay } from '../../../domain/workouts.ts'
+import type { PlanChange } from '../planChange.ts'
+import { date, P, B, TODAY, ids } from '../../../domain/workoutFixtures.ts'
+import { BENCH, PUSH, created, day, run } from './planFixtures.ts'
+import { expectPresent } from '../../../domain/expectPresent.ts'
 
 describe('Workout Plans', () => {
   it('a new plan is its split’s template in one Bloco A, and becomes the active plan', () => {
@@ -19,7 +20,7 @@ describe('Workout Plans', () => {
   })
 
   it('trims a new plan’s name and refuses a blank one', () => {
-    const create = (name: string): PlanAction => ({ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name, split: 'ul', today: TODAY })
+    const create = (name: string): PlanChange => ({ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name, split: 'ul', today: TODAY })
     expect(run([create(' \t ')], created)).toBe(created)
     expect(run([create('  Outro ')], created).plans[1].name).toBe('Outro')
   })

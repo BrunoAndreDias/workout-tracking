@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseId } from '../../../domain/types.ts'
-import { B, block, cycle, date, done, exerciseRun, ids, P, planned, PUSH, REMO, run, session, SQUAT, SUPINO, TODAY, trained } from '../../../domain/workoutFixtures.ts'
+import { B, block, cycle, date, done, exerciseRun, ids, P, planned, REMO, session, SQUAT, SUPINO, TODAY, trained } from '../../../domain/workoutFixtures.ts'
+import { emptyWorkouts } from '../../../domain/workouts.ts'
 import type { ExerciseRun, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
+import { changePlans } from '../../workout-plan/planChange.ts'
+import type { PlanChange } from '../../workout-plan/planChange.ts'
 import { blockState } from '../index.ts'
 import { MONDAY } from './blockFixtures.ts'
 
@@ -67,14 +70,21 @@ describe('Exercise Runs', () => {
   })
 
   it('swapping an Exercise that is due starts a new run, and a copied block carries the run on', () => {
-    const raises = PUSH.exercises[2].exerciseId
+    const run = (changes: PlanChange[], from: WorkoutState): WorkoutState =>
+      changes.reduce((s, change) => {
+        const next = changePlans(s, s.exercises, change)
+        return { ...s, ...next.plans, exercises: next.exercises }
+      }, from)
+    const made = run([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: date('2026-09-01') }], emptyWorkouts())
+    const push = made.plans[0].blocks[0].days[0]
+    const raises = push.exercises[2].exerciseId
     const sessions = ['2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', MONDAY, '2026-10-12', '2026-10-19', '2026-10-26'].map((d, i) => session(`w${i}`, d, [{ exerciseId: raises, sets: [done(12, 8)] }]))
-    const history = { ...run([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: date('2026-09-01') }]), sessions }
+    const history = { ...made, sessions }
     const dueOn = (s: WorkoutState) => blockState(s.plans[0], s.sessions, TODAY).runs.filter((r) => r.status === 'due' && r.exerciseId === raises).map((r) => r.exerciseId)
     expect(dueOn(history)).toEqual([raises])
     const B2 = ids.block('b2')
     expect(dueOn(run([{ type: 'addBlock', planId: P, blockId: B2, copyOf: B }, { type: 'setCycleStart', planId: P, blockId: B2, since: TODAY }], history))).toEqual([raises])
-    const swapped = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: raises, name: 'Cable Lateral Raises', newExerciseId: ids.exercise('clr'), today: TODAY }], history)
+    const swapped = run([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: push.id, exerciseId: raises, name: 'Cable Lateral Raises', newExerciseId: ids.exercise('clr'), today: TODAY }], history)
     expect(dueOn(swapped)).toEqual([])
   })
 })

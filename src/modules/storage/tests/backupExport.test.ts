@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { failingStorage } from '../memoryStorage.ts'
+import { failingStorage, memoryStorage } from '../memoryStorage.ts'
 import { exportBackupFrom } from '../session.ts'
-import { filled } from './backupFixtures.ts'
+import { filled, PEITO, PEITO_DAY, parsed, restDay, SUPINO_EXERCISE } from './backupFixtures.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
+import type { WorkoutPlan } from '../../../domain/workouts.ts'
+import { openOn } from './pages.ts'
 
 describe('exporting a Backup with no Storage Session, as the crash page does', () => {
   it('writes every Store as stored', () => {
@@ -27,5 +29,18 @@ describe('exporting a Backup with no Storage Session, as the crash page does', (
     const { file, skipped } = exportBackupFrom(storage, new Date())
     expect(skipped).toEqual(['exercícios', 'material'])
     expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
+  })
+})
+
+describe('a Workout Day’s planned Cardio in a Backup', () => {
+  it('a Backup carries it, and restoring it brings it back', () => {
+    const cardio = { minutes: 20, at: 1 }
+    const plan: WorkoutPlan = { ...PEITO, blocks: [{ ...PEITO.blocks[0], days: [{ ...PEITO_DAY, cardio }, restDay('wd-1b'), restDay('wd-1c')] }] }
+    const storage = memoryStorage()
+    openOn(storage).saveStore('workoutPlans', { plans: [plan], activePlanId: PEITO.id })
+    const { file } = exportBackupFrom(storage, new Date('2026-06-01T10:00:00Z'))
+    const target = memoryStorage()
+    expect(openOn(target).restore({ ...parsed(JSON.parse(JSON.stringify(file))), exercises: [SUPINO_EXERCISE] }, 'replace')).toEqual({ ok: true })
+    expect(openOn(target).loadAll().workoutPlans.plans[0].blocks[0].days[0].cardio).toEqual(cardio)
   })
 })

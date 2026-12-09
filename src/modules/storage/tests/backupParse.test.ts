@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { parseBackup } from '../session.ts'
-import { SUPINO, newerVersion, storedPlans } from '../../../domain/workoutFixtures.ts'
+import { SUPINO, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
 import { filled, parsed, PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
-import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 
 describe('exporting and parsing a Backup', () => {
   it('round-trips every store through export and parse', () => {
@@ -59,7 +59,7 @@ describe('exporting and parsing a Backup', () => {
     ],
     [
       'an active plan that is not there',
-      { app: 'workout-tracking', version: 1, stores: { workoutPlans: storedPlans([PEITO], 'gone') } },
+      { app: 'workout-tracking', version: 1, stores: { workoutPlans: { version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [PEITO], activePlanId: 'gone' } } },
       'A cópia de segurança está danificada: os dados de planos de treino não são válidos. Não foi alterado nada.',
     ],
     [

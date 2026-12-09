@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { cardioRows } from './cardioRows.ts'
-import type { PlanAction } from './planReducer.ts'
-import { B, P, PUSH, TODAY, created, day, ids, run } from './workoutFixtures.ts'
+import { cardioRows } from '../../../domain/cardioRows.ts'
+import type { PlanChange } from '../planChange.ts'
+import { B, P, TODAY, ids } from '../../../domain/workoutFixtures.ts'
+import { PUSH, created, day, run } from './planFixtures.ts'
+import { parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../plansDocument.ts'
 
 const target = { planId: P, blockId: B, dayId: PUSH.id }
-const addCardio: PlanAction = { type: 'addPlannedCardio', ...target }
-const setMinutes = (minutes: number): PlanAction => ({ type: 'setPlannedCardio', ...target, minutes })
-const addExercise = (name: string, id: string): PlanAction => ({ type: 'addPlannedExercise', ...target, name, role: 'isolation', newExerciseId: ids.exercise(id), today: TODAY })
+const addCardio: PlanChange = { type: 'addPlannedCardio', ...target }
+const setMinutes = (minutes: number): PlanChange => ({ type: 'setPlannedCardio', ...target, minutes })
+const addExercise = (name: string, id: string): PlanChange => ({ type: 'addPlannedExercise', ...target, name, role: 'isolation', newExerciseId: ids.exercise(id), today: TODAY })
 const kinds = (s: typeof created) => cardioRows(day(s)).map((r) => (r.kind === 'cardio' ? 'cardio' : r.exercise.exerciseId))
 
 describe('a planned Cardio', () => {
@@ -60,5 +62,38 @@ describe('a planned Cardio', () => {
     const [a, copy] = s.plans[0].blocks
     expect(copy.days.map((d) => d.cardio)).toEqual(a.days.map((d) => d.cardio))
     expect(copy.days[0].cardio).toEqual({ minutes: 15, at: PUSH.exercises.length })
+  })
+})
+
+describe('a Workout Day’s planned Cardio in the plans document', () => {
+  const withCardio = run([addCardio, setMinutes(20)], created)
+  const stored = (version: number) => JSON.parse(JSON.stringify({ version, ...plansToDoc(withCardio) }))
+  const dayWith = (cardio: unknown) => {
+    const doc = stored(6)
+    doc.plans[0].blocks[0].days[0].cardio = cardio
+    return doc
+  }
+
+  it('is written at version 6 and reads back', () => {
+    expect(WORKOUT_PLANS_SCHEMA_VERSION).toBe(6)
+    expect(parseWorkoutPlans(stored(WORKOUT_PLANS_SCHEMA_VERSION))).toEqual({ plans: withCardio.plans, activePlanId: P })
+  })
+
+  it('a version 5 plan loads unchanged, with no Cardio, ignoring a cardio key', () => {
+    const read = parseWorkoutPlans(stored(5))
+    expect(read).toEqual({ plans: created.plans, activePlanId: P })
+    expect(read?.plans[0].blocks[0].days[0]).not.toHaveProperty('cardio')
+  })
+
+  it.each([
+    ['0 minutes', { minutes: 0, at: 0 }],
+    ['a fraction of a minute', { minutes: 2.5, at: 0 }],
+    ['text minutes', { minutes: '20', at: 0 }],
+    ['a place past the last row', { minutes: 20, at: PUSH.exercises.length + 1 }],
+    ['a negative place', { minutes: 20, at: -1 }],
+    ['no place', { minutes: 20 }],
+    ['null', null],
+  ])('refuses the document for a Cardio with %s', (_, cardio) => {
+    expect(parseWorkoutPlans(dayWith(cardio))).toBeNull()
   })
 })

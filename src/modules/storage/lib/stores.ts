@@ -5,7 +5,8 @@ import { readJson } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
-import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutPlans, parseWorkoutSessions, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 
 export interface StoreDef<T> {
@@ -42,7 +43,7 @@ export const STORES = {
     label: 'planos de treino',
     version: WORKOUT_PLANS_SCHEMA_VERSION,
     parse: parseWorkoutPlans,
-    toDoc: ({ plans, activePlanId }) => ({ plans, activePlanId }),
+    toDoc: plansToDoc,
     fresh: () => ({ plans: [], activePlanId: null }),
     cachesItems: false,
     repairsNames: true,

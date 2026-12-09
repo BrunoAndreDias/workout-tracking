@@ -9,7 +9,7 @@ import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId }
 import { nameLookup, ROLES } from '../domain/workouts.ts'
 import type { PlannedCardio, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { cardioRows } from '../domain/cardioRows.ts'
-import type { DayAddress } from '../domain/planReducer.ts'
+import type { DayAddress } from '../modules/workout-plan/planChange.ts'
 import type { RunState } from '../modules/block-state/index.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { CountField } from './CountField.tsx'

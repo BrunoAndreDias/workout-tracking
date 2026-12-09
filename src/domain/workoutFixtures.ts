@@ -6,12 +6,9 @@ import { isLocalDateTime } from './notes.ts'
 import { equipmentReducer, freshEquipment, isCustomEquipmentId } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import type { TimedNote } from './notes.ts'
-import { emptyWorkouts } from './workouts.ts'
-import { syncRuns } from './exerciseRuns.ts'
-import { planReducer } from './planReducer.ts'
-import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession, WorkoutState } from './workouts.ts'
-import type { PlanAction } from './planReducer.ts'
-import { WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
+import { blockExercises } from './exerciseRuns.ts'
+import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession } from './workouts.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
 
 export const date = (s: string) => {
   const parsed = parseIsoDate(s)
@@ -67,31 +64,24 @@ export const HISTORY = [
   session('s4', '2026-10-09', [{ exerciseId: SUPINO, sets: [done(10, 70)] }]),
 ]
 
-export const run = (actions: PlanAction[], from: WorkoutState = emptyWorkouts()) => actions.reduce(planReducer, from)
-
 export const P = ids.plan('p1')
 
 export const B = ids.block('b1')
 
 export const TODAY = date('2026-11-02')
 
-export const created = run([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }])
-
-export const PUSH = created.plans[0].blocks[0].days[0]
-
-export const BENCH = PUSH.exercises[0].exerciseId
-
-export const day = (state: WorkoutState, i = 0) => state.plans[0].blocks[0].days[i]
-
 export const exerciseRun = (exerciseId: ExerciseId, weeks: number | null, since: string): ExerciseRun => ({ exerciseId, weeks, since: date(since) })
 
 const RUNS_SINCE = '2026-01-05'
 
-export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): BlockOf<'ppf'> =>
-  syncRuns(
-    { id: ids.block(id), name: `Bloco ${id}`, weeks, light: false, days, runs: [] },
-    days.flatMap((d) => d.exercises.map((p) => exerciseRun(p.exerciseId, null, RUNS_SINCE))),
-  )
+export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): BlockOf<'ppf'> => ({
+  id: ids.block(id),
+  name: `Bloco ${id}`,
+  weeks,
+  light: false,
+  days,
+  runs: blockExercises({ days }).map((exerciseId) => exerciseRun(exerciseId, null, RUNS_SINCE)),
+})
 
 export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], blockId: string): WorkoutPlan => ({
   id: ids.plan('p'),
@@ -104,7 +94,5 @@ export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], b
 export const trained = (on: string, dayId: string | null = null) => session(`s-${on}`, on, [{ exerciseId: SQUAT, sets: [done(5, 100)] }], dayId)
 
 export const storedSessions = (sessions: readonly unknown[]) => ({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions })
-
-export const storedPlans = (plans: readonly unknown[], activePlanId: unknown) => ({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans, activePlanId })
 
 export const newerVersion = (current: number) => current + 1

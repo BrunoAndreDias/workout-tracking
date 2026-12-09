@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { parseWorkoutPlans, parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { ids, newerVersion, storedPlans, storedSessions } from '../../../domain/workoutFixtures.ts'
+import { ids, newerVersion, storedSessions } from '../../../domain/workoutFixtures.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import { openOn } from './pages.ts'
 
@@ -30,8 +31,7 @@ const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises
 const DAYS = [day('d1', [ROW]), day('d2'), day('d3')]
 const BLOCK = { id: 'b1', name: 'Bloco A', weeks: 2, light: true, days: DAYS, runs: [RUN] }
 const PLAN = { id: 'p1', name: 'Força', split: 'ppf', blocks: [BLOCK], start: { blockId: 'b1', since: '2026-10-05' } }
-const plans = (...list: unknown[]) => storedPlans(list, 'p1')
-const withBlock = (block: object) => plans({ ...PLAN, blocks: [{ ...BLOCK, ...block }] })
+const plans = (...list: unknown[]) => ({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: list, activePlanId: 'p1' })
 
 const AFTER = [
   { date: '2026-10-07', exerciseId: null, note: { text: 'Pernas pesadas', createdAt: '2026-10-07T08:10:00', updatedAt: '2026-10-07T08:10:00' } },
@@ -47,12 +47,6 @@ describe('workout storage', () => {
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(SESSION))))
     const { exercises, workoutPlans, workoutSessions } = page.loadAll()
     expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [{ id: 'e1', name: 'Supino' }], workoutPlans: { plans: [PLAN], activePlanId: 'p1' }, workoutSessions: [SESSION] })
-  })
-
-  it('reads a block’s one Exercise Run per Exercise, an Exercise on two days included, and a run with no limit', () => {
-    const second = { ...ROW, exerciseId: 'e2' }
-    const block = { ...BLOCK, days: [day('d1', [ROW, second]), day('d2', [ROW]), day('d3')], runs: [RUN, { exerciseId: 'e2', weeks: null, since: '2026-10-05' }] }
-    expect(parseWorkoutPlans(plans({ ...PLAN, blocks: [block] }))?.plans[0].blocks[0].runs).toEqual(block.runs)
   })
 
   it('puts a plans document of an older version aside and starts with no plan', () => {
@@ -147,66 +141,6 @@ describe('workout storage', () => {
     ['two After-effects on one date and Exercise', sessions({ ...SESSION, after: [AFTER[1], { ...AFTER[1], note: AFTER[0].note }] })],
   ])('rejects sessions with %s', (_, raw) => {
     expect(parseWorkoutSessions(raw)).toBe(null)
-  })
-
-  it('reads plan, block and day names trimmed, and a blank one as its default name', () => {
-    const blank = { ...PLAN, name: '  ', blocks: [{ ...BLOCK, name: '', days: [{ ...DAYS[0], name: ' ' }, DAYS[1], { ...DAYS[2], name: ' Pernas ' }] }] }
-    const read = parseWorkoutPlans(plans({ ...PLAN, name: ' Força ' }, { ...blank, id: 'p2', blocks: [{ ...blank.blocks[0], id: 'b2' }], start: null }))
-    expect(read?.plans.map((p) => [p.name, p.blocks.map((b) => [b.name, b.days.map((d) => d.name)])])).toEqual([
-      ['Força', [['Bloco A', ['d1', 'd2', 'd3']]]],
-      ['Plano de treino 2', [['Bloco A', ['Dia 1', 'd2', 'Pernas']]]],
-    ])
-  })
-
-  it('gives a blank name a default no other plan, block or day in its list has', () => {
-    const days = [{ ...DAYS[0], name: '' }, { ...DAYS[1], name: 'Dia 1' }, DAYS[2]]
-    const read = parseWorkoutPlans(plans({ ...PLAN, name: 'Plano de treino 1' }, { ...PLAN, id: 'p2', name: '', blocks: [{ ...BLOCK, id: 'b2', name: '', days }, { ...BLOCK, id: 'b3', name: 'Bloco A', days: [day('x1'), day('x2'), day('x3')], runs: [] }], start: null }))
-    expect(read?.plans[1].name).toBe('Plano de treino 2')
-    expect(read?.plans[1].blocks.map((b) => b.name)).toEqual(['Bloco B', 'Bloco A'])
-    expect(read?.plans[1].blocks[0].days.map((d) => d.name)).toEqual(['Dia 2', 'Dia 1', 'd3'])
-  })
-
-  it('reads one day id in two plans', () => {
-    expect(parseWorkoutPlans(plans(PLAN, { ...PLAN, id: 'p2', blocks: [{ ...BLOCK, id: 'b2' }], start: null }))?.plans.map((p) => p.id)).toEqual(['p1', 'p2'])
-  })
-
-  it.each([
-    ['a rep range upside down', withBlock({ days: [day('d1', [{ ...ROW, reps: { min: 12, max: 8 } }]), DAYS[1], DAYS[2]] })],
-    ['zero sets', withBlock({ days: [day('d1', [{ ...ROW, sets: 0 }]), DAYS[1], DAYS[2]] })],
-    ['no role', withBlock({ days: [day('d1', [{ ...ROW, role: undefined }]), DAYS[1], DAYS[2]] })],
-    ['an unknown role', withBlock({ days: [day('d1', [{ ...ROW, role: 'warmup' }]), DAYS[1], DAYS[2]] })],
-    ['an exercise run of 0 weeks', withBlock({ runs: [{ ...RUN, weeks: 0 }] })],
-    ['an exercise run of 53 weeks', withBlock({ runs: [{ ...RUN, weeks: 53 }] })],
-    ['an exercise run of 2.5 weeks', withBlock({ runs: [{ ...RUN, weeks: 2.5 }] })],
-    ['an exercise run with no weeks key', withBlock({ runs: [{ exerciseId: 'e1', since: '2026-09-28' }] })],
-    ['an exercise run since a bad date', withBlock({ runs: [{ ...RUN, since: '2026-02-30' }] })],
-    ['an exercise run since a number', withBlock({ runs: [{ ...RUN, since: 20261005 }] })],
-    ['an exercise run with no start', withBlock({ runs: [{ ...RUN, since: null }] })],
-    ['a block with no runs key', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, light: true, days: DAYS }] })],
-    ['no run for a planned Exercise', withBlock({ runs: [] })],
-    ['a run for an Exercise no day plans', withBlock({ runs: [RUN, { ...RUN, exerciseId: 'e2' }] })],
-    ['two runs for one Exercise', withBlock({ runs: [RUN, { ...RUN, weeks: 4 }] })],
-    ['a version 4 document', { ...plans(PLAN), version: 4 }],
-    ['an unknown split', plans({ ...PLAN, split: 'ppl' })],
-    ['four days in a 3-day split', withBlock({ days: [...DAYS, day('d4')] })],
-    ['two days in a 3-day split', withBlock({ days: DAYS.slice(0, 2) })],
-    ['three days in a 4-day split', plans({ ...PLAN, split: 'ul' })],
-    ['a second block of four days in a 3-day split', plans({ ...PLAN, blocks: [BLOCK, { ...BLOCK, id: 'b2', days: [day('x1'), day('x2'), day('x3'), day('x4')], runs: [] }] })],
-    ['no active plan while there are plans', { ...plans(PLAN), activePlanId: null }],
-    ['an active plan while there are none', plans()],
-    ['no blocks', plans({ ...PLAN, blocks: [], start: null })],
-    ['two blocks with one id', plans({ ...PLAN, blocks: [BLOCK, { ...BLOCK, days: [day('x1'), day('x2'), day('x3')], runs: [] }] })],
-    ['one day id in two blocks', plans({ ...PLAN, blocks: [BLOCK, { ...BLOCK, id: 'b2' }] })],
-    ['0 weeks', withBlock({ weeks: 0 })],
-    ['53 weeks', withBlock({ weeks: 53 })],
-    ['a block with no light key', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, days: DAYS, runs: [RUN] }] })],
-    ['a light that is not true or false', withBlock({ light: 'sim' })],
-    ['a start on a block not in the plan', plans({ ...PLAN, start: { blockId: 'b9', since: '2026-10-05' } })],
-    ['a start on a bad date', plans({ ...PLAN, start: { blockId: 'b1', since: '2026-02-30' } })],
-    ['no start key', plans({ id: 'p1', name: 'Força', split: 'ppf', blocks: [BLOCK] })],
-    ['a version 1 plan in a version 5 document', plans({ id: 'p1', name: 'Força', days: DAYS })],
-  ])('rejects plans with %s', (_, raw) => {
-    expect(parseWorkoutPlans(raw)).toBe(null)
   })
 
   it('keeps an unreadable sessions document aside before starting empty', () => {

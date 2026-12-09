@@ -127,7 +127,6 @@ describe('a Backup’s material merged in', () => {
     expect(needsOf(merged, 'Band Pull-Aparts')).toEqual([ELASTICOS, pesos])
     expect(parseEquipment({ version: 1, ...merged })).toEqual(merged)
   })
-
 })
 
 describe('the material document', () => {

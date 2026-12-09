@@ -77,7 +77,7 @@ describe('a Workout Day’s planned Cardio in the plans document', () => {
     return doc
   }
 
-  it('is written at the current version, 6 or later, and reads back', () => {
+  it('is written at the current version, which carries Cardio, and reads back', () => {
     expect(WORKOUT_PLANS_SCHEMA_VERSION).toBeGreaterThanOrEqual(CARDIO_SINCE)
     expect(parseWorkoutPlans(stored(WORKOUT_PLANS_SCHEMA_VERSION))).toEqual({ plans: withCardio.plans, activePlanId: P })
   })

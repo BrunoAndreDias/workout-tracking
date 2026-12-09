@@ -5,7 +5,7 @@ import { allowWrites, appUrl, assert, clickAndReload, confirmNext, exportBackupF
 const URL = appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [/Error: export test/] })
+const { page, noErrors } = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [/Error: export test/, /Backup could not read the file/] })
 await openFresh(page, URL)
 
 const data = page.getByRole('region', { name: 'Dados' })
@@ -21,6 +21,20 @@ writeFileSync(notJson, '{nope')
 await data.getByLabel('Ficheiro de dados').setInputFiles(notJson)
 await rejected.filter({ hasText: 'não é um JSON válido' }).waitFor()
 assert(await rejected.textContent() === 'Não foi possível ler o ficheiro: não é um JSON válido. Não foi alterado nada.', 'a file that is not JSON is rejected as such')
+
+const unreadable = `${SHOTS}/backup-unreadable.json`
+writeFileSync(unreadable, readFileSync(FIXTURE, 'utf8'))
+await page.evaluate(() => {
+  const text = Blob.prototype.text
+  Blob.prototype.text = function () {
+    Blob.prototype.text = text
+    return Promise.reject(new DOMException('e2e: file gone', 'NotReadableError'))
+  }
+})
+await data.getByLabel('Ficheiro de dados').setInputFiles(unreadable)
+await rejected.filter({ hasText: 'Não foi possível ler o ficheiro. ' }).waitFor()
+assert(await rejected.textContent() === 'Não foi possível ler o ficheiro. Não foi alterado nada.', 'a file the browser cannot read says so, not that it is not JSON')
+assert(await page.getByRole('dialog').count() === 0, 'and opens no import panel')
 
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 const panel = page.getByRole('dialog')

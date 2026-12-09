@@ -26,7 +26,9 @@ await page.evaluate(() => {
 })
 await field.getByRole('button', { name: 'Ditar nota' }).click()
 await page.waitForFunction(() => window.e2eStreams.length === 1)
-assert(await dictationSettled(field) === 'idle', 'a recorder that cannot start goes back to idle')
+assert(await dictationSettled(field) === 'error', 'a recorder that cannot start ends in the failed state, not as a quiet idle')
+const failed = page.getByRole('alert').filter({ hasText: 'O ditado falhou. Tenta outra vez.' })
+assert(await failed.count() === 1, 'and says the dictation failed')
 assert(await micIsReleased(page), 'and it has closed the microphone by the time it is idle')
 assert(await field.getByRole('button', { name: 'Ditar nota' }).isEnabled(), 'and the mic can be tapped again')
 

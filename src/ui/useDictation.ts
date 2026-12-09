@@ -14,6 +14,7 @@ const SAMPLE_RATE = 16000
 const MIN_SECONDS = 0.3
 const MODEL_FAILED = 'Não foi possível carregar o modelo de voz. Vê a ligação e tenta outra vez.'
 const TRANSCRIBE_FAILED = 'Não foi possível transcrever. Tenta outra vez.'
+const DICTATION_FAILED = 'O ditado falhou. Tenta outra vez.'
 const supported = typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 const holdsSpeech = (seconds: number) => seconds >= MIN_SECONDS
 const mb = (bytes: number) => Math.round(bytes / 1e6)
@@ -132,7 +133,7 @@ export function useDictation(onText: (text: string) => void) {
       if (state.kind === 'recording') recorder.current?.stop()
       else void dictate().catch((error: unknown) => {
         console.error('Dictation failed', error)
-        show({ kind: 'idle' })
+        show({ kind: 'error', message: DICTATION_FAILED })
       })
     },
   }

@@ -58,16 +58,14 @@ function readTreino(path: string): StoreRow[] {
 
 function lastStamp(path: string): string | null {
   if (!existsSync(path)) return null
+  const db = new DatabaseSync(path, { readOnly: true })
   try {
-    const db = new DatabaseSync(path, { readOnly: true })
-    try {
-      const row = db.prepare("SELECT value FROM export_meta WHERE key = 'stamp'").get()
-      return isRecord(row) && typeof row.value === 'string' ? row.value : null
-    } finally {
-      db.close()
-    }
-  } catch {
-    return null
+    const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'export_meta'").get()
+    if (table === undefined) return null
+    const row = db.prepare("SELECT value FROM export_meta WHERE key = 'stamp'").get()
+    return isRecord(row) && typeof row.value === 'string' ? row.value : null
+  } finally {
+    db.close()
   }
 }
 

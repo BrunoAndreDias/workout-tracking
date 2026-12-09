@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decimalText, kgText, parseTyped, rangeText, ratioText } from './numbers.ts'
+import { decimalText, kgText, MAX_TYPED, parseTyped, rangeText, ratioText } from './numbers.ts'
 
 describe('kg text', () => {
   it('shows up to two decimals, trimmed, with a comma', () => {
@@ -17,35 +17,40 @@ describe('kg text', () => {
 
 describe('typed numbers', () => {
   it('reads a comma or a point and rounds to two decimals', () => {
-    expect(parseTyped('61,25', true, 0)).toEqual({ kind: 'value', value: 61.25 })
-    expect(parseTyped('61.25', true, 0)).toEqual({ kind: 'value', value: 61.25 })
-    expect(parseTyped('61,257', true, 0)).toEqual({ kind: 'value', value: 61.26 })
-    expect(parseTyped(' 60 ', true, 0)).toEqual({ kind: 'value', value: 60 })
-    expect(parseTyped('62,', true, 0)).toEqual({ kind: 'value', value: 62 })
-    expect(parseTyped(',5', true, 0)).toEqual({ kind: 'value', value: 0.5 })
-    expect(parseTyped('9999', true, 0)).toEqual({ kind: 'value', value: 9999 })
+    expect(parseTyped('61,25', true, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 61.25 })
+    expect(parseTyped('61.25', true, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 61.25 })
+    expect(parseTyped('61,257', true, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 61.26 })
+    expect(parseTyped(' 60 ', true, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 60 })
+    expect(parseTyped('62,', true, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 62 })
+    expect(parseTyped(',5', true, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 0.5 })
+    expect(parseTyped('9999', true, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 9999 })
   })
 
   it('reads an empty box as empty, not as invalid', () => {
-    expect(parseTyped('', true, 0)).toEqual({ kind: 'empty' })
-    expect(parseTyped('  ', false, 0)).toEqual({ kind: 'empty' })
+    expect(parseTyped('', true, 0, MAX_TYPED)).toEqual({ kind: 'empty' })
+    expect(parseTyped('  ', false, 0, MAX_TYPED)).toEqual({ kind: 'empty' })
   })
 
   it.each(['abc', '-5', '10000', '1,2,3', '1e3', '0x10', 'Infinity', ','])('refuses %s', (raw) => {
-    expect(parseTyped(raw, true, 0)).toEqual({ kind: 'invalid' })
+    expect(parseTyped(raw, true, 0, MAX_TYPED)).toEqual({ kind: 'invalid' })
   })
 
   it('keeps whole-number fields whole', () => {
-    expect(parseTyped('8', false, 0)).toEqual({ kind: 'value', value: 8 })
-    expect(parseTyped('8,5', false, 0)).toEqual({ kind: 'invalid' })
-    expect(parseTyped('8.0', false, 0)).toEqual({ kind: 'invalid' })
+    expect(parseTyped('8', false, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 8 })
+    expect(parseTyped('8,5', false, 0, MAX_TYPED)).toEqual({ kind: 'invalid' })
+    expect(parseTyped('8.0', false, 0, MAX_TYPED)).toEqual({ kind: 'invalid' })
   })
 
   it('ignores a typed number under the minimum, such as 0 sets', () => {
-    expect(parseTyped('0', false, 1)).toEqual({ kind: 'invalid' })
-    expect(parseTyped('1', false, 1)).toEqual({ kind: 'value', value: 1 })
-    expect(parseTyped('0', false, 0)).toEqual({ kind: 'value', value: 0 })
-    expect(parseTyped('', false, 1)).toEqual({ kind: 'empty' })
+    expect(parseTyped('0', false, 1, MAX_TYPED)).toEqual({ kind: 'invalid' })
+    expect(parseTyped('1', false, 1, MAX_TYPED)).toEqual({ kind: 'value', value: 1 })
+    expect(parseTyped('0', false, 0, MAX_TYPED)).toEqual({ kind: 'value', value: 0 })
+    expect(parseTyped('', false, 1, MAX_TYPED)).toEqual({ kind: 'empty' })
+  })
+
+  it('ignores a typed number over the maximum, such as 53 weeks', () => {
+    expect(parseTyped('53', false, 1, 52)).toEqual({ kind: 'invalid' })
+    expect(parseTyped('52', false, 1, 52)).toEqual({ kind: 'value', value: 52 })
   })
 })
 

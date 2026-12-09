@@ -2,8 +2,7 @@ import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 import type { MemoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
 import { B, CASA, done, ids, material, pending, session, storedSessions, TODAY } from '../../../domain/workoutFixtures.ts'
-import { changePlans } from '../../workout-plan/planChange.ts'
-import type { PlanChange, PlansChanged } from '../../workout-plan/planChange.ts'
+import { NO_PLANS, plansAfter } from '../../workout-plan/plansAfter.ts'
 import { plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
@@ -27,22 +26,19 @@ export const P1 = ids.plan('p1')
 export const P2 = ids.plan('p2')
 export const GINASIO = ids.gym('gym-ginasio')
 
-const NO_PLANS: PlansChanged = { kind: 'accepted', plans: { plans: [], activePlanId: null }, exercises: [] }
-const plansAfter = (changes: PlanChange[]) => changes.reduce<PlansChanged>((s, change) => changePlans(s.plans, s.exercises, change), NO_PLANS)
-
 const twoPlans = plansAfter([
   { type: 'createPlan', planId: P1, blockId: B, name: 'Força', split: 'ppf', today: TODAY },
   { type: 'createPlan', planId: P2, blockId: ids.block('b2'), name: 'Volume', split: 'ppf', today: TODAY },
   { type: 'activatePlan', planId: P1 },
-])
+], NO_PLANS)
 
-export const PLANS_DOC = JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, ...plansToDoc(twoPlans.plans) })
+export const PLANS_DOC = JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, ...plansToDoc(twoPlans) })
 export const EQUIPMENT_DOC = JSON.stringify({
   version: EQUIPMENT_SCHEMA_VERSION,
   ...material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addGym', gymId: GINASIO, name: 'Ginásio' }, { type: 'setActiveGym', gymId: CASA }),
 })
 
-export const PUSH = twoPlans.plans.plans[0].blocks[0].days[0]
+export const PUSH = twoPlans.plans[0].blocks[0].days[0]
 export const BENCH = PUSH.exercises[0].exerciseId
 export const EARLIER = ids.session('s-earlier')
 export const LATER = ids.session('s-later')

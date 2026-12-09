@@ -5,20 +5,18 @@ import type { PlanChange } from '../planChange.ts'
 import { P, B, TODAY, ids } from '../../../domain/workoutFixtures.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import { withPlan } from '../../../domain/splits.ts'
-import { BENCH, PUSH, created, run } from './planFixtures.ts'
-import type { Plans } from './planFixtures.ts'
+import { BENCH, PUSH, created } from './planFixtures.ts'
+import { plansAfter } from '../plansAfter.ts'
+import type { PlansAndExercises } from '../planChange.ts'
 
 const second: PlanChange = { type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', today: TODAY }
-const two = run([second], created)
+const two = plansAfter([second], created)
 const OTHER = PUSH.exercises[1].exerciseId
 const BENCH_NAME = expectPresent(created.exercises.find((e) => e.id === BENCH)).name
 const where = { planId: P, blockId: B, dayId: PUSH.id }
 
-function expectRefused(state: Plans, change: PlanChange, rule: string) {
-  const result = changePlans(state, state.exercises, change)
-  expect(result).toEqual({ kind: 'refused', plans: state, exercises: state.exercises, reason: { change: change.type, rule } })
-  expect(result.plans).toBe(state)
-  expect(result.exercises).toBe(state.exercises)
+function expectRefused(state: PlansAndExercises, change: PlanChange, rule: string) {
+  expect(changePlans(state, change)).toEqual({ kind: 'refused', reason: { change: change.type, rule } })
 }
 
 describe('a plan change refuses a new id already taken, and says why', () => {
@@ -28,7 +26,7 @@ describe('a plan change refuses a new id already taken, and says why', () => {
   })
 
   it('a plan whose template would mint an Exercise id already taken', () => {
-    const planted: Plans = { plans: [], activePlanId: null, exercises: [{ id: BENCH, name: 'Outro nome' }] }
+    const planted: PlansAndExercises = { plans: [], activePlanId: null, exercises: [{ id: BENCH, name: 'Outro nome' }] }
     expectRefused(planted, { type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }, 'a new Exercise id is not taken')
   })
 
@@ -74,7 +72,7 @@ describe('a plan change whose plans would not read is refused with the rule it b
   })
 
   it('a planned Cardio of 0 or part minutes', () => {
-    const withCardio = run([{ type: 'addPlannedCardio', ...where }], created)
+    const withCardio = plansAfter([{ type: 'addPlannedCardio', ...where }], created)
     for (const minutes of [0, 2.5]) expectRefused(withCardio, { type: 'setPlannedCardio', ...where, minutes }, 'Cardio minutes are whole, 1 or more')
   })
 
@@ -98,7 +96,7 @@ describe('a plan change whose plans would not read is refused with the rule it b
 
   it('any change to plans holding a planned Exercise with no Exercise Run (#353)', () => {
     const plan = withPlan(created.plans[0], (p) => ({ ...p, blocks: [{ ...p.blocks[0], runs: p.blocks[0].runs.filter((r) => r.exerciseId !== BENCH) }] }))
-    const broken: Plans = { ...created, plans: [plan] }
+    const broken: PlansAndExercises = { ...created, plans: [plan] }
     expectRefused(broken, { type: 'setBlockLight', planId: P, blockId: B, light: true }, 'each block’s Exercise Runs match its Planned Exercises')
   })
 })

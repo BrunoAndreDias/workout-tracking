@@ -4,8 +4,9 @@ import { B, P, TODAY, date, ids } from '../../../domain/workoutFixtures.ts'
 import { changePlans } from '../planChange.ts'
 import type { PlanChange } from '../planChange.ts'
 import { parseWorkoutPlans, plansToDoc } from '../plansDocument.ts'
-import { BENCH, PUSH, created, run, storedPlans } from './planFixtures.ts'
-import type { Plans } from './planFixtures.ts'
+import { BENCH, PUSH, created, storedPlans } from './planFixtures.ts'
+import { plansAfter } from '../plansAfter.ts'
+import type { PlansAndExercises } from '../planChange.ts'
 
 const readBack = (state: WorkoutPlanState) => {
   const { plans, activePlanId } = plansToDoc(state)
@@ -20,7 +21,7 @@ const B3 = ids.block('b3')
 const where = { planId: P, blockId: B, dayId: PUSH.id }
 const OTHER = PUSH.exercises[1].exerciseId
 
-const rich = run(
+const rich = plansAfter(
   [
     { type: 'createPlan', planId: P2, blockId: B3, name: 'Volume', split: 'ul', today: TODAY },
     { type: 'activatePlan', planId: P },
@@ -112,26 +113,22 @@ describe('a plan change and the plans document', () => {
   it.each([
     ['one plan', created],
     ['two plans, two blocks, a Cardio and an added Exercise', rich],
-  ])('every kind of change to %s is either refused, leaving the plans as they were, or reads back as it is', (_, state: Plans) => {
+  ])('every kind of change to %s is either refused or reads back as it is', (_, state: PlansAndExercises) => {
     let accepted = 0
     for (const change of everyChange) {
-      const result = changePlans(state, state.exercises, change)
-      if (result.kind === 'refused') {
-        expect(result.plans).toBe(state)
-        continue
-      }
+      const result = changePlans(state, change)
+      if (result.kind !== 'accepted') continue
       accepted++
-      expect(readBack(result.plans), change.type).toEqual(onlyPlans(result.plans))
+      expect(readBack(result.state), change.type).toEqual(onlyPlans(result.state))
     }
     expect(accepted).toBeGreaterThan(everyChange.length / 2)
   })
 
   it('reads back a run of changes as it is after each one', () => {
-    let state: Plans = rich
+    let state: PlansAndExercises = rich
     for (const change of everyChange) {
-      const result = changePlans(state, state.exercises, change)
-      state = { ...result.plans, exercises: result.exercises }
-      expect(readBack(result.plans), change.type).toEqual(onlyPlans(result.plans))
+      state = plansAfter([change], state)
+      expect(readBack(state), change.type).toEqual(onlyPlans(state))
     }
   })
 })

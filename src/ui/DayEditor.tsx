@@ -6,7 +6,8 @@ import type { DayMuscle } from '../domain/muscles.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { isRole, ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
-import { nameLookup, ROLES } from '../domain/workouts.ts'
+import { MAX_TYPED } from '../domain/numbers.ts'
+import { MAX_BLOCK_WEEKS, nameLookup, ROLES } from '../domain/workouts.ts'
 import type { PlannedCardio, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { cardioRows } from '../domain/cardioRows.ts'
 import type { DayAddress } from '../modules/workout-plan/planChange.ts'
@@ -72,7 +73,7 @@ function CardioRow({ cardio, at, dayName }: { cardio: PlannedCardio; at: DayAddr
         <span className="planned-name">{CARDIO}</span>
       </span>
       <span className="planned-fields">
-        <CountField value={cardio.minutes} required decimal={false} label={CARDIO_MINUTES} min={1} onCommit={(minutes) => dispatch({ type: 'setPlannedCardio', ...at, minutes })} />
+        <CountField value={cardio.minutes} required decimal={false} label={CARDIO_MINUTES} min={1} max={MAX_TYPED} onCommit={(minutes) => dispatch({ type: 'setPlannedCardio', ...at, minutes })} />
         <span className="unit">min</span>
       </span>
       <button type="button" className="icon-btn" aria-label={`Remover cardio de ${dayName}`} disabled={readOnly} onClick={() => dispatch({ type: 'removePlannedCardio', ...at })}>
@@ -144,7 +145,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
                   {run && <RunLine run={run} />}
                 </span>
                 <span className="planned-fields">
-                  <CountField value={p.sets} required decimal={false} label={`Séries de ${name}`} min={1} onCommit={(sets) => set({ sets })} />
+                  <CountField value={p.sets} required decimal={false} label={`Séries de ${name}`} min={1} max={MAX_TYPED} onCommit={(sets) => set({ sets })} />
                   <span className="unit">×</span>
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
@@ -153,6 +154,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
                     required={false}
                     decimal={false}
                     min={1}
+                    max={MAX_BLOCK_WEEKS}
                     placeholder="∞"
                     label={`Semanas de ${name}`}
                     onCommit={(next) => dispatch({ type: 'setExerciseRunWeeks', planId, blockId, exerciseId: p.exerciseId, weeks: next })}

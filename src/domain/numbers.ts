@@ -21,10 +21,10 @@ export type Typed<T> = { readonly kind: 'empty' } | { readonly kind: 'invalid' }
 const EMPTY = { kind: 'empty' } as const satisfies Typed<never>
 export const INVALID = { kind: 'invalid' } as const satisfies Typed<never>
 
-export function parseTyped(raw: string, allowDecimals: boolean, min: number): Typed<number> {
+export function parseTyped(raw: string, allowDecimals: boolean, min: number, max: number): Typed<number> {
   const text = raw.trim()
   if (text === '') return EMPTY
   if (!(allowDecimals ? DECIMAL : INTEGER).test(text)) return INVALID
   const value = roundKg(Number(text.replace(',', '.')))
-  return value >= min && value <= MAX_TYPED ? { kind: 'value', value } : INVALID
+  return value >= min && value <= max ? { kind: 'value', value } : INVALID
 }

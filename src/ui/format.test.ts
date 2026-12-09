@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { freshEquipment } from '../domain/equipment.ts'
 import type { AppData } from '../modules/storage/session.ts'
 import { B, CASA, date, material, P, session, trained, at, TODAY } from '../domain/workoutFixtures.ts'
-import { changePlans } from '../modules/workout-plan/planChange.ts'
+import { NO_PLANS, plansAfter } from '../modules/workout-plan/plansAfter.ts'
 import { describeBackup, formatAfterDay, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay } from './format.ts'
 
 describe('pt-PT formatting', () => {
@@ -60,7 +60,7 @@ describe('Backup summary', () => {
   const empty: AppData = { exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment() }
 
   it('counts one of each in the singular', () => {
-    const data: AppData = { ...empty, workoutPlans: changePlans({ plans: [], activePlanId: null }, [], { type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }).plans, workoutSessions: [trained('2026-05-01')], equipment: material({ type: 'addGym', gymId: CASA, name: 'Casa' }) }
+    const data: AppData = { ...empty, workoutPlans: plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], NO_PLANS), workoutSessions: [trained('2026-05-01')], equipment: material({ type: 'addGym', gymId: CASA, name: 'Casa' }) }
     expect(describeBackup(data)).toBe('1 plano de treino, 1 treino, 1 local de treino')
   })
 

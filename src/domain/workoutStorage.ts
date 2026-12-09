@@ -16,7 +16,7 @@ const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6] as const
 export const EXERCISES_SCHEMA_VERSION = latestVersion(EXERCISE_VERSIONS)
 export const WORKOUT_SESSIONS_SCHEMA_VERSION = latestVersion(SESSION_VERSIONS)
 
-export function parseList<T>(raw: unknown, parse: (raw: unknown, index: number) => T | null, key?: (item: T) => string): T[] | null {
+export function parseList<T>(raw: unknown, parse: (raw: unknown, index: number) => T | null): T[] | null {
   if (!Array.isArray(raw)) return null
   const items = []
   for (const [i, r] of raw.entries()) {
@@ -24,7 +24,12 @@ export function parseList<T>(raw: unknown, parse: (raw: unknown, index: number) 
     if (!item) return null
     items.push(item)
   }
-  return key && new Set(items.map(key)).size !== items.length ? null : items
+  return items
+}
+
+function parseUniqueList<T>(raw: unknown, parse: (raw: unknown) => T | null, key: (item: T) => string): T[] | null {
+  const items = parseList(raw, parse)
+  return items && new Set(items.map(key)).size === items.length ? items : null
 }
 
 function parseExercise(raw: unknown): Exercise | null {
@@ -34,7 +39,7 @@ function parseExercise(raw: unknown): Exercise | null {
 
 export function parseExercises(raw: unknown): Exercise[] | null {
   if (!isRecord(raw) || acceptedVersion(raw, EXERCISE_VERSIONS) === undefined) return null
-  const exercises = parseList(raw.exercises, parseExercise, (e) => e.id)
+  const exercises = parseUniqueList(raw.exercises, parseExercise, (e) => e.id)
   return exercises && withDistinctNames(exercises, defaultExerciseName, [])
 }
 
@@ -99,9 +104,9 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
   if (!date || (workoutDayId !== null && !isWorkoutDayId(workoutDayId))) return null
   if (raw.feel !== undefined && !isRating(raw.feel)) return null
   const note = version > 1 ? parseOptionalNote(raw.note) : typeof raw.notes === 'string' ? legacyNote(raw.notes, date) : null
-  const exercises = parseList(raw.exercises, (r) => parseSessionExercise(r, version), (e) => e.exerciseId)
+  const exercises = parseUniqueList(raw.exercises, (r) => parseSessionExercise(r, version), (e) => e.exerciseId)
   if (!exercises || note === null) return null
-  const after = raw.after === undefined ? [] : parseList(raw.after, (r) => parseAfterEffect(r, { date, exercises }), afterEffectKey)
+  const after = raw.after === undefined ? [] : parseUniqueList(raw.after, (r) => parseAfterEffect(r, { date, exercises }), afterEffectKey)
   const cardio = version > 5 ? parseSessionCardio(raw.cardio, exercises.length) : undefined
   if (!after || cardio === null) return null
   return {
@@ -120,5 +125,5 @@ export function parseWorkoutSessions(raw: unknown): WorkoutSession[] | null {
   if (!isRecord(raw)) return null
   const version = acceptedVersion(raw, SESSION_VERSIONS)
   if (version === undefined) return null
-  return parseList(raw.sessions, (r) => parseSession(r, version), (s) => s.id)
+  return parseUniqueList(raw.sessions, (r) => parseSession(r, version), (s) => s.id)
 }

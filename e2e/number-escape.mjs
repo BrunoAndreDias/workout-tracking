@@ -34,6 +34,11 @@ await blockWeeks.fill('12')
 await page.keyboard.press('Escape')
 assert(await blockWeeks.inputValue() === '8', 'Escape puts back the block weeks')
 
+await blockWeeks.fill('53')
+await weeks.fill('53')
+await page.getByRole('heading', { name: 'Blocos' }).click()
+assert(await blockWeeks.inputValue() === '8' && await weeks.inputValue() === '', 'weeks over 52 are ignored, so the plan never gets a change it refuses')
+
 await sets.fill('2')
 await page.keyboard.press('Escape')
 await synced(page)

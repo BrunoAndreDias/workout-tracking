@@ -23,13 +23,16 @@ function changeOneSession(state: WorkoutState, change: SessionChange): WorkoutSt
 }
 
 function changeAllPlans(state: WorkoutState, change: PlanChange): WorkoutState {
-  const next = changePlans(state, state.exercises, change)
-  if (next.kind === 'refused') {
-    console.error(`Plan change ${next.reason.change} refused`, next.reason.rule)
-    return state
+  const next = changePlans(state, change)
+  switch (next.kind) {
+    case 'accepted':
+      return { ...state, ...next.state }
+    case 'unchanged':
+      return state
+    case 'refused':
+      console.error(`Plan change ${next.reason.change} refused`, next.reason.rule)
+      return state
   }
-  if (next.plans === state && next.exercises === state.exercises) return state
-  return { ...state, ...next.plans, exercises: next.exercises }
 }
 
 export function workoutReducer(state: WorkoutState, action: WorkoutAction): WorkoutState {

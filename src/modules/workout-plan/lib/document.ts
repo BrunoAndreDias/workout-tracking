@@ -99,7 +99,7 @@ function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | nul
   return first ? { ...plan, split, blocks: [first, ...rest] } : null
 }
 
-const asSplit = (plan: ReadPlan): WorkoutPlan | null => forSplit(plan.split, (split) => checkedPlan(plan, split))
+const typedPlan = (plan: ReadPlan): WorkoutPlan | null => forSplit(plan.split, (split) => checkedPlan(plan, split))
 
 export function parseWorkoutPlans(raw: unknown): WorkoutPlanState | null {
   if (!isRecord(raw)) return null
@@ -107,7 +107,7 @@ export function parseWorkoutPlans(raw: unknown): WorkoutPlanState | null {
   if (version === undefined) return null
   const parsed = parseList(raw.plans, (r) => parsePlan(r, version))
   if (!parsed || !(raw.activePlanId === null || isWorkoutPlanId(raw.activePlanId))) return null
-  const plans = withDefaultNames(parsed, defaultPlanName).map(asSplit)
+  const plans = withDefaultNames(parsed, defaultPlanName).map(typedPlan)
   if (plans.includes(null)) return null
   const state = { plans: plans.filter((p) => p !== null), activePlanId: raw.activePlanId }
   return brokenPlanRule(state) === null ? state : null

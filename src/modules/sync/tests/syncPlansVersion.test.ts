@@ -4,7 +4,8 @@ import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageSession } from '../../storage/session.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { B, P, TODAY } from '../../../domain/workoutFixtures.ts'
-import { changePlans } from '../../workout-plan/planChange.ts'
+import { NO_PLANS, plansAfter } from '../../workout-plan/plansAfter.ts'
+import { plansToDoc } from '../../workout-plan/plansDocument.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
 import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 
@@ -14,7 +15,7 @@ const V4_PLANS = JSON.stringify({
   plans: [{ id: 'p4', name: 'Antigo', split: 'ppf', blocks: [{ id: 'b4', name: 'Bloco A', weeks: 6, light: false, days: ['d1', 'd2', 'd3'].map((id) => ({ id, name: id, exercises: [] })) }], start: null }],
   activePlanId: 'p4',
 })
-const V5_STATE = changePlans({ plans: [], activePlanId: null }, [], { type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }).plans
+const V5_STATE = plansToDoc(plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], NO_PLANS))
 const asideAs = (storage: { data: Record<string, string> }, kind: 'unreadable' | 'unsynced') =>
   Object.entries(storage.data)
     .filter(([k]) => k.startsWith(`${PLANS}:${kind}:`))

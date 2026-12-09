@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { B, P, TODAY, ids } from '../../../domain/workoutFixtures.ts'
-import { created, run } from './planFixtures.ts'
+import { created } from './planFixtures.ts'
+import { NO_PLANS, plansAfter } from '../plansAfter.ts'
 
 describe('a new plan’s block comes from its split’s template', () => {
   it('fills every day, with 3 sets at the role’s rep range, the role’s run of weeks, not light, over 8 weeks', () => {
@@ -21,7 +22,7 @@ describe('a new plan’s block comes from its split’s template', () => {
 
   it('uses an Exercise the user already has under that name, and adds each new one once across days', () => {
     const mine = { id: ids.exercise('mine'), name: 'flat barbell bench press' }
-    const s = run([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], { plans: [], activePlanId: null, exercises: [mine] })
+    const s = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], { ...NO_PLANS, exercises: [mine] })
     const [block] = s.plans[0].blocks
     expect(block.days[0].exercises[0].exerciseId).toBe('mine')
     expect(block.days[2].exercises[0].exerciseId).toBe('mine')

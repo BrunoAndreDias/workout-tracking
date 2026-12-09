@@ -9,12 +9,12 @@ const holdsData = (set: LoggedSet) => set.done || set.kg !== null || set.reps !=
 
 const listed = (parts: readonly string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}`)
 
-export function removeExerciseQuestion(name: string, exercise: { readonly sets: readonly LoggedSet[]; readonly note?: TimedNote }, afterEffects: number): string | null {
+export function removeExerciseQuestion(name: string, exercise: { readonly sets: readonly LoggedSet[]; readonly note?: TimedNote | undefined; readonly afterEffects: number }): string | null {
   const logged = exercise.sets.filter(holdsData).length
   const lost = [
     ...(logged > 0 ? [plural(logged, 'série registada', 'séries registadas')] : []),
     ...(exercise.note ? ['a nota'] : []),
-    ...(afterEffects > 0 ? [plural(afterEffects, 'nota de depois do treino', 'notas de depois do treino')] : []),
+    ...(exercise.afterEffects > 0 ? [plural(exercise.afterEffects, 'nota de depois do treino', 'notas de depois do treino')] : []),
   ]
   return lost.length === 0 ? null : `Remover ${quoted(name)}? Perdes ${listed(lost)}.`
 }

@@ -52,7 +52,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
       </header>
 
       {rows.map((row) =>
-        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} afterEffects={session.after?.filter((a) => a.exerciseId === row.exercise.exerciseId).length ?? 0} />,
+        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} />,
       )}
 
       <div className="session-foot">
@@ -108,10 +108,9 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
 interface LiftProps {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
-  afterEffects: number
 }
 
-function Lift({ sessionId, lift, afterEffects }: LiftProps) {
+function Lift({ sessionId, lift }: LiftProps) {
   const { dispatch } = useWorkouts()
   const { exerciseId, name, sets, done, complete, chips, planned: plan, reason: note } = lift
   const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
@@ -142,7 +141,7 @@ function Lift({ sessionId, lift, afterEffects }: LiftProps) {
             Fechar
           </button>
         )}
-        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeExerciseQuestion(name, lift, afterEffects)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
+        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
           <CloseIcon />
         </button>
       </div>

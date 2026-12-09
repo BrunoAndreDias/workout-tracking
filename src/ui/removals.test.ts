@@ -29,11 +29,13 @@ describe('which removals ask first', () => {
     expect(removeSetQuestion('Supino', 1, pending(7, null))).toBe('Remover a série 2 de “Supino” (7 reps)?')
     expect(removeSetQuestion('Supino', 2, pending(null, 60))).toBe('Remover a série 3 de “Supino” (60 kg)?')
     expect(removeSetQuestion('Supino', 0, pending(null, null, 1))).toBe('Remover a série 1 de “Supino” (RIR 1)?')
+    expect(removeSetQuestion('Supino', 0, pending(0, 0))).toBe('Remover a série 1 de “Supino” (0 kg × 0)?')
   })
 
   it('removes cardio with no minutes on one tap, and asks when minutes were logged', () => {
     expect(removeCardioQuestion(null)).toBeNull()
     expect(removeCardioQuestion(20)).toBe('Remover o cardio e os 20 min registados?')
+    expect(removeCardioQuestion(0)).toBe('Remover o cardio e os 0 min registados?')
   })
 
   it('removes a planned Exercise on one tap while its weeks-to-swap count is empty', () => {

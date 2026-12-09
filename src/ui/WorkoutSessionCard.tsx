@@ -94,7 +94,8 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
             <AfterEffects session={session} effects={session.after} nameOf={nameOf} />
           </div>
         )}
-        <TimedNoteField id={null}
+        <TimedNoteField
+          id={null}
           note={session.note}
           label="Notas do treino"
           placeholder="Como correu o treino, ajustes"

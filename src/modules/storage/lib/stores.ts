@@ -136,7 +136,7 @@ function parsedJson(text: string): { readonly doc: unknown } | null {
   }
 }
 
-function readStoreText<T>(def: StoreDef<T>, stored: string | null): DocumentRead<T> {
+function parseStoredText<T>(def: StoreDef<T>, stored: string | null): DocumentRead<T> {
   const text = presentText(stored)
   if (text === null) return { kind: 'absent', value: def.fresh() }
   const parsed = parsedJson(text)
@@ -149,11 +149,11 @@ function readStoreText<T>(def: StoreDef<T>, stored: string | null): DocumentRead
   return { kind: 'read', doc, value, text, migrated, repaired: !migrated && isRepaired(def, doc, value) }
 }
 
-export const readStoredDocument = <N extends StoreName>(name: N, text: string | null): DocumentRead<AppData[N]> => readStoreText(storeDef(name), text)
+export const readStoredDocument = <N extends StoreName>(name: N, text: string | null): DocumentRead<AppData[N]> => parseStoredText(storeDef(name), text)
 
 export type StoreRead<T> = { readonly kind: 'failed' } | DocumentRead<T>
 
-export function readStoreDocument<T>(storage: Pick<Storage, 'getItem'>, def: StoreDef<T>): StoreRead<T> {
+export function readStoreFrom<T>(storage: Pick<Storage, 'getItem'>, def: StoreDef<T>): StoreRead<T> {
   let text: string | null
   try {
     text = storedText(storage, def.address)
@@ -161,7 +161,7 @@ export function readStoreDocument<T>(storage: Pick<Storage, 'getItem'>, def: Sto
     refusedByStorage(error)
     return { kind: 'failed' }
   }
-  return readStoreText(def, text)
+  return parseStoredText(def, text)
 }
 
 export interface OpenedStores {

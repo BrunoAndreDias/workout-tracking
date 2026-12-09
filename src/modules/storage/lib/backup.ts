@@ -4,7 +4,7 @@ import type { BrowserStorage, StorageLike } from './persistence.ts'
 import type { SaveReport, StorageWarningReporter } from './warning.ts'
 import { STORE_ADDRESSES } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
-import { mapStores, readStoreDocument, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import { mapStores, readStoreFrom, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreName } from './stores.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { mergeEquipment } from '../../../domain/equipment.ts'
@@ -34,7 +34,7 @@ export interface Exported {
 type Exporting = { readonly kind: 'read'; readonly doc: unknown } | { readonly kind: 'absent' } | { readonly kind: 'leftOut' }
 
 function exportedDocument(storage: Pick<Storage, 'getItem'>, name: StoreName): Exporting {
-  const read = readStoreDocument(storage, storeDef(name))
+  const read = readStoreFrom(storage, storeDef(name))
   switch (read.kind) {
     case 'absent':
       return { kind: 'absent' }

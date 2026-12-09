@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { equipmentLabel, equipmentReducer, freshEquipment, isChanged, mergeEquipment, missingAt, needsOf, readyFirst } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import { CATALOG } from './catalogEntries.ts'
-import { parseEquipment } from './equipmentStorage.ts'
+import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
 import { CASA, ELASTICOS, material, ids } from './workoutFixtures.ts'
 
 const GINASIO = ids.gym('gym-ginasio')
@@ -163,7 +163,7 @@ describe('the material document', () => {
     ['own material without the mat: prefix', { custom: [{ id: 'elasticos', name: 'Elásticos' }] }],
     ['a correction naming unknown material', { needs: { planks: ['mat:gone'] } }],
   ])('rejects a document with %s', (_, change) => {
-    const doc = { version: 1, custom: [], gyms: [{ id: CASA, name: 'Casa', has: [] }], activeGymId: CASA, needs: {} }
+    const doc = { version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [{ id: CASA, name: 'Casa', has: [] }], activeGymId: CASA, needs: {} }
     expect(parseEquipment(doc)).not.toBeNull()
     expect(parseEquipment({ ...doc, ...change })).toBeNull()
   })

@@ -14,16 +14,16 @@ interface Props {
 export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, children }: Props) {
   const titleId = useId()
   const ref = useRef<HTMLDialogElement>(null)
-  const closing = useRef(false)
-  const [open, setOpen] = useState(false)
+  const closedByUnmount = useRef(false)
+  const [shown, setShown] = useState(false)
 
   useLayoutEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     dialog.showModal()
-    setOpen(true)
+    setShown(true)
     return () => {
-      closing.current = true
+      closedByUnmount.current = true
       dialog.close()
     }
   }, [])
@@ -49,11 +49,11 @@ export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, child
       }}
       onClose={(e) => {
         if (e.target !== e.currentTarget) return
-        if (closing.current) closing.current = false
+        if (closedByUnmount.current) closedByUnmount.current = false
         else onClose()
       }}
     >
-      {open && (
+      {shown && (
         <div className="panel">
           <div className="panel-top">
             <div className="panel-title-row">

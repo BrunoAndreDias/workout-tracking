@@ -14,6 +14,7 @@ import { ExercisePicker } from './ExercisePicker.tsx'
 import { formatPlanned, formatSetsDone } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
+import { confirmRemoval, removeExerciseQuestion, removeSetQuestion } from './removals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -51,7 +52,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
       </header>
 
       {rows.map((row) =>
-        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} />,
+        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} afterEffects={session.after?.filter((a) => a.exerciseId === row.exercise.exerciseId).length ?? 0} />,
       )}
 
       <div className="session-foot">
@@ -107,9 +108,10 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
 interface LiftProps {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
+  afterEffects: number
 }
 
-function Lift({ sessionId, lift }: LiftProps) {
+function Lift({ sessionId, lift, afterEffects }: LiftProps) {
   const { dispatch } = useWorkouts()
   const { exerciseId, name, sets, done, complete, chips, planned: plan, reason: note } = lift
   const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
@@ -140,7 +142,7 @@ function Lift({ sessionId, lift }: LiftProps) {
             Fechar
           </button>
         )}
-        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
+        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeExerciseQuestion(name, lift, afterEffects)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
           <CloseIcon />
         </button>
       </div>
@@ -172,7 +174,7 @@ function Lift({ sessionId, lift }: LiftProps) {
             >
               <CheckIcon />
             </button>
-            <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
+            <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeSetQuestion(name, index, set)) && dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
               <CloseIcon size={14} />
             </button>
           </li>

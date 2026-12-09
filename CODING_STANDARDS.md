@@ -6,6 +6,8 @@ What a reviewer checks in a diff, beyond what `npm run check` already enforces. 
 
 Code that replaces stored user data (load fallbacks, sync, import, migration) keeps the old copy first with `preserveCopy` (the storage module's `storageText.ts` entry point), and a test covers the order in which browsers or devices start. A new key in a stored document bumps its version, so code that predates the key refuses the document instead of saving it back without the key ([ADR-0006](docs/adr/0006-a-new-stored-key-bumps-the-version.md)).
 
+A button that removes something asks with `window.confirm` first when the removal drops data the user logged, and only then: a session, a plan, a block, a set done or holding a value, an Exercise or Cardio with anything logged, a Planned Exercise whose run has weeks done. The question names what is lost. An empty set, an empty Exercise, a planned item with nothing counted and a need chip go on one tap. The rule for the session and plan rows lives once, in `src/ui/removals.ts`: a new removal of logged data adds its question there.
+
 ## Function signatures
 
 Scrutinise every optional parameter. A caller that leaves one out gets the default without deciding to, which makes them a big source of bugs. Prefer correctness over backwards compatibility. Make the parameter required and update the callers.

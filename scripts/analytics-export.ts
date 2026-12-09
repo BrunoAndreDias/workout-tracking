@@ -1,7 +1,7 @@
 import { existsSync, renameSync, rmSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { readDiskStores } from '../server/diskStores.ts'
+import { readDiskStoreRows } from '../server/diskStores.ts'
 import { isRealDatabase, sameFile } from '../server/storeApi.ts'
 import { mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { MUSCLE_LABEL } from '../src/domain/exerciseCatalog.ts'
@@ -38,7 +38,7 @@ const flag = (b: boolean): number => (b ? 1 : 0)
 
 function readTreino(path: string) {
   if (!existsSync(path)) throw new Error(`no Treino database at ${path}`)
-  return readDiskStores(path).stores
+  return readDiskStoreRows(path)
 }
 
 function lastStamp(path: string): string | null {

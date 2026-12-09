@@ -159,6 +159,12 @@ describe('exportCharts', () => {
     ])
   })
 
+  it('writes no Role order for a set outside the plan', () => {
+    const request = seeded()
+    exportCharts(request)
+    expect(query(request.to, 'SELECT role, role_order FROM sets')).toEqual([{ role: null, role_order: null }])
+  })
+
   it('offers the main lifts and each Exercise by id, so no Exercise name or id stands for the main lifts', () => {
     const request = withPlan()
     exportCharts(request)

@@ -34,6 +34,7 @@ export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, child
       className="panel-layer"
       aria-labelledby={titleId}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return
         e.preventDefault()
         onEscape()
       }}

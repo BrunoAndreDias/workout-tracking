@@ -30,6 +30,14 @@ describe('exporting a Backup with no Storage Session, as the crash page does', (
     expect(skipped).toEqual(['exercícios', 'material'])
     expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
   })
+
+  it('leaves out Workout Plans of a version Treino no longer converts, as it does an unreadable Store', () => {
+    const sessions = JSON.stringify(storedSessions([]))
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: JSON.stringify({ version: 4, plans: [{ id: 'x' }], activePlanId: 'x' }), [STORE_ADDRESS.workoutSessions]: sessions })
+    const { file, skipped } = exportBackupFrom(storage, new Date())
+    expect(skipped).toEqual(['planos de treino'])
+    expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
+  })
 })
 
 describe('a Workout Day’s planned Cardio in a Backup', () => {

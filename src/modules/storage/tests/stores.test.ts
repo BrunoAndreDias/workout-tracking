@@ -5,6 +5,7 @@ import type { StorageSession } from '../session.ts'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import { fullStorage, memoryStorage } from '../memoryStorage.ts'
 import { CASA, note, ids, date } from '../../../domain/workoutFixtures.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { openOn } from './pages.ts'
 import { recordWrites } from './recordWrites.ts'
 
@@ -54,7 +55,7 @@ describe('the text each store writes', () => {
 
   it('workout sessions after an edit: the edited session, the others unchanged, the text JSON.stringify writes', () => {
     const s = (id: string, kg: number): WorkoutSession => ({ id: ids.session(id), date: date('2026-10-05'), workoutDayId: null, exercises: [{ exerciseId: ids.exercise('x1'), sets: [{ done: true, reps: 8, kg, rir: null }] }] })
-    const plain = (sessions: WorkoutSession[]) => JSON.stringify({ version: 6, sessions })
+    const plain = (sessions: WorkoutSession[]) => JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions })
     const before = [s('s1', 40), s('s2', 50)]
     expect(written((page) => page.saveStore('workoutSessions', before))[STORE_ADDRESS.workoutSessions]).toBe(plain(before))
     const after = [before[0], s('s2', 52.5)]
@@ -121,7 +122,7 @@ describe('opening the stores as the app starts', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V3, [STORE_ADDRESS.exercises]: EXERCISES_TEXT })
     const page = openOn(storage)
     page.saveMigrated(page.openAll())
-    expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe('{"version":6,"sessions":[]}')
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [] }))
     expect(storage.data[STORE_ADDRESS.exercises]).toBe(EXERCISES_TEXT)
     expect(Object.keys(storage.data).filter((key) => key.includes(':migrated:'))).toHaveLength(1)
   })

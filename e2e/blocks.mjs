@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser)
@@ -64,7 +64,7 @@ assert(await page.getByRole('region', { name: 'Novo bloco' }).count() === 0, 'th
 
 const stored = await readStored(page)
 const plans = stored.workoutPlans
-assert(plans.version === 6 && plans.plans[0].blocks.map((b) => b.light).join() === 'false,true' && !('rir' in plans.plans[0].blocks[0]), `Bloco B is stored light (got ${JSON.stringify(plans.plans[0].blocks.map((b) => b.light))})`)
+assert(plans.version === WORKOUT_PLANS_SCHEMA_VERSION && plans.plans[0].blocks.map((b) => b.light).join() === 'false,true' && !('rir' in plans.plans[0].blocks[0]), `Bloco B is stored light (got ${JSON.stringify(plans.plans[0].blocks.map((b) => b.light))})`)
 assert(plans.plans[0].split === 'ul' && plans.plans[0].start.since === todayIso(), `the start is stored as today (got ${JSON.stringify(plans.plans[0].start)})`)
 const bench = stored.exercises.exercises.find((e) => e.name === 'Flat Barbell Bench Press').id
 const pressDowns = stored.exercises.exercises.find((e) => e.name === 'Cable Press-Downs').id
@@ -128,8 +128,9 @@ assert((await page.getByRole('region', { name: 'Dia de treino eliminado' }).loca
 await synced(page)
 await page.close()
 const { page: fresh, noErrors: freshNoErrors } = await openPage(browser)
+const V4_PLANS = 4
 const v4Plans = {
-  version: 4,
+  version: V4_PLANS,
   plans: [{ id: 'tres', name: 'Antigo', split: 'ppf', blocks: [{ id: 'b3', name: 'Bloco A', weeks: 6, light: false, days: ['p', 'q', 'r'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', role: 'main', sets: 3, reps: { min: 8, max: 12 }, weeks: null, since: null }] })) }], start: null }],
   activePlanId: 'tres',
 }
@@ -145,7 +146,7 @@ const keys = await fresh.evaluate(() => Object.keys(localStorage))
 const aside = keys.filter((k) => k.startsWith(`${STORE_ADDRESS.workoutPlans}:unreadable:`))
 assert(aside.length === 1 && (await fresh.evaluate((key) => localStorage.getItem(key), aside[0])) === JSON.stringify(v4Plans), 'its text is kept aside')
 const migrated = await readStored(fresh)
-assert(migrated.workoutPlans.version === 4 && migrated.workoutSessions.version === 6, 'the plans stay as they were until changed, and the sessions are saved as version 6')
+assert(migrated.workoutPlans.version === V4_PLANS && migrated.workoutSessions.version === WORKOUT_SESSIONS_SCHEMA_VERSION, 'the plans stay as they were until changed, and the sessions are saved at the current version')
 assert(JSON.stringify(migrated.workoutSessions.sessions[0].exercises[0].sets.map((s) => s.done)) === '[true,false]', 'a set with reps reads as done, one without as pending')
 await loadApp(fresh, `${URL}#treino/${mondayWeeksAgo(1)}`)
 await openWorkoutTab(fresh, 'Registo')

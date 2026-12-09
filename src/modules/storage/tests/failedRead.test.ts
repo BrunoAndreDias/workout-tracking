@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import { failingStorage } from '../memoryStorage.ts'
 import { session, ids } from '../../../domain/workoutFixtures.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { openOn } from './pages.ts'
 
 const ADDRESS = STORE_ADDRESS.exercises
@@ -52,7 +53,7 @@ describe('a store whose read throws', () => {
     expect(page.loadAll().workoutSessions).toEqual([])
     const logged = session('s1', '2026-10-05', [])
     expect(page.saveStore('workoutSessions', [logged])).toBe(true)
-    expect(storage.data[SESSIONS]).toBe(JSON.stringify({ version: 6, sessions: [logged] }))
+    expect(storage.data[SESSIONS]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [logged] }))
   })
 
   it('is reported for every store when the browser refuses every read', () => {

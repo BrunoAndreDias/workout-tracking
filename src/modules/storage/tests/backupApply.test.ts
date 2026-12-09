@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { SUPINO } from '../../../domain/workoutFixtures.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { fullStorage } from '../memoryStorage.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'
@@ -80,7 +81,7 @@ describe('applying a Backup is all or nothing', () => {
     const storage = fullStorage(before())
     const page = openOn(storage)
     expect(page.restore(incoming(), 'replace')).toEqual({ ok: true })
-    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: 6, sessions: [] })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [] })
     expect(STORE_ADDRESS.exercises in storage.data).toBe(true)
   })
 })

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readDiskStores } from '../server/diskStores.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
@@ -79,7 +79,7 @@ await openWorkoutTab(old.page, 'Registo')
 assert(await earlierSessions(old.page).count() === 1, 'a browser holding a version 1 sessions doc opens it')
 await synced(old.page)
 const uploaded = JSON.parse(row('workoutSessions').doc)
-assert(uploaded.version === 6 && uploaded.sessions[0].id === 'ws-old', 'the browser’s sessions reach an empty server, saved as version 6')
+assert(uploaded.version === WORKOUT_SESSIONS_SCHEMA_VERSION && uploaded.sessions[0].id === 'ws-old', 'the browser’s sessions reach an empty server, saved at the current version')
 assert(row('exercises')?.doc === oldExercises, 'a store from before the server that the app never saves reaches an empty server as it was')
 
 const { download } = await exportBackupFile(old.page)

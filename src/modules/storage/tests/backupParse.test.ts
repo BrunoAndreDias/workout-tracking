@@ -6,6 +6,7 @@ import { SUPINO, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
 import { filled, parsed, PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 
 describe('exporting and parsing a Backup', () => {
   it('round-trips every store through export and parse', () => {
@@ -19,13 +20,13 @@ describe('exporting and parsing a Backup', () => {
     expect(data).toEqual(page.loadAll())
   })
 
-  it('restores a Backup whose sessions are version 4 into version 6, with no reason', () => {
+  it('restores a Backup whose sessions are version 4 into the current version, with no reason', () => {
     const exercise = { exerciseId: 'e1', sets: [{ done: true, kg: 60, reps: 8, rir: 2 }], target: { kg: 60, reps: 8, rir: 2 } }
     const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [exercise] }
     const data = parsed({ app: 'workout-tracking', version: 1, stores: { workoutSessions: { version: 4, sessions: [session] } } })
     const storage = memoryStorage()
     expect(openOn(storage).restore(data, 'replace')).toEqual({ ok: true })
-    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: 6, sessions: [session] })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] })
   })
 
   it('leaves out stores that are missing and accepts them missing', () => {

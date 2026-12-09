@@ -93,7 +93,7 @@
 
 /* The native select sits invisibly over the label, at 16px so iOS does not zoom when it opens. */
 .role-pick { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
-.role-pick select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.role-pick select { position: absolute; inset: 0; width: 100%; opacity: 0; font: inherit; font-size: 16px; cursor: pointer; }
 .planned-swap { color: var(--ink-2); }
 .planned-name { font-weight: 500; overflow-wrap: anywhere; }
 .planned-fields { display: inline-flex; align-items: center; gap: 6px; }

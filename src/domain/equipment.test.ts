@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { equipmentLabel, equipmentReducer, freshEquipment, isChanged, missingAt, needsOf, readyFirst } from './equipment.ts'
+import { equipmentLabel, equipmentReducer, freshEquipment, isChanged, mergeEquipment, missingAt, needsOf, readyFirst } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import { CATALOG } from './catalogEntries.ts'
 import { parseEquipment } from './equipmentStorage.ts'
@@ -104,6 +104,30 @@ describe('the user’s own material', () => {
     expect(state.gyms[0].has).toEqual(['dumbbells', 'bench'])
     expect(needsOf(state, 'Face Pulls')).toEqual([])
   })
+})
+
+describe('a Backup’s material merged in', () => {
+  it('is the material of the same name here, ignoring case, in its Locais and corrections too', () => {
+    const bandas = ids.material('mat:bandas')
+    const pesos = ids.material('mat:pesos')
+    const here = casa({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, { type: 'setNeeds', name: 'Face Pulls', needs: [ELASTICOS] })
+    const file = material(
+      { type: 'addCustom', id: bandas, name: 'ELÁSTICOS' },
+      { type: 'addCustom', id: pesos, name: 'Pesos' },
+      { type: 'addGym', gymId: GINASIO, name: 'Ginásio' },
+      { type: 'toggleHas', gymId: GINASIO, equipmentId: bandas },
+      { type: 'toggleHas', gymId: GINASIO, equipmentId: pesos },
+      { type: 'setNeeds', name: 'Face Pulls', needs: [] },
+      { type: 'setNeeds', name: 'Band Pull-Aparts', needs: [bandas, pesos] },
+    )
+    const merged = mergeEquipment(here, file)
+    expect(merged.custom).toEqual([{ id: ELASTICOS, name: 'Elásticos' }, { id: pesos, name: 'Pesos' }])
+    expect(merged.gyms.find((g) => g.id === GINASIO)?.has).toEqual([ELASTICOS, pesos])
+    expect(needsOf(merged, 'Face Pulls')).toEqual([ELASTICOS])
+    expect(needsOf(merged, 'Band Pull-Aparts')).toEqual([ELASTICOS, pesos])
+    expect(parseEquipment({ version: 1, ...merged })).toEqual(merged)
+  })
+
 })
 
 describe('the material document', () => {

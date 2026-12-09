@@ -292,10 +292,16 @@ export function equipmentReducer(state: EquipmentState, action: EquipmentAction)
 export function mergeEquipment(current: EquipmentState, incoming: EquipmentState): EquipmentState {
   const customIds = new Set(current.custom.map((c) => c.id))
   const gymIds = new Set(current.gyms.map((g) => g.id))
+  const same = new Map<EquipmentId, EquipmentId>()
+  for (const c of incoming.custom) {
+    const mine = customIds.has(c.id) ? undefined : current.custom.find((x) => nameKey(x.name) === nameKey(c.name))
+    if (mine) same.set(c.id, mine.id)
+  }
+  const mapIds = (ids: readonly EquipmentId[]) => [...new Set(ids.map((id) => same.get(id) ?? id))]
   return {
-    custom: [...current.custom, ...incoming.custom.filter((c) => !customIds.has(c.id))],
-    gyms: [...current.gyms, ...incoming.gyms.filter((g) => !gymIds.has(g.id))],
+    custom: [...current.custom, ...incoming.custom.filter((c) => !customIds.has(c.id) && !same.has(c.id))],
+    gyms: [...current.gyms, ...incoming.gyms.filter((g) => !gymIds.has(g.id)).map((g) => ({ ...g, has: mapIds(g.has) }))],
     activeGymId: current.activeGymId ?? incoming.activeGymId,
-    needs: { ...incoming.needs, ...current.needs },
+    needs: { ...Object.fromEntries(Object.entries(incoming.needs).map(([key, ids]) => [key, mapIds(ids)])), ...current.needs },
   }
 }

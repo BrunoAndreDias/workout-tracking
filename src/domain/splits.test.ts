@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blocksOf, daysOf, defaultRole, forSplit, hasSplitDays, isRole, mapDays, splitForDayCount, SPLITS, templateDayNames, withPlan } from './splits.ts'
+import { blocksOf, daysOf, forSplit, hasSplitDays, isRole, mapDays, splitForDayCount, SPLITS, templateDayNames, withPlan } from './splits.ts'
 import { ids } from './workoutFixtures.ts'
 import { ROLES, SPLIT_IDS } from './workouts.ts'
 import type { BlockOf, Split } from './workouts.ts'
@@ -26,10 +26,6 @@ describe('Training Splits', () => {
     expect([1, 2, 5].map(splitForDayCount)).toEqual([null, null, null])
     expect(SPLITS.ppf.days.map((d) => d.name)).toEqual(['Push', 'Pull', 'Full body'])
     expect(SPLITS.ul.days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B'])
-  })
-
-  it('an Exercise added by hand starts as abs for core work, secondary for a compound and isolation otherwise', () => {
-    expect(['Planks', 'Leg Press', 'Hammer Curls', 'Supino'].map(defaultRole)).toEqual(['abs', 'secondary', 'isolation', 'isolation'])
   })
 
   it.each([

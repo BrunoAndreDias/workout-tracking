@@ -8,7 +8,7 @@ import { parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../
 const target = { planId: P, blockId: B, dayId: PUSH.id }
 const addCardio: PlanChange = { type: 'addPlannedCardio', ...target }
 const setMinutes = (minutes: number): PlanChange => ({ type: 'setPlannedCardio', ...target, minutes })
-const addExercise = (name: string, id: string): PlanChange => ({ type: 'addPlannedExercise', ...target, name, role: 'isolation', newExerciseId: ids.exercise(id), today: TODAY })
+const addExercise = (name: string, id: string): PlanChange => ({ type: 'addPlannedExercise', ...target, name, newExerciseId: ids.exercise(id), today: TODAY })
 const kinds = (s: typeof created) => cardioRows(day(s)).map((r) => (r.kind === 'cardio' ? 'cardio' : r.exercise.exerciseId))
 
 describe('a planned Cardio', () => {

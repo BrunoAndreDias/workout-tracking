@@ -26,7 +26,7 @@ const rich = run(
     { type: 'activatePlan', planId: P },
     { type: 'addBlock', planId: P, blockId: B2, copyOf: B },
     { type: 'addPlannedCardio', ...where },
-    { type: 'addPlannedExercise', ...where, name: 'Supino', role: 'secondary', newExerciseId: ids.exercise('e-supino'), today: TODAY },
+    { type: 'addPlannedExercise', ...where, name: 'Supino', newExerciseId: ids.exercise('e-supino'), today: TODAY },
   ],
   created,
 )
@@ -73,9 +73,9 @@ const changes = {
     { type: 'setCycleStart', planId: P, blockId: B3, since: date('2026-10-05') },
   ],
   addPlannedExercise: [
-    { type: 'addPlannedExercise', ...where, name: 'Remo novo', role: 'isolation', newExerciseId: ids.exercise('e-remo'), today: TODAY },
-    { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: 'Flat Barbell Bench Press', role: 'main', newExerciseId: ids.exercise('e-x'), today: TODAY },
-    { type: 'addPlannedExercise', ...where, name: 'Remo novo', role: 'isolation', newExerciseId: BENCH, today: TODAY },
+    { type: 'addPlannedExercise', ...where, name: 'Remo novo', newExerciseId: ids.exercise('e-remo'), today: TODAY },
+    { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: 'Flat Barbell Bench Press', newExerciseId: ids.exercise('e-x'), today: TODAY },
+    { type: 'addPlannedExercise', ...where, name: 'Remo novo', newExerciseId: BENCH, today: TODAY },
   ],
   swapPlannedExercise: [
     { type: 'swapPlannedExercise', ...where, exerciseId: BENCH, name: 'Peito novo', newExerciseId: ids.exercise('e-peito'), today: TODAY },

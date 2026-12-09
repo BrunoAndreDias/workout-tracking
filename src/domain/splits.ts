@@ -1,4 +1,3 @@
-import { catalogEntry } from './exerciseCatalog.ts'
 import type { CatalogId } from './catalogEntries.ts'
 import { SPLIT_IDS } from './workouts.ts'
 import type { BlockOf, DaysOf, PlanOf, RepRange, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
@@ -135,12 +134,6 @@ export const DEFAULT_SETS = 3
 export const LIGHT_RIR_EXTRA = 2
 
 export const DEFAULT_BLOCK_WEEKS = 8
-
-export function defaultRole(name: string): Role {
-  const entry = catalogEntry(name)
-  if (!entry) return 'isolation'
-  return entry.pattern === 'core' ? 'abs' : entry.kind === 'compound' ? 'secondary' : 'isolation'
-}
 
 export const splitForDayCount = (n: number): Split | null => SPLIT_IDS.find((s) => SPLITS[s].days.length === n) ?? null
 

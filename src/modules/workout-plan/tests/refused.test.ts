@@ -39,7 +39,7 @@ describe('a plan change refuses a new id already taken, and says why', () => {
 
   it('a new Exercise whose id is taken, wherever one is named', () => {
     const name = 'Exercício novo'
-    expectRefused(created, { type: 'addPlannedExercise', ...where, name, role: 'isolation', newExerciseId: BENCH, today: TODAY }, 'a new Exercise id is not taken')
+    expectRefused(created, { type: 'addPlannedExercise', ...where, name, newExerciseId: BENCH, today: TODAY }, 'a new Exercise id is not taken')
     expectRefused(created, { type: 'swapPlannedExercise', ...where, exerciseId: BENCH, name, newExerciseId: OTHER, today: TODAY }, 'a new Exercise id is not taken')
     expectRefused(created, { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: BENCH, name, newExerciseId: OTHER, today: TODAY }, 'a new Exercise id is not taken')
   })
@@ -80,7 +80,7 @@ describe('a plan change whose plans would not read is refused with the rule it b
 
   it('an Exercise added or swapped into a day that already plans it', () => {
     const newExerciseId = ids.exercise('e-new')
-    expectRefused(created, { type: 'addPlannedExercise', ...where, name: BENCH_NAME, role: 'main', newExerciseId, today: TODAY }, 'an Exercise appears at most once in a day')
+    expectRefused(created, { type: 'addPlannedExercise', ...where, name: BENCH_NAME, newExerciseId, today: TODAY }, 'an Exercise appears at most once in a day')
     expectRefused(created, { type: 'swapPlannedExercise', ...where, exerciseId: OTHER, name: BENCH_NAME, newExerciseId, today: TODAY }, 'an Exercise appears at most once in a day')
   })
 

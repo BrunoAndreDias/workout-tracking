@@ -14,16 +14,10 @@ function download(name: string, text: string) {
 
 export const STORAGE_UNAVAILABLE = 'O armazenamento do navegador não está disponível.'
 
-const EXPORT_FAILED = 'Não foi possível exportar os dados.'
+export const EXPORT_FAILED = 'Não foi possível exportar os dados.'
 
 export function downloadBackup(exporting: () => Outcome<Exported>): Outcome<void> {
-  let exported: Outcome<Exported>
-  try {
-    exported = exporting()
-  } catch (error) {
-    console.error('Export could not build the backup', error)
-    return fail(EXPORT_FAILED)
-  }
+  const exported = exporting()
   if (!exported.ok) return exported
   const { file, skipped } = exported.value
   const text = JSON.stringify(file, null, 2)

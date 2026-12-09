@@ -1,5 +1,5 @@
 import { isRecord } from '../../../domain/records.ts'
-import { preserveCopy, removeItem, saveItem } from './persistence.ts'
+import { preserveCopy, refusedByStorage, removeItem, saveItem } from './persistence.ts'
 import type { BrowserStorage, StorageLike } from './persistence.ts'
 import type { SaveReport, StorageWarningReporter } from './warning.ts'
 import { STORE_ADDRESSES } from '../addresses.ts'
@@ -139,7 +139,8 @@ function readSnapshot(warning: StorageWarningReporter, storage: Pick<Storage, 'g
   for (const address of STORE_ADDRESSES) {
     try {
       snapshot.push([address, storage.getItem(address)])
-    } catch {
+    } catch (error) {
+      refusedByStorage(error)
       warning.reportUnread(address)
       return null
     }

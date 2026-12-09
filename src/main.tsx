@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import { browserStorageOf } from './modules/storage/storageText.ts'
 import type { BrowserStorage } from './modules/storage/storageText.ts'
 import { createStorageWarning } from './modules/storage/warning.ts'
 import { openPageData } from './modules/page-data/pageData.ts'
@@ -12,13 +13,7 @@ const container = document.getElementById('root')
 if (!container) throw new Error('#root missing')
 const root = createRoot(container)
 
-function browserStorage(): BrowserStorage | null {
-  try {
-    return globalThis.localStorage ?? null
-  } catch {
-    return null
-  }
-}
+const browserStorage = (): BrowserStorage | null => browserStorageOf(globalThis)
 
 async function start() {
   let crashStorage: () => BrowserStorage | null = browserStorage

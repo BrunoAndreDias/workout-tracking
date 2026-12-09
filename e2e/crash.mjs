@@ -8,7 +8,7 @@ const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, {
   mobile: true,
   acceptDownloads: true,
-  expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/, /Error: export test/],
+  expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/, /Error: export test/, /export bug/],
 })
 const crash = page.getByRole('heading', { name: 'Algo correu mal no Treino.' })
 
@@ -41,6 +41,24 @@ await page.getByRole('button', { name: 'Recarregar' }).click()
 await rendered(page)
 await page.getByRole('region', { name: 'Dados' }).waitFor()
 assert(await crash.count() === 0, 'Recarregar starts the app again')
+
+await page.evaluate(() => {
+  window.e2eGetItem = Storage.prototype.getItem
+  Storage.prototype.getItem = () => {
+    throw new TypeError('export bug')
+  }
+})
+await page.getByRole('region', { name: 'Dados' }).getByRole('button', { name: 'Exportar dados' }).click()
+await crash.waitFor()
+assert(await page.getByText('Os teus dados continuam neste navegador.').count() === 1, 'a bug while exporting from Dados shows the crash page, not an export message')
+await page.screenshot({ path: `${SHOTS}/crash-export-bug.png` })
+await page.getByRole('button', { name: 'Exportar dados' }).click()
+await page.getByRole('alert').waitFor()
+assert(await page.getByRole('alert').textContent() === 'Não foi possível exportar os dados.', 'a bug while exporting from the crash page shows the export message')
+await page.evaluate(() => (Storage.prototype.getItem = window.e2eGetItem))
+await page.getByRole('button', { name: 'Recarregar' }).click()
+await rendered(page)
+assert(await crash.count() === 0, 'Recarregar starts the app again after the export bug')
 
 noErrors()
 await browser.close()

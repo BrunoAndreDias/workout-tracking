@@ -4,6 +4,7 @@
     "e2e/*.mjs",
     "scripts/analytics-export.ts",
     "scripts/build-icons.mjs",
+    "scripts/testSetup.ts",
     "scripts/testVite.config.ts",
     ".claude/skills/verify-treino/scripts/*.mjs"
   ],

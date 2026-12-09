@@ -29,5 +29,5 @@ export default defineConfig({
   server: { port: USER_DEV_PORT, strictPort: true, headers: CROSS_ORIGIN_ISOLATION },
   preview: { headers: CROSS_ORIGIN_ISOLATION },
   optimizeDeps: { include: ['@huggingface/transformers'] },
-  test: { exclude: [...configDefaults.exclude, '.claude/**', '.sandcastle/worktrees/**'], restoreMocks: true },
+  test: { exclude: [...configDefaults.exclude, '.claude/**', '.sandcastle/worktrees/**'], restoreMocks: true, setupFiles: ['scripts/testSetup.ts'] },
 })

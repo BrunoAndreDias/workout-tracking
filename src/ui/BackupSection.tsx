@@ -19,9 +19,17 @@ export function BackupSection({ page }: { page: PageData }) {
   const onFile = async (file: File | undefined) => {
     if (!file) return
     setError(null)
+    let text: string
+    try {
+      text = await file.text()
+    } catch (error) {
+      console.error('Backup could not read the file', error)
+      setError(`Não foi possível ler o ficheiro. ${UNCHANGED}`)
+      return
+    }
     let raw: unknown
     try {
-      raw = JSON.parse(await file.text())
+      raw = JSON.parse(text)
     } catch {
       setError(`Não foi possível ler o ficheiro: não é um JSON válido. ${UNCHANGED}`)
       return

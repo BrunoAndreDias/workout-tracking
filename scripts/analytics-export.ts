@@ -56,18 +56,19 @@ function readTreino(path: string): StoreRow[] {
   }
 }
 
+const noStampTable = (error: unknown): boolean => error instanceof Error && error.message.includes('no such table: export_meta')
+
 function lastStamp(path: string): string | null {
   if (!existsSync(path)) return null
+  const db = new DatabaseSync(path, { readOnly: true })
   try {
-    const db = new DatabaseSync(path, { readOnly: true })
-    try {
-      const row = db.prepare("SELECT value FROM export_meta WHERE key = 'stamp'").get()
-      return isRecord(row) && typeof row.value === 'string' ? row.value : null
-    } finally {
-      db.close()
-    }
-  } catch {
-    return null
+    const row = db.prepare("SELECT value FROM export_meta WHERE key = 'stamp'").get()
+    return isRecord(row) && typeof row.value === 'string' ? row.value : null
+  } catch (error) {
+    if (noStampTable(error)) return null
+    throw error
+  } finally {
+    db.close()
   }
 }
 

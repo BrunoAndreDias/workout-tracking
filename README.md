@@ -132,7 +132,7 @@ A Grafana on goku shows the dashboard "Treino — evolução": Estimated 1RM per
 node scripts/analytics-export.ts ~/data/treino.sqlite ~/data/treino-analytics.sqlite
 ```
 
-The export rebuilds the chart database when a store changed or a new week began, and otherwise does nothing. It never writes to the Treino database, and it refuses the same file as input and output. `grafana/` holds the data connection, the dashboard and goku's unit files. Grafana listens on 127.0.0.1:4210, and `tailscale serve` publishes it on the tailnet at port 9445. Anyone on the tailnet views the dashboard without logging in; editing needs the admin login.
+The export rebuilds the chart database when a store changed, a new week began or the file has no stamp table, and otherwise does nothing. A chart database it cannot read, such as a corrupt file, stops the export with the error instead of a silent rebuild. It never writes to the Treino database, and it refuses the same file as input and output. `grafana/` holds the data connection, the dashboard and goku's unit files. Grafana listens on 127.0.0.1:4210, and `tailscale serve` publishes it on the tailnet at port 9445. Anyone on the tailnet views the dashboard without logging in; editing needs the admin login.
 
 To install it on goku, run these from `~/apps/treino`. None of them needs sudo:
 

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -58,6 +58,22 @@ describe('exportCharts', () => {
     stores.close()
     expect(exportCharts(request)).toBe('written')
     expect(query(request.to, 'SELECT reps FROM sets')).toEqual([{ reps: 8 }])
+  })
+
+  it('rebuilds a chart database that has no stamp table', () => {
+    const request = seeded()
+    const old = new DatabaseSync(request.to)
+    old.exec('CREATE TABLE sets (reps INTEGER)')
+    old.close()
+    expect(exportCharts(request)).toBe('written')
+    expect(query(request.to, 'SELECT reps FROM sets')).toEqual([{ reps: 5 }])
+  })
+
+  it('stops on a chart database it cannot read, instead of rebuilding it without a word', () => {
+    const request = seeded()
+    writeFileSync(request.to, 'not a database, but not ours to throw away either')
+    expect(() => exportCharts(request)).toThrow(/file is not a database/)
+    expect(readFileSync(request.to, 'utf8')).toBe('not a database, but not ours to throw away either')
   })
 
   it('leaves the Treino database unchanged byte for byte', () => {

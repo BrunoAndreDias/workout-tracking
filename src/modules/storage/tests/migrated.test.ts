@@ -3,6 +3,7 @@ import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
+import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
   Object.entries(data)
@@ -19,7 +20,7 @@ describe('a stored document of an older version', () => {
     const page = openOn(storage)
     page.saveStore('workoutSessions', page.loadAll().workoutSessions)
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([SESSIONS_V1])
-    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).version).toBe(6)
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).version).toBe(WORKOUT_SESSIONS_SCHEMA_VERSION)
   })
 
   it('keeps one copy when this build starts again after converting', () => {
@@ -43,7 +44,7 @@ describe('a stored document of an older version', () => {
   it('keeps nothing for a current document or a store with no older version', () => {
     const storage = memoryStorage({
       [STORE_ADDRESS.workoutSessions]: JSON.stringify(storedSessions([])),
-      [STORE_ADDRESS.exercises]: '{"version":1,"exercises":[]}',
+      [STORE_ADDRESS.exercises]: `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[]}`,
     })
     const page = openOn(storage)
     page.loadAll()

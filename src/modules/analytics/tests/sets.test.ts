@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { date, done, pending, session } from '../../../domain/workoutFixtures.ts'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { chartRows } from '../index.ts'
 import { BENCH, benchSet, PLANK, PULL, RDL, rowsOf } from './fixtures.ts'
 
@@ -11,7 +12,7 @@ describe('chartRows: one row per done Logged Set', () => {
 
   it('counts a set stored before done sets existed as done when it has reps', () => {
     const legacy = { version: 2, sessions: [{ id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [{ exerciseId: BENCH, sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: null }] }] }] }
-    const { sets } = chartRows({ exercises: { version: 1, exercises: [{ id: BENCH, name: 'Flat Barbell Bench Press' }] }, workoutPlans: undefined, workoutSessions: legacy }, date('2026-10-21'))
+    const { sets } = chartRows({ exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: BENCH, name: 'Flat Barbell Bench Press' }] }, workoutPlans: undefined, workoutSessions: legacy }, date('2026-10-21'))
     expect(sets.map((s) => [s.kg, s.reps, s.rir])).toEqual([[60, 8, null]])
   })
 

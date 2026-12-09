@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import type { EquipmentAction } from '../../../domain/equipment.ts'
+import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
 import { CASA, ELASTICOS, material } from '../../../domain/workoutFixtures.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
@@ -20,7 +21,7 @@ describe('the material store', () => {
     const state = casa({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, { type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] })
     page.saveStore('equipment', state)
     expect(JSON.parse(storage.data[STORE_ADDRESS.equipment])).toEqual({
-      version: 1,
+      version: EQUIPMENT_SCHEMA_VERSION,
       custom: [{ id: ELASTICOS, name: 'Elásticos' }],
       gyms: [{ id: CASA, name: 'Casa', has: ['dumbbells', 'bench'] }],
       activeGymId: CASA,

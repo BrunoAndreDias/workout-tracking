@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
+import { isRetiredPlans, parseWorkoutPlans } from '../src/modules/workout-plan/plansDocument.ts'
 import { httpStoreServer, storePath } from '../src/modules/store-server/storeServer.ts'
 import { watchDialogs } from './_dialogs.mjs'
 
@@ -114,7 +115,12 @@ export async function clickAndReload(page, button) {
 export const synced = (page) =>
   page.waitForFunction((key) => (JSON.parse(localStorage.getItem(key) ?? 'null')?.pending ?? []).length === 0, DEVICE_ADDRESS.sync)
 
+function checkSeededPlans(name, doc) {
+  if (name === 'workoutPlans' && !isRetiredPlans(doc) && parseWorkoutPlans(doc) === null) throw new FlowError('the app refuses the seeded Workout Plans', 'build them in the shape parseWorkoutPlans reads at the current version, or seed a retired version to see them put aside')
+}
+
 export async function putStore(page, url, name, doc) {
+  checkSeededPlans(name, doc)
   await synced(page)
   const current = await serverEntry(url, name)
   await saveStore(url, STORE_ADDRESS[name], JSON.stringify(doc), current?.rev ?? null)
@@ -127,10 +133,10 @@ export function putSessions(page, url, sessions) {
 }
 
 export async function seedStored(page, url, state) {
+  const seeded = STORE_NAMES.filter((name) => state[name] != null)
+  for (const name of seeded) checkSeededPlans(name, state[name])
   await resetServer(page, url)
-  for (const name of STORE_NAMES) {
-    if (state[name] != null) await saveStore(url, STORE_ADDRESS[name], JSON.stringify(state[name]), null)
-  }
+  for (const name of seeded) await saveStore(url, STORE_ADDRESS[name], JSON.stringify(state[name]), null)
 }
 
 export const todayIso = () => toIsoDate(new Date())

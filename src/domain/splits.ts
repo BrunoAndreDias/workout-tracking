@@ -1,19 +1,13 @@
-import { catalogById, catalogEntry } from './exerciseCatalog.ts'
-import { resolveExercise } from './names.ts'
-import { syncRuns } from './exerciseRuns.ts'
-import { mint } from './brands.ts'
-import { isWorkoutDayId } from './ids.ts'
 import type { CatalogId } from './catalogEntries.ts'
-import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId } from './types.ts'
 import { SPLIT_IDS } from './workouts.ts'
-import type { BlockOf, DaysOf, Exercise, PlanOf, RepRange, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
+import type { BlockOf, DaysOf, PlanOf, RepRange, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
 
 interface SlotSpec {
   readonly role: Role
   readonly exercise: CatalogId
 }
 
-interface DaySpec {
+export interface DaySpec {
   readonly name: string
   readonly slots: readonly SlotSpec[]
 }
@@ -139,13 +133,7 @@ export const DEFAULT_SETS = 3
 
 export const LIGHT_RIR_EXTRA = 2
 
-const DEFAULT_BLOCK_WEEKS = 8
-
-export function defaultRole(name: string): Role {
-  const entry = catalogEntry(name)
-  if (!entry) return 'isolation'
-  return entry.pattern === 'core' ? 'abs' : entry.kind === 'compound' ? 'secondary' : 'isolation'
-}
+export const DEFAULT_BLOCK_WEEKS = 8
 
 export const splitForDayCount = (n: number): Split | null => SPLIT_IDS.find((s) => SPLITS[s].days.length === n) ?? null
 
@@ -184,38 +172,4 @@ export const hasSplitDays = <S extends Split>(split: S, days: readonly WorkoutDa
 export const templateDayNames = (split: Split): readonly string[] => {
   const days: readonly DaySpec[] = SPLITS[split].days
   return days.map((d) => d.name)
-}
-
-export const blockDayId = (blockId: WorkoutBlockId, index: number): WorkoutDayId => mint(`${blockId}-d${index + 1}`, isWorkoutDayId)
-
-export function templateBlock<S extends Split>(
-  split: S,
-  blockId: WorkoutBlockId,
-  name: string,
-  since: IsoDate,
-  exercises: readonly Exercise[],
-  newExerciseId: (catalogId: CatalogId) => ExerciseId,
-): { block: BlockOf<S>; exercises: readonly Exercise[] } | null {
-  let known = exercises
-  let refused = false
-  const idOf = (catalogId: CatalogId): ExerciseId => {
-    const fresh = newExerciseId(catalogId)
-    const resolved = resolveExercise(known, catalogById(catalogId).name, fresh)
-    if (!resolved) {
-      refused = true
-      return fresh
-    }
-    known = resolved.exercises
-    return resolved.id
-  }
-  const specs: readonly DaySpec[] = SPLITS[split].days
-  const days = specs.map((spec, i) => ({
-    id: blockDayId(blockId, i),
-    name: spec.name,
-    exercises: spec.slots.map((slot) => ({ exerciseId: idOf(slot.exercise), role: slot.role, sets: DEFAULT_SETS, reps: ROLE_REPS[slot.role] })),
-  }))
-  if (refused) return null
-  if (!hasSplitDays(split, days)) throw new Error(`The ${split} template does not have its split's days`)
-  const fresh = days.flatMap((d) => d.exercises.map((p) => ({ exerciseId: p.exerciseId, weeks: ROLE_WEEKS[p.role], since })))
-  return { block: syncRuns({ id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, light: false, days, runs: [] }, fresh), exercises: known }
 }

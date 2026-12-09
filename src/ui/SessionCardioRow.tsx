@@ -1,3 +1,4 @@
+import { MAX_TYPED } from '../domain/numbers.ts'
 import type { WorkoutSessionId } from '../domain/types.ts'
 import type { CardioRow } from '../modules/workout-session/sessionCard.ts'
 import { CountField } from './CountField.tsx'
@@ -24,7 +25,7 @@ export function SessionCardioRow({ sessionId, cardio }: Props) {
       </div>
       <div className={cardio.done ? 'cardio-row set-done' : 'cardio-row'}>
         <label className="set-field">
-          <CountField value={cardio.minutes} required={false} decimal={false} min={0} placeholder="—" label={CARDIO_MINUTES} onCommit={(minutes) => dispatch({ type: 'setSessionCardio', sessionId, minutes })} />
+          <CountField value={cardio.minutes} required={false} decimal={false} min={0} max={MAX_TYPED} placeholder="—" label={CARDIO_MINUTES} onCommit={(minutes) => dispatch({ type: 'setSessionCardio', sessionId, minutes })} />
           <span className="unit">min</span>
         </label>
         <button

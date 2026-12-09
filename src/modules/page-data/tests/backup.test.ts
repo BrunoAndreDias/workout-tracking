@@ -59,6 +59,21 @@ describe('Backup import', () => {
     expect(server.saves).toEqual([])
   })
 
+  it('refuses a merge whose Workout Plans clash with the ones it has, and writes no Store', async () => {
+    const storage = memoryStorage()
+    const server = serverWithData()
+    const page = await openPage(storage, server)
+    const before = { ...storage.data }
+    const stored = JSON.parse(PLANS_DOC)
+    const clashing = JSON.stringify({ ...stored, plans: [{ ...stored.plans[1], id: 'p-file' }], activePlanId: 'p-file' })
+    expect(page.importBackup(backupOf(clashing), 'merge')).toEqual({
+      ok: false,
+      error: 'Não foi possível juntar: os planos de treino do ficheiro entram em conflito com os teus. Não foi alterado nada.',
+    })
+    expect(storage.data).toEqual(before)
+    expect(server.saves).toEqual([])
+  })
+
   it('is refused on a page that failed to read a Store', async () => {
     const storage = failingStorage()
     storage.failRead(STORE_ADDRESS.equipment, 'always')

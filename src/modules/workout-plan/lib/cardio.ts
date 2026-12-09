@@ -1,5 +1,5 @@
-import { withCardio } from './cardioRows.ts'
-import type { WorkoutDay } from './workouts.ts'
+import { withCardio } from '../../../domain/cardioRows.ts'
+import type { WorkoutDay } from '../../../domain/workouts.ts'
 
 const DEFAULT_CARDIO_MINUTES = 30
 

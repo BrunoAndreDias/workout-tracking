@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { expectPresent } from './expectPresent.ts'
-import type { CatalogId } from './catalogEntries.ts'
+import { catalogById } from './exerciseCatalog.ts'
 import { blockMuscles, dayMuscleSets, doneMuscleSets } from './muscles.ts'
-import { templateBlock } from './splits.ts'
+import { ROLE_REPS, SPLITS } from './splits.ts'
 import type { ExerciseId } from './types.ts'
 import type { Exercise, LoggedSet, WorkoutDay, WorkoutSession } from './workouts.ts'
-import { ids, date } from './workoutFixtures.ts'
+import { date, ids, planned } from './workoutFixtures.ts'
 
-const ppf = () => expectPresent(templateBlock('ppf', ids.block('b1'), 'Bloco A', date('2026-01-05'), [], (id: CatalogId) => ids.exercise(`x-${id}`)))
+const ppf = () => {
+  const slots = SPLITS.ppf.days.flatMap((d) => d.slots)
+  const days = SPLITS.ppf.days.map((spec, i): WorkoutDay => ({ id: ids.day(`d${i + 1}`), name: spec.name, exercises: spec.slots.map((slot) => planned(ids.exercise(`x-${slot.exercise}`), slot.role, 3, ROLE_REPS[slot.role])) }))
+  const exercises: Exercise[] = slots.map((slot) => ({ id: ids.exercise(`x-${slot.exercise}`), name: catalogById(slot.exercise).name }))
+  return { block: { days }, exercises }
+}
 const namer = (exercises: readonly Exercise[]) => (id: ExerciseId) => exercises.find((e) => e.id === id)?.name ?? '?'
 
 describe('muscle groups of a Training Block', () => {

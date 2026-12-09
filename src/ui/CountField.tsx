@@ -7,6 +7,7 @@ type Props = {
   label: string
   decimal: boolean
   min: number
+  max: number
   placeholder?: string
   className?: string
 } & ({ required: true; value: number; onCommit: (value: number) => void } | { required: false; value: number | null; onCommit: (value: number | null) => void })
@@ -14,9 +15,9 @@ type Props = {
 const countText = (value: number | null) => (value === null ? '' : decimalText(value))
 
 export function CountField(props: Props) {
-  const { label, decimal, min, placeholder, className = 'count-input' } = props
+  const { label, decimal, min, max, placeholder, className = 'count-input' } = props
   const parse = (text: string): Typed<number | null> => {
-    const typed = parseTyped(text, decimal, min)
+    const typed = parseTyped(text, decimal, min, max)
     switch (typed.kind) {
       case 'empty':
         return props.required ? typed : { kind: 'value', value: null }

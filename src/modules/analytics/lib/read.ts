@@ -1,4 +1,5 @@
-import { isRetiredPlans, parseExercises, parseWorkoutPlans, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
+import { parseExercises, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
+import { isRetiredPlans, parseWorkoutPlans } from '../../workout-plan/plansDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 import type { StoredDocuments } from './rows.ts'
 

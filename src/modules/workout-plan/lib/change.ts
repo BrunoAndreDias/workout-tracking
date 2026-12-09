@@ -1,0 +1,232 @@
+import { withoutExercise } from '../../../domain/cardioRows.ts'
+import { mint } from '../../../domain/brands.ts'
+import { isExerciseId } from '../../../domain/ids.ts'
+import { defaultBlockName, resolveExercise } from '../../../domain/names.ts'
+import { DEFAULT_SETS, forSplit, mapDays, ROLE_REPS, ROLE_WEEKS, withPlan } from '../../../domain/splits.ts'
+import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../../../domain/types.ts'
+import type { BlockOf, Exercise, ExerciseRun, PlannedExercise, PlanOf, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
+import { addCardio, removeCardio, setCardioMinutes } from './cardio.ts'
+import { mapBlocks } from './blocks.ts'
+import { brokenPlanRule, PLAN_RULES } from './check.ts'
+import type { PlanRule } from './check.ts'
+import { startingRole } from './role.ts'
+import { syncRuns } from './runs.ts'
+import { blockDayId, templateBlock } from './template.ts'
+
+export interface DayAddress {
+  readonly planId: WorkoutPlanId
+  readonly blockId: WorkoutBlockId
+  readonly dayId: WorkoutDayId
+}
+
+export type PlanChange =
+  | { type: 'createPlan'; planId: WorkoutPlanId; blockId: WorkoutBlockId; name: string; split: Split; today: IsoDate }
+  | { type: 'renamePlan'; planId: WorkoutPlanId; name: string }
+  | { type: 'deletePlan'; planId: WorkoutPlanId }
+  | { type: 'activatePlan'; planId: WorkoutPlanId }
+  | { type: 'addBlock'; planId: WorkoutPlanId; blockId: WorkoutBlockId; copyOf: WorkoutBlockId }
+  | { type: 'renameBlock'; planId: WorkoutPlanId; blockId: WorkoutBlockId; name: string }
+  | { type: 'setBlockWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; weeks: number }
+  | { type: 'setBlockLight'; planId: WorkoutPlanId; blockId: WorkoutBlockId; light: boolean }
+  | { type: 'removeBlock'; planId: WorkoutPlanId; blockId: WorkoutBlockId }
+  | { type: 'setCycleStart'; planId: WorkoutPlanId; blockId: WorkoutBlockId; since: IsoDate }
+  | ({ type: 'addPlannedExercise'; name: string; newExerciseId: ExerciseId; today: IsoDate } & DayAddress)
+  | ({ type: 'swapPlannedExercise'; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate } & DayAddress)
+  | ({ type: 'setPlannedExercise'; planned: PlannedExercise } & DayAddress)
+  | { type: 'setExerciseRunWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number | null }
+  | { type: 'swapExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
+  | ({ type: 'removePlannedExercise'; exerciseId: ExerciseId } & DayAddress)
+  | ({ type: 'addPlannedCardio' } & DayAddress)
+  | ({ type: 'setPlannedCardio'; minutes: number } & DayAddress)
+  | ({ type: 'removePlannedCardio' } & DayAddress)
+
+const EXERCISE_ID_TAKEN = 'a new Exercise id is not taken'
+
+type RefusalRule = PlanRule | typeof EXERCISE_ID_TAKEN
+
+interface PlanRefusal {
+  readonly change: PlanChange['type']
+  readonly rule: RefusalRule
+}
+
+export interface PlansAndExercises extends WorkoutPlanState {
+  readonly exercises: readonly Exercise[]
+}
+
+type PlansChanged =
+  | { readonly kind: 'accepted'; readonly state: PlansAndExercises }
+  | { readonly kind: 'unchanged' }
+  | { readonly kind: 'refused'; readonly reason: PlanRefusal }
+
+type Applied = { readonly kind: 'applied'; readonly state: PlansAndExercises } | { readonly kind: 'refused'; readonly rule: RefusalRule }
+
+const applied = (state: PlansAndExercises): Applied => ({ kind: 'applied', state })
+
+const refusedBy = (rule: RefusalRule): Applied => ({ kind: 'refused', rule })
+
+function nextBlockName(blocks: readonly { name: string }[]): string {
+  const taken = new Set(blocks.map((b) => b.name))
+  for (let i = blocks.length; ; i++) {
+    const name = defaultBlockName(i)
+    if (!taken.has(name)) return name
+  }
+}
+
+type PlanFn = <S extends Split>(plan: PlanOf<S>) => PlanOf<S>
+type BlockFn = <S extends Split>(block: BlockOf<S>) => BlockOf<S>
+
+const addBlock =
+  (blockId: WorkoutBlockId, copyOf: WorkoutBlockId): PlanFn =>
+  (plan) => {
+    const source = plan.blocks.find((b) => b.id === copyOf)
+    if (!source) return plan
+    const block = { ...source, id: blockId, name: nextBlockName(plan.blocks), days: mapDays(source, (d, i) => ({ ...d, id: blockDayId(blockId, i) })) }
+    return { ...plan, blocks: [...plan.blocks, block] }
+  }
+
+const removeBlock =
+  (blockId: WorkoutBlockId): PlanFn =>
+  (plan) => {
+    const [first, ...rest] = plan.blocks.filter((b) => b.id !== blockId)
+    if (!first || rest.length + 1 === plan.blocks.length) return plan
+    const start = plan.start?.blockId === blockId ? { ...plan.start, blockId: first.id } : plan.start
+    return { ...plan, blocks: [first, ...rest], start }
+  }
+
+function newPlan(change: Extract<PlanChange, { type: 'createPlan' }>, name: string, exercises: readonly Exercise[]): { plan: WorkoutPlan; exercises: readonly Exercise[] } | null {
+  const { planId, blockId } = change
+  const exerciseId = (catalogId: string) => mint(`${blockId}-${catalogId}`, isExerciseId)
+  const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } | null => {
+    const made = templateBlock(split, blockId, nextBlockName([]), change.today, exercises, exerciseId)
+    return made && { plan: { id: planId, name, split, blocks: [made.block], start: null }, exercises: made.exercises }
+  }
+  return forSplit(change.split, make)
+}
+
+function updatePlan(state: PlansAndExercises, planId: WorkoutPlanId, fn: PlanFn): PlansAndExercises {
+  return { ...state, plans: state.plans.map((p) => (p.id === planId ? withPlan(p, fn) : p)) }
+}
+
+function updateBlock(state: PlansAndExercises, planId: WorkoutPlanId, blockId: WorkoutBlockId, fn: BlockFn): PlansAndExercises {
+  return updatePlan(state, planId, (p) => ({ ...p, blocks: mapBlocks(p.blocks, (b) => (b.id === blockId ? fn(b) : b)) }))
+}
+
+type DayFn = (day: WorkoutDay) => WorkoutDay
+type FreshRuns = (runs: readonly ExerciseRun[]) => readonly ExerciseRun[]
+
+function updateBlockDays(state: PlansAndExercises, planId: WorkoutPlanId, blockId: WorkoutBlockId, fn: DayFn, fresh: FreshRuns): PlansAndExercises {
+  return updateBlock(state, planId, blockId, (b) => syncRuns({ ...b, days: mapDays(b, fn) }, fresh(b.runs)))
+}
+
+const onDay =
+  (dayId: WorkoutDayId, fn: DayFn): DayFn =>
+  (d) =>
+    d.id === dayId ? fn(d) : d
+
+const updateDay = (state: PlansAndExercises, { planId, blockId, dayId }: DayAddress, fn: DayFn): PlansAndExercises =>
+  updateBlock(state, planId, blockId, (b) => ({ ...b, days: mapDays(b, onDay(dayId, fn)) }))
+
+interface ExerciseIn {
+  readonly planId: WorkoutPlanId
+  readonly blockId: WorkoutBlockId
+  readonly name: string
+  readonly newExerciseId: ExerciseId
+}
+
+function bringIn(state: PlansAndExercises, change: ExerciseIn, days: (id: ExerciseId) => DayFn, fresh: (id: ExerciseId) => FreshRuns): Applied {
+  const resolved = resolveExercise(state.exercises, change.name, change.newExerciseId)
+  if (!resolved) return refusedBy(EXERCISE_ID_TAKEN)
+  return applied(updateBlockDays({ ...state, exercises: resolved.exercises }, change.planId, change.blockId, days(resolved.id), fresh(resolved.id)))
+}
+
+const swapIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) => ({ ...day, exercises: day.exercises.map((p) => (p.exerciseId === exerciseId ? { ...p, exerciseId: newId } : p)) })
+
+const replaceIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
+  day.exercises.some((p) => p.exerciseId === newId) ? withoutExercise(day, exerciseId) : swapIn(exerciseId, newId)(day)
+
+const swappedRun =
+  (exerciseId: ExerciseId, today: IsoDate) =>
+  (newId: ExerciseId): FreshRuns =>
+  (runs) => [{ exerciseId: newId, weeks: runs.find((r) => r.exerciseId === exerciseId)?.weeks ?? null, since: today }]
+
+const noFreshRuns: FreshRuns = () => []
+
+const onlyBlock = (state: PlansAndExercises, planId: WorkoutPlanId, blockId: WorkoutBlockId): boolean => {
+  const blocks = state.plans.find((p) => p.id === planId)?.blocks
+  return blocks?.length === 1 && blocks[0].id === blockId
+}
+
+function plannedFor(name: string, exerciseId: ExerciseId): PlannedExercise {
+  const role = startingRole(name)
+  return { exerciseId, role, sets: DEFAULT_SETS, reps: ROLE_REPS[role] }
+}
+
+function applyChange(state: PlansAndExercises, change: PlanChange): Applied {
+  switch (change.type) {
+    case 'createPlan': {
+      const made = newPlan(change, change.name.trim(), state.exercises)
+      return made ? applied({ ...state, exercises: made.exercises, plans: [...state.plans, made.plan], activePlanId: change.planId }) : refusedBy(EXERCISE_ID_TAKEN)
+    }
+    case 'renamePlan':
+      return applied(updatePlan(state, change.planId, (p) => ({ ...p, name: change.name.trim() })))
+    case 'deletePlan': {
+      const plans = state.plans.filter((p) => p.id !== change.planId)
+      const activePlanId = state.activePlanId === change.planId ? (plans[0]?.id ?? null) : state.activePlanId
+      return applied({ ...state, plans, activePlanId })
+    }
+    case 'activatePlan':
+      return applied({ ...state, activePlanId: change.planId })
+    case 'addBlock':
+      return applied(updatePlan(state, change.planId, addBlock(change.blockId, change.copyOf)))
+    case 'renameBlock':
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, name: change.name.trim() })))
+    case 'setBlockWeeks':
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, weeks: change.weeks })))
+    case 'setBlockLight':
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, light: change.light })))
+    case 'removeBlock':
+      if (onlyBlock(state, change.planId, change.blockId)) return refusedBy(PLAN_RULES.aBlock)
+      return applied(updatePlan(state, change.planId, removeBlock(change.blockId)))
+    case 'setCycleStart':
+      return applied(updatePlan(state, change.planId, (p) => ({ ...p, start: { blockId: change.blockId, since: change.since } })))
+    case 'addPlannedExercise':
+      return bringIn(
+        state,
+        change,
+        (id) => onDay(change.dayId, (d) => ({ ...d, exercises: [...d.exercises, plannedFor(change.name, id)] })),
+        (id) => () => [{ exerciseId: id, weeks: ROLE_WEEKS[startingRole(change.name)], since: change.today }],
+      )
+    case 'swapPlannedExercise':
+      return bringIn(state, change, (id) => onDay(change.dayId, swapIn(change.exerciseId, id)), swappedRun(change.exerciseId, change.today))
+    case 'swapExerciseRun':
+      return bringIn(state, change, (id) => replaceIn(change.exerciseId, id), swappedRun(change.exerciseId, change.today))
+    case 'setExerciseRunWeeks':
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, runs: b.runs.map((r) => (r.exerciseId === change.exerciseId ? { ...r, weeks: change.weeks } : r)) })))
+    case 'setPlannedExercise': {
+      const set = onDay(change.dayId, (d) => ({ ...d, exercises: d.exercises.map((p) => (p.exerciseId === change.planned.exerciseId ? change.planned : p)) }))
+      return applied(updateBlockDays(state, change.planId, change.blockId, set, noFreshRuns))
+    }
+    case 'removePlannedExercise':
+      return applied(updateBlockDays(state, change.planId, change.blockId, onDay(change.dayId, (d) => withoutExercise(d, change.exerciseId)), noFreshRuns))
+    case 'addPlannedCardio':
+      return applied(updateDay(state, change, addCardio))
+    case 'setPlannedCardio':
+      return applied(updateDay(state, change, setCardioMinutes(change.minutes)))
+    case 'removePlannedCardio':
+      return applied(updateDay(state, change, removeCardio))
+  }
+}
+
+export function changePlans(state: PlansAndExercises, change: PlanChange): PlansChanged {
+  const after = applyChange(state, change)
+  switch (after.kind) {
+    case 'refused':
+      return { kind: 'refused', reason: { change: change.type, rule: after.rule } }
+    case 'applied': {
+      const next = after.state
+      if (next.plans === state.plans && next.activePlanId === state.activePlanId && next.exercises === state.exercises) return { kind: 'unchanged' }
+      const rule = brokenPlanRule(next)
+      return rule === null ? { kind: 'accepted', state: { plans: next.plans, activePlanId: next.activePlanId, exercises: next.exercises } } : { kind: 'refused', reason: { change: change.type, rule } }
+    }
+  }
+}

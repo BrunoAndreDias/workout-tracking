@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
 import { blockExercises } from '../domain/exerciseRuns.ts'
 import type { IsoDate } from '../domain/types.ts'
+import { MAX_BLOCK_WEEKS } from '../domain/workouts.ts'
 import type { WorkoutBlock, WorkoutPlan } from '../domain/workouts.ts'
 import type { RunState } from '../modules/block-state/index.ts'
 import { BlockMuscles } from './BlockMuscles.tsx'
@@ -64,6 +65,7 @@ export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }:
               required
               decimal={false}
               min={1}
+              max={MAX_BLOCK_WEEKS}
               label={`Semanas de ${block.name}`}
               onCommit={(weeks) => dispatch({ type: 'setBlockWeeks', planId, blockId, weeks })}
             />

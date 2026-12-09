@@ -8,7 +8,7 @@ const DAY = '#treino/2026-05-01'
 const [forca] = fixture.stores.workoutPlans.plans
 const seeded = {
   ...fixture.stores,
-  workoutPlans: { ...fixture.stores.workoutPlans, plans: [forca, { ...forca, id: 'wp-2', name: 'Hipertrofia', blocks: forca.blocks.map((b) => ({ ...b, id: 'wb-2', name: 'Bloco H' })), start: null }] },
+  workoutPlans: { ...fixture.stores.workoutPlans, plans: [forca, { ...forca, id: 'wp-2', name: 'Hipertrofia', blocks: forca.blocks.map((b) => ({ ...b, id: 'wb-2', name: 'Bloco H', days: b.days.map((d) => ({ ...d, id: `${d.id}-h` })) })), start: null }] },
   equipment: { ...fixture.stores.equipment, gyms: [...fixture.stores.equipment.gyms, { id: 'gym-rua', name: 'Rua', has: [] }] },
 }
 

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
+import { MAX_TYPED } from '../domain/numbers.ts'
 import type { WorkoutSessionId } from '../domain/types.ts'
 import { nameLookup } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
@@ -154,11 +155,11 @@ function Lift({ sessionId, lift }: LiftProps) {
           <li key={index} className={set.done ? 'set-row set-done' : 'set-row'}>
             <span className="set-num">{index + 1}</span>
             <label className="set-field">
-              <CountField value={set.kg} required={false} decimal min={0} placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => dispatch({ type: 'setSetKg', sessionId, exerciseId, index, kg })} />
+              <CountField value={set.kg} required={false} decimal min={0} max={MAX_TYPED} placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => dispatch({ type: 'setSetKg', sessionId, exerciseId, index, kg })} />
               <span className="unit">kg ×</span>
             </label>
             <label className="set-field">
-              <CountField value={set.reps} required={false} decimal={false} min={0} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
+              <CountField value={set.reps} required={false} decimal={false} min={0} max={MAX_TYPED} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
             </label>
             <span className="set-rir">{set.rir !== null && `RIR ${set.rir}`}</span>
             <button

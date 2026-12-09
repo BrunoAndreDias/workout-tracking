@@ -1,15 +1,15 @@
 import { hasId } from '../../../domain/ids.ts'
-import { planReducer } from '../../../domain/planReducer.ts'
-import type { PlanAction } from '../../../domain/planReducer.ts'
 import type { IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
 import { findDay } from '../../../domain/workouts.ts'
 import type { WorkoutState } from '../../../domain/workouts.ts'
+import { changePlans } from '../../workout-plan/planChange.ts'
+import type { PlanChange } from '../../workout-plan/planChange.ts'
 import { newSession } from '../../workout-session/newSession.ts'
 import { changeSession } from '../../workout-session/sessionChange.ts'
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
 
 export type WorkoutAction =
-  | PlanAction
+  | PlanChange
   | SessionChange
   | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; dayId: WorkoutDayId | null }
   | { type: 'deleteSession'; sessionId: WorkoutSessionId }
@@ -20,6 +20,19 @@ function changeOneSession(state: WorkoutState, change: SessionChange): WorkoutSt
   const next = changeSession(session, change, state)
   if (next.session === session && next.exercises === state.exercises) return state
   return { ...state, exercises: next.exercises, sessions: state.sessions.map((s) => (s === session ? next.session : s)) }
+}
+
+function changeAllPlans(state: WorkoutState, change: PlanChange): WorkoutState {
+  const next = changePlans(state, change)
+  switch (next.kind) {
+    case 'accepted':
+      return { ...state, ...next.state }
+    case 'unchanged':
+      return state
+    case 'refused':
+      console.error(`Plan change ${next.reason.change} refused`, next.reason.rule)
+      return state
+  }
 }
 
 export function workoutReducer(state: WorkoutState, action: WorkoutAction): WorkoutState {
@@ -67,6 +80,6 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'addPlannedCardio':
     case 'setPlannedCardio':
     case 'removePlannedCardio':
-      return planReducer(state, action)
+      return changeAllPlans(state, action)
   }
 }

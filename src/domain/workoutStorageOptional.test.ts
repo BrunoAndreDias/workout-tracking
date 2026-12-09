@@ -1,42 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseWorkoutPlans, parseWorkoutSessions } from './workoutStorage.ts'
+import { parseWorkoutSessions } from './workoutStorage.ts'
 import { expectPresent } from './expectPresent.ts'
-import { storedPlans } from './workoutFixtures.ts'
-
-const ROW = { exerciseId: 'e1', role: 'main', sets: 4, reps: { min: 6, max: 6 } }
-const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises })
-const PLAN = { id: 'p1', name: 'Força', split: 'ppf', blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, light: false, days: [day('d1', [ROW]), day('d2'), day('d3')], runs: [{ exerciseId: 'e1', weeks: 10, since: '2026-09-28' }] }] }
-const withStart = (start: unknown) => storedPlans([start === undefined ? PLAN : { ...PLAN, start }], 'p1')
-const readStart = (raw: unknown) => parseWorkoutPlans(raw)?.plans[0].start
-
-describe('a plan’s stored start', () => {
-  it('reads a start on one of its blocks', () => {
-    expect(readStart(withStart({ blockId: 'b1', since: '2026-10-05' }))).toEqual({ blockId: 'b1', since: '2026-10-05' })
-  })
-
-  it('drops keys a start does not have', () => {
-    expect(readStart(withStart({ blockId: 'b1', since: '2026-10-05', week: 2 }))).toEqual({ blockId: 'b1', since: '2026-10-05' })
-  })
-
-  it('reads null as not started', () => {
-    expect(readStart(withStart(null))).toBe(null)
-  })
-
-  it.each([
-    ['no start key', undefined],
-    ['a block not in the plan', { blockId: 'b9', since: '2026-10-05' }],
-    ['no blockId', { since: '2026-10-05' }],
-    ['no since', { blockId: 'b1' }],
-    ['a null since', { blockId: 'b1', since: null }],
-    ['a bad date', { blockId: 'b1', since: '2026-02-30' }],
-    ['a number since', { blockId: 'b1', since: 20261005 }],
-    ['a string', '2026-10-05'],
-    ['a list', [{ blockId: 'b1', since: '2026-10-05' }]],
-    ['false', false],
-  ])('rejects the document for %s', (_, start) => {
-    expect(parseWorkoutPlans(withStart(start))).toBe(null)
-  })
-})
 
 const NOTE = { text: 'Ombro ok', createdAt: '2026-10-06T19:30:00', updatedAt: '2026-10-06T19:41:00' }
 const TARGET = { kg: 62.5, reps: 8, rir: 2 }

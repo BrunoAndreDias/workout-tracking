@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { failingStorage, memoryStorage } from '../../storage/memoryStorage.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
@@ -37,14 +37,16 @@ describe('saving after a change', () => {
     expect(storeWrites(writes)).toEqual([])
   })
 
-  it('writes the very text a Store was read from when a change returns it to how it opened, and sends nothing for it', async () => {
+  it('writes the very text a Store was read from when a change returns it to how it opened, and the server keeps its revision', async () => {
     const storage = memoryStorage()
     const server = serverWithData()
     const page = await openPage(storage, server)
     page.changeWorkouts({ type: 'activatePlan', planId: P2 })
     page.changeWorkouts({ type: 'activatePlan', planId: P1 })
     expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_DOC)
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
+    const laterSaveLanded = () => expect(server.stores.get(STORE_ADDRESS.equipment)?.rev).toBe(2)
+    await vi.waitFor(laterSaveLanded)
     expect(server.stores.get(STORE_ADDRESS.workoutPlans)).toEqual({ doc: PLANS_DOC, rev: 1 })
   })
 

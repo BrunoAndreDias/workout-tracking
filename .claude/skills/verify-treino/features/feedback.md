@@ -28,4 +28,4 @@ Preconditions: `launch.sh` sets `WORKOUT_TEST=1`, so a verify run drives `feedba
 ## Gotchas
 
 - Never drive the filing against the real `gh` (a server started by hand without `WORKOUT_FAKE_GH`): every click files a real issue on the public repo and starts an explore run.
-- The button appears only after `GET /api/feedback` answers, so wait for the network to go idle before counting it.
+- The button appears only after the app has read the answer to `GET /api/feedback`. Before counting it, wait for the app to read it and render again: `e2e/feedback.mjs` wraps the app's `fetch` to learn when `res.json()` resolves, then waits on a later render (a hash change to a day). Network idle does not prove React has rendered.

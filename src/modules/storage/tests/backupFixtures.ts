@@ -29,7 +29,7 @@ export const casaWith = (...actions: EquipmentAction[]) => material({ type: 'add
 export const EMPTY: AppData = { exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment() }
 
 export function filled() {
-  const storage = memoryStorage()
+  const storage = memoryStorage({})
   const page = openOn(storage)
   page.saveStore('exercises', [SUPINO_EXERCISE])
   page.saveStore('workoutPlans', { plans: [PEITO], activePlanId: PEITO.id })

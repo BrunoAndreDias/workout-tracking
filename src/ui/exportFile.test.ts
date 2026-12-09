@@ -14,7 +14,7 @@ describe('downloading a Backup', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(downloadBackup(() => succeed(exportBackupFrom(memoryStorage(), new Date())))).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
+    expect(downloadBackup(() => succeed(exportBackupFrom(memoryStorage({}), new Date())))).toEqual({ ok: false, error: 'Não foi possível exportar os dados.' })
   })
 
   it('lets a throw while building the Backup reach the caller, since it is a bug, and downloads nothing', () => {
@@ -31,7 +31,7 @@ describe('downloading a Backup', () => {
     vi.stubGlobal('document', { createElement: () => ({ click }) })
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
-    expect(downloadBackup(() => succeed(exportBackupFrom(memoryStorage(), new Date())))).toEqual({ ok: true, value: undefined })
+    expect(downloadBackup(() => succeed(exportBackupFrom(memoryStorage({}), new Date())))).toEqual({ ok: true, value: undefined })
     expect(click).toHaveBeenCalledOnce()
   })
 

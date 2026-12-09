@@ -9,7 +9,7 @@ export interface Activation {
   readonly assist: readonly Region[]
 }
 
-const a = (target: readonly Region[], assist: readonly Region[] = []): Activation => ({ target, assist })
+const a = (target: readonly Region[], assist: readonly Region[]): Activation => ({ target, assist })
 
 const flatPress = a(['chest'], ['delt-front', 'triceps'])
 const inclinePress = a(['chest-upper'], ['chest', 'delt-front', 'triceps'])
@@ -34,7 +34,7 @@ const hinge = a(['hamstrings', 'glutes'], ['lower-back', 'adductors', 'forearms'
 const sumo = a(['glutes', 'hamstrings', 'adductors'], ['quads', 'lower-back', 'traps', 'forearms'])
 const curl = a(['biceps'], ['forearms'])
 const closePress = a(['triceps'], ['chest', 'delt-front'])
-const extension = a(['triceps'])
+const extension = a(['triceps'], [])
 const crunch = a(['abs'], ['obliques'])
 
 export const CATALOG_MUSCLES: Readonly<Record<CatalogId, Activation>> = {
@@ -110,7 +110,7 @@ export const CATALOG_MUSCLES: Readonly<Record<CatalogId, Activation>> = {
   'leg-press': legPress,
   'single-leg-press': legPress,
   'machine-squat-hack-squat': a(['quads'], ['glutes', 'adductors']),
-  'leg-extensions': a(['quads']),
+  'leg-extensions': a(['quads'], []),
   'barbell-romanian-deadlifts': hinge,
   'dumbbell-romanian-deadlifts': hinge,
   'barbell-straight-leg-deadlifts': hinge,
@@ -122,14 +122,14 @@ export const CATALOG_MUSCLES: Readonly<Record<CatalogId, Activation>> = {
   'cable-pull-throughs': a(['glutes', 'hamstrings'], ['lower-back', 'adductors']),
   'good-mornings': a(['hamstrings', 'lower-back'], ['glutes', 'adductors']),
   'leg-curls': a(['hamstrings'], ['calves']),
-  'standing-calf-raises': a(['calves']),
+  'standing-calf-raises': a(['calves'], []),
   'standing-barbell-curls': curl,
   'standing-dumbbell-curls': curl,
   'barbell-preacher-curls': curl,
   'dumbbell-preacher-curls': curl,
   'seated-dumbbell-curls': curl,
   'incline-dumbbell-curls': curl,
-  'hammer-curls': a(['biceps', 'forearms']),
+  'hammer-curls': a(['biceps', 'forearms'], []),
   'concentration-curls': curl,
   'cable-curls': curl,
   'biceps-curl-machine': curl,

@@ -12,7 +12,7 @@ mkdirSync(CACHE, { recursive: true })
 const browser = await chromium.launch({
   args: [...FAKE_MIC_ARGS, `--use-file-for-fake-audio-capture=${CLIP}%noloop`],
 })
-const { page, noErrors } = await openPage(browser, { permissions: ['microphone'] })
+const { page, noErrors } = await openPage(browser, { permissions: ['microphone'], mobile: false, expectErrors: [], today: null })
 const context = page.context()
 await watchMic(page)
 

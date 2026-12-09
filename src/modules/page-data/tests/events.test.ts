@@ -10,7 +10,7 @@ describe('browser events', () => {
     ['visibilitychange', 'document'],
   ] as const)('sends pending changes when the %s event fires', async (event, target) => {
     const server = serverWithData()
-    const opened = open(memoryStorage(), server)
+    const opened = open(memoryStorage({}), server)
     const page = await opened.opening
     server.down = true
     page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })

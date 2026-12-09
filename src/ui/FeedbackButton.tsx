@@ -50,7 +50,7 @@ export function FeedbackButton() {
         <FeedbackIcon />
       </button>
       {open && (
-        <Panel eyebrow="Enviar feedback" title="Nova issue no GitHub" onClose={() => setOpen(false)}>
+        <Panel eyebrow="Enviar feedback" title="Nova issue no GitHub" onClose={() => setOpen(false)} head={null} onEscape={null}>
           <form
             id={formId}
             className="panel-body feedback-form"
@@ -68,7 +68,7 @@ export function FeedbackButton() {
               <span className="field-label">O que aconteceu?</span>
               <textarea className="notes-input grows" required rows={5} value={description} onChange={(e) => setDescription(e.target.value)} />
             </label>
-            {filing.state === 'failed' && <Notice tone="error">Não foi possível criar a issue: {filing.error}</Notice>}
+            {filing.state === 'failed' && <Notice tone="error" className={null}>Não foi possível criar a issue: {filing.error}</Notice>}
           </form>
           <div className="panel-foot form-actions">
             <button type="submit" form={formId} className="primary" disabled={filing.state === 'sending'}>

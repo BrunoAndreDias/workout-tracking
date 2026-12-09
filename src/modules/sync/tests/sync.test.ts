@@ -60,7 +60,7 @@ describe('startSync', () => {
 
   it('keeps no copy when a synced browser takes another device’s newer copy', async () => {
     const server = memoryStoreServer({ [PLANS]: { doc: '{"v":"one"}', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     server.saveAsAnotherDevice(PLANS, '{"v":"two"}')
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
@@ -79,23 +79,23 @@ describe('startSync', () => {
   })
 
   it('uploads a store only this browser has', async () => {
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     const storage = memoryStorage({ [EXERCISES]: '{"version":1,"entries":[]}', [THEME]: 'dark' })
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     expect(Object.fromEntries(server.stores)).toEqual({ [EXERCISES]: { doc: '{"version":1,"entries":[]}', rev: 1 } })
   })
 
   it('sends the first write of a store neither side had', async () => {
-    const server = memoryStoreServer()
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const server = memoryStoreServer({})
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(PLANS, '{"name":"Plano do Bruno"}')
     await sync.flush()
     expect(Object.fromEntries(server.stores)).toEqual({ [PLANS]: { doc: '{"name":"Plano do Bruno"}', rev: 1 } })
   })
 
   it('keeps a first write it could not send, rather than taking the copy another device sent meanwhile', async () => {
-    const server = memoryStoreServer()
-    const storage = memoryStorage()
+    const server = memoryStoreServer({})
+    const storage = memoryStorage({})
     const first = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     server.down = true
     first.storage.setItem(PLANS, '{"name":"Plano do Bruno"}')
@@ -118,7 +118,7 @@ describe('startSync', () => {
 
   it('uploads a default an older build left unsent, so a browser that starts later keeps its own copy aside', async () => {
     vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     const older = memoryStorage({ [PLANS]: '{"plans":[]}', [DEVICE_ADDRESS.sync]: JSON.stringify({ revs: {}, pending: [], fresh: [PLANS] }) })
     await startSync({ storage: older, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     expect(Object.fromEntries(server.stores)).toEqual({ [PLANS]: { doc: '{"plans":[]}', rev: 1 } })
@@ -139,7 +139,7 @@ describe('startSync', () => {
 
   it('sends each change to a store, and never a device-local key', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     sync.storage.setItem(THEME, 'dark')
     await sync.flush()
@@ -148,7 +148,7 @@ describe('startSync', () => {
 
   it('keeps a change made offline and sends it, not the server copy, at the next start', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const first = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     server.down = true
     first.storage.setItem(EXERCISES, '"offline edit"')
@@ -163,7 +163,7 @@ describe('startSync', () => {
 
   it('stops at a conflict, and after dropConflicts the next start takes the other device’s copy', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     server.saveAsAnotherDevice(EXERCISES, '"other device"')
     sync.storage.setItem(EXERCISES, '"here"')
@@ -176,7 +176,7 @@ describe('startSync', () => {
   })
   it('downloads only the stores that changed since this browser last had them', async () => {
     const server = memoryStoreServer({ [PLANS]: { doc: '{"v":"one"}', rev: 1 }, [EXERCISES]: { doc: '{"s":1}', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     server.saveAsAnotherDevice(EXERCISES, '{"s":2}')
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
@@ -187,7 +187,7 @@ describe('startSync', () => {
 
   it('says broken when the first send answers with an error, and still starts and sends later', async () => {
     const logged = expectServerErrors()
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     server.brokenStores.add(EXERCISES)
     const storage = memoryStorage({ [EXERCISES]: '"local"' })
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
@@ -204,7 +204,7 @@ describe('startSync', () => {
   it('keeps the last good rev while a send answers with an error', async () => {
     const logged = expectServerErrors()
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     server.brokenStores.add(EXERCISES)
@@ -222,7 +222,7 @@ describe('startSync', () => {
 
   it('retries while offline, sends the waiting change once the server answers, and stops retrying', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000 })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000 })
     server.down = true
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)
@@ -239,7 +239,7 @@ describe('startSync', () => {
   it('after a failed start, retries until the server answers, then says connected', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     server.down = true
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, retryMs: 1000 })
     expect(sync.status()).toBe('offline')
     const seen: string[] = []
@@ -254,7 +254,7 @@ describe('startSync', () => {
   it('says refused when the server refuses a change, and never sends that store again until the next start', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
     server.refused.add(EXERCISES)
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000 })
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)
@@ -284,7 +284,7 @@ describe('startSync', () => {
     const logged = expectServerErrors()
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     server.brokenStores.add(EXERCISES)
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000, brokenRetryMs: 3000 })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000, brokenRetryMs: 3000 })
     sync.storage.setItem(EXERCISES, '"b"')
     await vi.advanceTimersByTimeAsync(10)
     expect(sync.status()).toBe('broken')
@@ -306,7 +306,7 @@ describe('startSync', () => {
     const logged = expectServerErrors()
     const keys = [EXERCISES, PLANS, EQUIPMENT]
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"a"', rev: 1 }, [EQUIPMENT]: { doc: '"a"', rev: 1 } })
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     outcomes.forEach((outcome, i) => {
       if (outcome === 'conflict') server.saveAsAnotherDevice(keys[i], '"other device"')
       if (outcome === 'refused') server.refused.add(keys[i])
@@ -321,7 +321,7 @@ describe('startSync', () => {
   it('shows a conflict over a refused change, and either over offline', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
     server.refused.add(PLANS)
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(PLANS, '"q"')
     await sync.flush()
     expect(sync.status()).toBe('refused')

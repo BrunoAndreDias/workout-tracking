@@ -5,7 +5,7 @@ import { allowWrites, appUrl, assert, clickAndReload, confirmNext, exportBackupF
 const URL = appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [/Error: export test/, /Backup could not read the file/] })
+const { page, noErrors } = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [/Error: export test/, /Backup could not read the file/], today: null })
 await openFresh(page, URL)
 
 const data = page.getByRole('region', { name: 'Dados' })
@@ -54,7 +54,7 @@ const copies = () => page.evaluate(() => Object.keys(localStorage).filter((k) =>
 const SAME = '1 plano de treino, 1 treino, 1 local de treino'
 const REPLACE_ALL = `Substituir tudo?\n\nVais perder o que tens agora: ${SAME}.\nFicas com o que está no ficheiro: ${SAME}.`
 const replaceAllButton = () => {
-  confirmNext(page, REPLACE_ALL)
+  confirmNext(page, REPLACE_ALL, { accept: true })
   return panel.getByRole('button', { name: 'Substituir tudo' })
 }
 const before = await raw()
@@ -92,14 +92,14 @@ await panel.locator('.backup-summary').waitFor()
 confirmNext(page, REPLACE_ALL, { accept: false })
 await panel.getByRole('button', { name: 'Substituir tudo' }).click()
 assert(JSON.stringify(await raw()) === JSON.stringify(before) && await panel.count() === 1, 'Cancelar on the Substituir tudo confirm changes no store key and keeps the panel open')
-await refuseWrites(page, { prefixes: Object.values(STORE_ADDRESS).map((key) => `${key}:replaced:`) })
+await refuseWrites(page, { prefixes: Object.values(STORE_ADDRESS).map((key) => `${key}:replaced:`), keys: [], times: null, thenKeys: [] })
 await replaceAllButton().click()
 const copyRefused = 'Não foi possível guardar uma cópia dos dados atuais antes de os substituir: o armazenamento do navegador não tem espaço. Não foi alterado nada.'
 await data.getByRole('alert').filter({ hasText: copyRefused }).waitFor()
 assert(JSON.stringify(await raw()) === JSON.stringify(before) && (await copies()).length === 0, 'a replace whose copy of the current data the storage refuses changes nothing')
 await allowWrites(page)
 
-await refuseWrites(page, { keys: [STORE_ADDRESS.workoutSessions], times: 1 })
+await refuseWrites(page, { keys: [STORE_ADDRESS.workoutSessions], times: 1, prefixes: [], thenKeys: [] })
 await replaceAllButton().click()
 const failedApply = data.getByRole('alert').filter({ hasText: 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.' })
 await failedApply.waitFor()

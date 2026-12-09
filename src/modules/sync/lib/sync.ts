@@ -55,7 +55,7 @@ export async function readServerCopy(server: StoreServer): Promise<ServerCopy> {
   const answer = await server.list({})
   if (answer.kind === 'offline') return { kind: 'unreachable' }
   if (answer.kind === 'broken') return { kind: 'broken', status: answer.status }
-  const storage = memoryStorage()
+  const storage = memoryStorage({})
   for (const [address, listed] of Object.entries(answer.stores)) if (listed.kind === 'doc') storage.setItem(address, listed.doc)
   return { kind: 'read', storage }
 }

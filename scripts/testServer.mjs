@@ -127,8 +127,10 @@ async function launch({ cwd, chosen, mode, env, dbDir, detach, timeoutMs }) {
   return { url, server }
 }
 
-export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite', dir, detach = false, fakeGh = false, timeoutMs = 30_000 } = {}) {
-  if (port !== undefined && Number(port) === USER_DEV_PORT) throw new Error(`refusing port ${USER_DEV_PORT}: it is the user's own dev server`)
+export const START_TIMEOUT_MS = 30_000
+
+export async function startTestServer({ cwd, port, mode, dir, detach, fakeGh, timeoutMs }) {
+  if (port !== null && Number(port) === USER_DEV_PORT) throw new Error(`refusing port ${USER_DEV_PORT}: it is the user's own dev server`)
   if (detach && !dir) throw new Error('a detached test server needs a dir for its database and log')
   if (dir) mkdirSync(dir, { recursive: true })
   const dbDir = dir ?? mkdtempSync(join(tmpdir(), 'workout-test-'))
@@ -151,7 +153,7 @@ export async function startTestServer({ cwd = process.cwd(), port, mode = 'vite'
       }
       return { url, env, pid: server.pid, stop }
     } catch (e) {
-      if (!(e instanceof PortTaken) || port !== undefined || attempt === PORT_RETRIES) {
+      if (!(e instanceof PortTaken) || port !== null || attempt === PORT_RETRIES) {
         removeDb()
         throw e
       }
@@ -163,9 +165,9 @@ if (import.meta.main) {
   const USAGE = 'node scripts/testServer.mjs [--port <n>] [--dir <run dir>] [--detach] [--fake-gh]'
   const { values } = cliArgs(USAGE, { options: { port: { type: 'string' }, dir: { type: 'string' }, detach: { type: 'boolean', default: false }, 'fake-gh': { type: 'boolean', default: false } } })
   const port = optionalPort(USAGE, '--port', values.port)
-  const dir = values.dir && resolve(values.dir)
+  const dir = values.dir === undefined ? null : resolve(values.dir)
   try {
-    const server = await startTestServer({ port, dir, detach: values.detach, fakeGh: values['fake-gh'] })
+    const server = await startTestServer({ cwd: process.cwd(), port, mode: 'vite', dir, detach: values.detach, fakeGh: values['fake-gh'], timeoutMs: START_TIMEOUT_MS })
     if (values.detach) {
       writeFileSync(join(dir, 'server.pid'), `${server.pid}\n`)
       writeFileSync(join(dir, 'server.port'), `${new URL(server.url).port}\n`)

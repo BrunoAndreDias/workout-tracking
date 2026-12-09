@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { appUrl, assert, confirmNext, createWorkoutPlan, openFresh, openPage, openWorkoutTab, planTabs, readStored, reloadApp } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL)
 
 await openWorkoutTab(page, 'Plano de treino')
@@ -12,7 +12,7 @@ const DELETE_PLAN = 'Eliminar o plano de treino “Força”? Os treinos regista
 confirmNext(page, DELETE_PLAN, { accept: false })
 await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
 assert((await planTabs(page)).includes('Força') && (await readStored(page)).workoutPlans.plans.length === 1, 'Cancelar on the confirm keeps the Workout Plan')
-confirmNext(page, DELETE_PLAN)
+confirmNext(page, DELETE_PLAN, { accept: true })
 await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
 await page.getByRole('heading', { name: 'Novo plano de treino' }).waitFor()
 const { workoutPlans } = await readStored(page)
@@ -34,7 +34,7 @@ const DELETE_SESSION = `Eliminar o treino “${day}”?`
 confirmNext(page, DELETE_SESSION, { accept: false })
 await deleteSession.click()
 assert(await session.count() === 1 && await storedSessions() === 1, 'Cancelar on the confirm keeps the session')
-confirmNext(page, DELETE_SESSION)
+confirmNext(page, DELETE_SESSION, { accept: true })
 await deleteSession.click()
 await session.waitFor({ state: 'detached' })
 assert(await storedSessions() === 0, 'Eliminar treino deletes the session once confirmed')

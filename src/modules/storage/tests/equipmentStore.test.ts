@@ -15,7 +15,7 @@ const casa = (...actions: EquipmentAction[]) =>
 
 describe('the material store', () => {
   it('saves and reads back Gyms, own material and corrections', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     const state = casa({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, { type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] })
     page.saveStore('equipment', state)

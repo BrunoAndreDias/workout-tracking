@@ -44,7 +44,7 @@ export function CalendarPanel({ date, today, onPick, onClose }: Props) {
   )
 
   return (
-    <Panel eyebrow="Calendário" title={title} onClose={onClose} head={head}>
+    <Panel eyebrow="Calendário" title={title} onClose={onClose} head={head} onEscape={null}>
       <div className="panel-body calendar">
         <table className="calendar-grid" aria-label={title}>
           <thead>

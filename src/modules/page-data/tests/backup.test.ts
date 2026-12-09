@@ -18,7 +18,7 @@ function backupOf(doc: string) {
 
 describe('Backup export', () => {
   it('exports the browser data when synced', async () => {
-    const exported = (await openPage(memoryStorage(), serverWithData())).exportBackup(NOW)
+    const exported = (await openPage(memoryStorage({}), serverWithData())).exportBackup(NOW)
     if (!exported.ok) throw new Error(exported.error)
     expect(exported.value.file.stores.workoutPlans).toEqual(JSON.parse(PLANS_DOC))
   })
@@ -45,14 +45,14 @@ describe('Backup export', () => {
 
 describe('Backup import', () => {
   it('replaces the Stores when synced', async () => {
-    const storage = memoryStorage()
-    const page = await openPage(storage, memoryStoreServer())
+    const storage = memoryStorage({})
+    const page = await openPage(storage, memoryStoreServer({}))
     expect(page.importBackup(backupOf(PLANS_DOC), 'replace')).toEqual({ ok: true, value: undefined })
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans])).toEqual(JSON.parse(PLANS_DOC))
   })
 
   it('is refused when read-only, and changes nothing', async () => {
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     const page = await openPage(null, server)
     expect(page.importBackup(backupOf(PLANS_DOC), 'merge').ok).toBe(false)
     expect(page.exportable?.getItem(STORE_ADDRESS.workoutPlans)).toBeNull()
@@ -60,7 +60,7 @@ describe('Backup import', () => {
   })
 
   it('refuses a merge whose Workout Plans clash with the ones it has, and writes no Store', async () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const server = serverWithData()
     const page = await openPage(storage, server)
     const before = { ...storage.data }
@@ -75,9 +75,9 @@ describe('Backup import', () => {
   })
 
   it('is refused on a page that failed to read a Store', async () => {
-    const storage = failingStorage()
+    const storage = failingStorage({})
     storage.failRead(STORE_ADDRESS.equipment, 'always')
-    const page = await openPage(storage, memoryStoreServer())
+    const page = await openPage(storage, memoryStoreServer({}))
     const result = page.importBackup(backupOf(PLANS_DOC), 'replace')
     expect(result.ok).toBe(false)
     expect(storage.data[STORE_ADDRESS.workoutPlans]).toBeUndefined()

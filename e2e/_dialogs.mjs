@@ -38,7 +38,7 @@ function dialogsOf(page) {
   return dialogs
 }
 
-export function confirmNext(page, text, { accept = true } = {}) {
+export function confirmNext(page, text, { accept }) {
   dialogsOf(page).next.push({ text, accept })
 }
 

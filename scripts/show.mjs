@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
 import { dbPath } from '../server/storeApi.ts'
 import { cliArgs, optionalPort } from './cliArgs.ts'
-import { startTestServer } from './testServer.mjs'
+import { START_TIMEOUT_MS, startTestServer } from './testServer.mjs'
 
 export async function copyDatabase(from, to) {
   const source = new DatabaseSync(from, { readOnly: true })
@@ -18,7 +18,7 @@ export async function copyDatabase(from, to) {
 export async function showApp({ from, dir, port, open }) {
   mkdirSync(dir, { recursive: true })
   if (existsSync(from)) await copyDatabase(from, join(dir, 'workout.sqlite'))
-  const server = await startTestServer({ port, dir, detach: true })
+  const server = await startTestServer({ cwd: process.cwd(), port, mode: 'vite', dir, detach: true, fakeGh: false, timeoutMs: START_TIMEOUT_MS })
   writeFileSync(join(dir, 'server.pid'), `${server.pid}\n`)
   writeFileSync(join(dir, 'server.port'), `${new URL(server.url).port}\n`)
   const url = `${server.url}#treino`

@@ -3,7 +3,7 @@ import { appUrl, assert, dictationSettled, fakeWhisper, FAKE_MIC_ARGS, holdRecor
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
-const { page, noErrors } = await openPage(browser, { permissions: ['microphone'] })
+const { page, noErrors } = await openPage(browser, { permissions: ['microphone'], mobile: false, expectErrors: [], today: null })
 const mic = await fakeWhisper(page.context())
 mic.say('ruído')
 await openFresh(page, URL + '#treino')

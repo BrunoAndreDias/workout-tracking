@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { addPlannedCardio, appUrl, logCardio, assert, confirmNext, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL)
 
 await openWorkoutTab(page, 'Plano de treino')
@@ -59,7 +59,7 @@ assert(await livre.getByText('Cardio feito: 15 min').count() === 1, 'a cardio-on
 await reloadApp(page)
 await openWorkoutTab(page, 'Registo')
 assert(await minutes(livre).inputValue() === '15' && await tick(livre).getAttribute('aria-pressed') === 'true', 'the Cardio survives a reload')
-confirmNext(page, 'Remover o cardio e os 15 min registados?')
+confirmNext(page, 'Remover o cardio e os 15 min registados?', { accept: true })
 await livre.getByRole('button', { name: 'Remover cardio' }).click()
 assert(await cardio(livre).count() === 0, 'removing it leaves the session without one')
 await openAddChoice(livre)

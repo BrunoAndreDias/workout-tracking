@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { addGym, appUrl, assert, createWorkoutPlan, openFresh, openPage, openWorkoutTab, readStored, reloadApp, synced, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL + '#treino')
 
 const plant = (select, label, value) => select.evaluate((s, [l, v]) => s.append(new Option(l, v)), [label, value])

@@ -239,9 +239,9 @@ function ExerciseList({ exercises }: { exercises: readonly Exercise[] }) {
   const [shelf, setShelf] = useState<Shelf>('chest')
   const searching = query.trim() !== ''
   const matches = nameMatcher(query)
-  const onShelf = (name: string, entry?: CatalogEntry) => (shelf === 'changed' ? isChanged(state, name) : shelf === 'own' ? !entry : entry?.muscle === shelf)
-  const shown = (name: string, entry?: CatalogEntry) => (searching ? matches(name) : onShelf(name, entry))
-  const own = exercises.filter((e) => !catalogEntry(e.name) && shown(e.name))
+  const onShelf = (name: string, entry: CatalogEntry | undefined) => (shelf === 'changed' ? isChanged(state, name) : shelf === 'own' ? !entry : entry?.muscle === shelf)
+  const shown = (name: string, entry: CatalogEntry | undefined) => (searching ? matches(name) : onShelf(name, entry))
+  const own = exercises.filter((e) => !catalogEntry(e.name) && shown(e.name, undefined))
   const catalog = CATALOG.filter((e) => shown(e.name, e))
   const chip = (id: Shelf, label: string) => (
     <button key={id} type="button" className="filter-chip" aria-pressed={!searching && shelf === id} onClick={() => (setShelf(id), setQuery(''))}>

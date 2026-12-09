@@ -33,7 +33,7 @@ const FULL = {
 
 describe('workout sessions at the current version', () => {
   it('saves every optional key and reads each one back', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(storedSessions([FULL]))))
     expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: 6, sessions: [FULL] })
@@ -120,7 +120,7 @@ describe('a document this build refuses', () => {
 
 describe('the text a sessions save writes', () => {
   it('is what JSON.stringify writes for the whole document, with every optional key', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sessions = expectPresent(parseWorkoutSessions({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL, { ...FULL, id: 's2' }] }))
     expect(openOn(storage).saveStore('workoutSessions', sessions)).toBe(true)
     expect(storage.data[ADDRESS]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }))

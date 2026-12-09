@@ -7,7 +7,7 @@ const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b
 
 for (const mobile of [true, false]) {
   const where = mobile ? 'phone' : 'desktop'
-  const { page, noErrors } = await openPage(browser, { mobile, expectErrors: [FAILED_LOAD] })
+  const { page, noErrors } = await openPage(browser, { mobile, expectErrors: [FAILED_LOAD], today: null })
   const posted = []
   let stalls = false
   const feedbackRoute = (route) => {

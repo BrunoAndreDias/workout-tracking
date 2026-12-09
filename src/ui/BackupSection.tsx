@@ -78,15 +78,15 @@ export function BackupSection({ page }: { page: PageData }) {
           </>
         )}
       </div>
-      {error && !incoming && <Notice tone="error">{error}</Notice>}
+      {error && !incoming && <Notice tone="error" className={null}>{error}</Notice>}
       {incoming && (
-        <Panel eyebrow="Importar dados" title="Cópia de segurança" onClose={() => setIncoming(null)}>
+        <Panel eyebrow="Importar dados" title="Cópia de segurança" onClose={() => setIncoming(null)} head={null} onEscape={null}>
           <div className="panel-body">
             <p className="backup-summary">{describeBackup(incoming)}</p>
             <p className="hint-text">
               “Juntar” mantém os teus planos de treino, treinos e material; do ficheiro só entram os que ainda não tens. “Substituir tudo” apaga o que tens agora.
             </p>
-            {error && <Notice tone="error">{error}</Notice>}
+            {error && <Notice tone="error" className={null}>{error}</Notice>}
           </div>
           <div className="panel-foot form-actions">
             <button type="button" className="primary" onClick={() => apply('merge')}>

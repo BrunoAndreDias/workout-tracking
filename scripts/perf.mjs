@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
 import { createWorkoutPlan, fetchServerStores, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, saveStore, synced, todayIso } from '../e2e/_driver.mjs'
 import { cliArgs, positiveInteger } from './cliArgs.ts'
-import { startTestServer } from './testServer.mjs'
+import { START_TIMEOUT_MS, startTestServer } from './testServer.mjs'
 import { perfRecord } from './perfRecord.ts'
 import { METRICS, writeStatus } from './perfStatus.mjs'
 
@@ -32,11 +32,11 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
 
 async function startServer(dir) {
   if (!opts['no-build']) execFileSync('npx', ['vite', 'build', '--logLevel', 'error', ...(opts.profile ? ['--minify', 'false'] : [])], { cwd: dir, stdio: 'inherit' })
-  return { dir, ...(await startTestServer({ cwd: dir, mode: 'serve' })) }
+  return { dir, ...(await startTestServer({ cwd: dir, port: null, mode: 'serve', dir: null, detach: false, fakeGh: false, timeoutMs: START_TIMEOUT_MS })) }
 }
 
 async function seed(browser, url) {
-  const { page } = await openPage(browser)
+  const { page } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
   await page.goto(url + '#treino')
   await openWorkoutTab(page, 'Plano de treino')
   await createWorkoutPlan(page, { name: 'Upper/Lower', days: 4 })
@@ -128,7 +128,7 @@ const shown = async (cdp) => {
 
 async function measureOnce(browser, url, expected) {
   await restoreStores(url, expected.stores)
-  const { page, errors } = await openPage(browser, { mobile: true })
+  const { page, errors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
   const context = page.context()
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`))
   const cdp = await context.newCDPSession(page)
@@ -201,7 +201,7 @@ async function profile(page, cdp, label, work) {
 
 async function profileRun(url) {
   const browser = await chromium.launch()
-  const { page } = await openPage(browser, { mobile: true })
+  const { page } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
   await page.addInitScript(PAINT_OBSERVER)

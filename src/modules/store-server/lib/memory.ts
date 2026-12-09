@@ -19,7 +19,7 @@ export interface MemoryStoreServer extends StoreServer {
 
 const SERVER_ERROR = { kind: 'broken', status: 500, body: null } as const
 
-export function memoryStoreServer(initial: StoreList = {}): MemoryStoreServer {
+export function memoryStoreServer(initial: StoreList): MemoryStoreServer {
   const stores = new Map<StoreAddress, Stored>()
   for (const [address, stored] of Object.entries(initial)) if (isStoreAddress(address) && stored) stores.set(address, stored)
   let listThrows: Error | null = null

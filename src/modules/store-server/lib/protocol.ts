@@ -31,9 +31,9 @@ type Listed = { readonly kind: 'doc'; readonly doc: string; readonly rev: number
 
 export type Listing = Partial<Record<StoreAddress, Listed>>
 
-const STORES_PATH = '/api/stores'
+export const STORES_PATH = '/api/stores'
 
-export const storePath = (address?: StoreAddress): string => (address === undefined ? STORES_PATH : `${STORES_PATH}/${encodeURIComponent(address)}`)
+export const storePath = (address: StoreAddress): string => `${STORES_PATH}/${encodeURIComponent(address)}`
 
 export const currentReply = (stored: Stored | null): CurrentReply => stored ?? { doc: null, rev: 0 }
 

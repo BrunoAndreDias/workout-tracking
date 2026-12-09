@@ -156,7 +156,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
   const catalogRow = (e: CatalogEntry) => row(e.name, MUSCLE_LABEL[e.muscle])
 
   return (
-    <Panel eyebrow={eyebrow} title={current === null ? 'Adicionar exercício' : 'Trocar exercício'} onClose={onClose} head={head}>
+    <Panel eyebrow={eyebrow} title={current === null ? 'Adicionar exercício' : 'Trocar exercício'} onClose={onClose} head={head} onEscape={null}>
       <div ref={listRef} className="panel-body">
         <BodySprite />
         {!gym && <p className="muted hint picker-hint">Marca o material que tens em Treino → Material, e o que dá para fazer aparece primeiro.</p>}
@@ -185,7 +185,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
         {q && same.length + others.length + own.length === 0 && <p className="results-hint">{nothingFound(q)}</p>}
         {q && !exact && (
           <button type="button" className="create-btn" onClick={() => pick(q)}>
-            <PlusIcon />
+            <PlusIcon size={16} />
             Criar {quoted(q)}
           </button>
         )}

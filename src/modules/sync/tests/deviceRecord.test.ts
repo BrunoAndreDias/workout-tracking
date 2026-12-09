@@ -123,7 +123,7 @@ describe('sync bookkeeping this build cannot read', () => {
 describe('sync bookkeeping this build writes', () => {
   it('carries its version, so a newer build that adds a key is not taken for this one', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     expect(JSON.parse(storage.data[META])).toEqual({ version: 1, revs: { [EXERCISES]: 1 }, pending: [] })
   })

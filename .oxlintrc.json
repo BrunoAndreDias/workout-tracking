@@ -22,10 +22,11 @@
         "assertionStyle": "never"
       }
     ],
-    "treino-db/one-real-database-check": "error"
+    "treino-db/one-real-database-check": "error",
+    "treino/required-params": "error"
   },
   "jsPlugins": [
-    "./lint/no-comments.mjs",
+    "./lint/treino.mjs",
     "./lint/server-replies.mjs",
     "./lint/no-brand-casts.mjs",
     "./lint/real-database.mjs"
@@ -60,6 +61,19 @@
       ],
       "rules": {
         "treino-db/one-real-database-check": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/tests/**",
+        "**/*Fixtures.ts",
+        "**/fixtures.ts",
+        ".sandcastle/**"
+      ],
+      "rules": {
+        "treino/required-params": "off"
       }
     }
   ]

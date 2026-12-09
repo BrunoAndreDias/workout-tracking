@@ -52,13 +52,13 @@ function start(): Worker {
   return worker
 }
 
-const post = (message: WorkerRequest, transfer: Transferable[] = []) => start().postMessage(message, transfer)
+const post = (message: WorkerRequest, transfer: Transferable[]) => start().postMessage(message, transfer)
 
 export function warmUp(onProgress: (p: Progress) => void): Promise<void> {
   progressListeners.add(onProgress)
   if (!ready) {
     ready = new Promise<void>((resolve, reject) => { settleReady = { resolve, reject } })
-    post({ type: 'warmUp' })
+    post({ type: 'warmUp' }, [])
   }
   return ready.finally(() => progressListeners.delete(onProgress))
 }

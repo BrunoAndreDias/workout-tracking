@@ -62,7 +62,7 @@ export function WorkoutPlanEditor({ today }: Props) {
             </button>
           ))}
           <button type="button" className="tab tab-add" aria-current={creating ? 'page' : undefined} disabled={readOnly} onClick={() => setCreating(true)}>
-            <PlusIcon />
+            <PlusIcon size={16} />
             Novo plano
           </button>
         </nav>
@@ -91,7 +91,7 @@ export function WorkoutPlanEditor({ today }: Props) {
                 Blocos
               </h3>
               <button type="button" className="text-btn" disabled={readOnly} onClick={addBlock}>
-                <PlusIcon />
+                <PlusIcon size={16} />
                 Novo bloco
               </button>
             </header>

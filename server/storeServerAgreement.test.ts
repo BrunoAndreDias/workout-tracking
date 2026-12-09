@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { asHandler } from './json.ts'
 import { MAX_BODY_BYTES, openStores, storeEndpoint } from './storeApi.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { httpStoreServer } from '../src/modules/store-server/storeServer.ts'
+import { httpStoreServer, STORE_TIMEOUTS } from '../src/modules/store-server/storeServer.ts'
 import type { StoreServer } from '../src/modules/store-server/storeServer.ts'
 import { memoryStoreServer } from '../src/modules/store-server/memoryStoreServer.ts'
 import { listenOnFreePort } from './tests/listen.ts'
@@ -27,7 +27,7 @@ async function realServer(): Promise<StoreServer> {
     stores.close()
     rmSync(dir, { recursive: true, force: true })
   }
-  return httpStoreServer({ fetch, origin: url.href })
+  return httpStoreServer({ fetch, origin: url.href, ...STORE_TIMEOUTS })
 }
 
 const script = async (server: StoreServer) => [
@@ -46,7 +46,7 @@ const script = async (server: StoreServer) => [
 describe('the in-memory Store server', () => {
   it('answers a script of lists and saves as the real server does', async () => {
     const real = await script(await realServer())
-    expect(await script(memoryStoreServer())).toEqual(real)
+    expect(await script(memoryStoreServer({}))).toEqual(real)
     expect(real.map((outcome) => outcome.kind)).toEqual(['ok', 'ok', 'ok', 'ok', 'conflict', 'conflict', 'refused', 'ok', 'ok', 'ok'])
     expect(real[8]).toEqual({ kind: 'ok', stores: { [PLANS]: { kind: 'unchanged', rev: 2 }, [EXERCISES]: { kind: 'doc', doc: '{"e":1}', rev: 1 } } })
   })

@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { appUrl, assert, loadApp, longDate, openFresh, openPage, todayIso } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
 await openFresh(page, URL)
 
 const tabs = page.getByRole('navigation', { name: 'Treino' })

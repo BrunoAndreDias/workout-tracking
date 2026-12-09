@@ -6,8 +6,8 @@ interface Props {
   eyebrow: string
   title: string
   onClose: () => void
-  head?: ReactNode
-  onEscape?: () => void
+  head: ReactNode
+  onEscape: (() => void) | null
   children: ReactNode
 }
 
@@ -21,7 +21,7 @@ document.addEventListener(
   true,
 )
 
-export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, children }: Props) {
+export function Panel({ eyebrow, title, onClose, head, onEscape, children }: Props) {
   const titleId = useId()
   const ref = useRef<HTMLDivElement>(null)
   const returnTo = useRef(opener)
@@ -57,7 +57,7 @@ export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, child
           if (document.hasFocus() && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.focus()
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') onEscape()
+          if (e.key === 'Escape') (onEscape ?? onClose)()
         }}
       >
         <div className="panel-top">

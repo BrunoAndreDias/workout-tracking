@@ -1,7 +1,7 @@
 export interface ShowOptions {
   from: string
   dir: string
-  port?: string | number
+  port: number | null
   open: boolean
 }
 

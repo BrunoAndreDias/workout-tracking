@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
 import type { EquipmentAction } from './domain/equipment.ts'
 import type { PageData } from './modules/page-data/pageData.ts'
@@ -10,6 +10,7 @@ import { FeedbackButton } from './ui/FeedbackButton.tsx'
 import { ReadOnlyLine } from './ui/ReadOnlyLine.tsx'
 import { ReadOnlyContext } from './ui/readOnlyContext.ts'
 import { StorageSessionContext } from './ui/storageSessionContext.ts'
+import { useCrashOnThrow } from './ui/useCrashOnThrow.ts'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { WorkoutStoreContext } from './ui/workoutStoreContext.ts'
 import { WorkoutView } from './ui/WorkoutView.tsx'
@@ -40,22 +41,6 @@ function useToday(): IsoDate {
     }
   }, [])
   return today
-}
-
-function useCrashOnThrow<A>(change: (action: A) => void): (action: A) => void {
-  const [, crash] = useState<null>(null)
-  return useCallback(
-    (action: A) => {
-      try {
-        change(action)
-      } catch (error) {
-        crash(() => {
-          throw error
-        })
-      }
-    },
-    [change],
-  )
 }
 
 export default function App({ page }: { page: PageData }) {

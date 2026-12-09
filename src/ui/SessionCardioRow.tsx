@@ -4,6 +4,7 @@ import type { CardioRow } from '../modules/workout-session/sessionCard.ts'
 import { CountField } from './CountField.tsx'
 import { CheckIcon, CloseIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { confirmRemoval, removeCardioQuestion } from './removals.ts'
 import { CARDIO, CARDIO_MINUTES } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -19,7 +20,7 @@ export function SessionCardioRow({ sessionId, cardio }: Props) {
     <div className="lift lift-cardio" role="group" aria-label={CARDIO}>
       <div className="lift-head">
         <h3 className="lift-name">{CARDIO}</h3>
-        <button type="button" className="icon-btn" aria-label="Remover cardio" disabled={readOnly} onClick={() => dispatch({ type: 'removeSessionCardio', sessionId })}>
+        <button type="button" className="icon-btn" aria-label="Remover cardio" disabled={readOnly} onClick={() => confirmRemoval(removeCardioQuestion(cardio.minutes)) && dispatch({ type: 'removeSessionCardio', sessionId })}>
           <CloseIcon />
         </button>
       </div>

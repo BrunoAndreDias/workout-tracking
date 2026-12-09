@@ -250,6 +250,8 @@ export const STORE_REQUESTS = `**${storePath()}**`
 
 export const isStoreRequest = (request, name) => request.url().endsWith(storePath(STORE_ADDRESS[name]))
 
+export const storeSent = (page, name) => page.waitForResponse((res) => res.request().method() === 'PUT' && isStoreRequest(res.request(), name))
+
 export async function failStoreRequests(page, { method, store, status } = {}) {
   let failed = 0
   const matches = (request) => (!method || request.method() === method) && (!store || isStoreRequest(request, store))

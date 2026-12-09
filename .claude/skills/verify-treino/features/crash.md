@@ -6,8 +6,9 @@ When the app fails to start, a render throws, or saving a store as the app runs 
 
 - `crash-start` shows the crash page when starting fails: the sync start, loading the app's code (`main.tsx`), or a store's parser throwing while Page Data opens the stores (a bug: no stored document can cause it, so only unit tests drive it).
 - `crash-render` shows it when any component throws while rendering (`RootErrorBoundary`).
-- `crash-save` shows it when saving a store after a change throws in the app's own code, such as its serialiser, instead of the storage-full line. Page Data saves as it applies the change, and `<App>` rethrows the error while rendering, so the boundary catches it. Only `getItem`, `setItem` and the copy kept before a replace count as the storage refusing. No browser check drives it, since it needs a bug; `src/modules/storage/tests/stores.test.ts` covers it. Applying a Backup that hits such a bug puts the stores back and shows no crash page (`backup.md`).
-- `crash-export` downloads the Backup from localStorage. A store left out (a parser that throws included, logged to the console), or an export that throws, shows the same inline `alert` as the export at the bottom of `Treino` (`backup.md`).
+- `crash-save` shows it when saving a store after a change throws in the app's own code, such as its serialiser, instead of the storage-full line. Page Data saves as it applies the change, and `<App>` rethrows the error while rendering, so the boundary catches it. Only `getItem`, `setItem` and the copy kept before a replace count as the storage refusing, and only when they throw a `DOMException` (ADR-0046). No browser check drives it, since it needs a bug; `src/modules/storage/tests/stores.test.ts` covers it. Applying a Backup that hits such a bug puts the stores back and shows no crash page (`backup.md`).
+- `crash-export` downloads the Backup from localStorage. A store left out shows the same inline `alert` as the export at the bottom of `Treino` (`backup.md`). An export that throws, the download or a bug such as a parser or a storage read throwing anything but a `DOMException`, is logged and shows `Não foi possível exportar os dados.`: the crash page is the way out, so a bug there does not crash again.
+- `crash-export-bug` shows the crash page when the export in `Dados` throws in the app's own code, instead of an export message (ADR-0046).
 - `crash-reload` reloads the page.
 
 ## How to get to it (user POV)
@@ -23,6 +24,7 @@ Preconditions: a fresh `openApp`, or a server seeded with `e2e/fixtures/treino-b
 - **Export.** `app.download(page.getByRole('button', { name: 'Exportar dados' }))`: `treino-<today>.json`, and its `stores` equal what the server held. `e2e/crash.mjs` drives all of this, but not the skipped store.
 - **Skipped store.** `putStore(page, APP_URL, 'equipment', { version: 999 })`, then the failed start and `Exportar dados`: `getByRole('alert')` reads `Não foi possível exportar: material. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.`, and the file has no `equipment`.
 - **Failed export.** The driver's `failExport(page)`, then `Exportar dados`: `getByRole('alert')` reads `Não foi possível exportar os dados.` `e2e/crash.mjs` drives this.
+- **Export bug.** On the loaded app, `page.evaluate(() => { Storage.prototype.getItem = () => { throw new TypeError('export bug') } })`, then `Exportar dados` in `Dados`: the crash page shows. Its `Exportar dados` then shows `Não foi possível exportar os dados.` Put `getItem` back before `Recarregar`. Pass `/export bug/` in `expectErrors`. `e2e/crash.mjs` drives this.
 
 ## Gotchas
 

@@ -14,6 +14,7 @@ import { ExercisePicker } from './ExercisePicker.tsx'
 import { formatPlanned, formatSetsDone } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
+import { confirmRemoval, removeExerciseQuestion, removeSetQuestion } from './removals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -140,7 +141,7 @@ function Lift({ sessionId, lift }: LiftProps) {
             Fechar
           </button>
         )}
-        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
+        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
           <CloseIcon />
         </button>
       </div>
@@ -172,7 +173,7 @@ function Lift({ sessionId, lift }: LiftProps) {
             >
               <CheckIcon />
             </button>
-            <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
+            <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeSetQuestion(name, index, set)) && dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
               <CloseIcon size={14} />
             </button>
           </li>

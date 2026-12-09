@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { done, note, PEITO, pending, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
+import { date, done, note, PEITO, pending, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import type { SessionCardio, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
 import { describeSession } from '../sessionCard.ts'
@@ -40,6 +40,12 @@ describe('the rows of the session card', () => {
   it('counts the done sets and folds an Exercise away once every set is done', () => {
     const { rows } = card(mid)
     expect([SUPINO, REMO, SQUAT].map((id) => [lift(rows, id).done, lift(rows, id).complete])).toEqual([[2, true], [1, false], [0, false]])
+  })
+
+  it('counts the After-effects noted for each Exercise, not those for the session', () => {
+    const after = [SUPINO, SUPINO, null].map((exerciseId) => ({ date: date('2026-10-07'), exerciseId, note: note('Dor') }))
+    const { rows } = card({ ...mid, after })
+    expect([SUPINO, REMO].map((id) => lift(rows, id).afterEffects)).toEqual([2, 0])
   })
 
   it('an Exercise with no sets is not complete', () => {

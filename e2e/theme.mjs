@@ -36,7 +36,7 @@ for (const unknown of ['sepia', 'toString']) {
 }
 await page.addInitScript(() => {
   Storage.prototype.getItem = () => {
-    throw new Error('storage blocked')
+    throw new DOMException('storage blocked', 'SecurityError')
   }
 })
 await page.emulateMedia({ colorScheme: 'dark' })

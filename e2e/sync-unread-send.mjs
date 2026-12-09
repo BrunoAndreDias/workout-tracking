@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, failedLine, failReadAfterNextWrite, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readServerStore, serverGyms, SHOTS, synced, unreadLine } from './_driver.mjs'
+import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, failedLine, failReadAfterNextWrite, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readServerStore, serverGyms, SHOTS, storeSent, synced, unreadLine } from './_driver.mjs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 const URL = appUrl()
 
@@ -21,10 +21,10 @@ assert(await noHorizontalScroll(page), 'the unread line fits a 390 px phone')
 assert(await serverGyms(page, URL) === 'Casa', 'the store that could not be read is not sent in that page')
 
 await openWorkoutTab(page, 'Plano de treino')
+const planSent = storeSent(page, 'workoutPlans')
 await createWorkoutPlan(page, { name: 'Força' })
-const planSent = async () => (await readServerStore(page, URL, 'workoutPlans'))?.plans.some((plan) => plan.name === 'Força')
-for (let tries = 0; tries < 50 && !(await planSent()); tries++) await page.waitForTimeout(100)
-assert(await planSent(), 'the other stores are still sent')
+await planSent
+assert((await readServerStore(page, URL, 'workoutPlans'))?.plans.some((plan) => plan.name === 'Força'), 'the other stores are still sent')
 
 await clickAndReload(page, unread.getByRole('button', { name: 'Recarregar' }))
 await synced(page)

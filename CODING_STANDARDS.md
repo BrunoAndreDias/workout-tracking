@@ -14,19 +14,9 @@ The `treino/required-params` lint refuses optional parameters. What it cannot se
 
 ## Types
 
-Oxlint refuses `any` and every assertion but `as const`. What it cannot see: a type that varies by caller gets a generic constrained to the real thing (`DaysOf<S extends Split>`, not `<S>`), and a third-party `any` is narrowed once, at the edge, and kept out of exported signatures.
-
-## Control flow
-
-### A switch over a union names every member
-
-A `switch` on a union type lists every member as its own `case`, even the ones that share a branch. A `default` that absorbs the leftover members also absorbs the member someone adds later, and that member takes the fallback branch without anyone deciding it should. Without a `default`, TypeScript flags each switch that misses the new member.
+Oxlint refuses `any`, every assertion but `as const`, a switch over a union that does not name every member, and a promise nobody awaits, catches or marks `void`. What it cannot see: a type that varies by caller gets a generic constrained to the real thing (`DaysOf<S extends Split>`, not `<S>`), and a third-party `any` is narrowed once, at the edge, and kept out of exported signatures.
 
 ## Errors
-
-### Every promise is awaited, handled or marked void
-
-A promise nobody awaits loses its rejection. The failure becomes an unhandled rejection instead of an error the caller sees, and the work may still be running after the caller has moved on. Await it, or `.catch` it where it is made. When fire-and-forget is the intent, write `void promise`. Don't pass an async function where a `void` callback is expected (an event listener, `forEach`), because nothing there awaits or catches what it returns.
 
 ### A `try` holds only what can fail outside the app
 

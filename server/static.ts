@@ -1,9 +1,8 @@
 import { readFile } from 'node:fs/promises'
-import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { endCompressed } from './compress.ts'
-import { decodePath, requestUrl } from './json.ts'
-import type { Endpoint } from './json.ts'
+import { decodePath, listener, requestUrl } from './json.ts'
+import type { Endpoint, Listener } from './json.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -21,8 +20,8 @@ export const CROSS_ORIGIN_ISOLATION = { 'cross-origin-opener-policy': 'same-orig
 
 const isMissing = (e: unknown) => e instanceof Error && 'code' in e && typeof e.code === 'string' && ['ENOENT', 'EISDIR', 'ENOTDIR'].includes(e.code)
 
-export function staticHandler(distDir: string, api: Endpoint) {
-  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+export function staticHandler(distDir: string, api: Endpoint): Listener {
+  return listener(async (req, res) => {
     const url = requestUrl(req)
     const pathname = url && decodePath(url.pathname)
     if (!url || pathname === null) {
@@ -49,5 +48,5 @@ export function staticHandler(distDir: string, api: Endpoint) {
       if (!res.headersSent) res.writeHead(500)
       res.end()
     }
-  }
+  })
 }

@@ -1,7 +1,7 @@
 import { createServer, request } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { asHandler, decodePath, endpoint, readBody, send } from './json.ts'
+import { asHandler, decodePath, endpoint, listener, readBody, send } from './json.ts'
 import { listenOnFreePort } from './tests/listen.ts'
 
 let close = () => {}
@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 async function listen(handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void) {
-  const server = createServer((req, res) => void handler(req, res))
+  const server = createServer(listener(async (req, res) => handler(req, res)))
   const url = await listenOnFreePort(server)
   close = () => server.close()
   return url.href
@@ -82,6 +82,21 @@ describe('server replies', () => {
 
     expect(reply.status).toBe(200)
     expect(await reply.text()).toBe('partial')
+  })
+})
+
+describe('listener', () => {
+  it('logs a handler that rejects and answers 500 instead of leaving the rejection unhandled', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const url = await listen(async () => {
+      throw new Error('boom')
+    })
+
+    const reply = await fetch(url)
+
+    expect(reply.status).toBe(500)
+    expect(await reply.json()).toEqual({ error: 'internal' })
+    expect(logged).toHaveBeenCalledWith('GET / failed', new Error('boom'))
   })
 })
 

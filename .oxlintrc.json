@@ -1,5 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": {
+    "typeAware": true
+  },
   "plugins": [
     "react",
     "typescript",
@@ -27,7 +30,18 @@
     "typescript/no-explicit-any": "error",
     "no-throw-literal": "error",
     "treino-review/fetch-through-request-json": "error",
-    "treino-review/no-undefined-in-to-match-object": "error"
+    "treino-review/no-undefined-in-to-match-object": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/unbound-method": "off",
+    "typescript/no-base-to-string": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/no-redundant-type-constituents": "off",
+    "typescript/no-duplicate-type-constituents": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/no-implied-eval": "off"
   },
   "jsPlugins": [
     "./lint/treino.mjs",

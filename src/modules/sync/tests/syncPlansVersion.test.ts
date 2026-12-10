@@ -5,7 +5,7 @@ import { createStorageSession } from '../../storage/session.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { B, P, TODAY } from '../../../domain/workoutFixtures.ts'
 import { NO_PLANS, plansAfter } from '../../workout-plan/plansAfter.ts'
-import { plansToDoc } from '../../workout-plan/plansDocument.ts'
+import { plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
 import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 
@@ -44,7 +44,7 @@ describe('Workout Plans at version 5 and a copy still on version 4', () => {
     expect(server.stores.get(PLANS)).toEqual({ doc: V4_PLANS, rev: 3 })
     page.saveStore('workoutPlans', V5_STATE)
     await sync.flush()
-    expect(JSON.parse(server.stores.get(PLANS)?.doc ?? 'null')).toMatchObject({ version: 6 })
+    expect(JSON.parse(server.stores.get(PLANS)?.doc ?? 'null')).toMatchObject({ version: WORKOUT_PLANS_SCHEMA_VERSION })
     expect(sync.status()).toBe('connected')
   })
 

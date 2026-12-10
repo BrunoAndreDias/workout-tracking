@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { failingStorage, memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
 
 const ADDRESS = STORE_ADDRESS.exercises
-const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
+const SAVED = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"}]}`
 
 describe('a store never saved or saved as empty text', () => {
   it('loads fresh and is neither exported nor named as left out', () => {

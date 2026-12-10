@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { failingStorage, fullStorage, memoryStorage } from '../memoryStorage.ts'
 import { createStorageSession } from '../session.ts'
 import { createStorageWarning } from '../warning.ts'
@@ -7,7 +8,7 @@ import { ids } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
 
 const ADDRESS = STORE_ADDRESS.exercises
-const SAVED = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
+const SAVED = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"}]}`
 const row = [{ id: ids.exercise('x2'), name: 'Remada' }]
 
 describe('a storage session', () => {

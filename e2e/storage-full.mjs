@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -45,7 +45,7 @@ assert(!(await keys()).some((k) => k.includes(':migrated:')), 'no copy was kept'
 await reloadApp(old)
 await synced(old)
 assert((await keys()).some((k) => k.startsWith(`${STORE_ADDRESS.workoutSessions}:migrated:`)), 'a start with room keeps the copy')
-assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutSessions)).version === 6, 'and then saves the sessions at version 6')
+assert(JSON.parse(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutSessions)).version === WORKOUT_SESSIONS_SCHEMA_VERSION, 'and then saves the sessions at the current version')
 assert(await storageFullLine(old).count() === 0, 'and the line is gone')
 
 noErrors()

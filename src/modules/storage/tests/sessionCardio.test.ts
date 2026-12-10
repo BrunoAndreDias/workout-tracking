@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
+import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { exportBackupFrom } from '../session.ts'
 import { done, session, SUPINO } from '../../../domain/workoutFixtures.ts'
@@ -12,14 +12,14 @@ const LIFT = { exerciseId: SUPINO, sets: [done(8, 60)] }
 const PLAIN = session('s1', '2026-10-06', [LIFT])
 const WITH_CARDIO: WorkoutSession = { ...PLAIN, cardio: { done: true, minutes: 25, at: 1 } }
 const doc = (version: number, s: object) => ({ version, sessions: [s] })
-const withCardio = (cardio: unknown) => doc(6, { ...PLAIN, cardio })
+const withCardio = (cardio: unknown) => doc(WORKOUT_SESSIONS_SCHEMA_VERSION, { ...PLAIN, cardio })
 
 describe('a Workout Session’s Cardio in the sessions document', () => {
-  it('is saved at version 6 and reads back', () => {
+  it('is saved at the current version and reads back', () => {
     const storage = memoryStorage({})
     const page = openOn(storage)
     page.saveStore('workoutSessions', [WITH_CARDIO])
-    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toMatchObject({ version: 6 })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toMatchObject({ version: WORKOUT_SESSIONS_SCHEMA_VERSION })
     expect(page.loadAll().workoutSessions).toEqual([WITH_CARDIO])
   })
 

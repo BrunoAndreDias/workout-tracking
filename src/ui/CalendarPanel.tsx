@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { addMonths, monthOf, monthWeeks, readsAsCardio, sessionsInMonth } from '../domain/calendar.ts'
 import type { IsoDate } from '../domain/types.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
@@ -23,6 +23,7 @@ const sessionLine = (session: WorkoutSession, plans: readonly WorkoutPlan[]) =>
 export function CalendarPanel({ date, today, onPick, onClose }: Props) {
   const { state } = useWorkouts()
   const [month, setMonth] = useState(() => monthOf(date))
+  const nextMonth = useRef<HTMLButtonElement>(null)
   const byDate = sessionsInMonth(state.sessions, month)
   const title = formatMonthYear(month)
   const logged = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b))
@@ -33,11 +34,18 @@ export function CalendarPanel({ date, today, onPick, onClose }: Props) {
         <ChevronIcon left />
       </button>
       {month !== monthOf(today) && (
-        <button type="button" className="link-btn" onClick={() => setMonth(monthOf(today))}>
+        <button
+          type="button"
+          className="link-btn"
+          onClick={() => {
+            setMonth(monthOf(today))
+            nextMonth.current?.focus()
+          }}
+        >
           Este mês
         </button>
       )}
-      <button type="button" className="icon-btn" aria-label="Mês seguinte" onClick={() => setMonth(addMonths(month, 1))}>
+      <button ref={nextMonth} type="button" className="icon-btn" aria-label="Mês seguinte" onClick={() => setMonth(addMonths(month, 1))}>
         <ChevronIcon left={false} />
       </button>
     </div>

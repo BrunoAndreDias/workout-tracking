@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
-import { isRetiredPlans, parseWorkoutPlans } from '../src/modules/workout-plan/plansDocument.ts'
+import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
 import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
 import { watchDialogs } from './_dialogs.mjs'
 
-export { toIsoDate }
+export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
+export { EXERCISES_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
+export { EQUIPMENT_SCHEMA_VERSION } from '../src/domain/equipmentStorage.ts'
 export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'

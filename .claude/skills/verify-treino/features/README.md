@@ -12,8 +12,8 @@ This directory is the maintained source for verifying what a user can do in Trei
 ## Driving conventions
 
 - Reach things by role and accessible name. Labels are in Portuguese and must match exactly, including accents and curly quotes.
-- Panels are `role=dialog`. Wait for `dialog.waitFor({ state: 'detached' })` after a confirm before asserting on the plan.
-- Name fields (the `<label>: <name>. Clica para renomear` buttons and the plan title) save on Enter and on blur, and Escape drops the draft. A blank or unchanged name saves nothing.
+- Panels are native modal `<dialog>`s (`Panel`, opened with `showModal()`): focus stays inside, Escape or a click on the dimmed area beside the panel closes it, and closing returns focus to the button that opened it. Wait for `dialog.waitFor({ state: 'detached' })` after a confirm before asserting on the plan.
+- Name fields (the `<label>: <name>. Clica para renomear` buttons and the plan title) are a `<form>`: Enter (or the plan title's `Guardar`) saves, and Escape (or `Cancelar`) drops the draft. Leaving the field saves nothing: a `Clica para renomear` field closes and drops its draft, the plan title's form stays open with it. A blank or unchanged name saves nothing.
 - Number fields (sets, reps, kg, weeks) save each value that parses as you type. `fill('5')` is enough, and you don't need Enter or blur. Escape puts back the value the field had when it took focus, and saves it (`e2e/number-escape.mjs`). ADR-0036 lists which fields save how.
 - Fields that add or pick something (`Nome do novo local`, `Novo material`, `Pesquisar exercício`, `Nome` in `Novo plano de treino`) sit in a form, so Enter submits them.
 - Destructive actions use `window.confirm`. The harness accepts it and records the message in `app.confirms`, so assert on that text.
@@ -49,6 +49,7 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 - [Training Blocks](./blocks.md): the blocks of a Workout Plan, with their weeks and the light switch `Semana leve`, `Começar aqui`, the week count, the new-block notice and the Exercise Runs to review.
 - [Muscle volume](./muscles.md): the `Plano de treino` aside `Músculos de <day>` and the region `Músculos por semana`, with the body heat map, the ranked list and its notes.
 - [Exercise picker](./picker.md): `Adicionar exercício` and `Trocar exercício`, with the search, the muscle-group filter, `Criar`, and each catalog Exercise's body map of where it is felt (`Alvo`, `Apoio`).
+- [Date and calendar](./calendar.md): the `Registo` date stepper and the month calendar its heading opens, with each date's sessions marked and listed.
 - [Material](./equipment.md): `Treino` → `Material`, with the Locais and their material, the user's own material, each Exercise's material with `Alterado` and `Repor`, and the picker's `Falta:` flags and order.
 - [Backup](./backup.md): export all data to a JSON file, import it with merge or replace, and reject corrupt files.
 - [Server store](./sync.md): the stores on disk, a second browser on the same server, the offline line, the broken line, the conflict line with `Recarregar`, the refused line, the storage-full line, the unread line, the read-only app of a browser that blocks its storage, and the upload of a browser's data to an empty server.

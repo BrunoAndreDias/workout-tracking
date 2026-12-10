@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, openFresh, openPage, openWorkoutTab, reloadApp, seedStored } from './_driver.mjs'
+import { appUrl, assert, openFresh, openPage, openWorkoutTab, reloadApp, seedStored, EQUIPMENT_SCHEMA_VERSION, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -8,11 +8,11 @@ await openFresh(page, URL)
 const row = (exerciseId) => ({ exerciseId, role: 'main', sets: 3, reps: { min: 8, max: 10 } })
 const runs = ['e1', 'e2', 'e3'].map((exerciseId) => ({ exerciseId, weeks: null, since: '2026-11-30' }))
 const days = [{ id: 'd1', name: 'Push', exercises: [row('e1'), row('e2'), row('e3')] }, { id: 'd2', name: 'Pull', exercises: [] }, { id: 'd3', name: 'Pernas', exercises: [] }]
-const exercises = { version: 1, exercises: [{ id: 'e1', name: '  ' }, { id: 'e2', name: ' Supino ' }, { id: 'e3', name: 'supino' }] }
-const equipment = { version: 1, custom: [{ id: 'mat:x', name: ' ' }, { id: 'mat:y', name: 'barra' }], gyms: [{ id: 'g1', name: ' Casa ', has: ['mat:x'] }, { id: 'g2', name: '', has: [] }], activeGymId: 'g1', needs: {} }
+const exercises = { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', name: '  ' }, { id: 'e2', name: ' Supino ' }, { id: 'e3', name: 'supino' }] }
+const equipment = { version: EQUIPMENT_SCHEMA_VERSION, custom: [{ id: 'mat:x', name: ' ' }, { id: 'mat:y', name: 'barra' }], gyms: [{ id: 'g1', name: ' Casa ', has: ['mat:x'] }, { id: 'g2', name: '', has: [] }], activeGymId: 'g1', needs: {} }
 await seedStored(page, URL, {
   exercises,
-  workoutPlans: { version: 6, plans: [{ id: 'p1', name: 'Força', split: 'ppf', blocks: [{ id: 'b1', name: 'Bloco A', weeks: 4, light: false, days, runs }], start: null }], activePlanId: 'p1' },
+  workoutPlans: { version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [{ id: 'p1', name: 'Força', split: 'ppf', blocks: [{ id: 'b1', name: 'Bloco A', weeks: 4, light: false, days, runs }], start: null }], activePlanId: 'p1' },
   equipment,
 })
 await reloadApp(page)

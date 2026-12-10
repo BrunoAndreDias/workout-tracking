@@ -84,4 +84,6 @@ Every test must be able to fail for a plausible bug a user or caller would see. 
 
 Never delete a test to make a check pass, and never widen a public interface to suit a test. If a test can't reach something through the public interface, that code is either dead or missing a real seam.
 
+A check names the current version of a stored document through its constant (`WORKOUT_SESSIONS_SCHEMA_VERSION`, `WORKOUT_PLANS_SCHEMA_VERSION`, `EXERCISES_SCHEMA_VERSION`, `EQUIPMENT_SCHEMA_VERSION`; e2e scripts import them from `e2e/_driver.mjs`). A literal version is for an old one on purpose, named where it is not obvious (`const V4_PLANS = 4`). A literal for the current version turns into a migration test at the next bump and still passes, so the current-version path loses its coverage unnoticed.
+
 Don't assert that a property is absent with `toMatchObject({ k: undefined })`. It passes when `k` is set to `undefined` and fails when `k` is left out. Use `expect(x).not.toHaveProperty('k')`.

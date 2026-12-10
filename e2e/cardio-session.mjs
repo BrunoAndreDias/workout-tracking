@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addPlannedCardio, appUrl, logCardio, assert, confirmNext, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, workoutDay } from './_driver.mjs'
+import { addPlannedCardio, appUrl, logCardio, assert, confirmNext, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -35,7 +35,7 @@ await typeMinutes(push, '40')
 assert(await push.getByText('Cardio feito: 40 min').count() === 1, 'one tap marks it done, and editing the minutes after keeps it done and counted')
 
 let sessions = await storedSessions()
-assert(sessions.version === 6 && JSON.stringify(sessions.sessions[0].cardio) === JSON.stringify({ done: true, minutes: 40, at: 5 }), `the session stores its Cardio at version 6 (got ${sessions.version}, ${JSON.stringify(sessions.sessions[0]?.cardio)})`)
+assert(sessions.version === WORKOUT_SESSIONS_SCHEMA_VERSION && JSON.stringify(sessions.sessions[0].cardio) === JSON.stringify({ done: true, minutes: 40, at: 5 }), `the session stores its Cardio at the current version (got ${sessions.version}, ${JSON.stringify(sessions.sessions[0]?.cardio)})`)
 assert((await readStored(page)).workoutPlans.plans[0].blocks[0].days[0].cardio.minutes === 25, 'the logged minutes never change the plan')
 
 await openWorkoutTab(page, 'Plano de treino')

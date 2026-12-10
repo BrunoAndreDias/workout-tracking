@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, confirmNext, createWorkoutPlan, openFresh, openPage, openWorkoutTab, planTabs, readStored, reloadApp } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, openFresh, openPage, openWorkoutTab, planTabs, readStored, reloadApp, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -16,7 +16,7 @@ confirmNext(page, DELETE_PLAN, { accept: true })
 await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
 await page.getByRole('heading', { name: 'Novo plano de treino' }).waitFor()
 const { workoutPlans } = await readStored(page)
-assert(JSON.stringify(workoutPlans) === JSON.stringify({ version: 6, plans: [], activePlanId: null }), 'deleting the only Workout Plan writes the empty plans, though they equal the default')
+assert(JSON.stringify(workoutPlans) === JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [], activePlanId: null }), 'deleting the only Workout Plan writes the empty plans, though they equal the default')
 await reloadApp(page)
 await openWorkoutTab(page, 'Plano de treino')
 assert(!(await planTabs(page)).includes('Força'), 'after a reload the deleted plan stays gone')

@@ -1,6 +1,8 @@
 import { block, date, done, ids, planned } from '../../../domain/workoutFixtures.ts'
 import type { BlockOf, PlanOf, WorkoutSession } from '../../../domain/workouts.ts'
 import { chartRows } from '../index.ts'
+import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 
 export const BENCH = ids.exercise('ex-bench')
 export const RDL = ids.exercise('ex-rdl')
@@ -35,9 +37,9 @@ const PLAN: PlanOf<'ppf'> = {
 }
 
 const stored = (sessions: readonly WorkoutSession[]) => ({
-  exercises: { version: 1, exercises: EXERCISES },
-  workoutPlans: { version: 6, plans: [PLAN], activePlanId: PLAN.id },
-  workoutSessions: { version: 6, sessions },
+  exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: EXERCISES },
+  workoutPlans: { version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [PLAN], activePlanId: PLAN.id },
+  workoutSessions: { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions },
 })
 
 export const rowsOf = (sessions: readonly WorkoutSession[], today = '2026-10-21') => chartRows(stored(sessions), date(today))

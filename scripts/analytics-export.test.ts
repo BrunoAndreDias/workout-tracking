@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
 import { dbPath, openStores } from '../server/storeApi.ts'
-import { date } from '../src/domain/workoutFixtures.ts'
+import { block, date, done, ids, planned, session } from '../src/domain/workoutFixtures.ts'
+import type { PlanOf } from '../src/domain/workouts.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { fakeHome } from '../server/tests/fakeHome.ts'
 import { exportCharts } from './analytics-export.ts'
@@ -29,10 +30,40 @@ function seeded() {
   return { from, to: join(dir, 'treino-analytics.sqlite'), env: {}, today: date('2026-10-21') }
 }
 
-const query = (path: string, sql: string) => {
+const BENCH = ids.exercise('ex-bench')
+const ROW = ids.exercise('ex-row')
+const CURL = ids.exercise('ex-curl')
+const NAMED_LIKE_MAIN = ids.exercise('principais')
+const PLAN: PlanOf<'ppf'> = {
+  id: ids.plan('p'),
+  name: 'Força',
+  split: 'ppf',
+  blocks: [
+    block('A', 8, [
+      { id: ids.day('a1'), name: 'Push', exercises: [planned(CURL, 'isolation'), planned(BENCH, 'main'), planned(ROW, 'secondary')] },
+      { id: ids.day('a2'), name: 'Pull', exercises: [] },
+      { id: ids.day('a3'), name: 'Full body', exercises: [] },
+    ]),
+  ],
+  start: { blockId: ids.block('A'), since: date('2026-10-05') },
+}
+
+function withPlan() {
+  const request = seeded()
+  const stores = openStores(request.from, () => new Date())
+  const exercises = [{ id: BENCH, name: 'Supino' }, { id: ROW, name: 'Remada' }, { id: CURL, name: 'Curl' }, { id: NAMED_LIKE_MAIN, name: 'Principais' }]
+  stores.put(STORE_ADDRESS.exercises, JSON.stringify({ version: 1, exercises }), 1)
+  stores.put(STORE_ADDRESS.workoutPlans, JSON.stringify({ version: 6, plans: [PLAN], activePlanId: PLAN.id }), null)
+  const sets = [CURL, BENCH, ROW].map((exerciseId) => ({ exerciseId, sets: [done(8, 50, 2)] }))
+  stores.put(STORE_ADDRESS.workoutSessions, JSON.stringify({ version: 6, sessions: [session('s1', '2026-10-06', sets, 'a1')] }), 1)
+  stores.close()
+  return request
+}
+
+const query = (path: string, sql: string, ...params: string[]) => {
   const db = new DatabaseSync(path, { readOnly: true })
   try {
-    return db.prepare(sql).all()
+    return db.prepare(sql).all(...params)
   } finally {
     db.close()
   }
@@ -116,5 +147,37 @@ describe('exportCharts', () => {
     const link = join(dirname(request.from), 'link.sqlite')
     symlinkSync(request.from, link)
     expect(() => exportCharts({ ...request, to: link })).toThrow('cannot be the Treino database')
+  })
+
+  it('writes the Role order of each set, so the dashboard sorts Roles as the app does', () => {
+    const request = withPlan()
+    exportCharts(request)
+    expect(query(request.to, 'SELECT role, role_order FROM sets ORDER BY role_order')).toEqual([
+      { role: 'main', role_order: 1 },
+      { role: 'secondary', role_order: 2 },
+      { role: 'isolation', role_order: 3 },
+    ])
+  })
+
+  it('writes no Role order for a set outside the plan', () => {
+    const request = seeded()
+    exportCharts(request)
+    expect(query(request.to, 'SELECT role, role_order FROM sets')).toEqual([{ role: null, role_order: null }])
+  })
+
+  it('offers the main lifts and each Exercise by id, so no Exercise name or id stands for the main lifts', () => {
+    const request = withPlan()
+    exportCharts(request)
+    const [main] = query(request.to, 'SELECT pick FROM exercise_picks WHERE exercise_id IS NULL').map((r) => String(r.pick))
+    expect(query(request.to, 'SELECT exercise_id FROM exercise_picks WHERE pick = ? AND exercise_id IS NOT NULL', String(main))).toEqual([{ exercise_id: BENCH }])
+    const each = query(request.to, 'SELECT pick, label, exercise_id FROM exercise_picks WHERE pick != ? ORDER BY sort, label, exercise_id', String(main))
+    expect(each.map((r) => [r.label, r.exercise_id])).toEqual([['Curl', CURL], ['Principais', NAMED_LIKE_MAIN], ['Remada', ROW], ['Supino', BENCH]])
+    expect(new Set(each.map((r) => r.pick)).size).toBe(4)
+  })
+
+  it('offers the main lifts when no plan names one', () => {
+    const request = seeded()
+    exportCharts(request)
+    expect(query(request.to, 'SELECT label FROM exercise_picks WHERE exercise_id IS NULL')).toEqual([{ label: 'Principais' }])
   })
 })

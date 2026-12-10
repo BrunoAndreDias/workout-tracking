@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { changeEquipment } from './equipment.ts'
-import type { EquipmentAction, EquipmentState } from './equipment.ts'
+import type { EquipmentAction } from './equipment.ts'
 import { CASA, ELASTICOS, ids, material } from './workoutFixtures.ts'
 
 const UNKNOWN = ids.material('mat:nada')
 const GINASIO = ids.gym('gym-ginasio')
 const state = material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' })
 
-function expectRefused(action: EquipmentAction, rule: string, from: EquipmentState = state) {
-  expect(changeEquipment(from, action)).toEqual({ kind: 'refused', reason: { change: action.type, rule } })
+function expectRefused(action: EquipmentAction, rule: string) {
+  expect(changeEquipment(state, action)).toEqual({ kind: 'refused', reason: { change: action.type, rule } })
 }
 
 describe('a Material or Local change says why it is refused', () => {

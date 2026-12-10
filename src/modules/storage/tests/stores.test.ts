@@ -10,7 +10,7 @@ import { openOn } from './pages.ts'
 import { recordWrites } from './recordWrites.ts'
 
 function written(save: (page: StorageSession) => boolean): Record<string, string> {
-  const storage = memoryStorage()
+  const storage = memoryStorage({})
   expect(save(openOn(storage))).toBe(true)
   return storage.data
 }
@@ -85,7 +85,7 @@ describe('saving a store', () => {
   })
 
   it('writes the default to a storage that lacks the store, as when the user changes a store back to it', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     expect(page.saveStore('exercises', [])).toBe(true)
     expect(storage.data).toEqual({ [STORE_ADDRESS.exercises]: `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[]}` })
@@ -115,7 +115,7 @@ describe('opening the stores as the app starts', () => {
     const page = openOn(storage)
     const opened = page.openAll()
     expect(opened.migrated).toEqual(['workoutSessions'])
-    expect(opened.data).toEqual({ ...openOn(memoryStorage()).loadAll(), exercises: [{ id: 'x1', name: 'Supino' }], equipment: freshEquipment() })
+    expect(opened.data).toEqual({ ...openOn(memoryStorage({})).loadAll(), exercises: [{ id: 'x1', name: 'Supino' }], equipment: freshEquipment() })
   })
 
   it('writes each migrated store at the current version and leaves every other store as it was', () => {
@@ -139,7 +139,7 @@ describe('opening the stores as the app starts', () => {
   })
 
   it('writes nothing to a storage that holds no store', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     page.saveMigrated(page.openAll())
     expect(storage.data).toEqual({})
@@ -148,7 +148,7 @@ describe('opening the stores as the app starts', () => {
 
 describe('a storage that refuses a write', () => {
   it('reports the store as unsaved until a later save of it succeeds', () => {
-    const storage = fullStorage()
+    const storage = fullStorage({})
     storage.refuse = () => true
     const page = openOn(storage)
     let changes = 0
@@ -166,7 +166,7 @@ describe('a storage that refuses a write', () => {
   })
 
   it('lets a serialiser that throws reach the caller instead of reporting storage full', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     const toJSON = () => {
       throw new TypeError('serialiser bug')
@@ -180,13 +180,13 @@ describe('a storage that refuses a write', () => {
 
 describe('loadAll', () => {
   it('gives every store under its name, in the order of the Stores, fresh in a storage that holds none', () => {
-    const data = openOn(memoryStorage()).loadAll()
+    const data = openOn(memoryStorage({})).loadAll()
     expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment'])
     expect(data).toEqual({ exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment() })
   })
 
   it('reads every store in the order of the Stores, so their unreadable copies are kept in that order', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     for (const address of STORE_ADDRESSES) storage.setItem(address, '{')
     openOn(storage).loadAll()
     const preserved = Object.keys(storage.data).filter((key) => key.includes(':unreadable:'))

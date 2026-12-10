@@ -25,7 +25,7 @@ afterEach(() => {
 
 async function changeWithLostBookkeeping() {
   const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-  const storage = fullStorage()
+  const storage = fullStorage({})
   await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
   const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
   server.down = true
@@ -41,7 +41,7 @@ async function changeWithLostBookkeeping() {
 describe('a change whose sync bookkeeping the storage refused', () => {
   it('says the storage is full until a later write of the bookkeeping succeeds', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = fullStorage()
+    const storage = fullStorage({})
     const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     storage.refuse = (key) => key === META
     sync.storage.setItem(EXERCISES, '"b"')
@@ -72,7 +72,7 @@ describe('a change whose sync bookkeeping the storage refused', () => {
   it('reaches a second device that starts after this browser’s next start', async () => {
     const { server, storage } = await changeWithLostBookkeeping()
     await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
-    const other = memoryStorage()
+    const other = memoryStorage({})
     await startSync({ storage: other, warning: page, server, ...SYNC_TIMINGS })
     expect(other.data[EXERCISES]).toBe('"edited offline"')
   })
@@ -81,7 +81,7 @@ describe('a change whose sync bookkeeping the storage refused', () => {
 describe('the synced text', () => {
   it('sends nothing at a start when the store is as last synced', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     expect(server.saves).toEqual([])
@@ -89,7 +89,7 @@ describe('the synced text', () => {
 
   it('is ignored when it was recorded at another rev than the bookkeeping’s, as after an older build took a newer copy', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     server.saveAsAnotherDevice(EXERCISES, '"b"')
     storage.data[EXERCISES] = '"b"'
@@ -113,7 +113,7 @@ describe('the synced text', () => {
 describe('a raw write with no synced text at its rev', () => {
   async function rawWriteWithoutSyncedText() {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     delete storage.data[DEVICE_ADDRESS.syncedText]
     storage.data[EXERCISES] = '"raw"'

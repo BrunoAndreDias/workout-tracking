@@ -18,7 +18,7 @@ const storeWrites = (writes: readonly string[]) => writes.filter((key) => Object
 
 describe('saving after a change', () => {
   it('saves only the Store that changed', async () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = await openPage(storage, serverWithData())
     const writes = recordWrites(storage)
     page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
@@ -29,7 +29,7 @@ describe('saving after a change', () => {
   })
 
   it('writes nothing when a change leaves every Store value as it was opened', async () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = await openPage(storage, serverWithData())
     const writes = recordWrites(storage)
     page.changeWorkouts({ type: 'activatePlan', planId: P1 })
@@ -38,7 +38,7 @@ describe('saving after a change', () => {
   })
 
   it('writes the very text a Store was read from when a change returns it to how it opened, and the server keeps its revision', async () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const server = serverWithData()
     const page = await openPage(storage, server)
     page.changeWorkouts({ type: 'activatePlan', planId: P2 })
@@ -51,7 +51,7 @@ describe('saving after a change', () => {
   })
 
   it('tells its listeners about each change', async () => {
-    const page = await openPage(memoryStorage(), serverWithData())
+    const page = await openPage(memoryStorage({}), serverWithData())
     let told = 0
     const stop = page.subscribe(() => told++)
     page.changeWorkouts({ type: 'activatePlan', planId: P2 })
@@ -62,7 +62,7 @@ describe('saving after a change', () => {
   })
 
   it('never saves a Store the browser refused to read', async () => {
-    const storage = failingStorage()
+    const storage = failingStorage({})
     storage.failRead(STORE_ADDRESS.equipment, 'always')
     const page = await openPage(storage, serverWithData())
     const writes = recordWrites(storage)
@@ -75,7 +75,7 @@ describe('saving after a change', () => {
 
 describe('saving after the frame is painted', () => {
   async function openLater() {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const scheduled: (() => void)[] = []
     const { opening, document, window } = open(storage, serverWithData(), (run) => scheduled.push(run))
     const page = await opening

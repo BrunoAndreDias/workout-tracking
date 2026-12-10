@@ -19,7 +19,7 @@ The third tab of the `Treino` view holds what the user trains with. A Local (Gym
 
 ## Driving it with session.mjs
 
-Preconditions: a fresh `openApp`. Material sits under `Treino`; nothing else is needed. For the picker, `app.workoutTab('Plano de treino')` (`createWorkoutPlan` does not switch tabs), then create a Workout Plan with `createWorkoutPlan(page, { days: 3 })` from `e2e/_driver.mjs`.
+Preconditions: a fresh `openApp`. Material sits under `Treino`; nothing else is needed. For the picker, `app.workoutTab('Plano de treino')` (`createWorkoutPlan` does not switch tabs), then create a Workout Plan with `createWorkoutPlan(page, { name: null, days: 3 })` from `e2e/_driver.mjs`.
 
 - **Open.** `openWorkoutTab(page, 'Material')` from `e2e/_driver.mjs`.
 - **Add a Local.** `addGym(page, 'Casa', ['Halteres', 'Banco plano'])` from `e2e/_driver.mjs`: the group `Local ativo` has `Casa` pressed, and `getByRole('list', { name: 'Material em Casa' }).getByRole('checkbox', { checked: true })` counts 2.

@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { addExercise, appUrl, assert, closePicker, createWorkoutPlan, exactly, FIXED_TODAY, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, readStored, SHOTS, swapExercise, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY })
+const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: false, expectErrors: [] })
 await openFresh(page, URL)
 
 const region = (name) => page.getByRole('region', { name, exact: true })
@@ -24,7 +24,7 @@ const daySets = () => pushMuscles.locator('.day-muscle').evaluateAll((els) => el
 assert(await daySets() === 'Peito 3 séries | Ombros 6 séries | Tríceps 3 séries | Abdominais 3 séries', 'beside its list, Push shows the sets of each muscle group it trains')
 await push.screenshot({ path: `${SHOTS}/workout-day-muscles.png` })
 await page.setViewportSize({ width: 375, height: 812 })
-assert(await noHorizontalScroll(page), 'Push with its muscle sets has no horizontal scroll at 375 px')
+assert(await noHorizontalScroll(page, []), 'Push with its muscle sets has no horizontal scroll at 375 px')
 await push.screenshot({ path: `${SHOTS}/workout-day-muscles-mobile.png` })
 await page.setViewportSize({ width: 1280, height: 900 })
 const weekly = region('Músculos por semana')
@@ -73,9 +73,9 @@ assert(stored.workoutPlans.version === WORKOUT_PLANS_SCHEMA_VERSION && stored.wo
 assert(stored.exercises.exercises.some((e) => e.name === 'Supino') && stored.exercises.exercises.some((e) => e.name === BENCH), 'the user’s and the catalog’s exercises are stored by name')
 
 await page.setViewportSize({ width: 390, height: 844 })
-assert(await noHorizontalScroll(page), 'Plano de treino has no horizontal scroll at 390 px')
+assert(await noHorizontalScroll(page, []), 'Plano de treino has no horizontal scroll at 390 px')
 await page.setViewportSize({ width: 375, height: 812 })
-assert(await noHorizontalScroll(page), 'and none at 375 px, with Músculos por semana')
+assert(await noHorizontalScroll(page, []), 'and none at 375 px, with Músculos por semana')
 await region('Músculos por semana').screenshot({ path: `${SHOTS}/workout-muscles-mobile.png` })
 await page.setViewportSize({ width: 390, height: 844 })
 await page.screenshot({ path: `${SHOTS}/workout-plan-mobile.png`, fullPage: true })

@@ -1,6 +1,6 @@
 import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
-import { preserveCopy, saveItem, storedText } from '../../storage/storageText.ts'
+import { presentText, preserveCopy, saveItem, storedText } from '../../storage/storageText.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import { isRecord } from '../../../domain/records.ts'
 import type { StorageReport } from '../../storage/warning.ts'
@@ -55,7 +55,7 @@ export async function readServerCopy(server: StoreServer): Promise<ServerCopy> {
   const answer = await server.list({})
   if (answer.kind === 'offline') return { kind: 'unreachable' }
   if (answer.kind === 'broken') return { kind: 'broken', status: answer.status }
-  const storage = memoryStorage()
+  const storage = memoryStorage({})
   for (const [address, listed] of Object.entries(answer.stores)) if (listed.kind === 'doc') storage.setItem(address, listed.doc)
   return { kind: 'read', storage }
 }
@@ -213,7 +213,7 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
 
   const differs = (address: StoreAddress, text: string | null): boolean => {
     const read = readOrReport(address)
-    return read.kind === 'unread' || read.text !== (text || null)
+    return read.kind === 'unread' || read.text !== presentText(text)
   }
 
   const takeReport = (address: StoreAddress) => `${address}:take` as const

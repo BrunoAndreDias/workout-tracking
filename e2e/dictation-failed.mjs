@@ -3,7 +3,7 @@ import { appUrl, assert, dictationSettled, failWhisperDownload, FAKE_MIC_ARGS, h
 const URL = appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
-const { page, expected, noErrors } = await openPage(browser, { permissions: ['microphone'], expectErrors: [/Dictation could not load the speech model/, /Dictation failed/] })
+const { page, expected, noErrors } = await openPage(browser, { permissions: ['microphone'], expectErrors: [/Dictation could not load the speech model/, /Dictation failed/], mobile: false, today: null })
 await failWhisperDownload(page.context())
 await openFresh(page, URL + '#treino')
 

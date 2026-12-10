@@ -31,8 +31,8 @@ interface Selection {
 
 function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selection & { side: Side; sets: ReadonlyMap<Muscle, number>; most: number }) {
   const regions = regionsOf(side)
-  const half = (transform?: string) => (
-    <g transform={transform}>
+  const half = (transform: string | null) => (
+    <g transform={transform ?? undefined}>
       <path className="bm-base" d={HALVES[side].outline} />
       {regions.map(([region, d]) => {
         const group = REGIONS[region].group
@@ -59,7 +59,7 @@ function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selectio
   return (
     <figure className="volume-figure">
       <svg className="bm" viewBox={FIGURE_BOX} aria-hidden="true" focusable="false" data-picked={selected !== null || undefined}>
-        {half()}
+        {half(null)}
         {half(MIRROR)}
       </svg>
       <figcaption>{SIDE_LABEL[side]}</figcaption>

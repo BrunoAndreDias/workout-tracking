@@ -24,7 +24,7 @@ afterEach(() => {
 describe('startSync when something outside its guarded calls throws', () => {
   it('says failed, logs the error and stops retrying when a send throws', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000 })
     const error = server.throwOnNextSave(EXERCISES)
     sync.storage.setItem(EXERCISES, '"b"')
@@ -36,7 +36,7 @@ describe('startSync when something outside its guarded calls throws', () => {
 
   it('keeps sending later changes, but says failed until the next start', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 10, retryMs: 1000 })
     server.throwOnNextSave(EXERCISES)
     sync.storage.setItem(EXERCISES, '"b"')
@@ -52,7 +52,7 @@ describe('startSync when something outside its guarded calls throws', () => {
 
   it('says failed, not offline, when reading the server’s answer at the start throws', async () => {
     const server = memoryStoreServer({ [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     const error = server.throwOnNextList()
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, retryMs: 1000 })
@@ -63,7 +63,7 @@ describe('startSync when something outside its guarded calls throws', () => {
 
   it('says failed, not offline, when asking a silent server again throws', async () => {
     const server = memoryStoreServer({ [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     server.down = true
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, retryMs: 1000 })
@@ -77,7 +77,7 @@ describe('startSync when something outside its guarded calls throws', () => {
 
   it('shows a conflict over failed, and failed over offline', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(PLANS, '"q"')
     server.throwOnNextSave(PLANS)
@@ -94,7 +94,7 @@ describe('startSync when something outside its guarded calls throws', () => {
 
   it('shows a conflict found in the same send that then throws', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     sync.storage.setItem(PLANS, '"q"')
@@ -107,7 +107,7 @@ describe('startSync when something outside its guarded calls throws', () => {
 
   it('keeps the revision of a store sent before the error, so the next start takes a newer copy', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     sync.storage.setItem(PLANS, '"q"')

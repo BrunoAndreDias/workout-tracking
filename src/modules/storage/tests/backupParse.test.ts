@@ -24,15 +24,15 @@ describe('exporting and parsing a Backup', () => {
     const exercise = { exerciseId: 'e1', sets: [{ done: true, kg: 60, reps: 8, rir: 2 }], target: { kg: 60, reps: 8, rir: 2 } }
     const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [exercise] }
     const data = parsed({ app: 'workout-tracking', version: 1, stores: { workoutSessions: { version: 4, sessions: [session] } } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     expect(openOn(storage).restore(data, 'replace')).toEqual({ ok: true })
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] })
   })
 
   it('leaves out stores that are missing and accepts them missing', () => {
-    const { file } = openOn(memoryStorage()).exportBackup(new Date())
+    const { file } = openOn(memoryStorage({})).exportBackup(new Date())
     expect(file.stores).toEqual({})
-    expect(parsed(file)).toEqual(openOn(memoryStorage()).loadAll())
+    expect(parsed(file)).toEqual(openOn(memoryStorage({})).loadAll())
   })
 
   it('imports a Backup from before the Apple Watch was removed, ignoring its watch stores', () => {
@@ -90,7 +90,7 @@ describe('exporting and parsing a Backup', () => {
 
     it('lists corrupt JSON too, but not a store that was never saved', () => {
       expect(openOn(memoryStorage({ [STORE_ADDRESS.exercises]: '{nope' })).exportBackup(new Date()).skipped).toEqual(['exercícios'])
-      expect(openOn(memoryStorage()).exportBackup(new Date()).skipped).toEqual([])
+      expect(openOn(memoryStorage({})).exportBackup(new Date()).skipped).toEqual([])
     })
   })
 })

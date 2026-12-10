@@ -27,7 +27,7 @@ describe('startSync when the server answers with an error', () => {
   it('says broken, not offline, when the list at the start answers with an error, and logs the status once', async () => {
     const server = memoryStoreServer({ [PLANS]: { doc: '"p"', rev: 1 } })
     server.broken = true
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...TIMINGS })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...TIMINGS })
     expect(sync.status()).toBe('broken')
     await vi.advanceTimersByTimeAsync(5000)
     expect(sync.status()).toBe('broken')
@@ -37,7 +37,7 @@ describe('startSync when the server answers with an error', () => {
   it('asks again at the slower broken pace, and connects once the server answers', async () => {
     const server = memoryStoreServer({ [PLANS]: { doc: '"p"', rev: 1 } })
     server.broken = true
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...TIMINGS })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...TIMINGS })
     server.broken = false
     await vi.advanceTimersByTimeAsync(1000)
     expect(sync.status()).toBe('broken')
@@ -47,7 +47,7 @@ describe('startSync when the server answers with an error', () => {
 
   it('logs once when several stores answer with an error in one send, and again after the server answered', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"a"', rev: 1 }, [EQUIPMENT]: { doc: '"a"', rev: 1 } })
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...TIMINGS, debounceMs: 60_000 })
     server.broken = true
     for (const key of [EXERCISES, PLANS, EQUIPMENT]) sync.storage.setItem(key, '"b"')
     await sync.flush()
@@ -65,7 +65,7 @@ describe('startSync when the server answers with an error', () => {
 
   it('logs a server error once under a refused change, whose line stays', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...TIMINGS, debounceMs: 60_000 })
     server.refused.add(PLANS)
     server.brokenStores.add(EXERCISES)
     sync.storage.setItem(PLANS, '"q"')
@@ -79,7 +79,7 @@ describe('startSync when the server answers with an error', () => {
 
   it('shows a conflict over broken', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const sync = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...TIMINGS, debounceMs: 60_000 })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...TIMINGS, debounceMs: 60_000 })
     server.brokenStores.add(PLANS)
     server.saveAsAnotherDevice(EXERCISES, '"other device"')
     sync.storage.setItem(PLANS, '"q"')

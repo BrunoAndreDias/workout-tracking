@@ -7,9 +7,9 @@ interface CardioHolder<E, C extends { readonly at: number }> {
 
 type CardioRow<E, C> = { readonly kind: 'exercise'; readonly exercise: E } | { readonly kind: 'cardio'; readonly cardio: C }
 
-export function cardioRows<E, C extends { readonly at: number }>(holder: CardioHolder<E, C>): CardioRow<E, C>[] {
-  const rows = holder.exercises.map((exercise): CardioRow<E, C> => ({ kind: 'exercise', exercise }))
-  if (holder.cardio) rows.splice(holder.cardio.at, 0, { kind: 'cardio', cardio: holder.cardio })
+export function cardioRows<E, C extends { readonly at: number }>(exercises: readonly E[], cardio: C | undefined): CardioRow<E, C>[] {
+  const rows = exercises.map((exercise): CardioRow<E, C> => ({ kind: 'exercise', exercise }))
+  if (cardio) rows.splice(cardio.at, 0, { kind: 'cardio', cardio })
   return rows
 }
 

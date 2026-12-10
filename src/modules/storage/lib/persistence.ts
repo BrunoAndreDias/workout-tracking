@@ -22,26 +22,10 @@ export function browserStorageOf(host: { readonly localStorage: BrowserStorage |
   }
 }
 
+export const presentText = (text: string | null): string | null => text || null
+
 export function storedText(storage: Pick<Storage, 'getItem'>, key: string): string | null {
-  return storage.getItem(key) || null
-}
-
-type JsonRead = { readonly kind: 'failed' } | { readonly kind: 'absent' } | { readonly kind: 'unreadable'; readonly text: string } | { readonly kind: 'parsed'; readonly doc: unknown; readonly text: string }
-
-export function readJson(storage: Pick<Storage, 'getItem'>, key: string): JsonRead {
-  let text: string | null
-  try {
-    text = storedText(storage, key)
-  } catch (error) {
-    refusedByStorage(error)
-    return { kind: 'failed' }
-  }
-  if (text === null) return { kind: 'absent' }
-  try {
-    return { kind: 'parsed', doc: JSON.parse(text), text }
-  } catch {
-    return { kind: 'unreadable', text }
-  }
+  return presentText(storage.getItem(key))
 }
 
 const KEPT_COPIES = 2

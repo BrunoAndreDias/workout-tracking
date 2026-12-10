@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { appUrl, assert, createWorkoutPlan, openFresh, openPage, openWorkoutTab, planTabs } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL)
 
 await openWorkoutTab(page, 'Plano de treino')
@@ -76,7 +76,7 @@ assert((await planTabs(page)).includes('Verão') && await planTitle() === 'Verã
 
 noErrors()
 
-const phone = await openPage(browser, { mobile: true })
+const phone = await openPage(browser, { mobile: true, expectErrors: [], today: null })
 await openFresh(phone.page, URL)
 await openWorkoutTab(phone.page, 'Plano de treino')
 await createWorkoutPlan(phone.page, { name: 'Força', days: 3 })

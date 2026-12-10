@@ -1,8 +1,8 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, createWorkoutPlan, exactly, noHorizontalScroll, openFresh, openPage, openWorkoutTab, SHOTS } from './_driver.mjs'
+import { appUrl, assert, createWorkoutPlan, exactly, noHorizontalScroll, openFresh, openPage, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL)
 
 await openWorkoutTab(page, 'Plano de treino')
@@ -15,6 +15,23 @@ const text = (loc, sel) => loc.locator(sel).allTextContents().then((t) => t.join
 const pressed = () => text(weekly.locator('.volume-row[aria-pressed="true"]'), '.muscle-name')
 const front = weekly.locator('.volume-figure').first()
 const back = weekly.locator('.volume-figure').nth(1)
+
+const push = await workoutDay(page, 'Push')
+const pushMuscles = push.getByRole('complementary', { name: 'Músculos de Push' })
+const daySets = () => pushMuscles.locator('.day-muscle').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('.muscle-name, .muscle-sets')].map((s) => s.textContent).join(' ')).join(' | '))
+assert(await daySets() === 'Peito 3 séries | Ombros 6 séries | Tríceps 3 séries | Abdominais 3 séries', 'beside its list, Push shows the sets of each muscle group it trains')
+await push.screenshot({ path: `${SHOTS}/workout-day-muscles.png` })
+await page.setViewportSize({ width: 375, height: 812 })
+assert(await noHorizontalScroll(page, []), 'Push with its muscle sets has no horizontal scroll at 375 px')
+await push.screenshot({ path: `${SHOTS}/workout-day-muscles-mobile.png` })
+await page.setViewportSize({ width: 1280, height: 900 })
+const weekSets = (name) => rowOf(name).locator('.volume-sets').textContent()
+assert(await weekSets('Peito') === '6 séries', 'Músculos por semana gives Peito 6 sets a week')
+await push.getByLabel('Séries de Flat Barbell Bench Press').fill('5')
+assert(await weekSets('Peito') === '8 séries', 'raising the bench press to 5 sets makes Peito 8 sets a week')
+assert(await daySets() === 'Peito 5 séries | Ombros 6 séries | Tríceps 3 séries | Abdominais 3 séries', 'and Peito 5 sets on Push')
+await push.getByLabel('Séries de Flat Barbell Bench Press').fill('3')
+assert(await weekSets('Peito') === '6 séries', 'and back to 3 sets, 6')
 
 assert(await text(ranked, '.muscle-name') === 'Costas|Ombros|Peito|Bíceps|Tríceps|Abdominais|Quadríceps|Posteriores|Glúteos|Gémeos', 'the trained groups rank by weekly sets, equal ones in the picker’s order')
 assert(await text(ranked, '.volume-sets') === '12 séries|12 séries|6 séries|6 séries|6 séries|6 séries|3 séries|3 séries|3 séries|3 séries', 'each with its weekly sets')
@@ -44,7 +61,7 @@ assert(await weekly.getByText('Não é uma regra.', { exact: false }).count() ==
 
 for (const width of [390, 375]) {
   await page.setViewportSize({ width, height: 844 })
-  assert(await noHorizontalScroll(page), `Músculos por semana has no horizontal scroll at ${width} px`)
+  assert(await noHorizontalScroll(page, []), `Músculos por semana has no horizontal scroll at ${width} px`)
 }
 await weekly.screenshot({ path: `${SHOTS}/muscle-volume-mobile.png` })
 

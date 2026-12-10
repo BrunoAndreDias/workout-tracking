@@ -10,7 +10,7 @@ const SAVED = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","n
 
 describe('a store never saved or saved as empty text', () => {
   it('loads fresh and is neither exported nor named as left out', () => {
-    for (const storage of [memoryStorage(), memoryStorage({ [ADDRESS]: '' })]) {
+    for (const storage of [memoryStorage({}), memoryStorage({ [ADDRESS]: '' })]) {
       const page = openOn(storage)
       expect(page.loadAll().exercises).toEqual([])
       expect(page.exportBackup(new Date())).toMatchObject({ file: { stores: {} }, skipped: [] })

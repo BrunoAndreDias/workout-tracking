@@ -3,7 +3,7 @@ import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL + '#treino')
 
 const blocks = page.getByRole('region', { name: 'Blocos' })
@@ -14,7 +14,7 @@ const names = (day) => day.locator('.planned-name').allTextContents().then((t) =
 const UPPER_A = 'Flat Barbell Bench Press|Bent Over Barbell Rows|Pull-Ups|Standing Overhead Barbell Press|Standing Barbell Curls|Cable Press-Downs|Cable Crunches|Hanging Leg Raises'
 
 await openWorkoutTab(page, 'Plano de treino')
-await createWorkoutPlan(page, { days: 4 })
+await createWorkoutPlan(page, { days: 4, name: null })
 assert((await blocks.locator('.block-card-name').allTextContents()).join('|') === 'Bloco A', 'a new plan has one block, Bloco A')
 assert(await card('Bloco A').locator('.block-card-meta').first().textContent() === '8 semanas', 'which lasts 8 weeks, as long as an accessory’s run')
 assert(await blocks.getByText('Ainda não começaste. Usa “Começar aqui” no primeiro bloco.').count() === 1, 'a cycle not started says how to start it')
@@ -83,7 +83,7 @@ assert(await startCard().locator('.block-line').textContent() === 'Bloco B · se
 assert((await startButtons()).join('|') === 'Começar Lower A|Upper A|Upper B|Lower B|Treino livre', 'the rotation carries into Bloco B: after Upper A comes Lower A')
 await page.screenshot({ path: `${SHOTS}/blocks-registo-desktop.png`, fullPage: true })
 await page.setViewportSize({ width: 390, height: 844 })
-assert(await noHorizontalScroll(page), 'Registo with the notice has no horizontal scroll at 390 px')
+assert(await noHorizontalScroll(page, []), 'Registo with the notice has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/blocks-registo-mobile.png`, fullPage: true })
 await startCard().getByRole('button', { name: 'Upper A', exact: true }).click()
 const session = page.getByRole('region', { name: 'Upper A', exact: true })
@@ -111,14 +111,14 @@ await reloadApp(page)
 
 await openWorkoutTab(page, 'Plano de treino')
 assert(await card('Bloco B').getAttribute('aria-current') === 'true', 'the plan marks Bloco B as current')
-assert(await noHorizontalScroll(page), 'Plano de treino with two blocks has no horizontal scroll at 390 px')
+assert(await noHorizontalScroll(page, []), 'Plano de treino with two blocks has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/blocks-plan-mobile.png`, fullPage: true })
 
 const REMOVE_B = 'Remover o Bloco B e os seus dias? Os treinos registados ficam.'
 confirmNext(page, REMOVE_B, { accept: false })
 await page.getByRole('button', { name: 'Remover bloco' }).click()
 assert((await blocks.locator('.block-card-name').allTextContents()).join('|') === 'Bloco A|Bloco B', 'Cancelar on the confirm keeps Bloco B')
-confirmNext(page, REMOVE_B)
+confirmNext(page, REMOVE_B, { accept: true })
 await page.getByRole('button', { name: 'Remover bloco' }).click()
 assert((await blocks.locator('.block-card-name').allTextContents()).join('|') === 'Bloco A', 'Remover bloco removes the selected block')
 assert(await page.getByRole('button', { name: 'Remover bloco' }).count() === 0, 'and the last one stays')
@@ -127,7 +127,7 @@ assert((await page.getByRole('region', { name: 'Dia de treino eliminado' }).loca
 
 await synced(page)
 await page.close()
-const { page: fresh, noErrors: freshNoErrors } = await openPage(browser)
+const { page: fresh, noErrors: freshNoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 const V4_PLANS = 4
 const v4Plans = {
   version: V4_PLANS,

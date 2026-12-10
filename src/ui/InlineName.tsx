@@ -7,10 +7,9 @@ interface Props {
   name: string
   onRename: (name: string) => Outcome<void>
   label: string
-  className?: string
 }
 
-export function InlineName({ name, onRename, label, className }: Props) {
+export function InlineName({ name, onRename, label }: Props) {
   const rename = useRenameDraft(name, onRename)
   const readOnly = useReadOnly()
   const refusalId = useId()
@@ -19,7 +18,7 @@ export function InlineName({ name, onRename, label, className }: Props) {
     return (
       <button
         type="button"
-        className={`inline-name ${className ?? ''}`}
+        className="inline-name"
         disabled={readOnly}
         onClick={rename.start}
         aria-label={`${label}: ${name}. Clica para renomear`}
@@ -33,7 +32,7 @@ export function InlineName({ name, onRename, label, className }: Props) {
   return (
     <form className="inline-name-form" {...rename.formProps}>
       <input
-        className={`inline-name-input ${className ?? ''}`}
+        className="inline-name-input"
         aria-label={label}
         aria-invalid={rename.refusal !== null}
         aria-describedby={rename.refusal !== null ? refusalId : undefined}

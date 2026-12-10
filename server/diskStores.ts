@@ -34,14 +34,21 @@ function toDiskSnapshot(row: unknown): DiskSnapshot {
   throw new Error('a snapshots row is not { day, key, doc }')
 }
 
-export function readDiskStores(path: string): DiskStores {
+const storeRows = (db: DatabaseSync): DiskStore[] => db.prepare('SELECT key, doc, rev, updated_at FROM stores ORDER BY key').all().map(toDiskStore)
+
+function readDatabase<T>(path: string, read: (db: DatabaseSync) => T): T {
   const db = new DatabaseSync(path, { readOnly: true })
   try {
-    return {
-      stores: db.prepare('SELECT key, doc, rev, updated_at FROM stores ORDER BY key').all().map(toDiskStore),
-      snapshots: db.prepare('SELECT day, key, doc FROM snapshots ORDER BY day, key').all().map(toDiskSnapshot),
-    }
+    return read(db)
   } finally {
     db.close()
   }
 }
+
+export const readDiskStoreRows = (path: string): readonly DiskStore[] => readDatabase(path, storeRows)
+
+export const readDiskStores = (path: string): DiskStores =>
+  readDatabase(path, (db) => ({
+    stores: storeRows(db),
+    snapshots: db.prepare('SELECT day, key, doc FROM snapshots ORDER BY day, key').all().map(toDiskSnapshot),
+  }))

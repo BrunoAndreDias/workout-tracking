@@ -57,7 +57,7 @@ describe('a store whose read throws', () => {
   })
 
   it('is reported for every store when the browser refuses every read', () => {
-    const storage = failingStorage()
+    const storage = failingStorage({})
     for (const address of STORE_ADDRESSES) storage.failRead(address, 'always')
     const page = openOn(storage)
     page.loadAll()

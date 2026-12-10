@@ -87,7 +87,7 @@ export function WorkoutView({ date, today, onDate }: Props) {
 
             {sessions.length > 0 && !adding ? (
               <button type="button" className="add-session" disabled={readOnly} onClick={() => setAdding(true)}>
-                <PlusIcon />
+                <PlusIcon size={16} />
                 Outro treino neste dia
               </button>
             ) : (

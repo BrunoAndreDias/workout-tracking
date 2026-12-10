@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { chromium } from 'playwright'
-import { startTestServer } from '../scripts/testServer.mjs'
+import { START_TIMEOUT_MS, startTestServer } from '../scripts/testServer.mjs'
 import { assert, openFresh, openPage, SHOTS } from './_driver.mjs'
 
-const server = await startTestServer({ fakeGh: true })
+const server = await startTestServer({ cwd: process.cwd(), port: null, mode: 'vite', dir: null, detach: false, fakeGh: true, timeoutMs: START_TIMEOUT_MS })
 const browser = await chromium.launch()
 try {
-  const { page, noErrors } = await openPage(browser, { mobile: true })
+  const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
   await openFresh(page, server.url + '#treino')
   const button = page.getByRole('button', { name: 'Enviar feedback' })
   await button.waitFor()

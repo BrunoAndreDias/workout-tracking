@@ -1,22 +1,22 @@
 import { requestJson } from '../../../requestJson.ts'
-import { formatHave, parsePutReply, putBody, readListReply, storePath } from './protocol.ts'
+import { formatHave, parsePutReply, putBody, readListReply, storePath, STORES_PATH } from './protocol.ts'
 import type { StoreServer } from './outcomes.ts'
 
 interface HttpOptions {
   readonly fetch: typeof fetch
-  readonly origin?: string
-  readonly listTimeoutMs?: number
-  readonly saveTimeoutMs?: number
+  readonly origin: string | null
+  readonly listTimeoutMs: number
+  readonly saveTimeoutMs: number
 }
 
-const STORE_TIMEOUTS = { listTimeoutMs: 4000, saveTimeoutMs: 20_000 } as const
+export const STORE_TIMEOUTS = { listTimeoutMs: 4000, saveTimeoutMs: 20_000 } as const
 
-export function httpStoreServer({ fetch: request, origin = '', listTimeoutMs = STORE_TIMEOUTS.listTimeoutMs, saveTimeoutMs = STORE_TIMEOUTS.saveTimeoutMs }: HttpOptions): StoreServer {
-  const url = (path: string) => (origin === '' ? path : new URL(path, origin).href)
+export function httpStoreServer({ fetch: request, origin, listTimeoutMs, saveTimeoutMs }: HttpOptions): StoreServer {
+  const url = (path: string) => (origin === null ? path : new URL(path, origin).href)
   return {
     async list(held) {
       const have = formatHave(held)
-      const path = have === '' ? storePath() : `${storePath()}?have=${encodeURIComponent(have)}`
+      const path = have === '' ? STORES_PATH : `${STORES_PATH}?have=${encodeURIComponent(have)}`
       const answer = await requestJson(request, url(path), {}, (body) => readListReply(body, held), listTimeoutMs)
       switch (answer.kind) {
         case 'ok':

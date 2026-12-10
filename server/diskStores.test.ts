@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
-import { readDiskStores } from './diskStores.ts'
+import { readDiskStoreRows, readDiskStores } from './diskStores.ts'
 import { openStores } from './storeApi.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 
@@ -46,6 +46,19 @@ describe('readDiskStores', () => {
     db.close()
 
     expect(readDiskStores(file)).toEqual({ stores: [], snapshots: [] })
+  })
+
+  it('reads the Stores alone without the snapshots, which may be gone', () => {
+    const file = databaseFile()
+    const stores = openStores(file, () => new Date(2026, 11, 4, 9, 0))
+    stores.put(STORE_ADDRESS.exercises, '{"x":1}', null)
+    stores.close()
+    const db = new DatabaseSync(file)
+    db.exec('DROP TABLE snapshots')
+    db.close()
+
+    expect(readDiskStoreRows(file)).toEqual([{ key: STORE_ADDRESS.exercises, doc: '{"x":1}', rev: 1, updatedAt: new Date(2026, 11, 4, 9, 0).toISOString() }])
+    expect(() => readDiskStores(file)).toThrow('no such table: snapshots')
   })
 
   it('refuses a path with no database instead of creating one', () => {

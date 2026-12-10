@@ -3,7 +3,7 @@ import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
 import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
-import { httpStoreServer, storePath } from '../src/modules/store-server/storeServer.ts'
+import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
 import { watchDialogs } from './_dialogs.mjs'
 
 export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
@@ -31,7 +31,7 @@ export const FAILED_LOAD = /^Failed to load resource/
 
 export const FIXED_TODAY = '2026-03-15'
 
-export async function openPage(browser, { mobile = false, expectErrors = [], today = null, ...options } = {}) {
+export async function openPage(browser, { mobile, expectErrors, today, ...options }) {
   const page = await browser.newPage({ ...(mobile ? PHONE : DESKTOP), ...options })
   if (today !== null) await page.clock.setFixedTime(new Date(`${today}T12:00:00`))
   const errors = []
@@ -41,13 +41,13 @@ export async function openPage(browser, { mobile = false, expectErrors = [], tod
   page.on('pageerror', (e) => record(e.message))
   page.on('console', (m) => m.type() === 'error' && record(m.text()))
   const dialogsAnswered = watchDialogs(page)
-  const noErrors = (check = assert) => {
+  const reportErrors = (check) => {
     check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' / ') : ''))
     dialogsAnswered(check)
     const missing = expectErrors.filter((re) => !expected.some((text) => matches(text, re)))
     if (expectErrors.length) check(missing.length === 0, 'every expected console error appeared' + (missing.length ? ', missing: ' + missing.join(' ') : ''))
   }
-  return { page, errors, expected, noErrors }
+  return { page, errors, expected, noErrors: () => reportErrors(assert), reportErrors }
 }
 
 export class FlowError extends Error {
@@ -64,7 +64,7 @@ export const readStored = async (page) => {
   return page.evaluate((keys) => Object.fromEntries(keys.map(([name, key]) => [name, JSON.parse(localStorage.getItem(key) ?? 'null')])), Object.entries(STORE_ADDRESS))
 }
 
-const storeServer = (url) => httpStoreServer({ fetch, origin: url })
+const storeServer = (url) => httpStoreServer({ fetch, origin: url, ...STORE_TIMEOUTS })
 
 const describeOutcome = (answer) => (answer.kind === 'broken' ? `broken (${answer.status})` : answer.kind)
 
@@ -87,7 +87,7 @@ export async function readServerStore(_page, url, name) {
 }
 
 export async function resetServer(page, url) {
-  const res = await page.request.delete(new URL(storePath(), url).href)
+  const res = await page.request.delete(new URL(STORES_PATH, url).href)
   if (!res.ok()) throw new FlowError(`${url} refused to reset its stores (${res.status()})`, 'drive a test server: npm run e2e, or verify-treino launch.sh, both start a server through scripts/testServer.mjs with a temp WORKOUT_DB')
 }
 
@@ -149,7 +149,7 @@ export const mondayWeeksAgo = (n) => addDays(mondayOf(todayIso()), -7 * n)
 
 export const longDate = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })
 
-export const noHorizontalScroll = (page, inside = []) =>
+export const noHorizontalScroll = (page, inside) =>
   page.evaluate((selectors) => document.documentElement.scrollWidth <= innerWidth && selectors.every((selector) => [...document.querySelectorAll(selector)].every((el) => el.scrollWidth <= el.clientWidth)), inside)
 
 export const exactly = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
@@ -216,9 +216,9 @@ export async function swapExercise(scope, from, to) {
   await pickExercise(scope.page(), to)
 }
 
-export async function createWorkoutPlan(page, { name, days = 3 } = {}) {
+export async function createWorkoutPlan(page, { name, days }) {
   if ((await page.getByRole('heading', { name: 'Novo plano de treino' }).count()) === 0) await page.getByRole('button', { name: 'Novo plano', exact: true }).click()
-  if (name) await page.getByRole('textbox', { name: 'Nome', exact: true }).fill(name)
+  if (name !== null) await page.getByRole('textbox', { name: 'Nome', exact: true }).fill(name)
   await page.getByRole('button', { name: new RegExp(`^${days} dias`) }).click()
   await page.getByRole('button', { name: 'Criar plano' }).click()
   await page.getByRole('region', { name: 'Blocos' }).waitFor()
@@ -232,7 +232,7 @@ export async function openWorkoutTab(page, name) {
 
 export const planTabs = (page) => page.getByRole('navigation', { name: 'Planos de treino' }).getByRole('button').allTextContents()
 
-export async function addGym(page, name, has = []) {
+export async function addGym(page, name, has) {
   await page.getByRole('textbox', { name: 'Nome do novo local' }).fill(name)
   await page.getByRole('button', { name: 'Adicionar local' }).click()
   const checks = page.getByRole('list', { name: `Material em ${name}` })
@@ -248,27 +248,27 @@ export const offlineLine = (page) => page.getByRole('status').filter({ hasText: 
 
 export const serverGyms = async (page, url) => ((await readServerStore(page, url, 'equipment'))?.gyms ?? []).map((g) => g.name).join('|')
 
-export const STORE_REQUESTS = `**${storePath()}**`
+export const STORE_REQUESTS = `**${STORES_PATH}**`
 
 export const isStoreRequest = (request, name) => request.url().endsWith(storePath(STORE_ADDRESS[name]))
 
 export const storeSent = (page, name) => page.waitForResponse((res) => res.request().method() === 'PUT' && isStoreRequest(res.request(), name))
 
-export async function failStoreRequests(page, { method, store, status } = {}) {
+export async function failStoreRequests(page, { method, store, status }) {
   let failed = 0
-  const matches = (request) => (!method || request.method() === method) && (!store || isStoreRequest(request, store))
+  const matches = (request) => (method === null || request.method() === method) && (store === null || isStoreRequest(request, store))
   const handler = (route) => {
     if (!matches(route.request())) return route.continue()
     failed++
-    return status ? route.fulfill({ status, contentType: 'application/json', body: '{"error":"refused"}' }) : route.abort()
+    return status !== null ? route.fulfill({ status, contentType: 'application/json', body: '{"error":"refused"}' }) : route.abort()
   }
   await page.route(STORE_REQUESTS, handler)
   return { failed: () => failed, restore: () => page.unroute(STORE_REQUESTS, handler) }
 }
 
 export async function addGymWhileServerUnreachable(page, name) {
-  await failStoreRequests(page)
-  await addGym(page, name)
+  await failStoreRequests(page, { method: null, store: null, status: null })
+  await addGym(page, name, [])
   await offlineLine(page).waitFor()
 }
 
@@ -287,9 +287,9 @@ export const onNextLoad = (page, script, arg) => {
   return page.addInitScript({ content: `if (!sessionStorage.getItem(${JSON.stringify(once)})) { sessionStorage.setItem(${JSON.stringify(once)}, '1'); (${script})(${JSON.stringify(arg)}) }` })
 }
 
-function refuse({ keys = [], prefixes = [], times = Infinity, thenKeys = [] }) {
+function refuse({ keys, prefixes, times, thenKeys }) {
   const setItem = (window.e2eSetItem ??= Storage.prototype.setItem)
-  let left = times
+  let left = times ?? Infinity
   Storage.prototype.setItem = function (key, value) {
     if (left > 0 && (keys.includes(key) || prefixes.some((prefix) => key.startsWith(prefix)))) {
       left--
@@ -312,7 +312,7 @@ export const seedV1Sessions = (page) => page.addInitScript(([key, doc]) => local
 
 export const earlierSessions = (page) => page.getByRole('heading', { name: 'Treinos anteriores' })
 
-export async function exportBackupFile(page, scope = page) {
+export async function exportBackupFile(page, scope) {
   const [download] = await Promise.all([page.waitForEvent('download'), scope.getByRole('button', { name: 'Exportar dados' }).click()])
   return { file: JSON.parse(readFileSync(await download.path(), 'utf8')), download }
 }

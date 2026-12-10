@@ -70,6 +70,7 @@ export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }:
             <span className="field-label">Semanas</span>
             <CountField
               value={block.weeks}
+              placeholder={null}
               required
               decimal={false}
               min={1}

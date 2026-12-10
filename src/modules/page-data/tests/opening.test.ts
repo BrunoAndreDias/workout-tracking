@@ -10,7 +10,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('opening Page Data', () => {
   it('is synced in a browser with storage, takes the server copy and allows every change', async () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = await openPage(storage, serverWithData())
     expect(page.access.kind).toBe('synced')
     expect(page.allows).toEqual({ change: true, export: true, import: true })
@@ -48,8 +48,8 @@ describe('opening Page Data', () => {
   })
 
   it('writes no Store in a fresh browser until something changes', async () => {
-    const storage = memoryStorage()
-    const server = memoryStoreServer()
+    const storage = memoryStorage({})
+    const server = memoryStoreServer({})
     await openPage(storage, server)
     expect(Object.keys(storage.data).filter((key) => Object.values(STORE_ADDRESS).some((address) => key.startsWith(address)))).toEqual([])
     expect(server.saves).toEqual([])
@@ -58,7 +58,7 @@ describe('opening Page Data', () => {
   it('rewrites a Store of an older version once, keeping its old text aside', async () => {
     const v1 = JSON.stringify({ version: 1, sessions: [{ id: 's1', date: '2026-10-05', workoutDayId: null, exercises: [], notes: 'Bom treino' }] })
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: v1 })
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     await openPage(storage, server)
     const rewritten = storage.data[STORE_ADDRESS.workoutSessions]
     expect(JSON.parse(rewritten).version).toBe(storedSessions([]).version)

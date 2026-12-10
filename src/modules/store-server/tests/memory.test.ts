@@ -23,7 +23,7 @@ describe('the in-memory Store server', () => {
   })
 
   it('records the revs held at each list and the store of each save', async () => {
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     await server.list({})
     await server.save(PLANS, '{}', null)
     await server.list({ [PLANS]: 1 })
@@ -32,7 +32,7 @@ describe('the in-memory Store server', () => {
   })
 
   it('is offline while down, and records nothing', async () => {
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     server.down = true
     expect(await server.list({})).toEqual({ kind: 'offline' })
     expect(await server.save(PLANS, '{}', null)).toEqual({ kind: 'offline' })
@@ -40,7 +40,7 @@ describe('the in-memory Store server', () => {
   })
 
   it('answers every list and save as a server error while broken, or only the saves of a broken store', async () => {
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     server.broken = true
     expect(await server.list({})).toEqual({ kind: 'broken', status: 500, body: null })
     expect(await server.save(PLANS, '{}', null)).toEqual({ kind: 'broken', status: 500, body: null })
@@ -51,7 +51,7 @@ describe('the in-memory Store server', () => {
   })
 
   it('refuses the saves of a refused store and keeps the others', async () => {
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     server.refused.add(PLANS)
     expect(await server.save(PLANS, '{}', null)).toEqual({ kind: 'refused' })
     expect(await server.save(EXERCISES, '{}', null)).toEqual({ kind: 'ok', rev: 1 })
@@ -59,7 +59,7 @@ describe('the in-memory Store server', () => {
   })
 
   it('throws once on the next list, and on the next save of one store', async () => {
-    const server = memoryStoreServer()
+    const server = memoryStoreServer({})
     const listError = server.throwOnNextList()
     await expect(server.list({})).rejects.toBe(listError)
     expect((await server.list({})).kind).toBe('ok')

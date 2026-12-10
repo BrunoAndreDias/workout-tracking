@@ -10,7 +10,7 @@ A button that removes something asks with `window.confirm` first when the remova
 
 ## Function signatures
 
-Scrutinise every optional parameter. A caller that leaves one out gets the default without deciding to, which makes them a big source of bugs. Prefer correctness over backwards compatibility. Make the parameter required and update the callers.
+Scrutinise every optional parameter. A caller that leaves one out gets the default without deciding to, which makes them a big source of bugs. Prefer correctness over backwards compatibility. Make the parameter required and update the callers. The `treino/required-params` lint refuses a `?` or a default on a parameter, a destructured option or a file's own options type, so what is left to judge is an optional key in an exported shape, such as a stored document, that a function takes as its parameter.
 
 ## Types
 

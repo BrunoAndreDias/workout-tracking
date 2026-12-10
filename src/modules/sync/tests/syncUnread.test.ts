@@ -43,7 +43,7 @@ describe('a store read that throws as sync starts', () => {
 describe('a change whose earlier text cannot be read', () => {
   it('is kept, names the store unread, and is sent at the next start', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = failingStorage({})
     const warning = createStorageWarning()
     const sync = await startSync({ storage, warning, server, ...SYNC_TIMINGS, debounceMs: 10 })
     storage.failRead(EXERCISES, 'next')

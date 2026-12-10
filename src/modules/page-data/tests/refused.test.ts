@@ -5,7 +5,7 @@ import { EARLIER, openPage, P1, P2, serverWithData, serverWithSessions } from '.
 
 describe('a refused plan change', () => {
   it('keeps the state as it was and logs one error naming the change and the rule', async () => {
-    const page = await openPage(memoryStorage(), serverWithData())
+    const page = await openPage(memoryStorage({}), serverWithData())
     const before = page.current()
     const logged: unknown[][] = []
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args))
@@ -15,7 +15,7 @@ describe('a refused plan change', () => {
   })
 
   it('logs nothing for an accepted plan change', async () => {
-    const page = await openPage(memoryStorage(), serverWithData())
+    const page = await openPage(memoryStorage({}), serverWithData())
     const error = vi.spyOn(console, 'error')
     page.changeWorkouts({ type: 'activatePlan', planId: P2 })
     page.changeWorkouts({ type: 'activatePlan', planId: P1 })
@@ -26,7 +26,7 @@ describe('a refused plan change', () => {
 
 describe('a refused session or Material change', () => {
   it('keeps the state as it was and logs one error naming the change and the rule', async () => {
-    const page = await openPage(memoryStorage(), serverWithSessions())
+    const page = await openPage(memoryStorage({}), serverWithSessions())
     const before = page.current()
     const logged: unknown[][] = []
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args))

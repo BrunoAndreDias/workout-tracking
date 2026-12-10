@@ -8,7 +8,7 @@ async function waitForALaterRender(page) {
 }
 
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
 await page.addInitScript(() => {
   window.e2eFeedbackRead = new Promise((read) => {
     const appFetch = window.fetch

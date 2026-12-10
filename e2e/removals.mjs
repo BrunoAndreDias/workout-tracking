@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { appUrl, assert, confirmNext, createWorkoutPlan, mondayWeeksAgo, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL + '#treino')
 
 const BENCH = 'Flat Barbell Bench Press'
@@ -11,7 +11,7 @@ const RAISES = 'Dumbbell Lateral Raises'
 const names = (day) => day.locator('.planned-name').allTextContents()
 
 await openWorkoutTab(page, 'Plano de treino')
-await createWorkoutPlan(page, { days: 3 })
+await createWorkoutPlan(page, { days: 3, name: null })
 const created = await readStored(page)
 const idOf = (name) => created.exercises.exercises.find((e) => e.name === name).id
 const [bench, raises] = [BENCH, RAISES].map(idOf)
@@ -48,7 +48,7 @@ confirmNext(page, `Remover a série 1 de “${BENCH}” (60 kg × 8, feita)?`, {
 await lift(BENCH).getByRole('button', { name: `Remover série 1 de ${BENCH}` }).click()
 assert(await lift(BENCH).locator('.set-row').count() === 2, 'removing a done set asks first, naming its kg and reps')
 await session.screenshot({ path: `${SHOTS}/removals-session.png` })
-confirmNext(page, `Remover “${BENCH}”? Perdes 1 série registada.`)
+confirmNext(page, `Remover “${BENCH}”? Perdes 1 série registada.`, { accept: true })
 await lift(BENCH).getByRole('button', { name: `Remover ${BENCH}` }).click()
 assert(await lift(BENCH).count() === 0, 'accepting removes it')
 await reloadApp(page)

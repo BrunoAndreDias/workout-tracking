@@ -4,7 +4,7 @@ The app had four ways for a field to save, and none was written down. A rename s
 
 Each kind of field now has one model:
 
-- A name field sits in a `<form>` and saves on submit, from Enter or `Guardar`; Escape or `Cancelar` drops the draft, and leaving the field saves nothing. It uses `useRenameDraft`. It saved on blur until ADR-0047.
+- A name field sits in a `<form>` and saves on submit, from Enter or `Guardar`; Escape or `Cancelar` drops the draft, and leaving the field saves nothing. It uses `useRenameDraft`. It saved on blur until ADR-0048.
 - A number field saves each value that parses as the user types, so the muscle counts and the run lines follow at once. Typing `12` saves `1` first. Escape puts back the value the field had when it took focus, and saves it. It uses `useDraftText`.
 - A field that adds or picks something sits in a `<form>` and acts on submit. The submit event comes from Enter on a keyboard and from the Go key on the iPhone, so no field reads Enter itself.
 - A note saves on every keystroke, with no draft and no Escape. A note has no value to put back, and an Escape would lose dictated text.

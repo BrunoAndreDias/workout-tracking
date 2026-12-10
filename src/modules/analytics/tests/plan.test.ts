@@ -32,15 +32,19 @@ describe('chartRows: Exercises', () => {
 
 describe('chartRows: stored documents', () => {
   it('gives empty rows when nothing is stored yet', () => {
-    expect(chartRows({ exercises: undefined, workoutPlans: undefined, workoutSessions: undefined }, date('2026-10-21'))).toEqual({ sets: [], muscles: [], sessions: [], planned: [], exercises: [] })
+    expect(chartRows({ exercises: null, workoutPlans: null, workoutSessions: null }, date('2026-10-21'))).toEqual({ sets: [], muscles: [], sessions: [], planned: [], exercises: [] })
+  })
+
+  it('reads empty stored text as an absent store, as Treino does', () => {
+    expect(chartRows({ exercises: '', workoutPlans: '', workoutSessions: '' }, date('2026-10-21')).sessions).toEqual([])
   })
 
   it('refuses a stored document its parser rejects, rather than charting part of it', () => {
-    expect(() => chartRows({ exercises: undefined, workoutPlans: undefined, workoutSessions: { version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [] } }, date('2026-10-21'))).toThrow('Workout Sessions')
+    expect(() => chartRows({ exercises: null, workoutPlans: null, workoutSessions: JSON.stringify({ version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [] }) }, date('2026-10-21'))).toThrow('Workout Sessions')
   })
 
   it('reads plans of a version Treino no longer converts as no plan, as Treino does', () => {
-    const rows = chartRows({ exercises: undefined, workoutPlans: { version: 4, plans: [{ id: 'x' }], activePlanId: 'x' }, workoutSessions: undefined }, date('2026-10-21'))
+    const rows = chartRows({ exercises: null, workoutPlans: JSON.stringify({ version: 4, plans: [{ id: 'x' }], activePlanId: 'x' }), workoutSessions: null }, date('2026-10-21'))
     expect(rows.planned).toEqual([])
   })
 })

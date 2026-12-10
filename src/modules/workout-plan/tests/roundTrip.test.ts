@@ -127,7 +127,8 @@ describe('a plan change and the plans document', () => {
   it('reads back a run of changes as it is after each one', () => {
     let state: PlansAndExercises = rich
     for (const change of everyChange) {
-      state = plansAfter([change], state)
+      const next = changePlans(state, change)
+      if (next.kind === 'accepted') state = next.state
       expect(readBack(state), change.type).toEqual(onlyPlans(state))
     }
   })

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
-import { openPage, P1, P2, serverWithData } from './fakeBrowser.ts'
+import { EARLIER, openPage, P1, P2, serverWithData, serverWithSessions } from './fakeBrowser.ts'
 
 describe('a refused plan change', () => {
   it('keeps the state as it was and logs one error naming the change and the rule', async () => {
@@ -21,5 +21,21 @@ describe('a refused plan change', () => {
     page.changeWorkouts({ type: 'activatePlan', planId: P1 })
     expect(page.current().workouts.activePlanId).toBe(P1)
     expect(error).not.toHaveBeenCalled()
+  })
+})
+
+describe('a refused session or Material change', () => {
+  it('keeps the state as it was and logs one error naming the change and the rule', async () => {
+    const page = await openPage(memoryStorage({}), serverWithSessions())
+    const before = page.current()
+    const logged: unknown[][] = []
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args))
+    page.changeWorkouts({ type: 'addSessionExercise', sessionId: EARLIER, name: '  ', newExerciseId: ids.exercise('e-new') })
+    page.changeEquipment({ type: 'addCustom', id: ids.material('mat:barra'), name: 'barra' })
+    expect(page.current()).toBe(before)
+    expect(logged).toEqual([
+      ['Session change addSessionExercise refused', 'an Exercise name is not blank'],
+      ['Material change addCustom refused', 'Material names are unique, ignoring case'],
+    ])
   })
 })

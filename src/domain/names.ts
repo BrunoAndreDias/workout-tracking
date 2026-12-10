@@ -67,10 +67,15 @@ export function withDistinctNames<T extends { readonly name: string }>(items: re
   })
 }
 
-export function resolveExercise(exercises: readonly Exercise[], name: string, newId: ExerciseId): { exercises: readonly Exercise[]; id: ExerciseId } | null {
+type ExerciseResolved =
+  | { readonly kind: 'resolved'; readonly exercises: readonly Exercise[]; readonly id: ExerciseId }
+  | { readonly kind: 'blank' }
+  | { readonly kind: 'idTaken' }
+
+export function resolveExercise(exercises: readonly Exercise[], name: string, newId: ExerciseId): ExerciseResolved {
   const trimmed = trimmedName(name)
-  if (trimmed === null) return null
+  if (trimmed === null) return { kind: 'blank' }
   const found = findExercise(exercises, trimmed)
-  if (found) return { exercises, id: found.id }
-  return hasId(exercises, newId) ? null : { exercises: [...exercises, { id: newId, name: trimmed }], id: newId }
+  if (found) return { kind: 'resolved', exercises, id: found.id }
+  return hasId(exercises, newId) ? { kind: 'idTaken' } : { kind: 'resolved', exercises: [...exercises, { id: newId, name: trimmed }], id: newId }
 }

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { DONE } from '../domain/outcome.ts'
 import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
 import { blockExercises } from '../domain/exerciseRuns.ts'
 import type { IsoDate } from '../domain/types.ts'
@@ -42,7 +43,14 @@ export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }:
       <section className="card workout-block" aria-labelledby={titleId}>
         <header className="session-head">
           <h3 id={titleId} className="session-title">
-            <InlineName name={block.name} label="Nome do bloco" onRename={(name) => dispatch({ type: 'renameBlock', planId, blockId, name })} />
+            <InlineName
+              name={block.name}
+              label="Nome do bloco"
+              onRename={(name) => {
+                dispatch({ type: 'renameBlock', planId, blockId, name })
+                return DONE
+              }}
+            />
           </h3>
           {blocks.length > 1 && (
             <button

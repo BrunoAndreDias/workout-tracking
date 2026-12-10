@@ -3,8 +3,8 @@ import { mint } from './brands.ts'
 import { parseIsoDate } from './dates.ts'
 import { isExerciseId, isGymId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWorkoutSessionId } from './ids.ts'
 import { isLocalDateTime } from './notes.ts'
-import { equipmentReducer, freshEquipment, isCustomEquipmentId } from './equipment.ts'
-import type { EquipmentAction } from './equipment.ts'
+import { changeEquipment, freshEquipment, isCustomEquipmentId } from './equipment.ts'
+import type { EquipmentAction, EquipmentState } from './equipment.ts'
 import type { TimedNote } from './notes.ts'
 import { blockExercises } from './exerciseRuns.ts'
 import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession } from './workouts.ts'
@@ -40,7 +40,21 @@ export const CASA = ids.gym('gym-casa')
 
 export const ELASTICOS = ids.material('mat:elasticos')
 
-export const material = (...actions: EquipmentAction[]) => actions.reduce(equipmentReducer, freshEquipment())
+function withEquipmentChange(state: EquipmentState, action: EquipmentAction): EquipmentState {
+  const next = changeEquipment(state, action)
+  switch (next.kind) {
+    case 'accepted':
+      return next.state
+    case 'unchanged':
+      return state
+    case 'refused':
+      throw new Error(`Material change ${next.reason.change} refused: ${next.reason.rule}`)
+  }
+}
+
+export const equipmentAfter = (from: EquipmentState, ...actions: EquipmentAction[]): EquipmentState => actions.reduce(withEquipmentChange, from)
+
+export const material = (...actions: EquipmentAction[]) => equipmentAfter(freshEquipment(), ...actions)
 
 export const done = (reps: number, kg: number | null, rir: number | null = null): LoggedSet => ({ done: true, reps, kg, rir })
 

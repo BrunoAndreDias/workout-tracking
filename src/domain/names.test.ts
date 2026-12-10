@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { nameKey, nameMatcher } from './names.ts'
+import { nameKey, nameMatcher, resolveExercise } from './names.ts'
+import { REMO, SUPINO } from './workoutFixtures.ts'
 
 describe('names', () => {
   it('keys a name ignoring case and outer spaces', () => {
@@ -14,5 +15,22 @@ describe('names', () => {
 
   it('matches every name for a blank query', () => {
     expect(nameMatcher('   ')('Supino')).toBe(true)
+  })
+})
+
+describe('resolveExercise tells why it names no Exercise', () => {
+  const known = [{ id: SUPINO, name: 'Supino' }]
+
+  it('finds a known name, ignoring case, or adds the new one under the new id', () => {
+    expect(resolveExercise(known, ' supino ', REMO)).toEqual({ kind: 'resolved', exercises: known, id: SUPINO })
+    expect(resolveExercise(known, ' Remo ', REMO)).toEqual({ kind: 'resolved', exercises: [...known, { id: REMO, name: 'Remo' }], id: REMO })
+  })
+
+  it('a blank name', () => {
+    expect(resolveExercise(known, ' \t ', REMO)).toEqual({ kind: 'blank' })
+  })
+
+  it('a new name under an id already taken', () => {
+    expect(resolveExercise(known, 'Remo', SUPINO)).toEqual({ kind: 'idTaken' })
   })
 })

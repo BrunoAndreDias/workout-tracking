@@ -9,8 +9,9 @@ function withChange<S extends PlansAndExercises>(state: S, change: PlanChange): 
     case 'accepted':
       return { ...state, ...next.state }
     case 'unchanged':
-    case 'refused':
       return state
+    case 'refused':
+      throw new Error(`Plan change ${next.reason.change} refused: ${next.reason.rule}`)
   }
 }
 

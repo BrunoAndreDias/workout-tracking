@@ -135,8 +135,14 @@ interface ExerciseIn {
 
 function bringIn(state: PlansAndExercises, change: ExerciseIn, days: (id: ExerciseId) => DayFn, fresh: (id: ExerciseId) => FreshRuns): Applied {
   const resolved = resolveExercise(state.exercises, change.name, change.newExerciseId)
-  if (!resolved) return refusedBy(EXERCISE_ID_TAKEN)
-  return applied(updateBlockDays({ ...state, exercises: resolved.exercises }, change.planId, change.blockId, days(resolved.id), fresh(resolved.id)))
+  switch (resolved.kind) {
+    case 'blank':
+      return refusedBy(PLAN_RULES.names)
+    case 'idTaken':
+      return refusedBy(EXERCISE_ID_TAKEN)
+    case 'resolved':
+      return applied(updateBlockDays({ ...state, exercises: resolved.exercises }, change.planId, change.blockId, days(resolved.id), fresh(resolved.id)))
+  }
 }
 
 const swapIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) => ({ ...day, exercises: day.exercises.map((p) => (p.exerciseId === exerciseId ? { ...p, exerciseId: newId } : p)) })

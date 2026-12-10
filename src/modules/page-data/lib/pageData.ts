@@ -1,4 +1,4 @@
-import { equipmentReducer } from '../../../domain/equipment.ts'
+import { changeEquipment } from '../../../domain/equipment.ts'
 import type { EquipmentAction, EquipmentState } from '../../../domain/equipment.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
@@ -57,6 +57,19 @@ function rulesFor(access: StoreAccess): ModeRules {
       return { change: false, exporting: fail(NOTHING_TO_EXPORT), import: false }
     case 'serverBroken':
       return { change: false, exporting: fail(NOTHING_TO_EXPORT_AFTER_ERROR), import: false }
+  }
+}
+
+function equipmentAfter(state: EquipmentState, action: EquipmentAction): EquipmentState {
+  const next = changeEquipment(state, action)
+  switch (next.kind) {
+    case 'accepted':
+      return next.state
+    case 'unchanged':
+      return state
+    case 'refused':
+      console.error(`Material change ${next.reason.change} refused`, next.reason.rule)
+      return state
   }
 }
 
@@ -123,7 +136,7 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
       return () => void listeners.delete(listener)
     },
     changeWorkouts: (action) => apply(action, (from) => ({ ...from, workouts: workoutReducer(from.workouts, action) })),
-    changeEquipment: (action) => apply(action, (from) => ({ ...from, equipment: equipmentReducer(from.equipment, action) })),
+    changeEquipment: (action) => apply(action, (from) => ({ ...from, equipment: equipmentAfter(from.equipment, action) })),
     stored: savedFirst(session.loadAll),
     exportBackup: savedFirst((now: Date) => (rules.exporting.ok ? succeed(session.exportBackup(now)) : rules.exporting)),
     importBackup: savedFirst((incoming: AppData, mode: ApplyMode) => (allows.import ? session.restore(incoming, mode) : fail(IMPORT_READ_ONLY))),

@@ -1,3 +1,4 @@
+import { DONE } from '../domain/outcome.ts'
 import { PencilIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useRenameDraft } from './useRenameDraft.ts'
@@ -9,7 +10,10 @@ interface Props {
 }
 
 export function PlanTitle({ name, onRename, onDelete }: Props) {
-  const rename = useRenameDraft(name, onRename)
+  const rename = useRenameDraft(name, (renamed) => {
+    onRename(renamed)
+    return DONE
+  })
   const readOnly = useReadOnly()
 
   if (!rename.editing) {

@@ -24,7 +24,7 @@ if (untested.length > 0) {
   console.error(`
 Add a tests/ folder with at least one test. Tests import the module only through
 its entry points (its root files) and arrange data through the module's own
-functions. See ${MODULES}/README.md.`)
+functions. Copy ${MODULES}/example/ for the layout.`)
 }
 if (stale.length > 0) {
   console.error(`Remove from KNOWN_UNTESTED in scripts/check-module-tests.mjs (now tested or gone): ${stale.join(', ')}`)

@@ -100,7 +100,7 @@ Under `npm run dev` and `npm run serve`, a round `Enviar feedback` button floats
 npm test                 # vitest
 npm run typecheck
 npm run lint             # oxlint, with the repo's own rules in lint/
-npm run lint:boundaries  # dependency-cruiser: deep-module and layer rules (src/modules/README.md)
+npm run lint:boundaries  # dependency-cruiser: deep-module and layer rules (.dependency-cruiser.cjs)
 npm run lint:modules     # every src/modules/<name>/ and server/ file has tests
 npm run lint:e2e         # no e2e script or verify-treino session.mjs copies a flow e2e/_driver.mjs exports
 npm run lint:docs        # ADR numbers are unique, glossaries keep one sentence per line, icons match --bg, no tracked file is over 5000 tokens

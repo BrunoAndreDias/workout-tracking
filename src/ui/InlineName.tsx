@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { Outcome } from '../domain/outcome.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useRenameDraft } from './useRenameDraft.ts'
@@ -12,6 +13,7 @@ interface Props {
 export function InlineName({ name, onRename, label, className }: Props) {
   const rename = useRenameDraft(name, onRename)
   const readOnly = useReadOnly()
+  const refusalId = useId()
 
   if (!rename.editing) {
     return (
@@ -34,12 +36,13 @@ export function InlineName({ name, onRename, label, className }: Props) {
         className={`inline-name-input ${className ?? ''}`}
         aria-label={label}
         aria-invalid={rename.refusal !== null}
+        aria-describedby={rename.refusal !== null ? refusalId : undefined}
         enterKeyHint="done"
         {...rename.inputProps}
         onBlur={rename.cancel}
       />
       {rename.refusal !== null && (
-        <span className="hint-text inline-name-refusal" role="status">
+        <span id={refusalId} className="hint-text inline-name-refusal" role="status">
           {rename.refusal}
         </span>
       )}

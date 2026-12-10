@@ -43,7 +43,7 @@ interface SessionRefusal {
   readonly rule: SessionRule
 }
 
-interface SessionAfter {
+export interface SessionAfter {
   readonly session: WorkoutSession
   readonly exercises: readonly Exercise[]
 }

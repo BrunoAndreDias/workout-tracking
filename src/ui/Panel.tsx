@@ -16,6 +16,7 @@ export function Panel({ eyebrow, title, onClose, head, onEscape, children }: Pro
   const ref = useRef<HTMLDialogElement>(null)
   const closedByUnmount = useRef(false)
   const [shown, setShown] = useState(false)
+  const escape = onEscape ?? onClose
 
   useLayoutEffect(() => {
     const dialog = ref.current
@@ -36,13 +37,13 @@ export function Panel({ eyebrow, title, onClose, head, onEscape, children }: Pro
       onCancel={(e) => {
         if (e.target !== e.currentTarget) return
         e.preventDefault()
-        (onEscape ?? onClose)()
+        escape()
       }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return
         e.preventDefault()
         e.stopPropagation()
-        (onEscape ?? onClose)()
+        escape()
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()

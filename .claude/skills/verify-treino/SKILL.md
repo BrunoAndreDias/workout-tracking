@@ -17,7 +17,7 @@ Run from the repo root. Never use or stop port 5180: that is the user's own `npm
 .claude/skills/verify-treino/scripts/launch.sh          # port 5190; pass another port if busy; add --fake-gh to file feedback
 ```
 
-It runs `node scripts/testServer.mjs --port <port> --dir "$RUN_DIR" --detach`, the same code that starts the `npm run check` servers: `vite --config scripts/testVite.config.ts --port <port> --strictPort --host 127.0.0.1` with `WORKOUT_TEST=1` and `WORKOUT_DB=$RUN_DIR/workout.sqlite`, refusing port 5180. It creates `$RUN_DIR`, waits until `GET /api/test-server` answers with that `WORKOUT_DB` (a server another process holds on the port never counts), leaves it running, writes `server.pid`, `server.port` and `vite.log` into `$RUN_DIR`, and prints (a vite that fails to start exits 1 and prints `vite.log` instead):
+It starts a test server on its own database, leaves it running, and prints:
 
 ```
 RUN_DIR=<repo>/e2e/shots/verify/<timestamp>-<port>
@@ -32,7 +32,7 @@ Export both for every later command. If `node_modules/.bin/vite` is missing, run
 .claude/skills/verify-treino/scripts/doctor.sh "$RUN_DIR"
 ```
 
-It runs read-only checks: our pid is alive, our pid owns the port, the shell HTML is served, `src/main.tsx` transforms, and it prints the git HEAD and the number of dirty files. Run it before the first drive and again after any drive that failed unexpectedly. A failing doctor means relaunch on a fresh port, not "drive anyway". Compile errors show up in `$RUN_DIR/vite.log` and as console errors in the page.
+Run it before the first drive and again after any drive that failed unexpectedly. A failing doctor means relaunch on a fresh port, not "drive anyway". Compile errors show up in `$RUN_DIR/vite.log` and as console errors in the page.
 
 ## Drive
 
@@ -54,11 +54,7 @@ await app.close()                                              // fails on any c
 APP_URL=$APP_URL RUN_DIR=$RUN_DIR node "$RUN_DIR/workouts.mjs"
 ```
 
-`openApp` opens its page with `openPage` from `e2e/_driver.mjs`, then `openFresh` (or `loadApp`, a load that waits for the render, with `fresh: false`). It also takes `expectErrors`, a list of RegExps for the console errors a fault you inject should log (`FAILED_LOAD` from `e2e/_driver.mjs` matches a refused request): those don't fail `close()`, any other error does, and so does an expected error that never appeared. It also takes `init`, a function (or `[function, arg]`) run in the page before the app's first load, to plant a browser-only store such as data from before the server, and `mic: true`, which adds a fake microphone and the `fakeWhisper` worker; `app.say(text)` then sets the next transcription.
-
-The helper gives you `page`, `dialog`, `region(name)`, `workoutTab(name)`, `check(ok, msg)`, `stored()`, `saveStored(name)`, `shot(name)`, `aria(name, locator?)`, `confirms`, `errors` (unexpected console errors), `expected` (the ones `expectErrors` matched), `say(text)` (with `mic`), `download(locator)`, and `close()`. `download` clicks, saves the file in `$RUN_DIR/<feature>/` under its suggested name, and returns `{ filename, path, json }` (`json` is `null` for a file that is not JSON). `window.confirm` prompts are accepted automatically and recorded in `confirms`. `workoutTab('Material')` clicks a Treino tab and waits until it is current. The other helpers don't navigate.
-
-The shared flows live once in `e2e/_driver.mjs`: `createWorkoutPlan`, `workoutDay`, `addExercise`, `swapExercise`, `pickExercise`, `openPicker`, `closePicker`, `addGym`, `openWorkoutTab`, `planTabs`, `loadApp`, `reloadApp`, `clickAndReload`, `synced`, `putStore`, `seedStored`, `seedV1Sessions`, `earlierSessions`, `onNextLoad`, `failExport`, `exportBackupFile`, `serverGyms`, `failStoreRequests`, `recordPastTheClipsSpeech`, `conflictLine`, `FAILED_LOAD`, `noHorizontalScroll`, `FAKE_MIC_ARGS` and `fakeWhisper`. Import them instead of copying them: `npm run check` runs `scripts/check-e2e-copies.mjs`, which fails when an e2e script or `session.mjs` defines a name the driver exports. `clickAndReload(page, button)` clicks a button that reloads the page and waits for the render.
+`openApp`'s options and the helpers it returns are in `scripts/session.mjs`; it accepts every `window.confirm` and records it in `confirms`. `expectErrors` lists the console errors an injected fault should log: any other error fails `close()`, and so does an expected one that never appeared. The shared flows, seeds and fault injections are the exports of `e2e/_driver.mjs`: import them, never copy them.
 
 Handles. Use accessible names, not CSS position:
 
@@ -76,9 +72,9 @@ Full regressions already exist. Run them against your instance with `e2e.sh`, ne
 .claude/skills/verify-treino/scripts/e2e.sh "$RUN_DIR" backup crash       # only these
 ```
 
-It runs `doctor.sh` first, then `scripts/e2e.mjs`, the runner `npm run check` uses. It passes `APP_URL`, `WORKOUT_DB=$RUN_DIR/workout.sqlite` and `SHOTS=$RUN_DIR/e2e`, and `disk-store` reads `WORKOUT_DB`. Given `APP_URL`, `e2e.mjs` starts no server and runs the scripts one at a time on yours. It prints the output of each failed script under an `== e2e/<name>` line, or of every script with `E2E_VERBOSE=1`, and ends with the failed scripts, and `e2e.sh` saves the whole output in `$RUN_DIR/e2e.log`. It exits 1 if any script failed. `dictation` downloads the real Whisper model once, about 250 MB.
+It saves the whole output in `$RUN_DIR/e2e.log`. `dictation` downloads the real Whisper model once, about 250 MB.
 
-Isolation: each run uses its own port and its own database, so its own origin, localStorage and stores, plus a fresh browser context. Two runs on different ports never share state, and none of them touches the user's browser, the user's dev server or the user's database in `~/.workout-tracking`. Two `openApp` calls in one drive share the server: the second one empties it unless you pass `{ fresh: false }`, which opens a second device on the same data.
+Two `openApp` calls in one drive share the server: the second one empties it unless you pass `{ fresh: false }`, which opens a second device on the same data.
 
 ## Evidence
 
@@ -99,4 +95,4 @@ Report which feature IDs and entry points you drove, with the artifact paths. A 
 .claude/skills/verify-treino/scripts/cleanup.sh "$RUN_DIR"
 ```
 
-It stops only the pid that `launch.sh` recorded (and its children), then deletes `server.pid` and `server.port`. It keeps `vite.log`, scenario scripts, screenshots, snapshots and logs in `$RUN_DIR`. Run it after every failed attempt too. Never `pkill node` or `pkill vite`: the user's dev server is a node process too. Delete old `e2e/shots/verify/*` folders only when the user asks.
+It stops only the server `launch.sh` started and keeps the evidence. Run it after every failed attempt too. Never `pkill node` or `pkill vite`: the user's dev server is a node process too. Delete old `e2e/shots/verify/*` folders only when the user asks.

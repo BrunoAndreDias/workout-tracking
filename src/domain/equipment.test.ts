@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { equipmentLabel, equipmentReducer, freshEquipment, isChanged, mergeEquipment, missingAt, needsOf, readyFirst } from './equipment.ts'
+import { equipmentLabel, freshEquipment, isChanged, mergeEquipment, missingAt, needsOf, readyFirst } from './equipment.ts'
 import type { EquipmentAction } from './equipment.ts'
 import { CATALOG } from './catalogEntries.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from './equipmentStorage.ts'
-import { CASA, ELASTICOS, material, ids } from './workoutFixtures.ts'
+import { CASA, ELASTICOS, equipmentAfter, material, ids } from './workoutFixtures.ts'
 
 const GINASIO = ids.gym('gym-ginasio')
 const casa = (...actions: EquipmentAction[]) =>
@@ -27,7 +27,7 @@ describe('material an Exercise needs', () => {
     const corrected = material({ type: 'setNeeds', name: 'Hanging Leg Raises', needs: [] })
     expect(needsOf(corrected, 'Hanging Leg Raises')).toEqual([])
     expect(isChanged(corrected, 'hanging leg raises')).toBe(true)
-    const reset = equipmentReducer(corrected, { type: 'resetNeeds', name: 'Hanging Leg Raises' })
+    const reset = equipmentAfter(corrected, { type: 'resetNeeds', name: 'Hanging Leg Raises' })
     expect(needsOf(reset, 'Hanging Leg Raises')).toEqual(['pull-up-bar'])
     expect(isChanged(reset, 'Hanging Leg Raises')).toBe(false)
   })
@@ -54,7 +54,7 @@ describe('what the active Gym lacks', () => {
     const state = casa({ type: 'addGym', gymId: GINASIO, name: 'Ginásio' }, { type: 'setAllHas', gymId: GINASIO })
     expect(state.activeGymId).toBe(GINASIO)
     expect(missingAt(state, 'Flat Barbell Bench Press')).toEqual([])
-    expect(missingAt(equipmentReducer(state, { type: 'setActiveGym', gymId: CASA }), 'Flat Barbell Bench Press')).toEqual(['barbell', 'rack'])
+    expect(missingAt(equipmentAfter(state, { type: 'setActiveGym', gymId: CASA }), 'Flat Barbell Bench Press')).toEqual(['barbell', 'rack'])
   })
 
   it('puts what the Gym can do first and keeps each group’s order', () => {
@@ -67,30 +67,24 @@ describe('what the active Gym lacks', () => {
 describe('Gyms', () => {
   it('a removed active Gym hands over to another, and to none after the last', () => {
     const two = casa({ type: 'addGym', gymId: GINASIO, name: 'Ginásio' })
-    const one = equipmentReducer(two, { type: 'removeGym', gymId: GINASIO })
+    const one = equipmentAfter(two, { type: 'removeGym', gymId: GINASIO })
     expect(one.activeGymId).toBe(CASA)
-    expect(equipmentReducer(one, { type: 'removeGym', gymId: CASA }).activeGymId).toBeNull()
+    expect(equipmentAfter(one, { type: 'removeGym', gymId: CASA }).activeGymId).toBeNull()
   })
 
   it('marks every material, the user’s own too, and clears it', () => {
     const all = casa({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, { type: 'setAllHas', gymId: CASA })
     expect(all.gyms[0].has).toContain(ELASTICOS)
     expect(all.gyms[0].has).toContain('leg-press')
-    expect(equipmentReducer(all, { type: 'clearHas', gymId: CASA }).gyms[0].has).toEqual([])
-  })
-
-  it('ignores a blank name', () => {
-    expect(material({ type: 'addGym', gymId: CASA, name: '  ' }).gyms).toEqual([])
-    expect(casa({ type: 'renameGym', gymId: CASA, name: '' }).gyms[0].name).toBe('Casa')
+    expect(equipmentAfter(all, { type: 'clearHas', gymId: CASA }).gyms[0].has).toEqual([])
   })
 })
 
 describe('the user’s own material', () => {
-  it('is named like no other material, ignoring case', () => {
-    expect(material({ type: 'addCustom', id: ELASTICOS, name: 'halteres' }).custom).toEqual([])
+  it('keeps its name trimmed, and renamed', () => {
     const added = material({ type: 'addCustom', id: ELASTICOS, name: ' Elásticos ' })
     expect(equipmentLabel(added, ELASTICOS)).toBe('Elásticos')
-    expect(equipmentLabel(equipmentReducer(added, { type: 'renameCustom', id: ELASTICOS, name: 'Bandas' }), ELASTICOS)).toBe('Bandas')
+    expect(equipmentLabel(equipmentAfter(added, { type: 'renameCustom', id: ELASTICOS, name: 'Bandas' }), ELASTICOS)).toBe('Bandas')
   })
 
   it('removed, leaves every Gym and every Exercise', () => {

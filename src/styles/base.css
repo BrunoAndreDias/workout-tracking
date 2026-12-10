@@ -40,6 +40,7 @@ button { cursor: pointer; }
 .inline-name-form { display: contents; }
 .inline-name-input { border: 0; border-bottom: 1px solid var(--accent); padding: 0 2px; background: transparent; font: inherit; letter-spacing: inherit; min-width: 0; width: min(100%, 420px); }
 .inline-name-input:focus-visible { outline: none; background: var(--rule); }
+.inline-name-refusal { display: block; font: 400 13px/1.4 var(--font-sans); }
 
 /* dates */
 .date-title { display: inline-block; }

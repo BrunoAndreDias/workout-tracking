@@ -23,14 +23,15 @@ describe('Workout Plans', () => {
 
   it('trims a new plan’s name and refuses a blank one', () => {
     const create = (name: string): PlanChange => ({ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name, split: 'ul', today: TODAY })
-    expect(plansAfter([create(' \t ')], created)).toBe(created)
+    expect(changePlans(created, create(' \t ')).kind).toBe('refused')
     expect(plansAfter([create('  Outro ')], created).plans[1].name).toBe('Outro')
   })
 
-  it('trims a plan or block rename and ignores a blank one', () => {
+  it('trims a plan or block rename and refuses a blank one', () => {
     const renamed = plansAfter([{ type: 'renamePlan', planId: P, name: ' Hipertrofia ' }, { type: 'renameBlock', planId: P, blockId: B, name: ' Base  ' }], created)
     expect([renamed.plans[0].name, renamed.plans[0].blocks[0].name]).toEqual(['Hipertrofia', 'Base'])
-    expect(plansAfter([{ type: 'renamePlan', planId: P, name: '  ' }, { type: 'renameBlock', planId: P, blockId: B, name: '' }], renamed)).toBe(renamed)
+    expect(changePlans(renamed, { type: 'renamePlan', planId: P, name: '  ' }).kind).toBe('refused')
+    expect(changePlans(renamed, { type: 'renameBlock', planId: P, blockId: B, name: '' }).kind).toBe('refused')
   })
 
   it('says a change that leaves the plans as they were changed nothing, so a caller keeps its state', () => {
@@ -49,13 +50,13 @@ describe('Workout Plans', () => {
     const s = plansAfter(
       [
         { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: ' Supino ', newExerciseId: ids.exercise('e1'), today: TODAY },
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: 'supino', newExerciseId: ids.exercise('e2'), today: TODAY },
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: '  ', newExerciseId: ids.exercise('e3'), today: TODAY },
+        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: day(created, 1).id, name: 'supino', newExerciseId: ids.exercise('e2'), today: TODAY },
       ],
       created,
     )
     expect(day(s).exercises.slice(PUSH.exercises.length)).toEqual([{ exerciseId: 'e1', role: 'isolation', sets: 3, reps: { min: 10, max: 15 } }])
     expect(s.exercises.at(-1)).toEqual({ id: 'e1', name: 'Supino' })
+    expect(day(s, 1).exercises.at(-1)?.exerciseId).toBe('e1')
   })
 
   it('picks an added Exercise’s starting role from its name: Abs for core work, Secundário for a catalog compound, Isolamento otherwise', () => {
@@ -72,14 +73,14 @@ describe('Workout Plans', () => {
     ])
   })
 
-  it('swapping keeps the role, sets, reps and place, and does nothing when the new Exercise is already in the day', () => {
+  it('swapping keeps the role, sets, reps and place, and is refused when the new Exercise is already in the day', () => {
     const edited = plansAfter([{ type: 'setPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, planned: { ...PUSH.exercises[0], sets: 5 } }], created)
     const swapped = plansAfter([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: 'Flat Dumbbell Bench Press', newExerciseId: ids.exercise('db'), today: TODAY }], edited)
     expect(day(swapped).exercises[0]).toEqual({ exerciseId: 'db', role: 'main', sets: 5, reps: { min: 6, max: 8 } })
     expect(day(swapped).exercises.slice(1)).toEqual(PUSH.exercises.slice(1))
     const into = PUSH.exercises[1].exerciseId
-    const same = plansAfter([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: expectPresent(created.exercises.find((e) => e.id === into)).name, newExerciseId: ids.exercise('x'), today: TODAY }], created)
-    expect(day(same)).toEqual(PUSH)
+    const same = changePlans(created, { type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: expectPresent(created.exercises.find((e) => e.id === into)).name, newExerciseId: ids.exercise('x'), today: TODAY })
+    expect(same.kind).toBe('refused')
   })
 
   it('deleting the active plan activates the next one, and the last leaves none', () => {
@@ -120,12 +121,11 @@ describe('Workout Plans', () => {
     const resized = plansAfter(
       [
         { type: 'setBlockWeeks', planId: P, blockId: B, weeks: 3 },
-        { type: 'setBlockWeeks', planId: P, blockId: B, weeks: 0 },
-        { type: 'setBlockWeeks', planId: P, blockId: B, weeks: 53 },
       ],
       light,
     )
     expect(resized.plans[0].blocks[0]).toEqual({ ...light.plans[0].blocks[0], weeks: 3 })
+    for (const weeks of [0, 53]) expect(changePlans(resized, { type: 'setBlockWeeks', planId: P, blockId: B, weeks }).kind).toBe('refused')
   })
 
   it('removing the block the cycle started on moves the start to the first block left, keeping its date, and the last block stays', () => {
@@ -140,6 +140,6 @@ describe('Workout Plans', () => {
     )
     expect(two.plans[0].blocks.map((b) => b.id)).toEqual(['b2'])
     expect(two.plans[0].start).toEqual({ blockId: 'b2', since })
-    expect(plansAfter([{ type: 'removeBlock', planId: P, blockId: ids.block('b2') }], two).plans[0].blocks.map((b) => b.id)).toEqual(['b2'])
+    expect(changePlans(two, { type: 'removeBlock', planId: P, blockId: ids.block('b2') }).kind).toBe('refused')
   })
 })

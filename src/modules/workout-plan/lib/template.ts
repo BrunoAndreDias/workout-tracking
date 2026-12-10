@@ -24,7 +24,7 @@ export function templateBlock<S extends Split>(
   const idOf = (catalogId: CatalogId): ExerciseId => {
     const fresh = newExerciseId(catalogId)
     const resolved = resolveExercise(known, catalogById(catalogId).name, fresh)
-    if (!resolved) {
+    if (resolved.kind !== 'resolved') {
       refused = true
       return fresh
     }

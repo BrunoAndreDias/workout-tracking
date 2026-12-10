@@ -5,6 +5,7 @@ import type { PlanChange } from '../planChange.ts'
 import { B, date, ids, P, TODAY } from '../../../domain/workoutFixtures.ts'
 import { created, PUSH } from './planFixtures.ts'
 import { plansAfter } from '../plansAfter.ts'
+import { changePlans } from '../planChange.ts'
 import type { PlansAndExercises } from '../planChange.ts'
 
 const LATER = date('2026-11-16')
@@ -24,8 +25,8 @@ const CURLS = idOf(created, 'Standing Barbell Curls')
 const runsOf = (s: PlansAndExercises, blockIndex: number) => s.plans[0].blocks[blockIndex].runs
 const runOf = (s: PlansAndExercises, exerciseId: ExerciseId) => runsOf(s, 0).find((r) => r.exerciseId === exerciseId)
 const setWeeks = (exerciseId: ExerciseId, weeks: number | null): PlanChange => ({ type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId, weeks })
-const add = (dayId: typeof PUSH.id, name: string): PlanChange => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId, name, newExerciseId: ids.exercise('new'), today: LATER })
-const swap = (dayId: typeof PUSH.id, exerciseId: ExerciseId, name: string): PlanChange => ({ type: 'swapPlannedExercise', planId: P, blockId: B, dayId, exerciseId, name, newExerciseId: ids.exercise('new'), today: LATER })
+const add = (dayId: typeof PUSH.id, name: string): PlanChange => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId, name, newExerciseId: ids.exercise(`new ${name}`), today: LATER })
+const swap = (dayId: typeof PUSH.id, exerciseId: ExerciseId, name: string): PlanChange => ({ type: 'swapPlannedExercise', planId: P, blockId: B, dayId, exerciseId, name, newExerciseId: ids.exercise(`new ${name}`), today: LATER })
 const remove = (dayId: typeof PUSH.id, exerciseId: ExerciseId): PlanChange => ({ type: 'removePlannedExercise', planId: P, blockId: B, dayId, exerciseId })
 const runIdsMatchPlanned = (s: PlansAndExercises) =>
   s.plans.every((p) => p.blocks.every((b) => JSON.stringify(b.runs.map((r) => r.exerciseId).toSorted()) === JSON.stringify(blockExercises(b).toSorted())))
@@ -44,7 +45,7 @@ describe('one Exercise Run per Exercise per Training Block', () => {
   it('setting an Exercise’s weeks sets its block’s one run, 1 to 52 or no limit, and refuses any other length', () => {
     expect(runOf(plansAfter([setWeeks(PRESS, 12)], created), PRESS)).toEqual({ exerciseId: PRESS, weeks: 12, since: TODAY })
     expect([1, 52, null].map((w) => runOf(plansAfter([setWeeks(PRESS, w)], created), PRESS)?.weeks)).toEqual([1, 52, null])
-    for (const weeks of [0, 53, 2.5]) expect(plansAfter([setWeeks(PRESS, weeks)], created)).toBe(created)
+    for (const weeks of [0, 53, 2.5]) expect(changePlans(created, setWeeks(PRESS, weeks)).kind).toBe('refused')
   })
 
   it('adding an Exercise new to the block starts its run today at its role’s length; adding one planned on another day joins its run', () => {

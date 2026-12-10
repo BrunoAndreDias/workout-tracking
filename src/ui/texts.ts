@@ -13,6 +13,7 @@ export const CARDIO = 'Cardio'
 export const CARDIO_MINUTES = 'Minutos de cardio'
 export const EXERCISE = 'Exercício'
 export const NO_EQUIPMENT = 'Sem material'
+export const NAME_TAKEN = 'Esse nome já existe.'
 export const NO_SETS = 'sem séries'
 export const setCount = (n: number) => plural(n, 'série', 'séries')
 export const weeksDone = (n: number) => plural(n, 'semana feita', 'semanas feitas')

@@ -1,9 +1,10 @@
+import type { Outcome } from '../domain/outcome.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useRenameDraft } from './useRenameDraft.ts'
 
 interface Props {
   name: string
-  onRename: (name: string) => void
+  onRename: (name: string) => Outcome<void>
   label: string
   className?: string
 }
@@ -29,7 +30,19 @@ export function InlineName({ name, onRename, label, className }: Props) {
 
   return (
     <form className="inline-name-form" {...rename.formProps}>
-      <input className={`inline-name-input ${className ?? ''}`} aria-label={label} enterKeyHint="done" {...rename.inputProps} onBlur={rename.cancel} />
+      <input
+        className={`inline-name-input ${className ?? ''}`}
+        aria-label={label}
+        aria-invalid={rename.refusal !== null}
+        enterKeyHint="done"
+        {...rename.inputProps}
+        onBlur={rename.cancel}
+      />
+      {rename.refusal !== null && (
+        <span className="hint-text inline-name-refusal" role="status">
+          {rename.refusal}
+        </span>
+      )}
     </form>
   )
 }

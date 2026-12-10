@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { activeGym, allEquipment, equipmentLabel, equipmentReducer, isChanged, isKnownEquipment, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
+import { activeGym, allEquipment, changeEquipment, EQUIPMENT_RULES, equipmentLabel, isChanged, isKnownEquipment, missingAt, needsOf, newCustomEquipmentId } from '../domain/equipment.ts'
 import type { EquipmentAction, EquipmentId } from '../domain/equipment.ts'
 import { CATALOG } from '../domain/catalogEntries.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
@@ -7,25 +7,27 @@ import { catalogEntry, MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { MUSCLES } from '../domain/catalogEntries.ts'
 import { isGymId, newId } from '../domain/ids.ts'
 import { nameMatcher } from '../domain/names.ts'
+import { DONE, fail } from '../domain/outcome.ts'
+import type { Outcome } from '../domain/outcome.ts'
 import type { Exercise } from '../domain/workouts.ts'
 import { useEquipment } from './equipmentContext.ts'
 import { materialText } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
-import { CREATED_BY_YOU, NO_EQUIPMENT, nothingFound, quoted, YOURS } from './texts.ts'
+import { CREATED_BY_YOU, NAME_TAKEN, NO_EQUIPMENT, nothingFound, quoted, YOURS } from './texts.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { CloseIcon, PlusIcon } from './icons.tsx'
 
-function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => boolean }) {
+function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => Outcome<void> }) {
   const [name, setName] = useState('')
-  const [refused, setRefused] = useState(false)
+  const [refusal, setRefusal] = useState<string | null>(null)
   const readOnly = useReadOnly()
   const add = () => {
     if (!name.trim()) return
     const added = onAdd(name)
-    setRefused(!added)
-    if (added) setName('')
+    setRefusal(added.ok ? null : added.error)
+    if (added.ok) setName('')
   }
   return (
     <form
@@ -43,28 +45,28 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
         value={name}
         onChange={(e) => {
           setName(e.target.value)
-          setRefused(false)
+          setRefusal(null)
         }}
       />
       <button type="submit" className="secondary" disabled={readOnly || !name.trim()}>
         {button}
       </button>
-      {refused && (
+      {refusal !== null && (
         <p className="hint-text" role="status">
-          Esse nome já existe.
+          {refusal}
         </p>
       )}
     </form>
   )
 }
 
-function useApply(): (action: EquipmentAction) => boolean {
+function useApply(): (action: EquipmentAction) => Outcome<void> {
   const { state, dispatch } = useEquipment()
-  const readOnly = useReadOnly()
   return (action) => {
-    if (readOnly || equipmentReducer(state, action) === state) return false
+    const changed = changeEquipment(state, action)
+    if (changed.kind === 'refused' && changed.reason.rule === EQUIPMENT_RULES.uniqueMaterial) return fail(NAME_TAKEN)
     dispatch(action)
-    return true
+    return DONE
   }
 }
 
@@ -93,7 +95,7 @@ function Gyms() {
       {gym && (
         <fieldset className="equipment-has" disabled={readOnly}>
           <legend className="equipment-has-head">
-            <InlineName name={gym.name} label="Nome do local" onRename={(name) => dispatch({ type: 'renameGym', gymId: gym.id, name })} />
+            <InlineName name={gym.name} label="Nome do local" onRename={(name) => apply({ type: 'renameGym', gymId: gym.id, name })} />
           </legend>
           <div className="equipment-has-actions">
             <span className="muted hint">
@@ -145,7 +147,7 @@ function OwnEquipment() {
           {state.custom.map((c) => (
             <li key={c.id} className="own-row">
               <span className="own-main">
-                <InlineName name={c.name} label="Nome do material" onRename={(name) => dispatch({ type: 'renameCustom', id: c.id, name })} />
+                <InlineName name={c.name} label="Nome do material" onRename={(name) => apply({ type: 'renameCustom', id: c.id, name })} />
               </span>
               <button
                 type="button"

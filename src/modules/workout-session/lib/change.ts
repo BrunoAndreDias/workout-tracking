@@ -31,10 +31,29 @@ export interface SessionHistory {
   readonly sessions: readonly WorkoutSession[]
 }
 
-export interface SessionChanged {
+const SESSION_RULES = {
+  names: 'an Exercise name is not blank',
+  exerciseIdTaken: 'a new Exercise id is not taken',
+} as const
+
+type SessionRule = (typeof SESSION_RULES)[keyof typeof SESSION_RULES]
+
+interface SessionRefusal {
+  readonly change: SessionChange['type']
+  readonly rule: SessionRule
+}
+
+interface SessionAfter {
   readonly session: WorkoutSession
   readonly exercises: readonly Exercise[]
 }
+
+type SessionChanged =
+  | ({ readonly kind: 'accepted' } & SessionAfter)
+  | { readonly kind: 'unchanged' }
+  | { readonly kind: 'refused'; readonly reason: SessionRefusal }
+
+type Applied = ({ readonly kind: 'applied' } & SessionAfter) | { readonly kind: 'refused'; readonly rule: SessionRule }
 
 function updateExercise(session: WorkoutSession, exerciseId: ExerciseId, fn: (exercise: SessionExercise) => SessionExercise): WorkoutSession {
   const exercise = session.exercises.find((e) => e.exerciseId === exerciseId)
@@ -49,13 +68,20 @@ const updateSets = (session: WorkoutSession, exerciseId: ExerciseId, fn: (sets: 
     return sets === e.sets ? e : { ...e, sets }
   })
 
-function addExercise(session: WorkoutSession, change: Extract<SessionChange, { type: 'addSessionExercise' }>, history: SessionHistory): SessionChanged {
+function addExercise(session: WorkoutSession, change: Extract<SessionChange, { type: 'addSessionExercise' }>, history: SessionHistory): Applied {
   const resolved = resolveExercise(history.exercises, change.name, change.newExerciseId)
-  if (!resolved) return { session, exercises: history.exercises }
-  if (session.exercises.some((e) => e.exerciseId === resolved.id)) return { session, exercises: resolved.exercises }
-  const last = lastDoneSets(history.sessions, resolved.id, session.date)?.sets
-  const sets = last?.map((d): PendingSet => ({ done: false, kg: d.kg, reps: d.reps, rir: null })) ?? [EMPTY_SET]
-  return { session: { ...session, exercises: [...session.exercises, { exerciseId: resolved.id, sets }] }, exercises: resolved.exercises }
+  switch (resolved.kind) {
+    case 'blank':
+      return { kind: 'refused', rule: SESSION_RULES.names }
+    case 'idTaken':
+      return { kind: 'refused', rule: SESSION_RULES.exerciseIdTaken }
+    case 'resolved': {
+      if (session.exercises.some((e) => e.exerciseId === resolved.id)) return { kind: 'applied', session, exercises: resolved.exercises }
+      const last = lastDoneSets(history.sessions, resolved.id, session.date)?.sets
+      const sets = last?.map((d): PendingSet => ({ done: false, kg: d.kg, reps: d.reps, rir: null })) ?? [EMPTY_SET]
+      return { kind: 'applied', session: { ...session, exercises: [...session.exercises, { exerciseId: resolved.id, sets }] }, exercises: resolved.exercises }
+    }
+  }
 }
 
 function removeExercise(session: WorkoutSession, exerciseId: ExerciseId): WorkoutSession {
@@ -95,7 +121,16 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
   }
 }
 
+const applyChange = (session: WorkoutSession, change: SessionChange, history: SessionHistory): Applied =>
+  change.type === 'addSessionExercise' ? addExercise(session, change, history) : { kind: 'applied', session: changeOne(session, change), exercises: history.exercises }
+
 export function changeSession(session: WorkoutSession, change: SessionChange, history: SessionHistory): SessionChanged {
-  if (change.type === 'addSessionExercise') return addExercise(session, change, history)
-  return { session: changeOne(session, change), exercises: history.exercises }
+  const after = applyChange(session, change, history)
+  switch (after.kind) {
+    case 'refused':
+      return { kind: 'refused', reason: { change: change.type, rule: after.rule } }
+    case 'applied':
+      if (after.session === session && after.exercises === history.exercises) return { kind: 'unchanged' }
+      return { kind: 'accepted', session: after.session, exercises: after.exercises }
+  }
 }

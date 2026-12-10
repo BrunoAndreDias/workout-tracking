@@ -64,6 +64,7 @@ describe('a plan change whose plans would not read is refused with the rule it b
     expectRefused(created, { ...second, name: ' \t ' }, 'names are not blank')
     expectRefused(created, { type: 'renamePlan', planId: P, name: '  ' }, 'names are not blank')
     expectRefused(created, { type: 'renameBlock', planId: P, blockId: B, name: '' }, 'names are not blank')
+    expectRefused(created, { type: 'addPlannedExercise', ...where, name: '  ', newExerciseId: ids.exercise('e-new'), today: TODAY }, 'names are not blank')
   })
 
   it('a block length or Exercise Run length out of range', () => {

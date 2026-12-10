@@ -18,8 +18,15 @@ function changeOneSession(state: WorkoutState, change: SessionChange): WorkoutSt
   const session = state.sessions.find((s) => s.id === change.sessionId)
   if (!session) return state
   const next = changeSession(session, change, state)
-  if (next.session === session && next.exercises === state.exercises) return state
-  return { ...state, exercises: next.exercises, sessions: state.sessions.map((s) => (s === session ? next.session : s)) }
+  switch (next.kind) {
+    case 'accepted':
+      return { ...state, exercises: next.exercises, sessions: state.sessions.map((s) => (s === session ? next.session : s)) }
+    case 'unchanged':
+      return state
+    case 'refused':
+      console.error(`Session change ${next.reason.change} refused`, next.reason.rule)
+      return state
+  }
 }
 
 function changeAllPlans(state: WorkoutState, change: PlanChange): WorkoutState {

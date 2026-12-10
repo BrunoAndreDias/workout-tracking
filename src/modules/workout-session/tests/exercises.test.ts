@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { at, date, done, ids, pending, REMO, session, SUPINO } from '../../../domain/workoutFixtures.ts'
+import { changeSession } from '../sessionChange.ts'
 import { log, logged, on, S1 } from './sessionFixtures.ts'
 
 describe('the Exercises of a session', () => {
@@ -19,14 +20,15 @@ describe('the Exercises of a session', () => {
     expect(s.exercises).toEqual([{ id: REMO, name: 'Remo' }])
   })
 
-  it('adding an Exercise the session already has, or a blank name, does nothing', () => {
+  it('adding an Exercise the session already has leaves it unchanged', () => {
     const history = { exercises: [{ id: SUPINO, name: 'Supino' }], sessions: [] }
-    expect(log(start, [add('supino'), add('  ')], history)).toBe(start)
+    expect(changeSession(start, add('supino'), history)).toEqual({ kind: 'unchanged' })
   })
 
-  it('refuses a new Exercise whose id is taken', () => {
+  it('refuses a blank name, and a new Exercise whose id is taken, and says why', () => {
     const history = { exercises: [{ id: SUPINO, name: 'Supino' }], sessions: [] }
-    expect(logged(start, [add('Exercício novo', SUPINO)], history)).toEqual({ session: start, exercises: history.exercises })
+    expect(changeSession(start, add('  '), history)).toEqual({ kind: 'refused', reason: { change: 'addSessionExercise', rule: 'an Exercise name is not blank' } })
+    expect(changeSession(start, add('Exercício novo', SUPINO), history)).toEqual({ kind: 'refused', reason: { change: 'addSessionExercise', rule: 'a new Exercise id is not taken' } })
   })
 
   it('removing an Exercise from the session removes its After-effects, and the key with the last', () => {

@@ -23,13 +23,18 @@
       }
     ],
     "treino-db/one-real-database-check": "error",
-    "treino/required-params": "error"
+    "treino/required-params": "error",
+    "typescript/no-explicit-any": "error",
+    "no-throw-literal": "error",
+    "treino-review/fetch-through-request-json": "error",
+    "treino-review/no-undefined-in-to-match-object": "error"
   },
   "jsPlugins": [
     "./lint/treino.mjs",
     "./lint/server-replies.mjs",
     "./lint/no-brand-casts.mjs",
-    "./lint/real-database.mjs"
+    "./lint/real-database.mjs",
+    "./lint/review-rules.mjs"
   ],
   "overrides": [
     {
@@ -74,6 +79,23 @@
       ],
       "rules": {
         "treino/required-params": "off"
+      }
+    },
+    {
+      "files": [
+        "server/**",
+        "scripts/**",
+        "e2e/**",
+        "lint/**",
+        ".sandcastle/**",
+        ".claude/**",
+        "perf/**",
+        "grafana/**",
+        "deploy/**",
+        "*.config.ts"
+      ],
+      "rules": {
+        "treino-review/fetch-through-request-json": "off"
       }
     }
   ]

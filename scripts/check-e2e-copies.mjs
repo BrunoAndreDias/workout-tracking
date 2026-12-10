@@ -12,6 +12,6 @@ const copies = e2eCopies(readFileSync(DRIVER, 'utf8'), Object.fromEntries(files.
 if (copies.length > 0) {
   console.error(`These scripts define a name ${DRIVER} exports:\n`)
   for (const { file, name } of copies) console.error(`  ${file}: ${name}`)
-  console.error(`\nDelete the copy and import it from ${DRIVER} (AGENTS.md, Rules).`)
+  console.error(`\nDelete the copy and import it from ${DRIVER}: a flow, page opener, fault or seed that several scripts share lives there once.`)
   process.exit(1)
 }

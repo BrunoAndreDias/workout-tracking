@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { cliArgs, failUsage } from './cliArgs.ts'
 
 const USAGE = 'node scripts/lint-boundaries.mjs [dir]'
@@ -22,10 +23,11 @@ if (summary.totalCruised === 0) {
   process.exit(1)
 }
 
+const why = new Map(createRequire(import.meta.url)('../.dependency-cruiser.cjs').forbidden.map((rule) => [rule.name, rule.comment]))
 const errors = summary.violations.filter((v) => v.rule.severity === 'error')
-for (const v of errors) console.error(`error ${v.rule.name}: ${v.from} → ${v.to}`)
+for (const v of errors) console.error(`error ${v.rule.name}: ${v.from} → ${v.to}\n  ${why.get(v.rule.name)}`)
 if (errors.length > 0) {
-  console.error(`\n${errors.length} boundary violations. See the modules README for the rules.`)
+  console.error(`\n${errors.length} boundary violations. A baseline in .dependency-cruiser-known-violations.json only shrinks: never add to it by hand.`)
   process.exit(1)
 }
 console.log(`✔ boundaries hold (${summary.totalCruised} files, ${summary.ignore} known violations)`)

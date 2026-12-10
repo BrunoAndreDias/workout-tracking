@@ -23,7 +23,7 @@ function answerDialog(dialogs, d) {
     dialogs.every(message)
     return d.accept()
   }
-  wrongDialog(dialogs, `unexpected ${d.type()} ${JSON.stringify(message)}`)
+  wrongDialog(dialogs, `unexpected ${d.type()} ${JSON.stringify(message)}: call confirmNext(page, message, { accept }) from e2e/_driver.mjs just before the click that asks it`)
   return d.dismiss()
 }
 

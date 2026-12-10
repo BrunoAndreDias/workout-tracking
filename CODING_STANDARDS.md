@@ -10,15 +10,11 @@ A button that removes something asks with `window.confirm` first when the remova
 
 ## Function signatures
 
-Scrutinise every optional parameter. A caller that leaves one out gets the default without deciding to, which makes them a big source of bugs. Prefer correctness over backwards compatibility. Make the parameter required and update the callers. The `treino/required-params` lint refuses a `?` or a default on a parameter, a destructured option or a file's own options type, so what is left to judge is an optional key in an exported shape, such as a stored document, that a function takes as its parameter.
+The `treino/required-params` lint refuses optional parameters. What it cannot see is an optional key in an exported shape, such as a stored document, that a function takes as its parameter: a caller that leaves it out gets the default without deciding to. Make it required and update the callers.
 
 ## Types
 
-### Every `any` is a leak
-
-An `any` turns the type checker off for every value that flows through it. Write the type you mean. A known shape gets a named `interface`. An unknown one gets `unknown`, and you narrow it before use. One that varies by caller gets a generic constrained to the real thing (`DaysOf<S extends Split>`, not `<S>`).
-
-An assertion (`as`, `<T>x`, `x!`) is a hidden `any`, so narrow instead. Oxlint refuses every assertion but `as const`. `satisfies` is fine. Narrow a third-party `any` once, at the edge, and keep it out of exported signatures. A new `any` needs a reason in the PR, and a touched file should leave review with fewer than it had.
+Oxlint refuses `any` and every assertion but `as const`. What it cannot see: a type that varies by caller gets a generic constrained to the real thing (`DaysOf<S extends Split>`, not `<S>`), and a third-party `any` is narrowed once, at the edge, and kept out of exported signatures.
 
 ## Control flow
 
@@ -28,10 +24,6 @@ A `switch` on a union type lists every member as its own `case`, even the ones t
 
 ## Errors
 
-### Throw Errors, not values
-
-Throw an `Error` or a subclass of one. A thrown string or plain object has no stack and fails every `instanceof Error` check, so the handler that logs or maps it loses track of where it came from.
-
 ### Every promise is awaited, handled or marked void
 
 A promise nobody awaits loses its rejection. The failure becomes an unhandled rejection instead of an error the caller sees, and the work may still be running after the caller has moved on. Await it, or `.catch` it where it is made. When fire-and-forget is the intent, write `void promise`. Don't pass an async function where a `void` callback is expected (an event listener, `forEach`), because nothing there awaits or catches what it returns.
@@ -39,10 +31,6 @@ A promise nobody awaits loses its rejection. The failure becomes an unhandled re
 ### A `try` holds only what can fail outside the app
 
 Put only the calls that can fail for reasons outside the app inside a `try`: a request and the reading of its body, a storage read, a `setItem`. The app's own code, such as a serialiser, a reply parser or the sync bookkeeping, runs outside it. Its throw is a bug: it reaches the crash page, or `console.error` with a status of its own, and never shows as the server being unreachable or the storage being full. A catch that takes in more tells the user something false, logs nothing and repeats the bug on every retry. ADR-0016 records the case for sync.
-
-### Every server request goes through requestJson
-
-Every request the browser makes to the server goes through `requestJson` (`src/requestJson.ts`), with a timeout and a check function for the body. It keeps the status and checked body of every reply, so a caller can show the server's error, and it tells a request that never arrived (`unreachable`) from one that ran past its timeout (`timeout`), after which the server may have done the work anyway. A bare `fetch` has no timeout, so a server that hangs leaves the screen waiting forever.
 
 ## Results and messages
 
@@ -64,7 +52,7 @@ When a new field changes what a thing is (its kind, status or state), every filt
 
 Prefer deep modules, with a small interface and a deep implementation behind it. Avoid shallow modules, whose many methods pass straight through to thin code. When designing, ask: can I reduce the number of methods, simplify the parameters, hide more complexity inside?
 
-Code outside a module imports it only through its entry points, and a module's tests go through those entry points too ([src/modules/README.md](src/modules/README.md)). dependency-cruiser enforces both, so a diff that weakens a rule in `.dependency-cruiser.cjs`, adds to `.dependency-cruiser-known-violations.json` or adds a module to `KNOWN_UNTESTED` needs a stated reason.
+dependency-cruiser enforces the module boundaries, so a diff that weakens a rule in `.dependency-cruiser.cjs`, adds to `.dependency-cruiser-known-violations.json` or adds a module to `KNOWN_UNTESTED` needs a stated reason.
 
 ### Design for testability
 
@@ -85,5 +73,3 @@ Every test must be able to fail for a plausible bug a user or caller would see. 
 Never delete a test to make a check pass, and never widen a public interface to suit a test. If a test can't reach something through the public interface, that code is either dead or missing a real seam.
 
 A check names the current version of a stored document through its constant (`WORKOUT_SESSIONS_SCHEMA_VERSION`, `WORKOUT_PLANS_SCHEMA_VERSION`, `EXERCISES_SCHEMA_VERSION`, `EQUIPMENT_SCHEMA_VERSION`; e2e scripts import them from `e2e/_driver.mjs`). A literal version is for an old one on purpose, named where it is not obvious (`const V4_PLANS = 4`). A literal for the current version turns into a migration test at the next bump and still passes, so the current-version path loses its coverage unnoticed.
-
-Don't assert that a property is absent with `toMatchObject({ k: undefined })`. It passes when `k` is set to `undefined` and fails when `k` is left out. Use `expect(x).not.toHaveProperty('k')`.

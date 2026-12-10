@@ -3,9 +3,9 @@ import type { ExerciseId, IsoDate, WorkoutSessionId } from '../../../domain/type
 import type { RirTarget, Role } from '../../../domain/workouts.ts'
 
 export interface StoredDocuments {
-  readonly exercises: unknown
-  readonly workoutPlans: unknown
-  readonly workoutSessions: unknown
+  readonly exercises: string | null
+  readonly workoutPlans: string | null
+  readonly workoutSessions: string | null
 }
 
 export interface SetRow {

@@ -1,12 +1,11 @@
 import { preserveCopy, refusedByStorage, saveItem } from './persistence.ts'
 import type { CopyReason, BrowserStorage } from './persistence.ts'
-import { isRecord } from '../../../domain/records.ts'
 import type { StorageWarning, StorageWarningReporter } from './warning.ts'
 import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 import { exportBackupFrom, restoreBackup } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import { isRepaired, mapStores, readStoreDocument, serializeStore, storeDef, STORES } from './stores.ts'
+import { mapStores, readStoreFrom, serializeStore, storeDef, STORES } from './stores.ts'
 import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 
 export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'unreadStores' | 'subscribe'> {
@@ -32,7 +31,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
   }
 
   function readStore<T>(def: StoreDef<T>): { value: T; migrated: boolean } {
-    const read: StoreRead<T> = readStoreDocument(storage, def)
+    const read: StoreRead<T> = readStoreFrom(storage, def)
     if (read.kind === 'failed') {
       warning.reportUnread(def.address)
       return { value: def.fresh(), migrated: false }
@@ -40,16 +39,16 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     uncopied.delete(def.address)
     switch (read.kind) {
       case 'absent':
-        return { value: def.fresh(), migrated: false }
+        return { value: read.value, migrated: false }
+      case 'retired':
       case 'unreadable':
         keepCopy(def.address, read.text, 'unreadable')
         return { value: def.fresh(), migrated: false }
       case 'read': {
-        const migrated = isRecord(read.doc) && read.doc.version !== def.version
-        if (migrated) keepCopy(def.address, read.text, 'migrated')
-        else if (isRepaired(def, read.doc, read.value)) keepCopy(def.address, read.text, 'repaired')
+        if (read.migrated) keepCopy(def.address, read.text, 'migrated')
+        else if (read.repaired) keepCopy(def.address, read.text, 'repaired')
         else if (typeof read.value === 'object' && read.value !== null) readFrom.set(read.value, read.text)
-        return { value: read.value, migrated }
+        return { value: read.value, migrated: read.migrated }
       }
     }
   }

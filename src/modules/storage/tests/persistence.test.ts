@@ -66,7 +66,7 @@ describe('copies kept aside', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(new Date('2026-10-06T08:00:00.000Z'))
-      const storage = memoryStorage()
+      const storage = memoryStorage({})
       for (let n = 1; n <= 11; n++) preserveCopy(storage, 'store', `t${n}`, 'unreadable')
       expect(copies(storage, 'store:unreadable:')).toEqual(['t10', 't11'])
     } finally {
@@ -109,7 +109,7 @@ describe('copies kept aside', () => {
 describe('saveItem', () => {
   it('reports a refused write as storage full until a later write of that key succeeds', () => {
     const warning = createStorageWarning()
-    const storage = fullStorage()
+    const storage = fullStorage({})
     storage.refuse = () => true
     expect(saveItem(warning, storage, DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toBe(false)
     expect(warning.storageFull()).toBe(true)
@@ -124,7 +124,7 @@ describe('saveItem', () => {
     expect(warning.storageFull()).toBe(false)
     expect(saveItem(warning, null, DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toBe(false)
     expect(warning.storageFull()).toBe(true)
-    expect(saveItem(warning, memoryStorage(), DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toBe(true)
+    expect(saveItem(warning, memoryStorage({}), DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toBe(true)
     expect(warning.storageFull()).toBe(false)
   })
 })

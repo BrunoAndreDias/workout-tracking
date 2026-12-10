@@ -8,14 +8,13 @@ type Props = {
   decimal: boolean
   min: number
   max: number
-  placeholder?: string
-  className?: string
+  placeholder: string | null
 } & ({ required: true; value: number; onCommit: (value: number) => void } | { required: false; value: number | null; onCommit: (value: number | null) => void })
 
 const countText = (value: number | null) => (value === null ? '' : decimalText(value))
 
 export function CountField(props: Props) {
-  const { label, decimal, min, max, placeholder, className = 'count-input' } = props
+  const { label, decimal, min, max, placeholder } = props
   const parse = (text: string): Typed<number | null> => {
     const typed = parseTyped(text, decimal, min, max)
     switch (typed.kind) {
@@ -34,11 +33,11 @@ export function CountField(props: Props) {
   const readOnly = useReadOnly()
   return (
     <input
-      className={className}
+      className="count-input"
       type="text"
       inputMode={decimal ? 'decimal' : 'numeric'}
       aria-label={label}
-      placeholder={placeholder}
+      placeholder={placeholder ?? undefined}
       disabled={readOnly}
       {...draft}
     />

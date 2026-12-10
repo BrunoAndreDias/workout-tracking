@@ -40,7 +40,7 @@ const AFTER = [
 
 describe('workout storage', () => {
   it('reads back what it saved', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     page.saveStore('exercises', [{ id: ids.exercise('e1'), name: 'Supino' }])
     page.saveStore('workoutPlans', expectPresent(parseWorkoutPlans(plans(PLAN))))
@@ -59,7 +59,7 @@ describe('workout storage', () => {
   })
 
   it('reads back a session’s end feel and After-effects', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions({ ...SESSION, feel: 4, after: AFTER }))))
     expect(page.loadAll().workoutSessions).toEqual([{ ...SESSION, feel: 4, after: AFTER }])
@@ -72,7 +72,7 @@ describe('workout storage', () => {
 
   it('reads back a kept target that aimed at a RIR range, and one without `rirMax` as a single RIR', () => {
     const ranged = { ...SESSION, exercises: [{ ...SESSION.exercises[0], target: { kg: 10, reps: 12, rir: 1, rirMax: 3 } }] }
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))))
     expect(page.loadAll().workoutSessions).toEqual([ranged, { ...SESSION, id: 's2' }])
@@ -81,7 +81,7 @@ describe('workout storage', () => {
 
   it('reads back a kept light target', () => {
     const light = { ...SESSION, exercises: [{ ...SESSION.exercises[0], target: { kg: 10, reps: 12, rir: 3, rirMax: 5, light: true } }] }
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(light))))
     expect(page.loadAll().workoutSessions).toEqual([light])

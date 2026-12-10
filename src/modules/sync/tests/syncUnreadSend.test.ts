@@ -24,7 +24,7 @@ afterEach(() => {
 describe('a store read the browser refuses while sync sends', () => {
   it('names the store unread instead of failing, and still sends the other stores', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = failingStorage({})
     const warning = createStorageWarning()
     const sync = await startSync({ storage, warning, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
@@ -41,7 +41,7 @@ describe('a store read the browser refuses while sync sends', () => {
 
   it('never sends that store again in the page, and sends it at the next start', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = failingStorage({})
     const sync = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
     storage.failRead(EXERCISES, 'next')
@@ -55,7 +55,7 @@ describe('a store read the browser refuses while sync sends', () => {
 
   it('names the store unread when the read after a send is refused, keeping the change pending', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = failingStorage({})
     const warning = createStorageWarning()
     const sync = await startSync({ storage, warning, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
     sync.storage.setItem(EXERCISES, '"b"')
@@ -74,7 +74,7 @@ describe('a store read the browser refuses while sync asks the server again', ()
     ['reading the server’s answer', 2],
   ])('while %s names the store unread instead of failing', async (_when, nth) => {
     const server = memoryStoreServer({ [PLANS]: { doc: '"p"', rev: 1 } })
-    const storage = failingStorage()
+    const storage = failingStorage({})
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     server.down = true
     const warning = createStorageWarning()

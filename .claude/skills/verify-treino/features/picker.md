@@ -17,7 +17,7 @@ The panel the user picks an Exercise from, under a Workout Day in `Plano de trei
 
 Preconditions:
 
-- Fresh context, `app.workoutTab('Plano de treino')`, `createWorkoutPlan(page, { days: 3 })` and `const push = await workoutDay(page, 'Push')` from `e2e/_driver.mjs`. `pickExercise(page, name)` picks in an open picker.
+- Fresh context, `app.workoutTab('Plano de treino')`, `createWorkoutPlan(page, { name: null, days: 3 })` and `const push = await workoutDay(page, 'Push')` from `e2e/_driver.mjs`. `pickExercise(page, name)` picks in an open picker.
 
 - **Rows.** `addExercise(push, 'Supino')`, then open `Exercício`: every `.result-name` under `Catálogo` (114) has its `Ver músculos de <name>`; `Os teus` lists `Supino` with none. Push's own Exercises read `Já adicionado`.
 - **Detail.** Fill `incline`, click `Ver músculos de Incline Barbell Bench Press`: `getByRole('dialog', { name: 'Incline Barbell Bench Press' })` (or `getByRole('dialog').getByRole('dialog')`: the picker's dialog stays in the page under it, inert, so its buttons still match a bare `getByRole('dialog')`); `Alvo` lists `Peito (parte de cima)`, `Apoio` `Ombro (frente)`, `Peito`, `Tríceps`; the `img` `Costas: apoio Tríceps`. Hover the pill `Tríceps`: `.md-readout` reads `TrícepsApoio: também trabalham`. `Dumbbell Lateral Raises` is `Alvo` `Ombro (lado)`, `Apoio` `Trapézio`; it is in Push already, so its detail reads a disabled `Já adicionado` instead of `Escolher`.

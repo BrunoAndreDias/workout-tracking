@@ -22,8 +22,8 @@ export function positiveInteger(usage: string, label: string, text: string): num
   return n
 }
 
-export function optionalPort(usage: string, label: string, text: string | undefined): number | undefined {
-  if (text === undefined) return undefined
+export function optionalPort(usage: string, label: string, text: string | undefined): number | null {
+  if (text === undefined) return null
   try {
     return parsePort(label, text)
   } catch (e) {

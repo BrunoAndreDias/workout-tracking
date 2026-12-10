@@ -6,7 +6,7 @@ import type { BrowserStorage } from './modules/storage/storageText.ts'
 import { createStorageWarning } from './modules/storage/warning.ts'
 import { openPageData } from './modules/page-data/pageData.ts'
 import { SYNC_TIMINGS } from './modules/sync/sync.ts'
-import { httpStoreServer } from './modules/store-server/storeServer.ts'
+import { httpStoreServer, STORE_TIMEOUTS } from './modules/store-server/storeServer.ts'
 import { CrashPage, RootErrorBoundary } from './ui/CrashPage.tsx'
 
 const container = document.getElementById('root')
@@ -21,7 +21,7 @@ async function start() {
     const opening = openPageData(
       {
         storage: browserStorage(),
-        server: httpStoreServer({ fetch: globalThis.fetch }),
+        server: httpStoreServer({ fetch: globalThis.fetch, origin: null, ...STORE_TIMEOUTS }),
         timings: SYNC_TIMINGS,
         window,
         document,

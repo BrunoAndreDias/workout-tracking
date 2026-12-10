@@ -101,7 +101,7 @@ function tally(session: WorkoutSession, nameOf: (id: ExerciseId) => string): Tal
 export function describeSession(session: WorkoutSession, day: WorkoutDay | undefined, nameOf: (id: ExerciseId) => string): SessionCard {
   const planned = new Map(day?.exercises.map((p) => [p.exerciseId, p]))
   const current = session.exercises.find((e) => e.sets.some((s) => !s.done))?.exerciseId
-  const rows = cardioRows(session).map((row): CardRow => {
+  const rows = cardioRows(session.exercises, session.cardio).map((row): CardRow => {
     if (row.kind === 'cardio') return { kind: 'cardio', cardio: { done: row.cardio.done, minutes: row.cardio.minutes, canTick: canTickCardio(row.cardio) } }
     const { exercise } = row
     return { kind: 'exercise', exercise: exerciseRow(exercise, exercise.exerciseId === current, planned.get(exercise.exerciseId), session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }

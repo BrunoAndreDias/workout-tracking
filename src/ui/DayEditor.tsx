@@ -74,11 +74,11 @@ function CardioRow({ cardio, at, dayName }: { cardio: PlannedCardio; at: DayAddr
         <span className="planned-name">{CARDIO}</span>
       </span>
       <span className="planned-fields">
-        <CountField value={cardio.minutes} required decimal={false} label={CARDIO_MINUTES} min={1} max={MAX_TYPED} onCommit={(minutes) => dispatch({ type: 'setPlannedCardio', ...at, minutes })} />
+        <CountField placeholder={null} value={cardio.minutes} required decimal={false} label={CARDIO_MINUTES} min={1} max={MAX_TYPED} onCommit={(minutes) => dispatch({ type: 'setPlannedCardio', ...at, minutes })} />
         <span className="unit">min</span>
       </span>
       <button type="button" className="icon-btn" aria-label={`Remover cardio de ${dayName}`} disabled={readOnly} onClick={() => dispatch({ type: 'removePlannedCardio', ...at })}>
-        <CloseIcon />
+        <CloseIcon size={16} />
       </button>
     </li>
   )
@@ -105,7 +105,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
       <div className="day-planned">
         {day.exercises.length === 0 && !day.cardio && <p className="muted workout-empty">Sem exercícios. Adiciona o primeiro abaixo.</p>}
         <ul className="planned-list">
-          {cardioRows(day).map((row) => {
+          {cardioRows(day.exercises, day.cardio).map((row) => {
             if (row.kind === 'cardio') return <CardioRow key="cardio" cardio={row.cardio} at={{ planId, blockId, dayId }} dayName={day.name} />
             const p = row.exercise
             const name = nameOf(p.exerciseId)
@@ -146,7 +146,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
                   {run && <RunLine run={run} />}
                 </span>
                 <span className="planned-fields">
-                  <CountField value={p.sets} required decimal={false} label={`Séries de ${name}`} min={1} max={MAX_TYPED} onCommit={(sets) => set({ sets })} />
+                  <CountField placeholder={null} value={p.sets} required decimal={false} label={`Séries de ${name}`} min={1} max={MAX_TYPED} onCommit={(sets) => set({ sets })} />
                   <span className="unit">×</span>
                   <RangeField value={p.reps} label={`Repetições de ${name}`} onCommit={(reps) => set({ reps })} />
                   <span className="unit">reps</span>
@@ -166,7 +166,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
                   <SwapIcon />
                 </button>
                 <button type="button" className="icon-btn" aria-label={`Remover ${name} de ${day.name}`} disabled={readOnly} onClick={() => confirmRemoval(removePlannedQuestion(name, day, run)) && dispatch({ type: 'removePlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId })}>
-                  <CloseIcon />
+                  <CloseIcon size={16} />
                 </button>
               </li>
             )

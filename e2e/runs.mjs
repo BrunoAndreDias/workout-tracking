@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { appUrl, assert, createWorkoutPlan, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, swapExercise, todayIso, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL + '#treino')
 
 const notice = page.getByRole('region', { name: 'Exercícios a rever' })
@@ -12,7 +12,7 @@ const plannedOn = (stored, id) => stored.workoutPlans.plans[0].blocks[0].days.fi
 const runOf = (stored, id) => stored.workoutPlans.plans[0].blocks[0].runs.find((r) => r.exerciseId === id) ?? null
 
 await openWorkoutTab(page, 'Plano de treino')
-await createWorkoutPlan(page, { days: 3 })
+await createWorkoutPlan(page, { days: 3, name: null })
 const created = await readStored(page)
 const idOf = (name) => created.exercises.exercises.find((e) => e.name === name).id
 const [bench, raises, curls] = ['Flat Barbell Bench Press', 'Dumbbell Lateral Raises', 'Standing Barbell Curls'].map(idOf)
@@ -28,7 +28,7 @@ await openWorkoutTab(page, 'Registo')
 assert((await noticeRows()).join('|') === 'Dumbbell Lateral Raises · 8 semanas feitas|Standing Barbell Curls · 8 semanas feitas', 'after 8 training weeks the accessories are up for review, the main lift is not')
 await page.screenshot({ path: `${SHOTS}/runs-registo-desktop.png`, fullPage: true })
 await page.setViewportSize({ width: 390, height: 844 })
-assert(await noHorizontalScroll(page), 'Registo with Exercícios a rever has no horizontal scroll at 390 px')
+assert(await noHorizontalScroll(page, []), 'Registo with Exercícios a rever has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/runs-registo-mobile.png`, fullPage: true })
 
 await openWorkoutTab(page, 'Plano de treino')
@@ -39,7 +39,7 @@ assert(await push.getByLabel('Semanas de Flat Barbell Bench Press').inputValue()
 assert(await push.getByLabel('Semanas de Cable Press-Downs').inputValue() === '8', 'an accessory runs 8 weeks')
 assert(await row(push, 'Cable Press-Downs').locator('.planned-fields .unit').last().textContent() === 'semanas até trocar', 'the run field reads as weeks until a swap, not the block’s weeks')
 assert(await row(push, 'Cable Press-Downs').locator('.run-line').textContent() === 'exercício na semana 1 de 8', 'and one never done is in its first week')
-assert(await noHorizontalScroll(page), 'Plano de treino with weeks fields has no horizontal scroll at 390 px')
+assert(await noHorizontalScroll(page, []), 'Plano de treino with weeks fields has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/runs-plan-mobile.png`, fullPage: true })
 await page.setViewportSize({ width: 1280, height: 900 })
 

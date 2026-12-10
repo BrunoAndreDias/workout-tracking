@@ -16,7 +16,7 @@ const withCardio = (cardio: unknown) => doc(WORKOUT_SESSIONS_SCHEMA_VERSION, { .
 
 describe('a Workout Session’s Cardio in the sessions document', () => {
   it('is saved at the current version and reads back', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     page.saveStore('workoutSessions', [WITH_CARDIO])
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toMatchObject({ version: WORKOUT_SESSIONS_SCHEMA_VERSION })
@@ -48,10 +48,10 @@ describe('a Workout Session’s Cardio in the sessions document', () => {
   })
 
   it('a Backup carries it, and restoring it brings it back', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     openOn(storage).saveStore('workoutSessions', [WITH_CARDIO])
     const { file } = exportBackupFrom(storage, new Date('2026-06-01T10:00:00Z'))
-    const target = memoryStorage()
+    const target = memoryStorage({})
     expect(openOn(target).restore({ ...parsed(JSON.parse(JSON.stringify(file))), exercises: [SUPINO_EXERCISE] }, 'replace')).toEqual({ ok: true })
     expect(openOn(target).loadAll().workoutSessions[0].cardio).toEqual(WITH_CARDIO.cardio)
   })

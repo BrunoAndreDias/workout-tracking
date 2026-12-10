@@ -26,10 +26,10 @@ export async function openAccess(browser: Browser, warning: StorageReport): Prom
     const copy = await readServerCopy(browser.server)
     switch (copy.kind) {
       case 'unreachable':
-        return { access: { kind: 'serverDown' }, storage: memoryStorage(), exportable: null }
+        return { access: { kind: 'serverDown' }, storage: memoryStorage({}), exportable: null }
       case 'broken':
         console.error('Reading the server copy failed: the server answered with an error', copy.status)
-        return { access: { kind: 'serverBroken' }, storage: memoryStorage(), exportable: null }
+        return { access: { kind: 'serverBroken' }, storage: memoryStorage({}), exportable: null }
       case 'read':
         return { access: { kind: 'readOnly' }, storage: copy.storage, exportable: copy.storage }
     }

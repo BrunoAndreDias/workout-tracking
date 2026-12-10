@@ -11,7 +11,7 @@ const sessionsOf = (page: PageData) => page.current().workouts.sessions
 const sessionOf = (page: PageData, id: typeof NEW) => sessionsOf(page).find((s) => s.id === id)
 
 async function startedPage() {
-  const storage = memoryStorage()
+  const storage = memoryStorage({})
   const page = await openPage(storage, serverWithSessions())
   page.changeWorkouts({ type: 'startSession', sessionId: NEW, date: date('2026-10-06'), dayId: PUSH.id })
   return { page, storage }

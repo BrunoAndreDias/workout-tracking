@@ -34,7 +34,7 @@ afterEach(() => {
 describe('Workout Plans at version 5 and a copy still on version 4', () => {
   it('a version 5 browser that starts after the server holds version 4 plans keeps them aside, starts with no plan, and replaces the server copy only once it saves a plan', async () => {
     const server = memoryStoreServer({ [PLANS]: { doc: V4_PLANS, rev: 3 } })
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const warning = createStorageWarning()
     const sync = await startSync({ storage, warning, server, ...SYNC_TIMINGS, debounceMs: 10 })
     const page = createStorageSession(sync.storage, warning)
@@ -49,8 +49,8 @@ describe('Workout Plans at version 5 and a copy still on version 4', () => {
   })
 
   it('a browser holding version 4 plans that starts after a version 5 browser synced keeps its own copy aside and reads the version 5 plans', async () => {
-    const server = memoryStoreServer()
-    const first = memoryStorage()
+    const server = memoryStoreServer({})
+    const first = memoryStorage({})
     const firstWarning = createStorageWarning()
     const firstSync = await startSync({ storage: first, warning: firstWarning, server, ...SYNC_TIMINGS, debounceMs: 10 })
     createStorageSession(firstSync.storage, firstWarning).saveStore('workoutPlans', V5_STATE)

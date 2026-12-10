@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { availableParallelism } from 'node:os'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
 import { cliArgs, failUsage, optionalPort, positiveInteger } from './cliArgs.ts'
-import { prebundleTestDeps, startTestServer } from './testServer.mjs'
+import { prebundleTestDeps, START_TIMEOUT_MS, startTestServer } from './testServer.mjs'
 
 const USAGE = 'node scripts/e2e.mjs [name ...]   (APP_URL and WORKOUT_DB run every script on that server instead of starting one; SHOTS sets the screenshot folder; E2E_VERBOSE=1 prints the output of scripts that pass too)'
 const { positionals: names } = cliArgs(USAGE, { options: {}, allowPositionals: true })
@@ -34,7 +34,7 @@ if (!APP_URL) prebundleTestDeps(process.cwd())
 const startServer = async (i) => {
   const server = APP_URL
     ? { url: APP_URL, env: { ...process.env, WORKOUT_TEST: '1' }, stop: () => {} }
-    : await startTestServer({ port: i === 0 ? portAsked : undefined })
+    : await startTestServer({ cwd: process.cwd(), port: i === 0 ? portAsked : null, mode: 'vite', dir: null, detach: false, fakeGh: false, timeoutMs: START_TIMEOUT_MS })
   servers.push(server)
   return server
 }

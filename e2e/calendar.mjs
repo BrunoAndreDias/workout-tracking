@@ -4,7 +4,7 @@ import { addDays } from '../src/domain/dates.ts'
 import { appUrl, FIXED_TODAY, assert, createWorkoutPlan, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, reloadApp, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY })
+const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY, expectErrors: [] })
 await openFresh(page, URL + '#treino')
 
 const today = FIXED_TODAY
@@ -43,7 +43,7 @@ assert(await page.getByRole('dialog', { name: monthTitle(today) }).count() === 1
 assert(await dialog.getByRole('table', { name: monthTitle(today) }).count() === 1, 'the month grid is named after the month')
 assert(await cell(today).getAttribute('aria-current') === 'date', 'today is marked as the current date')
 assert(await cell(today).getAttribute('aria-pressed') === 'true', 'the shown date is pressed')
-assert(await noHorizontalScroll(page), 'the calendar has no horizontal scroll at 390 px')
+assert(await noHorizontalScroll(page, []), 'the calendar has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/calendar-month.png` })
 
 const marked = cell(logged)

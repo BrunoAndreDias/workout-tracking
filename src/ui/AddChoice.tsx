@@ -13,7 +13,7 @@ export function AddChoice({ choices }: { choices: readonly Choice[] }) {
   return (
     <div className="add-choice">
       <button type="button" className="text-btn" aria-expanded={open} disabled={readOnly} onClick={() => setOpen(!open)}>
-        <PlusIcon />
+        <PlusIcon size={16} />
         Adicionar
       </button>
       {open && (

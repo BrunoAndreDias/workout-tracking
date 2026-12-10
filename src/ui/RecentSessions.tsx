@@ -54,7 +54,7 @@ function Recent({ session, title, date, nameOf }: RecentProps) {
         </span>
       </h3>
       <span className="rating-label" aria-hidden="true">{BODY_FEEL}</span>
-      <TimedNoteField note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />
+      <TimedNoteField id={null} note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />
       {session.exercises.map((e) => (
         <ExerciseAfter key={e.exerciseId} name={nameOf(e.exerciseId)} sets={doneSets(e)} effect={forDate.get(e.exerciseId)} onEdit={edit(e.exerciseId)} />
       ))}

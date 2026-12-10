@@ -36,7 +36,7 @@ export function CrashPage({ storage }: { storage: BrowserStorage | null }) {
         </button>
         <ReloadButton className="primary" onClick={reloadPage} />
       </div>
-      {problem && <Notice tone="error">{problem}</Notice>}
+      {problem && <Notice tone="error" className={null}>{problem}</Notice>}
     </main>
   )
 }

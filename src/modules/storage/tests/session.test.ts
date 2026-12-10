@@ -13,13 +13,13 @@ const row = [{ id: ids.exercise('x2'), name: 'Remada' }]
 
 describe('a storage session', () => {
   it('starts with nothing unsaved and nothing unread', () => {
-    const page = openOn(memoryStorage())
+    const page = openOn(memoryStorage({}))
     expect(page.storageFull()).toBe(false)
     expect(page.unreadStores()).toEqual([])
   })
 
   it('keeps a failed save to itself, so the next page starts with the storage not full', () => {
-    const storage = fullStorage()
+    const storage = fullStorage({})
     storage.refuse = () => true
     const page = openOn(storage)
     expect(page.saveStore('exercises', row)).toBe(false)
@@ -52,7 +52,7 @@ describe('a storage session', () => {
   })
 
   it('tells only its own listeners about a change', () => {
-    const storage = fullStorage()
+    const storage = fullStorage({})
     storage.refuse = () => true
     const page = openOn(storage)
     const other = openOn(storage)
@@ -69,7 +69,7 @@ describe('a storage session', () => {
     const warning = createStorageWarning()
     warning.reportSave(DEVICE_ADDRESS.sync, false)
     warning.reportUnread(ADDRESS)
-    const page = createStorageSession(memoryStorage(), warning)
+    const page = createStorageSession(memoryStorage({}), warning)
     expect(page.storageFull()).toBe(true)
     expect(page.unreadStores()).toEqual([ADDRESS])
   })
@@ -77,13 +77,13 @@ describe('a storage session', () => {
 
 describe('saving a device value through the session', () => {
   it('writes the text at that address in its own storage', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     expect(openOn(storage).saveDeviceValue(DEVICE_ADDRESS.theme, 'dark')).toBe(true)
     expect(storage.data).toEqual({ [DEVICE_ADDRESS.theme]: 'dark' })
   })
 
   it('says the storage is full when the storage refuses it, until a later save of it works', () => {
-    const storage = fullStorage()
+    const storage = fullStorage({})
     storage.refuse = () => true
     const page = openOn(storage)
     expect(page.saveDeviceValue(DEVICE_ADDRESS.theme, 'floresta')).toBe(false)
@@ -96,7 +96,7 @@ describe('saving a device value through the session', () => {
 
 describe('a Store label', () => {
   it('names each Store in Portuguese', () => {
-    const page = openOn(memoryStorage())
+    const page = openOn(memoryStorage({}))
     expect(Object.values(STORE_ADDRESS).map(page.storeLabel)).toEqual(['exercícios', 'planos de treino', 'treinos', 'material'])
   })
 })

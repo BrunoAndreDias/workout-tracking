@@ -1,6 +1,6 @@
 import type { BrowserStorage } from './persistence.ts'
 
-export function memoryStorage(initial: Record<string, string> = {}): BrowserStorage & { data: Record<string, string> } {
+export function memoryStorage(initial: Record<string, string>): BrowserStorage & { data: Record<string, string> } {
   const data: Record<string, string> = { ...initial }
   return {
     data,
@@ -14,7 +14,7 @@ export function memoryStorage(initial: Record<string, string> = {}): BrowserStor
   }
 }
 
-export function fullStorage(initial: Record<string, string> = {}) {
+export function fullStorage(initial: Record<string, string>) {
   const storage = memoryStorage(initial)
   const write = storage.setItem
   const full = Object.assign(storage, { refuse: (_key: string): boolean => false })
@@ -27,7 +27,7 @@ export function fullStorage(initial: Record<string, string> = {}) {
 
 type ReadFault = 'always' | 'next' | { nth: number }
 
-export function failingStorage(initial: Record<string, string> = {}) {
+export function failingStorage(initial: Record<string, string>) {
   const storage = fullStorage(initial)
   const read = storage.getItem
   const faults = new Map<string, { error: DOMException; reads: number; nth: number | null }>()

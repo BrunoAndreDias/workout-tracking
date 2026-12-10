@@ -63,7 +63,8 @@ describe.concurrent('e2e.mjs on a running server', () => {
 
 describe.concurrent('the other CLIs', () => {
   it.each([
-    ['comment-ratchet.mjs', ['--int'], "Unknown option '--int'"],
+    ['ratchet.mjs', ['comments', '--int'], "Unknown option '--int'"],
+    ['ratchet.mjs', ['types'], 'name one ratchet: comments or params'],
     ['check-file-tokens.ts', ['--al'], "Unknown option '--al'"],
     ['lint-boundaries.mjs', ['src', 'server'], 'one dir at most'],
   ])('%s refuses %j', async (script, args, message) => {

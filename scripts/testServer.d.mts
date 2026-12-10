@@ -1,11 +1,11 @@
 export interface TestServerOptions {
-  cwd?: string
-  port?: string | number
-  mode?: 'vite' | 'serve'
-  dir?: string
-  detach?: boolean
-  fakeGh?: boolean
-  timeoutMs?: number
+  cwd: string
+  port: string | number | null
+  mode: 'vite' | 'serve'
+  dir: string | null
+  detach: boolean
+  fakeGh: boolean
+  timeoutMs: number
 }
 
 export interface TestServer {
@@ -17,6 +17,8 @@ export interface TestServer {
 
 export function prebundleTestDeps(cwd: string): void
 
-export function startTestServer(options?: TestServerOptions): Promise<TestServer>
+export const START_TIMEOUT_MS: number
+
+export function startTestServer(options: TestServerOptions): Promise<TestServer>
 
 export const FAKE_ISSUE_URL: string

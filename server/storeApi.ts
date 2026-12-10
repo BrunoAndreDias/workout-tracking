@@ -8,7 +8,7 @@ import { toIsoDate } from '../src/domain/dates.ts'
 import { isStoreAddress, STORE_ADDRESSES } from '../src/modules/storage/addresses.ts'
 import type { StoreAddress } from '../src/modules/storage/addresses.ts'
 import { isRecord } from '../src/domain/records.ts'
-import { answerList, currentReply, decidePut, isRev, parseHave, parsePut, storePath } from '../src/modules/store-server/serverRules.ts'
+import { answerList, currentReply, decidePut, isRev, parseHave, parsePut, STORES_PATH } from '../src/modules/store-server/serverRules.ts'
 import type { PutReply, Stored, StoreList } from '../src/modules/store-server/serverRules.ts'
 
 export const BUSY_TIMEOUT_PRAGMA = 'PRAGMA busy_timeout = 5000;'
@@ -33,7 +33,7 @@ const realDatabase = () => join(homedir(), '.workout-tracking', 'workout.sqlite'
 
 const MAX_LINK_HOPS = 40
 
-function canonical(path: string, hops = 0): string {
+function canonical(path: string, hops: number): string {
   const absolute = resolve(path)
   if (existsSync(absolute)) return realpathSync(absolute)
   const parent = dirname(absolute)
@@ -43,7 +43,7 @@ function canonical(path: string, hops = 0): string {
   return dangling ? canonical(resolve(realParent, readlinkSync(absolute)), hops + 1) : join(realParent, basename(absolute))
 }
 
-export const sameFile = (a: string, b: string): boolean => canonical(a) === canonical(b)
+export const sameFile = (a: string, b: string): boolean => canonical(a, 0) === canonical(b, 0)
 
 export const isRealDatabase = (path: string): boolean => sameFile(path, realDatabase())
 
@@ -122,11 +122,11 @@ export const MAX_BODY_BYTES = 64 * 1024 * 1024
 export function storeEndpoint(stores: () => Stores, maxBodyBytes: number): Endpoint {
   return endpoint({ error: 'internal' }, async (req, res, url) => {
     const path = url.pathname
-    if (path === storePath()) {
+    if (path === STORES_PATH) {
       if (req.method === 'GET') return send(res, 200, answerList(stores().all(), parseHave(url.searchParams.get('have'))))
       return send(res, 405, { error: 'method not allowed' })
     }
-    const named = path.startsWith(`${storePath()}/`) ? path.slice(storePath().length + 1) : ''
+    const named = path.startsWith(`${STORES_PATH}/`) ? path.slice(STORES_PATH.length + 1) : ''
     if (named === '' || named.includes('/')) return send(res, 404, { error: 'not found' })
     const address = decodePath(named)
     if (address === null) return send(res, 400, { error: 'bad store address' })

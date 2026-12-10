@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { httpStoreServer, storePath } from '../storeServer.ts'
+import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../storeServer.ts'
 import { down, hang } from '../../../requestFixtures.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../../storage/addresses.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
+
+const http = (options: Partial<Parameters<typeof httpStoreServer>[0]> & { fetch: typeof fetch }) => httpStoreServer({ origin: null, ...STORE_TIMEOUTS, ...options })
 const EXERCISES = STORE_ADDRESS.exercises
 
 function recording(response: () => Response) {
@@ -12,7 +14,7 @@ function recording(response: () => Response) {
     requests.push({ url: String(url), init })
     return Promise.resolve(response())
   }
-  return { requests, server: httpStoreServer({ fetch: request }) }
+  return { requests, server: http({ fetch: request }) }
 }
 
 function replyThatThrows(error: Error): Response {
@@ -25,7 +27,7 @@ function replyThatThrows(error: Error): Response {
   return reply
 }
 
-const over = (reply: () => Response) => httpStoreServer({ fetch: () => Promise.resolve(reply()) })
+const over = (reply: () => Response) => http({ fetch: () => Promise.resolve(reply()) })
 
 describe('the real Store server, listing', () => {
   it('asks for every store when it holds none, and names the revs it holds otherwise', async () => {
@@ -37,7 +39,7 @@ describe('the real Store server, listing', () => {
 
   it('asks the server at the address it was given', async () => {
     const urls: string[] = []
-    const server = httpStoreServer({ fetch: (url) => (urls.push(String(url)), Promise.resolve(Response.json({}))), origin: 'http://127.0.0.1:5190/#treino' })
+    const server = http({ fetch: (url) => (urls.push(String(url)), Promise.resolve(Response.json({}))), origin: 'http://127.0.0.1:5190/#treino' })
     await server.list({})
     await server.save(PLANS, '{}', null)
     expect(urls).toEqual(['http://127.0.0.1:5190/api/stores', `http://127.0.0.1:5190/api/stores/${encodeURIComponent(PLANS)}`])
@@ -63,8 +65,8 @@ describe('the real Store server, listing', () => {
   })
 
   it('is offline when the server is unreachable or does not answer in time', async () => {
-    expect(await httpStoreServer({ fetch: down }).list({})).toEqual({ kind: 'offline' })
-    expect(await httpStoreServer({ fetch: hang, listTimeoutMs: 10 }).list({})).toEqual({ kind: 'offline' })
+    expect(await http({ fetch: down }).list({})).toEqual({ kind: 'offline' })
+    expect(await http({ fetch: hang, listTimeoutMs: 10 }).list({})).toEqual({ kind: 'offline' })
   })
 
   it('lets a reply whose status throws reach the caller', async () => {
@@ -95,8 +97,8 @@ describe('the real Store server, saving', () => {
   })
 
   it('is offline when the server is unreachable or does not answer in time', async () => {
-    expect(await httpStoreServer({ fetch: down }).save(PLANS, '{}', null)).toEqual({ kind: 'offline' })
-    expect(await httpStoreServer({ fetch: hang, saveTimeoutMs: 10 }).save(PLANS, '{}', null)).toEqual({ kind: 'offline' })
+    expect(await http({ fetch: down }).save(PLANS, '{}', null)).toEqual({ kind: 'offline' })
+    expect(await http({ fetch: hang, saveTimeoutMs: 10 }).save(PLANS, '{}', null)).toEqual({ kind: 'offline' })
   })
 
   it('lets a reply whose status throws reach the caller', async () => {
@@ -107,7 +109,7 @@ describe('the real Store server, saving', () => {
 
 describe('storePath', () => {
   it('is the list’s path, or one store’s with its address escaped', () => {
-    expect(storePath()).toBe('/api/stores')
+    expect(STORES_PATH).toBe('/api/stores')
     expect(storePath(PLANS)).toBe(`/api/stores/${encodeURIComponent(PLANS)}`)
   })
 })

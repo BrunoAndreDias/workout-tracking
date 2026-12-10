@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { appUrl, assert, openFresh, openPage, openWorkoutTab, reloadApp, seedStored, EQUIPMENT_SCHEMA_VERSION, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL)
 
 const row = (exerciseId) => ({ exerciseId, role: 'main', sets: 3, reps: { min: 8, max: 10 } })

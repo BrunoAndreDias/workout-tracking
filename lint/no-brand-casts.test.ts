@@ -1,8 +1,5 @@
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { lintSources } from './lintSources.ts'
 
 const failing = [
   ['plain', "export const v = 'x' as ExerciseId"],
@@ -23,20 +20,7 @@ const passing = [
   ['annotation', "export const v: ExerciseId[] = []"],
 ]
 
-const flagged = new Set<string>()
-const dir = mkdtempSync(join(tmpdir(), 'brand-lint-'))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
-beforeAll(() => {
-  const files = [...failing, ...passing].map(([name, source]) => {
-    const file = join(dir, `${name}.ts`)
-    writeFileSync(file, `import type { ExerciseId, GymId, IsoDate as Day } from './types.ts'\nimport type * as T from './types.ts'\n${source}\n`)
-    return file
-  })
-  const run = spawnSync(resolve('node_modules/.bin/oxlint'), ['-c', '.oxlintrc.json', '-f', 'unix', ...files], { encoding: 'utf8' })
-  for (const line of run.stdout.split('\n')) {
-    if (line.includes('treino-brands(no-brand-casts)')) flagged.add(basename(line.slice(0, line.indexOf(':')), '.ts'))
-  }
-})
+const flagged = lintSources('treino-brands(no-brand-casts)', "import type { ExerciseId, GymId, IsoDate as Day } from './types.ts'\nimport type * as T from './types.ts'\n", [...failing, ...passing])
 
 describe('treino-brands/no-brand-casts', () => {
   it.each(failing)('fails a %s cast to a brand', (name) => {

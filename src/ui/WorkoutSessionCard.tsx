@@ -95,6 +95,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
           </div>
         )}
         <TimedNoteField
+          id={null}
           note={session.note}
           label="Notas do treino"
           placeholder="Como correu o treino, ajustes"
@@ -142,7 +143,7 @@ function Lift({ sessionId, lift }: LiftProps) {
           </button>
         )}
         <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
-          <CloseIcon />
+          <CloseIcon size={16} />
         </button>
       </div>
       {(plan || note) && (
@@ -160,7 +161,7 @@ function Lift({ sessionId, lift }: LiftProps) {
               <span className="unit">kg ×</span>
             </label>
             <label className="set-field">
-              <CountField value={set.reps} required={false} decimal={false} min={0} max={MAX_TYPED} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
+              <CountField placeholder={null} value={set.reps} required={false} decimal={false} min={0} max={MAX_TYPED} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
             </label>
             <span className="set-rir">{set.rir !== null && `RIR ${set.rir}`}</span>
             <button
@@ -171,7 +172,7 @@ function Lift({ sessionId, lift }: LiftProps) {
               disabled={readOnly || !set.canTick}
               onClick={() => dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })}
             >
-              <CheckIcon />
+              <CheckIcon inline={false} />
             </button>
             <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeSetQuestion(name, index, set)) && dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
               <CloseIcon size={14} />
@@ -202,7 +203,7 @@ function Lift({ sessionId, lift }: LiftProps) {
       )}
       <div className="lift-actions">
         <button type="button" className="text-btn" aria-label={`Adicionar série a ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'addSet', sessionId, exerciseId })}>
-          <PlusIcon />
+          <PlusIcon size={16} />
           Série
         </button>
         <button type="button" className="quiet-btn" aria-label={noteOf(name)} aria-expanded={noteOpen} aria-controls={noteId} onClick={() => setNoteOpen(!noteOpen)}>

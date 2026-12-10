@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { addGym, appUrl, assert, closePicker, createWorkoutPlan, exactly, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, readStored, reloadApp, SHOTS, synced, workoutDay } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser)
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL + '#treino')
 
 const DB_CURLS = 'Standing Dumbbell Curls'
@@ -73,7 +73,7 @@ await openWorkoutTab(page, 'Material')
 await findExercise(BB_CURLS)
 await page.getByRole('button', { name: `Repor o material de ${BB_CURLS}` }).click()
 assert(await exerciseRow(BB_CURLS).getByText('Alterado').count() === 0, 'Repor drops the correction')
-await addGym(page, 'Ginásio')
+await addGym(page, 'Ginásio', [])
 await page.getByRole('button', { name: 'Marcar tudo' }).click()
 
 await openWorkoutTab(page, 'Plano de treino')
@@ -100,7 +100,7 @@ assert((await ownName.inputValue()) === 'elástico', 'and the field keeps the na
 assert(await page.getByRole('region', { name: 'O teu material' }).getByRole('status').getByText('Esse nome já existe.').count() === 1, 'and says the name is taken')
 await page.getByRole('region', { name: 'O teu material' }).screenshot({ path: `${SHOTS}/equipment-name-taken.png` })
 await page.setViewportSize({ width: 375, height: 812 })
-assert(await noHorizontalScroll(page), 'Material has no horizontal scroll at 375 px')
+assert(await noHorizontalScroll(page, []), 'Material has no horizontal scroll at 375 px')
 await page.screenshot({ path: `${SHOTS}/equipment-material-mobile.png`, fullPage: true })
 
 noErrors()

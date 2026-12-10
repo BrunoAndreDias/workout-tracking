@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
-import { FAKE_ISSUE_URL, startTestServer } from './testServer.mjs'
+import { FAKE_ISSUE_URL, START_TIMEOUT_MS, startTestServer as start } from './testServer.mjs'
+import type { TestServerOptions } from './testServer.mjs'
+
+const startTestServer = (options: Partial<TestServerOptions>) => start({ cwd: process.cwd(), port: null, mode: 'vite', dir: null, detach: false, fakeGh: false, timeoutMs: START_TIMEOUT_MS, ...options })
 
 const dirs: string[] = []
 const tempDir = () => {

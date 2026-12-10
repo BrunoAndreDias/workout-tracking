@@ -5,7 +5,7 @@ const BASELINE = new URL('./comment-baseline.json', import.meta.url)
 const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'))
 const DIRECTIVE = /^\s*(?:(?:eslint|oxlint)-(?:disable|enable)|@ts-(?:expect-error|ignore|nocheck)|\/ <reference )/
 
-const noComments = {
+export const noComments = {
   meta: { type: 'suggestion', docs: { description: 'Bans comments, except lint and TypeScript directives; files in lint/comment-baseline.json may keep at most their count.' } },
   create(context) {
     return {
@@ -23,5 +23,3 @@ const noComments = {
     }
   },
 }
-
-export default { meta: { name: 'treino' }, rules: { 'no-comments': noComments } }

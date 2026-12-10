@@ -60,7 +60,7 @@ describe('a server copy this browser cannot take', () => {
     const storage = fullStorage({ [PLANS]: '{"v":"local"}' })
     storage.refuse = (key) => key.startsWith(`${PLANS}:unsynced:`)
     const first = await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
-    const other = await startSync({ storage: memoryStorage(), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 0 })
+    const other = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 0 })
     other.storage.setItem(PLANS, '{"v":"other device"}')
     await other.flush()
     first.dropConflicts()
@@ -73,7 +73,7 @@ describe('a server copy this browser cannot take', () => {
 
   it('keeps the old copy when the storage refuses the server’s newer one, and says conflict and storage full', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"one"', rev: 1 } })
-    const storage = fullStorage()
+    const storage = fullStorage({})
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     server.saveAsAnotherDevice(EXERCISES, '"two, from another device"')
     storage.refuse = (key) => key === EXERCISES
@@ -86,7 +86,7 @@ describe('a server copy this browser cannot take', () => {
 
   it('does not send a change made on the old copy, and a reload after Recarregar keeps it aside before taking the server’s', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"one"', rev: 1 } })
-    const storage = fullStorage()
+    const storage = fullStorage({})
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     server.saveAsAnotherDevice(EXERCISES, '"two"')
     storage.refuse = (key) => key === EXERCISES

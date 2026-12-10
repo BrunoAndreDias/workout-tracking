@@ -9,6 +9,7 @@ const { page, noErrors } = await openPage(browser, {
   mobile: true,
   acceptDownloads: true,
   expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/, /Error: export test/, /export bug/],
+  today: null,
 })
 const crash = page.getByRole('heading', { name: 'Algo correu mal no Treino.' })
 
@@ -19,7 +20,7 @@ await crash.waitFor()
 assert(await page.getByText('Os teus dados continuam neste navegador.').count() === 1, 'a failed start shows the crash page')
 await page.screenshot({ path: `${SHOTS}/crash-start.png` })
 
-const { file, download } = await exportBackupFile(page)
+const { file, download } = await exportBackupFile(page, page)
 assert(download.suggestedFilename().startsWith('treino-'), 'Exportar dados downloads the Backup file')
 assert(file.app === 'workout-tracking' && file.version === 1, 'the file is a Treino Backup')
 const held = await readStored(page)

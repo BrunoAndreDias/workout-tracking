@@ -9,7 +9,7 @@ interface Props {
   note: TimedNote | undefined
   label: string
   placeholder: string
-  id?: string
+  id: string | null
   onEdit: (text: string, now: LocalDateTime) => void
 }
 
@@ -19,7 +19,7 @@ export function TimedNoteField({ note, label, placeholder, id, onEdit }: Props) 
   const edit = (next: string) => onEdit(next, toLocalDateTime(new Date()))
   return (
     <div className="note-field">
-      <textarea id={id} className="notes-input grows" aria-label={label} placeholder={placeholder} rows={2} disabled={readOnly} value={text} onChange={(e) => edit(e.target.value)} />
+      <textarea id={id ?? undefined} className="notes-input grows" aria-label={label} placeholder={placeholder} rows={2} disabled={readOnly} value={text} onChange={(e) => edit(e.target.value)} />
       {!readOnly && <DictateButton value={text} onChange={edit} />}
       {note && <p className="note-times">{formatNoteTimes(note)}</p>}
     </div>

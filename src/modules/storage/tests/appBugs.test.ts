@@ -22,7 +22,7 @@ describe('a throw that is not the browser refusing', () => {
   })
 
   it('reaches the caller of a load instead of loading the store as unread', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     storage.getItem = bug
     const page = openOn(storage)
     expect(() => page.loadAll()).toThrow('bug')
@@ -30,21 +30,21 @@ describe('a throw that is not the browser refusing', () => {
   })
 
   it('reaches the caller of an export instead of leaving the store out', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     storage.getItem = bug
     expect(() => exportBackupFrom(storage, new Date())).toThrow('bug')
   })
 
   it('reaches the caller of a save instead of reporting a full storage', () => {
     const warning = createStorageWarning()
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     storage.setItem = bug
     expect(() => saveItem(warning, storage, DEVICE_ADDRESS.theme, 'dark', DEVICE_ADDRESS.theme)).toThrow('bug')
     expect(warning.storageFull()).toBe(false)
   })
 
   it('reaches the caller of a store save when reading the store throws it', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     const data = page.loadAll()
     storage.getItem = bug
@@ -77,7 +77,7 @@ describe('a throw that is not the browser refusing', () => {
   })
 
   it('reaches the caller of a restore instead of naming a store as unread', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     const page = openOn(storage)
     page.loadAll()
     storage.getItem = bug
@@ -94,7 +94,7 @@ describe('the browser storage', () => {
   })
 
   it('is the host storage, or none when the browser refuses it or has none', () => {
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     expect(browserStorageOf({ localStorage: storage })).toBe(storage)
     expect(browserStorageOf(host(() => undefined))).toBeNull()
     expect(

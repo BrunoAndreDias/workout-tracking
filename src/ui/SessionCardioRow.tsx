@@ -21,7 +21,7 @@ export function SessionCardioRow({ sessionId, cardio }: Props) {
       <div className="lift-head">
         <h3 className="lift-name">{CARDIO}</h3>
         <button type="button" className="icon-btn" aria-label="Remover cardio" disabled={readOnly} onClick={() => confirmRemoval(removeCardioQuestion(cardio.minutes)) && dispatch({ type: 'removeSessionCardio', sessionId })}>
-          <CloseIcon />
+          <CloseIcon size={16} />
         </button>
       </div>
       <div className={cardio.done ? 'cardio-row set-done' : 'cardio-row'}>
@@ -37,7 +37,7 @@ export function SessionCardioRow({ sessionId, cardio }: Props) {
           disabled={readOnly || !cardio.canTick}
           onClick={() => dispatch({ type: 'setSessionCardioDone', sessionId, done: !cardio.done })}
         >
-          <CheckIcon />
+          <CheckIcon inline={false} />
         </button>
       </div>
     </div>

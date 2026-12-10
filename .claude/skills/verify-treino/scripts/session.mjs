@@ -13,7 +13,7 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
   }
 
   const browser = await chromium.launch(mic ? { args: FAKE_MIC_ARGS } : {})
-  const { page, errors, expected, noErrors } = await openPage(browser, { mobile, expectErrors, ...(mic ? { permissions: ['microphone'] } : {}) })
+  const { page, errors, expected, reportErrors } = await openPage(browser, { mobile, expectErrors, ...(mic ? { permissions: ['microphone'] } : {}), today: null })
   if (init) await page.addInitScript(...(Array.isArray(init) ? init : [init]))
   const whisper = mic ? await fakeWhisper(page.context()) : null
   const confirms = []
@@ -79,7 +79,7 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
     },
     async close() {
       try {
-        noErrors(app.check)
+        reportErrors(app.check)
       } finally {
         await browser.close()
       }

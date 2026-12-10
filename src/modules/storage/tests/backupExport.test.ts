@@ -45,10 +45,10 @@ describe('a Workout Day’s planned Cardio in a Backup', () => {
   it('a Backup carries it, and restoring it brings it back', () => {
     const cardio = { minutes: 20, at: 1 }
     const plan: WorkoutPlan = { ...PEITO, blocks: [{ ...PEITO.blocks[0], days: [{ ...PEITO_DAY, cardio }, restDay('wd-1b'), restDay('wd-1c')] }] }
-    const storage = memoryStorage()
+    const storage = memoryStorage({})
     openOn(storage).saveStore('workoutPlans', { plans: [plan], activePlanId: PEITO.id })
     const { file } = exportBackupFrom(storage, new Date('2026-06-01T10:00:00Z'))
-    const target = memoryStorage()
+    const target = memoryStorage({})
     expect(openOn(target).restore({ ...parsed(JSON.parse(JSON.stringify(file))), exercises: [SUPINO_EXERCISE] }, 'replace')).toEqual({ ok: true })
     expect(openOn(target).loadAll().workoutPlans.plans[0].blocks[0].days[0].cardio).toEqual(cardio)
   })

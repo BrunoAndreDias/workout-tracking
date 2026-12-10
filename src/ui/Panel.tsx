@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CloseIcon } from './icons.tsx'
 
@@ -11,69 +11,65 @@ interface Props {
   children: ReactNode
 }
 
-let opener: HTMLElement | null = null
-
-document.addEventListener(
-  'focusin',
-  ({ target }) => {
-    if (target instanceof HTMLElement && !target.closest('.panel')) opener = target
-  },
-  true,
-)
-
 export function Panel({ eyebrow, title, onClose, head, onEscape = onClose, children }: Props) {
   const titleId = useId()
-  const ref = useRef<HTMLDivElement>(null)
-  const returnTo = useRef(opener)
+  const ref = useRef<HTMLDialogElement>(null)
+  const closedByUnmount = useRef(false)
+  const [shown, setShown] = useState(false)
 
-  useEffect(() => {
-    const panel = ref.current
-    if (!panel) return
-    if (!panel.contains(document.activeElement)) panel.focus()
-    const lostFocus = new MutationObserver(() => {
-      if (document.activeElement === document.body) panel.focus()
-    })
-    lostFocus.observe(panel, { childList: true, subtree: true })
-    const { overflow } = document.body.style
-    document.body.style.overflow = 'hidden'
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    dialog.showModal()
+    setShown(true)
     return () => {
-      lostFocus.disconnect()
-      document.body.style.overflow = overflow
-      if (returnTo.current?.isConnected) returnTo.current.focus()
+      closedByUnmount.current = true
+      dialog.close()
     }
   }, [])
 
   return (
-    <div className="panel-layer">
-      <button type="button" className="scrim" aria-label="Fechar painel" tabIndex={-1} onClick={onClose} />
-      <div
-        ref={ref}
-        className="panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onBlur={(e) => {
-          if (document.hasFocus() && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.focus()
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onEscape()
-        }}
-      >
-        <div className="panel-top">
-          <div className="panel-title-row">
-            <div>
-              <div className="panel-eyebrow">{eyebrow}</div>
-              <h2 id={titleId} className="panel-title">{title}</h2>
+    <dialog
+      ref={ref}
+      className="panel-layer"
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return
+        e.preventDefault()
+        onEscape()
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        e.stopPropagation()
+        onEscape()
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+      onClose={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (closedByUnmount.current) closedByUnmount.current = false
+        else onClose()
+      }}
+    >
+      {shown && (
+        <div className="panel">
+          <div className="panel-top">
+            <div className="panel-title-row">
+              <div>
+                <div className="panel-eyebrow">{eyebrow}</div>
+                <h2 id={titleId} className="panel-title">{title}</h2>
+              </div>
+              <button type="button" className="icon-btn panel-close" aria-label="Fechar" onClick={onClose}>
+                <CloseIcon size={18} />
+              </button>
             </div>
-            <button type="button" className="icon-btn panel-close" aria-label="Fechar" onClick={onClose}>
-              <CloseIcon size={18} />
-            </button>
+            {head}
           </div>
-          {head}
+          {children}
         </div>
-        {children}
-      </div>
-    </div>
+      )}
+    </dialog>
   )
 }

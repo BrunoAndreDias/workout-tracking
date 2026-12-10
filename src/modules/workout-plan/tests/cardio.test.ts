@@ -66,17 +66,19 @@ describe('a planned Cardio', () => {
   })
 })
 
+const CARDIO_SINCE = 6
+
 describe('a Workout Day’s planned Cardio in the plans document', () => {
   const withCardio = plansAfter([addCardio, setMinutes(20)], created)
   const stored = (version: number) => JSON.parse(JSON.stringify({ version, ...plansToDoc(withCardio) }))
   const dayWith = (cardio: unknown) => {
-    const doc = stored(6)
+    const doc = stored(WORKOUT_PLANS_SCHEMA_VERSION)
     doc.plans[0].blocks[0].days[0].cardio = cardio
     return doc
   }
 
-  it('is written at version 6 and reads back', () => {
-    expect(WORKOUT_PLANS_SCHEMA_VERSION).toBe(6)
+  it('is written at the current version, which carries Cardio, and reads back', () => {
+    expect(WORKOUT_PLANS_SCHEMA_VERSION).toBeGreaterThanOrEqual(CARDIO_SINCE)
     expect(parseWorkoutPlans(stored(WORKOUT_PLANS_SCHEMA_VERSION))).toEqual({ plans: withCardio.plans, activePlanId: P })
   })
 

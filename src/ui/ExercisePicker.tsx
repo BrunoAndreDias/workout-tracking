@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { activationByName } from '../domain/anatomy.ts'
 import { activeGym, missingAt, needsOf, readyFirst } from '../domain/equipment.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
@@ -29,9 +29,6 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<Muscle | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  const listScroll = useRef(0)
-  const returnTo = useRef<string | null>(null)
   const { state: equipment, dispatch: dispatchEquipment } = useEquipment()
   const listed = pickerList(query, muscle, current)
   const same = readyFirst(equipment, listed.same, (e) => e.name)
@@ -48,51 +45,33 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
     onClose()
   }
   const sub = (name: string, group: string) => `${group} · ${materialText(equipment, needsOf(equipment, name))}`
-  const openDetail = (name: string) => {
-    listScroll.current = listRef.current?.scrollTop ?? 0
-    setDetail(name)
-  }
-  const closeDetail = () => {
-    returnTo.current = detail
-    setDetail(null)
-  }
-
-  useLayoutEffect(() => {
-    const list = listRef.current
-    if (detail !== null || !list || returnTo.current === null) return
-    list.scrollTop = listScroll.current
-    const name = returnTo.current
-    returnTo.current = null
-    list.querySelector<HTMLElement>(`.muscles-btn[data-name="${CSS.escape(name)}"]`)?.focus({ preventScroll: true })
-  }, [detail])
+  const closeDetail = () => setDetail(null)
 
   const detailEntry = detail === null ? undefined : catalogEntry(detail)
   const activation = detailEntry && activationByName(detailEntry.name)
-  if (detailEntry && activation) {
-    const missing = missingAt(equipment, detailEntry.name)
-    return (
-      <Panel
-        eyebrow="Músculos trabalhados"
-        title={detailEntry.name}
-        onClose={onClose}
-        onEscape={closeDetail}
-        head={
-          <button type="button" className="text-btn md-back" autoFocus onClick={closeDetail}>
-            <ChevronIcon left />
-            Voltar à lista
-          </button>
-        }
-      >
-        <MuscleDetail
-          activation={activation}
-          sub={sub(detailEntry.name, MUSCLE_LABEL[detailEntry.muscle])}
-          missing={missing.length > 0 ? materialText(equipment, missing) : null}
-          taken={takenKeys.has(nameKey(detailEntry.name))}
-          onPick={() => pick(detailEntry.name)}
-        />
-      </Panel>
-    )
-  }
+  const detailMissing = detailEntry ? missingAt(equipment, detailEntry.name) : []
+  const detailPanel = detailEntry && activation && (
+    <Panel
+      eyebrow="Músculos trabalhados"
+      title={detailEntry.name}
+      onClose={onClose}
+      onEscape={closeDetail}
+      head={
+        <button type="button" className="text-btn md-back" autoFocus onClick={closeDetail}>
+          <ChevronIcon left />
+          Voltar à lista
+        </button>
+      }
+    >
+      <MuscleDetail
+        activation={activation}
+        sub={sub(detailEntry.name, MUSCLE_LABEL[detailEntry.muscle])}
+        missing={detailMissing.length > 0 ? materialText(equipment, detailMissing) : null}
+        taken={takenKeys.has(nameKey(detailEntry.name))}
+        onPick={() => pick(detailEntry.name)}
+      />
+    </Panel>
+  )
 
   const head = (
     <>
@@ -137,7 +116,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
     return (
       <li key={name} className="pick-row">
         {worked ? (
-          <button type="button" className="muscles-btn" data-name={name} aria-label={`Ver músculos de ${name}`} onClick={() => openDetail(name)}>
+          <button type="button" className="muscles-btn" aria-label={`Ver músculos de ${name}`} onClick={() => setDetail(name)}>
             <BodyThumb activation={worked} />
           </button>
         ) : (
@@ -157,7 +136,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
 
   return (
     <Panel eyebrow={eyebrow} title={current === null ? 'Adicionar exercício' : 'Trocar exercício'} onClose={onClose} head={head}>
-      <div ref={listRef} className="panel-body">
+      <div className="panel-body">
         <BodySprite />
         {!gym && <p className="muted hint picker-hint">Marca o material que tens em Treino → Material, e o que dá para fazer aparece primeiro.</p>}
         {current !== null && (
@@ -190,6 +169,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
           </button>
         )}
       </div>
+      {detailPanel}
     </Panel>
   )
 }

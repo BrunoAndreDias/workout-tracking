@@ -4,6 +4,7 @@ import { failingStorage, memoryStorage } from '../memoryStorage.ts'
 import { exportBackupFrom } from '../session.ts'
 import { filled, PEITO, PEITO_DAY, parsed, restDay, SUPINO_EXERCISE } from './backupFixtures.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
+import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
 import type { WorkoutPlan } from '../../../domain/workouts.ts'
 import { openOn } from './pages.ts'
 
@@ -23,7 +24,7 @@ describe('exporting a Backup with no Storage Session, as the crash page does', (
 
   it('leaves out each Store the browser refuses to read and names it in Portuguese', () => {
     const sessions = JSON.stringify(storedSessions([]))
-    const storage = failingStorage({ [STORE_ADDRESS.equipment]: '{"version":1}', [STORE_ADDRESS.workoutSessions]: sessions })
+    const storage = failingStorage({ [STORE_ADDRESS.equipment]: `{"version":${EQUIPMENT_SCHEMA_VERSION}}`, [STORE_ADDRESS.workoutSessions]: sessions })
     storage.failRead(STORE_ADDRESS.equipment, 'always')
     storage.failRead(STORE_ADDRESS.exercises, 'always')
     const { file, skipped } = exportBackupFrom(storage, new Date())

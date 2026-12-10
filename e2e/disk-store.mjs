@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readDiskStores } from '../server/diskStores.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
@@ -72,14 +72,14 @@ await reloadApp(empty.page)
 assert(emptyPuts === 0 && row('workoutPlans') === undefined, `an empty browser on an empty server does not upload its empty stores, before or at its next start (got ${emptyPuts} PUTs)`)
 const old = await device()
 await seedV1Sessions(old.page)
-const oldExercises = '{"version":1,"exercises":[{"id":"x1","name":"Supino"}]}'
+const oldExercises = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"}]}`
 await old.page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.exercises, oldExercises])
 await old.open()
 await openWorkoutTab(old.page, 'Registo')
 assert(await earlierSessions(old.page).count() === 1, 'a browser holding a version 1 sessions doc opens it')
 await synced(old.page)
 const uploaded = JSON.parse(row('workoutSessions').doc)
-assert(uploaded.version === 6 && uploaded.sessions[0].id === 'ws-old', 'the browser’s sessions reach an empty server, saved as version 6')
+assert(uploaded.version === WORKOUT_SESSIONS_SCHEMA_VERSION && uploaded.sessions[0].id === 'ws-old', 'the browser’s sessions reach an empty server, saved at the current version')
 assert(row('exercises')?.doc === oldExercises, 'a store from before the server that the app never saves reaches an empty server as it was')
 
 const { download } = await exportBackupFile(old.page)

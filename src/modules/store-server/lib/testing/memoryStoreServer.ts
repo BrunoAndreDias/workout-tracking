@@ -1,8 +1,8 @@
-import { isStoreAddress } from '../../storage/addresses.ts'
-import type { StoreAddress } from '../../storage/addresses.ts'
-import { answerList, decidePut, parsePut, putBody, readListReply } from './protocol.ts'
-import type { Stored, StoreList, StoreRevs } from './protocol.ts'
-import type { ListOutcome, SaveOutcome, StoreServer } from './outcomes.ts'
+import { isStoreAddress } from '../../../storage/addresses.ts'
+import type { StoreAddress } from '../../../storage/addresses.ts'
+import { answerList, decidePut, parsePut, putBody, readListReply } from '../protocol.ts'
+import type { Stored, StoreList, StoreRevs } from '../protocol.ts'
+import type { ListOutcome, SaveOutcome, StoreServer } from '../outcomes.ts'
 
 export interface MemoryStoreServer extends StoreServer {
   readonly stores: ReadonlyMap<StoreAddress, Stored>

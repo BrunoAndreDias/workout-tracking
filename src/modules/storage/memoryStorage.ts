@@ -1,1 +1,1 @@
-export { failingStorage, fullStorage, memoryStorage } from './lib/memoryStorage.ts'
+export { memoryStorage } from './lib/memoryStorage.ts'

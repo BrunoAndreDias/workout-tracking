@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { failingStorage, memoryStorage } from '../memoryStorage.ts'
+import { memoryStorage } from '../memoryStorage.ts'
+import { failingStorage } from '../testing.ts'
 import { exportBackupFrom } from '../session.ts'
 import { filled, PEITO, PEITO_DAY, parsed, restDay, SUPINO_EXERCISE } from './backupFixtures.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'

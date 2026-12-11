@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../addresses.ts'
-import { fullStorage, memoryStorage } from '../memoryStorage.ts'
+import { memoryStorage } from '../memoryStorage.ts'
+import { fullStorage } from '../testing.ts'
 import { browserStorageOf, preserveCopy, refusedByStorage, saveItem } from '../storageText.ts'
 import type { BrowserStorage } from '../storageText.ts'
 import { createStorageWarning } from '../warning.ts'

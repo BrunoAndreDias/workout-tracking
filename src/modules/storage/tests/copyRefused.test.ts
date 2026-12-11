@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { fullStorage } from '../memoryStorage.ts'
+import { fullStorage } from '../testing.ts'
 import type { WorkoutSession } from '../../../domain/workouts.ts'
 import { ids, date, newerVersion, storedSessions } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'

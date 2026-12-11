@@ -7,7 +7,7 @@ import { B, P, TODAY } from '../../../domain/workoutFixtures.ts'
 import { NO_PLANS, plansAfter } from '../../workout-plan/plansAfter.ts'
 import { plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
-import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
+import { memoryStoreServer } from '../../store-server/testing.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 const V4_PLANS = JSON.stringify({

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { failingStorage, memoryStorage } from '../memoryStorage.ts'
+import { memoryStorage } from '../memoryStorage.ts'
+import { failingStorage } from '../testing.ts'
 import { openOn } from './pages.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
 

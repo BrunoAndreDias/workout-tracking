@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
-import { failingStorage, memoryStorage } from '../../storage/memoryStorage.ts'
+import { memoryStorage } from '../../storage/memoryStorage.ts'
+import { failingStorage } from '../../storage/testing.ts'
 import { parseBackup } from '../../storage/session.ts'
 import { NOTHING_TO_EXPORT, NOTHING_TO_EXPORT_AFTER_ERROR } from '../pageData.ts'
 import { openPage, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
-import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
+import { memoryStoreServer } from '../../store-server/testing.ts'
 
 afterEach(() => vi.restoreAllMocks())
 

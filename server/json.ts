@@ -1,18 +1,23 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { endCompressed } from './compress.ts'
 
-type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+export type Listener = (req: IncomingMessage, res: ServerResponse) => void
 
 export type Endpoint = (req: IncomingMessage, res: ServerResponse, url: URL) => Promise<void>
 
 export const requestUrl = (req: IncomingMessage): URL | null => URL.parse(req.url ?? '/', 'http://localhost')
 
-export const asHandler =
-  (api: Endpoint): Handler =>
+export const listener =
+  (handle: (req: IncomingMessage, res: ServerResponse) => Promise<void>): Listener =>
   (req, res) => {
+    handle(req, res).catch((e: unknown) => sendFailure(res, e, { error: 'internal' }))
+  }
+
+export const asHandler = (api: Endpoint): Listener =>
+  listener(async (req, res) => {
     const url = requestUrl(req)
     return url ? api(req, res, url) : send(res, 400, { error: 'bad url' })
-  }
+  })
 
 export function decodePath(raw: string): string | null {
   try {

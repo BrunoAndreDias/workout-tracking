@@ -15,7 +15,7 @@ function storeApi(env: NodeJS.ProcessEnv): Plugin {
   let stores: Stores | undefined
   const handle = asHandler(apiHandler(env, { stores: () => (stores ??= openStores(dbPath(env), () => new Date())), maxBodyBytes: MAX_BODY_BYTES, feedback: feedbackDeps(env) }))
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
-    if (req.url?.startsWith('/api/')) void handle(req, res)
+    if (req.url?.startsWith('/api/')) handle(req, res)
     else next()
   }
   return {

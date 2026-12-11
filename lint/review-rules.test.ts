@@ -42,3 +42,25 @@ describe('built-in rules that replace prose', () => {
   it('refuses an any', () => expect(lintSources('no-explicit-any', header, sources)).toEqual(new Set(['any'])))
   it('refuses a thrown value that is not an Error', () => expect(lintSources('no-throw-literal', header, sources)).toEqual(new Set(['thrown-string'])))
 })
+
+describe('type-aware rules that replace prose', () => {
+  const kind = "type Kind = 'a' | 'b'\ndeclare const k: Kind\n"
+  const switches = [
+    ['default-absorbs', `${kind}export function f() { switch (k) { case 'a': return 1; default: return 2 } }`],
+    ['missing-case', `${kind}export function f() { switch (k) { case 'a': console.log(k) } }`],
+    ['every-case', `${kind}export function f() { switch (k) { case 'a': case 'b': return 1 } }`],
+  ]
+  it('refuses a switch over a union that does not name every member', () =>
+    expect(lintSources('switch-exhaustiveness-check', header, switches)).toEqual(new Set(['default-absorbs', 'missing-case'])))
+
+  const save = 'async function save(): Promise<void> {}\n'
+  const promises = [
+    ['dropped', `${save}export function f() { save() }`],
+    ['async-callback', `${save}export function f() { [1].forEach(async () => { await save() }) }`],
+    ['awaited', `${save}export async function f() { await save() }`],
+    ['caught', `${save}export function f() { save().catch(console.error) }`],
+    ['marked-void', `${save}export function f() { void save() }`],
+  ]
+  it('refuses a promise nobody awaits, catches or marks void', () => expect(lintSources('no-floating-promises', header, promises)).toEqual(new Set(['dropped'])))
+  it('refuses an async function where a void callback is expected', () => expect(lintSources('no-misused-promises', header, promises)).toEqual(new Set(['async-callback'])))
+})

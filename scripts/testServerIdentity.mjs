@@ -1,10 +1,12 @@
-import { resolve } from 'node:path'
+import { sameFile } from '../server/storeApi.ts'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
 
 export async function answersWith(url, db) {
   try {
     const reply = await fetch(new URL('api/test-server', url), { signal: AbortSignal.timeout(1000) })
-    return reply.ok && (await reply.json()).db === resolve(db)
+    if (!reply.ok) return false
+    const held = (await reply.json()).db
+    return typeof held === 'string' && sameFile(held, db)
   } catch {
     return false
   }

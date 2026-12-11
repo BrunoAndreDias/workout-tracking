@@ -1,9 +1,10 @@
+import { mkdirSync, symlinkSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { RequestListener } from 'node:http'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
-import { runNode } from './tests/runNode.ts'
+import { runNode, tempDir } from './tests/runNode.ts'
 
 const OWN_DB = '/tmp/treino-identity-test/workout.sqlite'
 
@@ -75,6 +76,16 @@ describe('an e2e script run by hand', () => {
     const result = await scriptByHand({ APP_URL: url, WORKOUT_DB: OWN_DB })
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(`refusing ${url}: port ${USER_DEV_PORT} is the user's own dev server`)
+  })
+
+  it('takes the same database spelt through a link as its own', async () => {
+    const dir = tempDir('identity-link-')
+    mkdirSync(join(dir, 'real'))
+    symlinkSync(join(dir, 'real'), join(dir, 'linked'))
+    const url = await holding(join(dir, 'real', 'workout.sqlite'))
+    const result = await scriptByHand({ APP_URL: url, WORKOUT_DB: join(dir, 'linked', 'workout.sqlite') })
+    expect(result.stderr).toBe('')
+    expect(result.status).toBe(0)
   })
 
   it('needs WORKOUT_DB to know the server is its own', async () => {

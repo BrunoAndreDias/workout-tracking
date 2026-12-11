@@ -185,12 +185,18 @@ async function measureOnce(browser, url, expected) {
   }
 }
 
-async function profile(page, cdp, label, work) {
+async function profile(page, cdp, label, work, { loadsPage = false } = {}) {
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 100 })
+  await cdp.send('Performance.enable')
+  const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
+  const before = loadsPage ? {} : await metrics()
   await cdp.send('Profiler.start')
   await work()
   const { profile: p } = await cdp.send('Profiler.stop')
+  const after = await metrics()
+  const spent = (name) => (((after[name] ?? 0) - (before[name] ?? 0)) * 1000).toFixed(1)
+  console.log(`\n${label}: script ${spent('ScriptDuration')} ms, style ${spent('RecalcStyleDuration')} ms, layout ${spent('LayoutDuration')} ms, task ${spent('TaskDuration')} ms; ${after.Nodes} DOM nodes, ${after.LayoutObjects} layout objects`)
   const self = new Map()
   const dt = p.timeDeltas.reduce((a, b) => a + b, 0) / p.samples.length / 1000
   const byId = new Map(p.nodes.map((n) => [n.id, n]))
@@ -205,12 +211,17 @@ async function profileRun(url) {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
   await page.addInitScript(PAINT_OBSERVER)
-  await page.goto(url + '#treino')
-  await shown(cdp)
-  await profile(page, cdp, 'reopen', async () => { await page.reload(); await shown(cdp); await settled(page) })
-  await page.getByRole('region', { name: 'Sem treino registado' }).getByRole('button').first().click()
+  await profile(page, cdp, 'first visit', async () => { await page.goto(url + '#treino'); await shown(cdp); await settled(page) }, { loadsPage: true })
+  await profile(page, cdp, 'reopen', async () => { await page.reload(); await shown(cdp); await settled(page) }, { loadsPage: true })
+  await profile(page, cdp, 'Começar', async () => {
+    await page.getByRole('region', { name: 'Sem treino registado' }).getByRole('button').first().click()
+    await page.locator('.set-row').first().waitFor()
+  })
   const kg = page.locator('input[aria-label^="Kg da série"]').first()
   await profile(page, cdp, '20 kg keystrokes', async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
+  const tab = (name) => page.locator('nav[aria-label="Treino"]').getByRole('button', { name, exact: true }).click()
+  await profile(page, cdp, 'open Plano de treino', async () => { await tab('Plano de treino'); await page.locator('.block-card').first().waitFor() })
+  await profile(page, cdp, 'back to Registo', async () => { await tab('Registo'); await page.locator('.set-row').first().waitFor() })
   await browser.close()
 }
 

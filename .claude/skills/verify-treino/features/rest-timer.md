@@ -1,6 +1,6 @@
 # Rest bar
 
-Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the screen, a region named `Descanso`, counts down from the length of the Exercise's Role (by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00; changed in [Definições](settings.md)). It names the Exercise and has `−15`, `+15`, `Saltar` and a thin progress line. At zero it turns to the accent colour, says `Vai!`, and hides itself 4 seconds later. The rules live in the Rest Timer module (`src/modules/rest-timer/`); the bar is `src/ui/RestBar.tsx`, and `WorkoutView` holds the running Rest.
+Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the screen, a region named `Descanso`, counts down from the length of the Exercise's Role (by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00; changed in [Definições](settings.md)). It names the Exercise and has `−15`, `+15`, `Saltar` and a thin progress line. At zero it turns to the accent colour, says `Vai!`, beeps three times when Som is on, and hides itself 4 seconds later. The screen is kept awake while the bar is up. The rules live in the Rest Timer module, `src/modules/rest-timer/`: `restTimer.ts` decides when a Rest starts and what the bar shows, and `restSignals.ts` decides when to beep and to hold the wake lock. The bar is `src/ui/RestBar.tsx`, the browser side of the beep and the wake lock is `src/ui/useRestSignals.ts`, and `WorkoutView` holds the running Rest.
 
 ## Sub-features
 
@@ -10,6 +10,8 @@ Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the 
 - `rest-role` the length comes from the Planned Exercise's Role when the session started from a Workout Day that still exists and plans the Exercise, otherwise from the starting Role (Abs for catalog core, Secundário for a catalog compound, Isolamento otherwise).
 - `rest-nudge` `+15` and `−15` move the end of this Rest only; `−15` with 15 s or less left ends it; `Saltar` dismisses it.
 - `rest-end` at zero, `Vai!` on the accent colour, then gone after 4 s.
+- `rest-beep` at zero, a triple tone through Web Audio, once, only with Som on and the page in view. A timer that fires more than 1 s late plays nothing, since the page slept through the end, nor does a Rest ended with `Saltar` or cancelled. The audio is made and resumed in the tick tap, and `navigator.audioSession.type` is set to `playback` where it exists, so the silent switch does not mute it.
+- `rest-awake` a screen wake lock is held while the bar is up and let go when it goes. When the page comes back into view during a Rest it is asked for again. No wake lock, or a refused one, shows nothing.
 - `rest-a11y` the text holding the Exercise name and the time is `aria-live="polite"`; the digits are `aria-hidden` while counting, so it announces the start and `Vai!`, not every second. The buttons are 44 px.
 
 ## How to get to it (user POV)
@@ -30,10 +32,21 @@ Preconditions:
 - **Cancel.** Tick set 2, then un-tick set 2: the bar goes. Un-ticking set 1 instead leaves it.
 - **End.** `page.clock.runFor(180_000)`: `Vai!`, and the region has the class `rest-ended`. `runFor(4_000)`: gone.
 - **Earlier date.** `Dia anterior`, start a session and tick a set: no bar.
+- **Beep and wake lock.** Headless Chromium has neither for real: `e2e/rest-timer.mjs` stubs `AudioContext`, `navigator.wakeLock` and `navigator.audioSession` in an init script that counts the tones, resumes and held locks, then reads the counts. It releases the locks and fires `visibilitychange` to see the lock asked for again.
+- **Som off.** In `Definições`, the switch `Som` off: the next Rest ends at `Vai!` with no tone.
 - **Proof.** `app.shot('rest-counting')` and `app.shot('rest-ended')`. `e2e/rest-timer.mjs` drives all of the above.
 
 ## Gotchas
 
 - With an installed clock that is paused, nothing redraws until `runFor`; the bar reads the time from `Date.now()` on each animation frame.
 - Without the feedback button (`WORKOUT_TEST=1`), the bar leaves an empty gap on its right where that button sits in `npm run show`.
-- No sound, wake lock or reload survival yet: a reload drops the Rest.
+- No reload survival yet: a reload drops the Rest.
+
+## iPhone hand checks
+
+The beep and the wake lock depend on the device, so check them on the iPhone, in the home-screen app:
+
+- With the silent switch on and Som on, tick a set and let the Rest end with the app open: three beeps.
+- With Som off in `Definições`, let a Rest end: no beep, the bar still turns green.
+- Start a 3:00 Rest and put the phone down with Auto-Lock at 30 s or 1 min: the screen stays on until the bar hides, then locks as usual.
+- Lock the phone mid-Rest and unlock it after the end: the bar is green or gone, with no late beep.

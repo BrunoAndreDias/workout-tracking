@@ -38,7 +38,7 @@ export function parseSettings(raw: unknown): Settings | null {
 
 export const settingsToDoc = ({ rest, sound }: Settings): object => ({ rest, sound })
 
-export type SettingsChange = { type: 'setRestLength'; role: Role; seconds: number } | { type: 'resetRestLength'; role: Role }
+export type SettingsChange = { type: 'setRestLength'; role: Role; seconds: number } | { type: 'resetRestLength'; role: Role } | { type: 'setSound'; sound: boolean }
 
 const SETTINGS_RULES = {
   restLength: 'a rest is a multiple of 15 s from 15 s to 10 min',
@@ -63,5 +63,7 @@ export function changeSettings(settings: Settings, change: SettingsChange): Sett
       return isRestLength(change.seconds) ? withRest(settings, change.role, change.seconds) : refused(SETTINGS_RULES.restLength)
     case 'resetRestLength':
       return withRest(settings, change.role, DEFAULT_REST[change.role])
+    case 'setSound':
+      return settings.sound === change.sound ? { kind: 'unchanged' } : { kind: 'accepted', settings: { ...settings, sound: change.sound } }
   }
 }

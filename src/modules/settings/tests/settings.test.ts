@@ -30,3 +30,15 @@ describe('changing a rest length', () => {
     expect(isRestChanged(back, 'main')).toBe(false)
   })
 })
+
+describe('switching the beep', () => {
+  it('turns Som off and on again, leaving the lengths alone', () => {
+    const off = settingsAfter({ type: 'setRestLength', role: 'main', seconds: 240 }, { type: 'setSound', sound: false })
+    expect(off).toEqual({ rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: false })
+    expect(changeSettings(off, { type: 'setSound', sound: true })).toEqual({ kind: 'accepted', settings: { ...off, sound: true } })
+  })
+
+  it('is no change when Som already has that value', () => {
+    expect(changeSettings(freshSettings(), { type: 'setSound', sound: true })).toEqual({ kind: 'unchanged' })
+  })
+})

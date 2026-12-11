@@ -39,8 +39,7 @@ export const newCustomEquipmentId = (): CustomEquipmentId => mint(`${CUSTOM_PREF
 
 export const isKnownEquipment = (custom: readonly CustomEquipment[], id: unknown): id is EquipmentId => typeof id === 'string' && (isBuiltIn(id) || custom.some((c) => c.id === id))
 
-export const isEquipmentList = (custom: readonly CustomEquipment[], v: unknown): v is EquipmentId[] =>
-  Array.isArray(v) && v.every((id) => isKnownEquipment(custom, id)) && new Set(v).size === v.length
+export const isEquipmentId = (v: unknown): v is EquipmentId => (typeof v === 'string' && isBuiltIn(v)) || isCustomEquipmentId(v)
 
 export const allEquipment = (state: EquipmentState): readonly { id: EquipmentId; label: string }[] => [
   ...EQUIPMENT,

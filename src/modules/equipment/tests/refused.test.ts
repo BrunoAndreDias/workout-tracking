@@ -49,7 +49,7 @@ describe('a Material or Local change says why it is refused', () => {
   })
 
   it('switching to a Local that is not there', () => {
-    expectRefused({ type: 'setActiveGym', gymId: GINASIO }, 'the active Local exists')
+    expectRefused({ type: 'setActiveGym', gymId: GINASIO }, 'the active Local exists, or is none')
   })
 
   it('a change to a Local that is not there', () => {

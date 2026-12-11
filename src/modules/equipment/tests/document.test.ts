@@ -9,9 +9,19 @@ describe('the material document', () => {
     ['an active Gym that is not there', { activeGymId: GINASIO }],
     ['own material without the mat: prefix', { custom: [{ id: 'elasticos', name: 'Elásticos' }] }],
     ['a correction naming unknown material', { needs: { planks: ['mat:gone'] } }],
+    ['two own Materials under one id', { custom: [{ id: 'mat:e', name: 'Elásticos' }, { id: 'mat:e', name: 'Bandas' }] }],
+    ['two Locais under one id', { gyms: [{ id: CASA, name: 'Casa', has: [] }, { id: CASA, name: 'Ginásio', has: [] }] }],
+    ['a Local listing a Material twice', { gyms: [{ id: CASA, name: 'Casa', has: ['barbell', 'barbell'] }] }],
+    ['a correction listing a Material twice', { needs: { planks: ['bench', 'bench'] } }],
+    ['an active Local that is not a Local id', { activeGymId: 7 }],
   ])('rejects a document with %s', (_, change) => {
     const doc = { version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [{ id: CASA, name: 'Casa', has: [] }], activeGymId: CASA, needs: {} }
     expect(parseEquipment(doc)).not.toBeNull()
     expect(parseEquipment({ ...doc, ...change })).toBeNull()
+  })
+
+  it('reads with no active Local, even when it has Locais', () => {
+    const doc = { version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [{ id: CASA, name: 'Casa', has: [] }], activeGymId: null, needs: {} }
+    expect(parseEquipment(doc)?.activeGymId).toBeNull()
   })
 })

@@ -14,22 +14,7 @@ Picking or typing a name the user already has, ignoring case, is that Exercise; 
 An Exercise may need Material, and then it needs every piece listed.
 _Avoid_: Movement, lift; primary muscle for Alvo (a primary muscle is the muscle group a set counts for)
 
-**Material** (Equipment):
-What an Exercise is done with, such as a Barra, Halteres or a Banco plano: a fixed list the app ships, in Portuguese, plus material the user adds and names, such as Elásticos.
-Every catalog Exercise comes with the app's guess of the Material it needs; an Exercise of the user's own needs none until the user says so.
-The user corrects any Exercise's Material on Treino → Material, which marks it Alterado until they tap Repor, so over time the list says what each Exercise really asks for.
-A correction to no Material at all still replaces the guess, and correcting it back to the guess is no correction, so Alterado only marks a real difference.
-Material the user adds or renames needs a name, not blank, that no other Material has, ignoring case.
-Material never blocks an Exercise: it only orders and flags suggestions.
-One module, Material (`equipment`), has its rules.
-_Avoid_: Equipment in the UI, gear, kit
-
-**Local** (Gym):
-A place the user trains, such as Ginásio or Casa, and the Material it has.
-The user may keep several and one is active. Two Locais may share a name.
-In the exercise picker, what the active Local has every Material for lists first, and the rest shows with `Falta: <material>` and stays pickable; a Planned Exercise shows the same line.
-With no Local, nothing is flagged.
-_Avoid_: Gym in the UI, location
+**Material** and **Local**: see [docs/glossary-material.md](docs/glossary-material.md), the terms for what each Exercise is done with and where the user trains.
 
 **Dictation** (Ditado):
 Speaking a note instead of typing it.

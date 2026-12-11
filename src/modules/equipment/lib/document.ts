@@ -1,4 +1,5 @@
-import { allEquipment, freshEquipment, isCustomEquipmentId, isEquipmentList } from './state.ts'
+import { brokenEquipmentRule } from './check.ts'
+import { allEquipment, freshEquipment, isCustomEquipmentId, isEquipmentId } from './state.ts'
 import type { CustomEquipment, EquipmentId, EquipmentState, Gym } from './state.ts'
 import { isGymId } from '../../../domain/ids.ts'
 import { defaultGymName, defaultMaterialName, withDefaultNames, withDistinctNames } from '../../../domain/names.ts'
@@ -16,20 +17,20 @@ export function parseEquipment(raw: unknown): EquipmentState | null {
 
   const read: CustomEquipment[] = []
   for (const c of rawCustom) {
-    if (!isRecord(c) || !isCustomEquipmentId(c.id) || typeof c.name !== 'string' || read.some((x) => x.id === c.id)) return null
+    if (!isRecord(c) || !isCustomEquipmentId(c.id) || typeof c.name !== 'string') return null
     read.push({ id: c.id, name: c.name })
   }
   const custom = withDistinctNames(read, defaultMaterialName, allEquipment(freshEquipment()).map((e) => e.label))
-  const idList = (v: unknown): EquipmentId[] | null => (isEquipmentList(custom, v) ? v : null)
+  const idList = (v: unknown): EquipmentId[] | null => (Array.isArray(v) && v.every(isEquipmentId) ? v : null)
 
   const readGyms: Gym[] = []
   for (const g of rawGyms) {
     const has = isRecord(g) ? idList(g.has) : null
-    if (!isRecord(g) || !isGymId(g.id) || typeof g.name !== 'string' || !has || readGyms.some((x) => x.id === g.id)) return null
+    if (!isRecord(g) || !isGymId(g.id) || typeof g.name !== 'string' || !has) return null
     readGyms.push({ id: g.id, name: g.name, has })
   }
   const gyms = withDefaultNames(readGyms, defaultGymName)
-  const active = activeGymId === null ? null : gyms.find((g) => g.id === activeGymId)?.id
+  const active = activeGymId === null || isGymId(activeGymId) ? activeGymId : undefined
   if (active === undefined) return null
 
   const needs: Record<string, readonly EquipmentId[]> = {}
@@ -38,7 +39,8 @@ export function parseEquipment(raw: unknown): EquipmentState | null {
     if (!list) return null
     needs[key] = list
   }
-  return { custom, gyms, activeGymId: active, needs }
+  const state = { custom, gyms, activeGymId: active, needs }
+  return brokenEquipmentRule(state) === null ? state : null
 }
 
 export const equipmentToDoc = ({ custom, gyms, activeGymId, needs }: EquipmentState): object => ({ custom, gyms, activeGymId, needs })

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { changeEquipment } from '../equipmentChange.ts'
+import { changeEquipment, isNameTaken } from '../equipmentChange.ts'
 import type { EquipmentAction } from '../equipmentChange.ts'
-import { ids } from '../../../domain/workoutFixtures.ts'
 import { CASA, ELASTICOS, material, materialId } from '../testing.ts'
+
+import { ids } from '../../../domain/workoutFixtures.ts'
 
 const UNKNOWN = materialId('mat:nada')
 const GINASIO = ids.gym('gym-ginasio')
@@ -42,6 +43,13 @@ describe('a Material or Local change says why it is refused', () => {
     expectRefused({ type: 'addCustom', id: UNKNOWN, name: 'halteres' }, 'Material names are unique, ignoring case')
     expectRefused({ type: 'addCustom', id: UNKNOWN, name: ' ELÁSTICOS ' }, 'Material names are unique, ignoring case')
     expectRefused({ type: 'renameCustom', id: ELASTICOS, name: 'Barra' }, 'Material names are unique, ignoring case')
+  })
+
+  it('only a Material named like another is a taken name', () => {
+    expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: 'Barra' }))).toBe(true)
+    expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: '' }))).toBe(false)
+    expect(isNameTaken(changeEquipment(state, { type: 'addGym', gymId: GINASIO, name: 'casa' }))).toBe(false)
+    expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: 'Elásticos' }))).toBe(false)
   })
 
   it('a Local named like another is accepted, since Locais may share a name', () => {

@@ -1,5 +1,5 @@
 import type { EquipmentState } from '../../equipment/equipment.ts'
-import { changeEquipment, EQUIPMENT_RULES } from '../../equipment/equipmentChange.ts'
+import { changeEquipment, EQUIPMENT_UNCHANGED, isNameTaken } from '../../equipment/equipmentChange.ts'
 import type { EquipmentAction, EquipmentChanged } from '../../equipment/equipmentChange.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
@@ -61,10 +61,8 @@ function rulesFor(access: StoreAccess): ModeRules {
   }
 }
 
-const UNCHANGED: EquipmentChanged = { kind: 'unchanged' }
-
-function logRefusalButATakenName(changed: EquipmentChanged): void {
-  if (changed.kind === 'refused' && changed.reason.rule !== EQUIPMENT_RULES.uniqueMaterial) console.error(`Material change ${changed.reason.change} refused`, changed.reason.rule)
+function logRefusalUnlessNameTaken(changed: EquipmentChanged): void {
+  if (changed.kind === 'refused' && !isNameTaken(changed)) console.error(`Material change ${changed.reason.change} refused`, changed.reason.rule)
 }
 
 const SWITCHES_IN_READ_ONLY: ReadonlySet<string> = new Set<WorkoutAction['type'] | EquipmentAction['type']>(['activatePlan', 'setActiveGym'])
@@ -136,9 +134,9 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
     },
     changeWorkouts: (action) => apply(action, (from) => ({ ...from, workouts: workoutReducer(from.workouts, action) })),
     changeEquipment(action) {
-      if (!mayApply(action)) return UNCHANGED
+      if (!mayApply(action)) return EQUIPMENT_UNCHANGED
       const changed = changeEquipment(view.equipment, action)
-      logRefusalButATakenName(changed)
+      logRefusalUnlessNameTaken(changed)
       if (changed.kind === 'accepted') show({ ...view, equipment: changed.state })
       return changed
     },

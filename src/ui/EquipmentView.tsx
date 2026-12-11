@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { activeGym, allEquipment, equipmentLabel, isChanged, isKnownEquipment, missingAt, needsOf } from '../modules/equipment/equipment.ts'
 import type { EquipmentId } from '../modules/equipment/equipment.ts'
-import { EQUIPMENT_RULES, newCustomEquipmentId } from '../modules/equipment/equipmentChange.ts'
+import { isNameTaken, newCustomEquipmentId } from '../modules/equipment/equipmentChange.ts'
 import type { EquipmentAction } from '../modules/equipment/equipmentChange.ts'
 import { CATALOG } from '../domain/catalogEntries.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
@@ -65,8 +65,7 @@ function AddName({ label, button, onAdd }: { label: string; button: string; onAd
 function useApply(): (action: EquipmentAction) => Outcome<void> {
   const { dispatch } = useEquipment()
   return (action) => {
-    const changed = dispatch(action)
-    return changed.kind === 'refused' && changed.reason.rule === EQUIPMENT_RULES.uniqueMaterial ? fail(NAME_TAKEN) : DONE
+    return isNameTaken(dispatch(action)) ? fail(NAME_TAKEN) : DONE
   }
 }
 

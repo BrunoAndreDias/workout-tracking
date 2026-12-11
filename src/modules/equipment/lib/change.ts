@@ -34,6 +34,10 @@ export type EquipmentChanged =
   | { readonly kind: 'unchanged' }
   | { readonly kind: 'refused'; readonly reason: EquipmentRefusal }
 
+export const EQUIPMENT_UNCHANGED: EquipmentChanged = { kind: 'unchanged' }
+
+export const isNameTaken = (changed: EquipmentChanged): boolean => changed.kind === 'refused' && changed.reason.rule === EQUIPMENT_RULES.uniqueMaterial
+
 type Applied = { readonly kind: 'applied'; readonly state: EquipmentState } | { readonly kind: 'refused'; readonly rule: EquipmentRule }
 
 const applied = (state: EquipmentState): Applied => ({ kind: 'applied', state })
@@ -105,7 +109,7 @@ export function changeEquipment(state: EquipmentState, action: EquipmentAction):
     case 'refused':
       return { kind: 'refused', reason: { change: action.type, rule: after.rule } }
     case 'applied': {
-      if (after.state === state) return { kind: 'unchanged' }
+      if (after.state === state) return EQUIPMENT_UNCHANGED
       const rule = brokenEquipmentRule(after.state)
       return rule === null ? { kind: 'accepted', state: after.state } : { kind: 'refused', reason: { change: action.type, rule } }
     }

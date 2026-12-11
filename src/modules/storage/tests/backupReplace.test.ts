@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import { freshEquipment } from '../../../domain/equipment.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
-import { fullStorage } from '../testing.ts'
+import { fullStorage, recordWrites } from '../testing.ts'
 import { openOn } from './pages.ts'
 import { EMPTY, filled, SUPINO_EXERCISE } from './backupFixtures.ts'
-import { recordWrites } from '../testing.ts'
 
 describe('replacing everything keeps a copy of what it replaces', () => {
   const copiesOf = (data: Record<string, string>) =>

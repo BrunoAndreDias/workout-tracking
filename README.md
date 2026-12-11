@@ -162,7 +162,7 @@ Keep the admin password out of the repo. `journalctl --user -u treino-analytics`
 npm run perf -- --label "after X"      # record a run
 npm run perf -- --no-write --weeks 156 # three years of history, nothing written
 npm run perf -- --against ../other     # alternate runs with another worktree and compare; nothing written
-npm run perf -- --profile              # top self-time functions of a reopen and of 20 kg keystrokes
+npm run perf -- --profile              # per step (first visit, reopen, Começar, 20 kg keystrokes, Plano de treino, back to Registo): script, style and layout time, DOM size, top self-time functions
 ```
 
 ## Licence

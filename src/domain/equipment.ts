@@ -307,11 +307,13 @@ function applyChange(state: EquipmentState, action: EquipmentAction): Applied {
       if (allEquipment(state).some((e) => e.id === action.id)) return refusedBy(EQUIPMENT_RULES.ids)
       if (nameTaken(state, name, null)) return refusedBy(EQUIPMENT_RULES.uniqueMaterial)
       return applied({ ...state, custom: [...state.custom, { id: action.id, name }] })
-    case 'renameCustom':
+    case 'renameCustom': {
       if (!name) return refusedBy(EQUIPMENT_RULES.names)
-      if (!isOwn(action.id)) return refusedBy(EQUIPMENT_RULES.knownCustom)
+      const own = state.custom.find((c) => c.id === action.id)
+      if (!own) return refusedBy(EQUIPMENT_RULES.knownCustom)
       if (nameTaken(state, name, action.id)) return refusedBy(EQUIPMENT_RULES.uniqueMaterial)
-      return applied(state.custom.some((c) => c.id === action.id && c.name !== name) ? { ...state, custom: state.custom.map((c) => (c.id === action.id ? { ...c, name } : c)) } : state)
+      return applied(own.name === name ? state : { ...state, custom: state.custom.map((c) => (c === own ? { ...c, name } : c)) })
+    }
     case 'removeCustom': {
       if (!isOwn(action.id)) return refusedBy(EQUIPMENT_RULES.knownCustom)
       const drop = (ids: readonly EquipmentId[]) => ids.filter((id) => id !== action.id)

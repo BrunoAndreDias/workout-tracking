@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { changeEquipment, isNameTaken } from '../equipmentChange.ts'
 import type { EquipmentAction } from '../equipmentChange.ts'
 import { CASA, ELASTICOS, material, materialId } from '../testing.ts'
-
-import { ids } from '../../../domain/workoutFixtures.ts'
+import { GINASIO } from './equipmentFixtures.ts'
 
 const UNKNOWN = materialId('mat:nada')
-const GINASIO = ids.gym('gym-ginasio')
 const state = material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' })
 
 function expectRefused(action: EquipmentAction, rule: string) {

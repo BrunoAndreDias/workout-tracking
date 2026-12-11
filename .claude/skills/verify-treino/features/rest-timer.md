@@ -1,0 +1,39 @@
+# Rest bar
+
+Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the screen, a region named `Descanso`, counts down from the length of the Exercise's Role (Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00). It names the Exercise and has `−15`, `+15`, `Saltar` and a thin progress line. At zero it turns to the accent colour, says `Vai!`, and hides itself 4 seconds later. The rules live in the Rest Timer module (`src/modules/rest-timer/`); the bar is `src/ui/RestBar.tsx`, and `WorkoutView` holds the running Rest.
+
+## Sub-features
+
+- `rest-start` ticking a set starts a Rest for that set; ticking another set while one runs starts a new one.
+- `rest-cancel` un-ticking the set that started the Rest hides the bar; un-ticking any other set leaves it running.
+- `rest-none` no bar after the session's last pending set (Cardio does not count), for Cardio, in a session of an earlier date, or read-only.
+- `rest-role` the length comes from the Planned Exercise's Role when the session started from a Workout Day that still exists and plans the Exercise, otherwise from the starting Role (Abs for catalog core, Secundário for a catalog compound, Isolamento otherwise).
+- `rest-nudge` `+15` and `−15` move the end of this Rest only; `−15` with 15 s or less left ends it; `Saltar` dismisses it.
+- `rest-end` at zero, `Vai!` on the accent colour, then gone after 4 s.
+- `rest-a11y` the text holding the Exercise name and the time is `aria-live="polite"`; the digits are `aria-hidden` while counting, so it announces the start and `Vai!`, not every second. The buttons are 44 px.
+
+## How to get to it (user POV)
+
+- `Registo` → a session's set tick `Série <n> de <exercise> feita`. The bar shows only on the `Registo` tab; switching tabs keeps the Rest running.
+
+## Driving it with session.mjs
+
+Preconditions:
+
+- Install Playwright's clock before the first load: `openApp` fixes the date, so call `app.page.clock.install({ time })` and then `app.page.clock.pauseAt(...)` once the session is set up. Every assertion on the time needs `page.clock.runFor(20)` first, so a frame is drawn.
+- A Workout Plan through `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `Começar Push` in `Registo`. Flat Barbell Bench Press is Principal on Push, though its starting Role is Secundário, so 3:00 proves the plan's Role was used.
+
+- **Start.** Fill `Repetições da série 1 de Flat Barbell Bench Press`, click `Série 1 de Flat Barbell Bench Press feita`. `page.getByRole('region', { name: 'Descanso' }).locator('.rest-time')` reads `3:00`, and `.rest-name` reads `Descanso · Flat Barbell Bench Press` (the `Descanso · ` part is screen-reader only).
+- **Count.** `page.clock.runFor(15_000)`: `2:45`.
+- **Nudge.** Click `Mais 15 segundos`: `3:00`. Click `Menos 15 segundos`: `2:45`.
+- **Skip.** Click `Saltar`: `.rest-time` is gone.
+- **Cancel.** Tick set 2, then un-tick set 2: the bar goes. Un-ticking set 1 instead leaves it.
+- **End.** `page.clock.runFor(180_000)`: `Vai!`, and the region has the class `rest-ended`. `runFor(4_000)`: gone.
+- **Earlier date.** `Dia anterior`, start a session and tick a set: no bar.
+- **Proof.** `app.shot('rest-counting')` and `app.shot('rest-ended')`. `e2e/rest-timer.mjs` drives all of the above.
+
+## Gotchas
+
+- With an installed clock that is paused, nothing redraws until `runFor`; the bar reads the time from `Date.now()` on each animation frame.
+- Without the feedback button (`WORKOUT_TEST=1`), the bar leaves an empty gap on its right where that button sits in `npm run show`.
+- No settings, sound, wake lock or reload survival yet: a reload drops the Rest.

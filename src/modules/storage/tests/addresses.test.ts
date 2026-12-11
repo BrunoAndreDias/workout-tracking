@@ -15,6 +15,7 @@ describe('the Storage addresses', () => {
       theme: 'workout-tracking:theme',
       sync: 'workout-tracking:sync',
       syncedText: 'workout-tracking:synced-text',
+      rest: 'workout-tracking:rest',
     })
   })
 

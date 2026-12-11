@@ -44,6 +44,21 @@ module.exports = {
       to: { path: `^${R}/[^/]+/tests/` },
     },
     {
+      name: "test-fakes-only-from-tests",
+      comment:
+        "A module's testing.ts entry point and its lib/testing/ folder hold fakes for other modules' tests to share. Only tests import them, so app code never runs on a fake.",
+      severity: "error",
+      from: {
+        pathNot: [
+          `^${R}/[^/]+/tests/`,
+          "\\.test\\.tsx?$",
+          `^${R}/[^/]+/testing\\.ts$`,
+          `^${R}/[^/]+/lib/testing/`,
+        ],
+      },
+      to: { path: [`^${R}/[^/]+/testing\\.ts$`, `^${R}/[^/]+/lib/testing/`] },
+    },
+    {
       name: "no-circular",
       comment:
         "No dependency cycles. A cycle made only of type imports compiles away, so it does not count.",

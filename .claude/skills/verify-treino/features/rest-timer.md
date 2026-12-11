@@ -12,6 +12,7 @@ Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the 
 - `rest-end` at zero, `Vai!` on the accent colour, then gone after 4 s.
 - `rest-beep` at zero, a triple tone through Web Audio, once, only with Som on and the page in view. A timer that fires more than 1 s late plays nothing, since the page slept through the end, nor does a Rest ended with `Saltar` or cancelled. The audio is made and resumed in the tick tap, and `navigator.audioSession.type` is set to `playback` where it exists, so the silent switch does not mute it.
 - `rest-awake` a screen wake lock is held while the bar is up and let go when it goes. When the page comes back into view during a Rest it is asked for again. No wake lock, or a refused one, shows nothing.
+- `rest-reload` the running Rest is kept in the device value `workout-tracking:rest` (`{ version: 1, rest }`, `rest: null` once the bar goes), so a reload shows it with the time left. One that ended while the page was gone opens at `Vai!` with no beep, or not at all after its 4 s window. Saltar, a cancel or the bar hiding clears it. A Rest restored after a reload has had no tick tap to allow audio, so the first tap anywhere while it shows readies it. The value is read in `src/modules/rest-timer/restRecord.ts`, opened by Page Data.
 - `rest-a11y` the text holding the Exercise name and the time is `aria-live="polite"`; the digits are `aria-hidden` while counting, so it announces the start and `Vai!`, not every second. The buttons are 44 px.
 
 ## How to get to it (user POV)
@@ -33,6 +34,7 @@ Preconditions:
 - **End.** `page.clock.runFor(180_000)`: `Vai!`, and the region has the class `rest-ended`. `runFor(4_000)`: gone.
 - **Earlier date.** `Dia anterior`, start a session and tick a set: no bar.
 - **Beep and wake lock.** Headless Chromium has neither for real: `e2e/rest-timer.mjs` stubs `AudioContext`, `navigator.wakeLock` and `navigator.audioSession` in an init script that counts the tones, resumes and held locks, then reads the counts. It releases the locks and fires `visibilitychange` to see the lock asked for again.
+- **Reload.** Mid-Rest, `reloadApp(page)`: the bar shows the same time left. A tap on the bar readies the audio. For a Rest that ended while the page was gone, `page.goto('about:blank')`, `page.clock.runFor(182_000)`, then `page.goto(APP_URL)`: `Vai!` and no tone; with `runFor(190_000)` no bar.
 - **Som off.** In `Definições`, the switch `Som` off: the next Rest ends at `Vai!` with no tone.
 - **Proof.** `app.shot('rest-counting')` and `app.shot('rest-ended')`. `e2e/rest-timer.mjs` drives all of the above.
 
@@ -40,7 +42,7 @@ Preconditions:
 
 - With an installed clock that is paused, nothing redraws until `runFor`; the bar reads the time from `Date.now()` on each animation frame.
 - Without the feedback button (`WORKOUT_TEST=1`), the bar leaves an empty gap on its right where that button sits in `npm run show`.
-- No reload survival yet: a reload drops the Rest.
+- The init script that stubs the audio and the wake lock runs again on each load, so its counts start at zero after a reload.
 
 ## iPhone hand checks
 
@@ -50,3 +52,4 @@ The beep and the wake lock depend on the device, so check them on the iPhone, in
 - With Som off in `Definições`, let a Rest end: no beep, the bar still turns green.
 - Start a 3:00 Rest and put the phone down with Auto-Lock at 30 s or 1 min: the screen stays on until the bar hides, then locks as usual.
 - Lock the phone mid-Rest and unlock it after the end: the bar is green or gone, with no late beep.
+- Start a Rest, swipe the home-screen app away and open it again before the end: the bar shows the time left. Tap anywhere, then let it end: three beeps. Without that tap iOS may keep it silent.

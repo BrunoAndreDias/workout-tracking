@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
-import { failingStorage } from '../memoryStorage.ts'
+import { failingStorage } from '../testing.ts'
 import { session, ids } from '../../../domain/workoutFixtures.ts'
 import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { openOn } from './pages.ts'

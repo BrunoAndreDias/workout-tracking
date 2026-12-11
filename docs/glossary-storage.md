@@ -28,7 +28,7 @@ It does so for an older version it converts, a document it cannot read, a copy t
 The copy is device-local and never a Store.
 When the storage has no room for that copy, the old text stays in place and the Store is not saved: the app says the storage is full until a save or a later start finds room, or, for a Backup that replaces everything, refuses the replace.
 A change waits to be sent while its text differs from the text last synced, so it still reaches the server when the browser could not record that it was waiting.
-Sync bookkeeping the app cannot read is kept aside the same way, under `:unreadable:`, before the app writes its own, and the app never writes over bookkeeping that a newer version of the app wrote ([ADR-0015](adr/0015-device-bookkeeping-follows-the-version-rule.md)).
+Sync bookkeeping or a running Rest the app cannot read is kept aside the same way, under `:unreadable:`, before the app writes its own, and the app never writes over one that a newer version of the app wrote ([ADR-0015](adr/0015-device-bookkeeping-follows-the-version-rule.md)).
 A new structured device-local key is versioned JSON; the theme stays a plain `light`, `dark` or `floresta`, and `index.html` gets its key from the app's code at build time.
 A stored theme the app doesn't know reads as `light`.
 A bookkeeping parser that throws is a bug, not unreadable bookkeeping: the start stops on the crash page and leaves the bookkeeping as it was.
@@ -65,7 +65,8 @@ A Backup cannot be applied in a page that failed to read a Store.
 _Avoid_: Sync, export (as a noun)
 
 **Storage address**:
-Every place the app writes in the browser: one of the five Stores (Exercises, Workout Plans, Workout Sessions, Material and Settings), or one of the three device values (the theme, the sync bookkeeping and the synced texts).
+Every place the app writes in the browser: one of the five Stores (Exercises, Workout Plans, Workout Sessions, Material and Settings), or one of the four device values (the theme, the sync bookkeeping, the synced texts and the running Rest).
+The running Rest (`workout-tracking:rest`) keeps the Rest the bar shows, so a reload or iOS closing the home-screen app does not lose it. The app reads it as the page starts and clears it when the bar goes. It is never synced and never in a Backup ([ADR-0051](adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)).
 The server and the browser tests know the app's data only by these names.
 _Avoid_: Key, storage key
 
@@ -79,6 +80,7 @@ _Avoid_: Storage health (for the whole), global storage state
 **Page Data**:
 The app's live data for one page load: the Exercises, Workout Plans, Workout Sessions, Material and Settings as they stand now, the mode the page opened in (synced, read-only on the server's copy, or holding nothing when the server did not answer) and what that mode allows.
 Every change the screens make goes to it. It applies the change, and once the frame is painted asks the Storage Session to save each Store that changed ([ADR-0044](adr/0044-page-data-saves-after-the-frame.md)). In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
+It also reads the running Rest as the page starts, and the bar saves it through Page Data.
 It is not the Storage Session, which keeps how the Stores sit in the browser and knows nothing of what they hold, and it is not a Store.
 A reload starts new Page Data.
 _Avoid_: App state, store (for the whole)

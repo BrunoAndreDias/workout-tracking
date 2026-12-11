@@ -1,5 +1,5 @@
-import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
-import type { MemoryStoreServer } from '../../store-server/memoryStoreServer.ts'
+import { memoryStoreServer } from '../../store-server/testing.ts'
+import type { MemoryStoreServer } from '../../store-server/testing.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
 import { B, CASA, done, ids, material, pending, session, storedSessions, TODAY } from '../../../domain/workoutFixtures.ts'
 import { NO_PLANS, plansAfter } from '../../workout-plan/plansAfter.ts'

@@ -9,6 +9,8 @@ import type { Exercise, LoggedSet, PendingSet, SessionExercise, WorkoutSession }
 import { changeCardio } from './cardio.ts'
 import type { SessionCardioChange } from './cardio.ts'
 import { editAfterEffect, withOptional } from './optional.ts'
+import { edited, refusedBy, SESSION_RULES, thenEdit } from './rules.ts'
+import type { Edited, SessionRule } from './rules.ts'
 import { addSet, removeSet, setDone, setKg, setReps, tapRir } from './sets.ts'
 
 export type SessionChange =
@@ -31,13 +33,6 @@ export interface SessionHistory {
   readonly sessions: readonly WorkoutSession[]
 }
 
-const SESSION_RULES = {
-  names: 'an Exercise name is not blank',
-  exerciseIdTaken: 'a new Exercise id is not taken',
-} as const
-
-type SessionRule = (typeof SESSION_RULES)[keyof typeof SESSION_RULES]
-
 interface SessionRefusal {
   readonly change: SessionChange['type']
   readonly rule: SessionRule
@@ -55,18 +50,14 @@ type SessionChanged =
 
 type Applied = ({ readonly kind: 'applied' } & SessionAfter) | { readonly kind: 'refused'; readonly rule: SessionRule }
 
-function updateExercise(session: WorkoutSession, exerciseId: ExerciseId, fn: (exercise: SessionExercise) => SessionExercise): WorkoutSession {
+function updateExercise(session: WorkoutSession, exerciseId: ExerciseId, fn: (exercise: SessionExercise) => Edited<SessionExercise>): Edited<WorkoutSession> {
   const exercise = session.exercises.find((e) => e.exerciseId === exerciseId)
-  const next = exercise && fn(exercise)
-  if (!next || next === exercise) return session
-  return { ...session, exercises: session.exercises.map((e) => (e === exercise ? next : e)) }
+  if (!exercise) return refusedBy(SESSION_RULES.knownExercise)
+  return thenEdit(fn(exercise), (next) => (next === exercise ? session : { ...session, exercises: session.exercises.map((e) => (e === exercise ? next : e)) }))
 }
 
-const updateSets = (session: WorkoutSession, exerciseId: ExerciseId, fn: (sets: readonly LoggedSet[]) => readonly LoggedSet[]): WorkoutSession =>
-  updateExercise(session, exerciseId, (e) => {
-    const sets = fn(e.sets)
-    return sets === e.sets ? e : { ...e, sets }
-  })
+const updateSets = (session: WorkoutSession, exerciseId: ExerciseId, fn: (sets: readonly LoggedSet[]) => Edited<readonly LoggedSet[]>): Edited<WorkoutSession> =>
+  updateExercise(session, exerciseId, (e) => thenEdit(fn(e.sets), (sets) => (sets === e.sets ? e : { ...e, sets })))
 
 function addExercise(session: WorkoutSession, change: Extract<SessionChange, { type: 'addSessionExercise' }>, history: SessionHistory): Applied {
   const resolved = resolveExercise(history.exercises, change.name, change.newExerciseId)
@@ -84,12 +75,13 @@ function addExercise(session: WorkoutSession, change: Extract<SessionChange, { t
   }
 }
 
-function removeExercise(session: WorkoutSession, exerciseId: ExerciseId): WorkoutSession {
+function removeExercise(session: WorkoutSession, exerciseId: ExerciseId): Edited<WorkoutSession> {
+  if (!session.exercises.some((e) => e.exerciseId === exerciseId)) return refusedBy(SESSION_RULES.knownExercise)
   const after = session.after?.filter((a) => a.exerciseId !== exerciseId)
-  return withOptional(withoutExercise(session, exerciseId), 'after', after?.length ? after : undefined)
+  return edited(withOptional(withoutExercise(session, exerciseId), 'after', after?.length ? after : undefined))
 }
 
-function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { type: 'addSessionExercise' }>): WorkoutSession {
+function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { type: 'addSessionExercise' }>): Edited<WorkoutSession> {
   switch (change.type) {
     case 'removeSessionExercise':
       return removeExercise(session, change.exerciseId)
@@ -106,11 +98,11 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
     case 'removeSet':
       return updateSets(session, change.exerciseId, (sets) => removeSet(sets, change.index))
     case 'setExerciseNote':
-      return updateExercise(session, change.exerciseId, (e) => withOptional(e, 'note', editNote(e.note, change.text, change.now)))
+      return updateExercise(session, change.exerciseId, (e) => edited(withOptional(e, 'note', editNote(e.note, change.text, change.now))))
     case 'setSessionNote':
-      return withOptional(session, 'note', editNote(session.note, change.text, change.now))
+      return edited(withOptional(session, 'note', editNote(session.note, change.text, change.now)))
     case 'setSessionFeel':
-      return withOptional(session, 'feel', change.feel ?? undefined)
+      return edited(withOptional(session, 'feel', change.feel ?? undefined))
     case 'setAfterEffect':
       return editAfterEffect(session, change.date, change.exerciseId, change.text, change.now)
     case 'addSessionCardio':
@@ -121,8 +113,11 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
   }
 }
 
-const applyChange = (session: WorkoutSession, change: SessionChange, history: SessionHistory): Applied =>
-  change.type === 'addSessionExercise' ? addExercise(session, change, history) : { kind: 'applied', session: changeOne(session, change), exercises: history.exercises }
+function applyChange(session: WorkoutSession, change: SessionChange, history: SessionHistory): Applied {
+  if (change.type === 'addSessionExercise') return addExercise(session, change, history)
+  const next = changeOne(session, change)
+  return next.kind === 'refused' ? next : { kind: 'applied', session: next.value, exercises: history.exercises }
+}
 
 export function changeSession(session: WorkoutSession, change: SessionChange, history: SessionHistory): SessionChanged {
   const after = applyChange(session, change, history)

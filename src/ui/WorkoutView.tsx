@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
@@ -9,6 +9,7 @@ import type { BlockChange } from '../modules/block-state/index.ts'
 import type { WorkoutAction } from '../modules/page-data/pageData.ts'
 import { nudge, restAfter } from '../modules/rest-timer/restTimer.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
+import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
@@ -30,6 +31,7 @@ interface Props {
   date: IsoDate
   today: IsoDate
   onDate: (date: IsoDate) => void
+  restRecord: RestRecord
 }
 
 function blockLine(block: WorkoutBlock, week: number | null, light: boolean): string {
@@ -57,12 +59,13 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]['id']
 
-export function WorkoutView({ date, today, onDate }: Props) {
+export function WorkoutView({ date, today, onDate, restRecord }: Props) {
   const { state, dispatch } = useWorkouts()
   const titleId = useId()
   const [tab, setTab] = useState<Tab>('log')
   const [adding, setAdding] = useState(false)
-  const [rest, setRest] = useState<Rest | null>(null)
+  const [rest, setRest] = useState<Rest | null>(() => restRecord.restore(wallClock()))
+  useEffect(() => restRecord.save(rest), [restRecord, rest])
   const clearRest = useCallback(() => setRest(null), [])
   const readOnly = useReadOnly()
   const { rest: lengths, sound } = useSettings().state

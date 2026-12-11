@@ -3,6 +3,8 @@ import type { EquipmentAction, EquipmentState } from '../../../domain/equipment.
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import type { WorkoutState } from '../../../domain/workouts.ts'
+import { openRestRecord } from '../../rest-timer/restRecord.ts'
+import type { RestRecord } from '../../rest-timer/restRecord.ts'
 import { changeSettings } from '../../settings/settings.ts'
 import type { Settings, SettingsChange } from '../../settings/settings.ts'
 import { createStorageSession } from '../../storage/session.ts'
@@ -35,6 +37,7 @@ export interface PageData {
   readonly allows: Allows
   readonly exportable: BrowserStorage | null
   readonly storage: PageStorage
+  readonly rest: RestRecord
   readonly current: () => PageView
   readonly subscribe: (listener: () => void) => () => void
   readonly changeWorkouts: (action: WorkoutAction) => void
@@ -148,6 +151,7 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
     allows,
     exportable,
     storage: session,
+    rest: openRestRecord(warning, storage),
     current: () => view,
     subscribe(listener) {
       listeners.add(listener)

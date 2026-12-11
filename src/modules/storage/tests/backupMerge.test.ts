@@ -5,7 +5,7 @@ import { CASA, ELASTICOS, SUPINO, date, ids, material, note } from '../../../dom
 import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import type { AppData } from '../session.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { failingStorage } from '../memoryStorage.ts'
+import { failingStorage } from '../testing.ts'
 import { openOn } from './pages.ts'
 import { settingsAfter } from '../../settings/settingsAfter.ts'
 import { casaWith, EMPTY, filled, mergedInto, MY_SETTINGS, parsed, PEITO, PEITO_DAY, restDay, SUPINO_EXERCISE, workout } from './backupFixtures.ts'

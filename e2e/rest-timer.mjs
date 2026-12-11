@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, openFresh, openPage, openWorkoutTab, SHOTS } from './_driver.mjs'
+import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, openFresh, openPage, openWorkoutTab, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
@@ -65,6 +66,43 @@ assert(await bar.evaluate((el) => el.classList.contains('rest-ended')), 'the end
 await page.screenshot({ path: `${SHOTS}/rest-timer-ended.png` })
 await page.clock.runFor(4_000)
 await shows(null, 'a few seconds after the end the bar hides itself')
+
+const settingsStore = () => page.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.settings)
+assert((await settingsStore()) === null, 'the settings Store is not written before a change')
+const openSettings = async () => {
+  await page.getByRole('button', { name: 'Definições' }).click()
+  return page.getByRole('dialog', { name: 'Definições' })
+}
+let panel = await openSettings()
+const rowOf = (role) => panel.locator('.settings-rest').filter({ hasText: role })
+const lengthOf = async (role) => (await rowOf(role).locator('.settings-length').textContent()) ?? ''
+assert((await lengthOf('Principal')) === '3:00' && (await rowOf('Principal').textContent())?.includes('6–8 reps'), 'Definições lists Principal at 3:00 with its rep range')
+assert((await lengthOf('Abs')) === '1:00', 'and Abs at 1:00')
+await panel.getByRole('button', { name: 'Mais 15 segundos de Principal' }).click()
+assert((await lengthOf('Principal')) === '3:15', '+ moves Principal to 3:15')
+assert((await rowOf('Principal').getByText('Alterado').count()) === 1, 'the changed row is marked Alterado')
+const minusAbs = panel.getByRole('button', { name: 'Menos 15 segundos de Abs' })
+for (let i = 0; i < 3; i++) await minusAbs.click()
+assert((await lengthOf('Abs')) === '0:15' && (await minusAbs.isDisabled()), 'a rest stops at 0:15, with − disabled there')
+await page.screenshot({ path: `${SHOTS}/rest-timer-settings.png` })
+await panel.getByRole('button', { name: 'Repor o descanso de Abs' }).click()
+assert((await lengthOf('Abs')) === '1:00', 'Repor puts Abs back to 1:00')
+await panel.getByRole('button', { name: 'Fechar' }).click()
+await page.clock.runFor(20)
+const stored = JSON.parse((await settingsStore()) ?? 'null')
+assert(stored?.version === SETTINGS_SCHEMA_VERSION && stored.rest.main === 195 && stored.rest.abs === 60 && stored.sound === true, 'the change is written to the settings Store')
+
+await set(1).click()
+await shows('3:15', 'the next rest takes the new Principal length, without a reload')
+await bar.getByRole('button', { name: 'Saltar' }).click()
+panel = await openSettings()
+await panel.getByRole('button', { name: 'Repor o descanso de Principal' }).click()
+assert((await lengthOf('Principal')) === '3:00' && (await rowOf('Principal').getByText('Alterado').count()) === 0, 'Repor puts Principal back to 3:00 and drops Alterado')
+await panel.getByRole('button', { name: 'Fechar' }).click()
+await set(1).click()
+await set(1).click()
+await shows('3:00', 'and the next rest is 3:00 again')
+await bar.getByRole('button', { name: 'Saltar' }).click()
 
 await page.getByRole('button', { name: 'Dia anterior' }).click()
 const pastSet = await startPush()

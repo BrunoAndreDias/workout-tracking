@@ -40,7 +40,7 @@ An error in the app's own sync code is not taken for the server being unreachabl
 _Avoid_: Table, collection
 
 **Backup**:
-One JSON file holding every store the app keeps, and still the one portable copy of the data: Exercises, Workout Plans, Workout Sessions and Material (the Locais, the user's own Material and their corrections), each in the form the app saves it.
+One JSON file holding every store the app keeps, and still the one portable copy of the data: Exercises, Workout Plans, Workout Sessions, Material (the Locais, the user's own Material and their corrections) and Settings, each in the form the app saves it.
 Importing either merges it in or replaces everything.
 A merge treats a Material of the file named like one of the user's own, ignoring case, as that Material: the file's Locais and corrections list the user's one, and no second Material comes in ([ADR-0047](adr/0047-a-merged-material-of-the-same-name-is-that-material.md)).
 Restoring a Backup is one action of the Storage Session. It takes the file's data and merge or replace, and returns the outcome. The Backup screen only asks before a replace, shows a refusal or reloads.
@@ -49,6 +49,7 @@ A Backup from the meal-planning app is rejected like any other file that is not 
 A file whose Workout Plans are older than version 5 is rejected like any other invalid file ([ADR-0037](adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
 A merge adds the Exercises, Workout Plans and Workout Sessions the user does not already have, by id (a session brings its end feel and After-effects with it).
 Locais and the user's own Material are added by id, and a Material correction only for an Exercise the user has not corrected; the active Local stays, or becomes the file's when the user has none.
+A merge keeps the user's Settings and a replace takes the file's. A file from before Settings is valid: a merge leaves them as they are, and a replace reads them as the defaults. The chart database ignores them.
 An incoming Exercise named like one the user has, ignoring case, becomes that one, in its sets and its After-effects alike.
 A merge refuses a file in which two Exercises would become the same one of the user's, names them and changes nothing ([ADR-0013](adr/0013-a-merge-refuses-two-exercises-that-become-one.md)).
 A merge also refuses a file whose Workout Plans, added to the user's, would not read, such as a plan whose block or day reuses an id the user already has. It says so and changes nothing ([ADR-0045](adr/0045-plan-rules-live-in-the-workout-plan-module.md)).
@@ -64,7 +65,7 @@ A Backup cannot be applied in a page that failed to read a Store.
 _Avoid_: Sync, export (as a noun)
 
 **Storage address**:
-Every place the app writes in the browser: one of the four Stores, or one of the three device values (the theme, the sync bookkeeping and the synced texts).
+Every place the app writes in the browser: one of the five Stores (Exercises, Workout Plans, Workout Sessions, Material and Settings), or one of the three device values (the theme, the sync bookkeeping and the synced texts).
 The server and the browser tests know the app's data only by these names.
 _Avoid_: Key, storage key
 
@@ -76,7 +77,7 @@ A reload starts a new session with none of the old page's state ([ADR-0022](adr/
 _Avoid_: Storage health (for the whole), global storage state
 
 **Page Data**:
-The app's live data for one page load: the Exercises, Workout Plans, Workout Sessions and Material as they stand now, the mode the page opened in (synced, read-only on the server's copy, or holding nothing when the server did not answer) and what that mode allows.
+The app's live data for one page load: the Exercises, Workout Plans, Workout Sessions, Material and Settings as they stand now, the mode the page opened in (synced, read-only on the server's copy, or holding nothing when the server did not answer) and what that mode allows.
 Every change the screens make goes to it. It applies the change, and once the frame is painted asks the Storage Session to save each Store that changed ([ADR-0044](adr/0044-page-data-saves-after-the-frame.md)). In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
 It is not the Storage Session, which keeps how the Stores sit in the browser and knows nothing of what they hold, and it is not a Store.
 A reload starts new Page Data.

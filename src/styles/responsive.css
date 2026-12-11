@@ -4,7 +4,8 @@
   .page:has(> .feedback-fab) { padding-bottom: calc(var(--fab-inset) + var(--fab-size) + 24px); }
   .main { gap: 16px; }
   .plan-bar { flex-direction: column; align-items: stretch; }
-  .view-bar { flex-direction: row; align-items: flex-end; }
+  .view-bar { flex-direction: row; align-items: flex-end; column-gap: 0; }
+  .view-bar .tabs { gap: 18px; }
   .day-empty { padding: 20px 16px; }
   .day-start > * { flex: 1 1 100%; }
   .session, .workout-day, .workout-block, .workout-blocks, .equipment-card { gap: 12px; }

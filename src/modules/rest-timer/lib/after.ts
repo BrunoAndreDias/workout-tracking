@@ -4,12 +4,9 @@ import type { Role, WorkoutSession, WorkoutState } from '../../../domain/workout
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
 import { startingRole } from '../../workout-plan/startingRole.ts'
 import { canTickSet } from '../../workout-session/setTick.ts'
+import type { RestLengths } from '../../settings/settings.ts'
 
 type SetDone = Extract<SessionChange, { type: 'setSetDone' }>
-
-type RestLengths = { readonly [R in Role]: number }
-
-export const DEFAULT_REST_LENGTHS: RestLengths = { main: 180, secondary: 120, isolation: 90, abs: 60 }
 
 export interface Rest {
   readonly sessionId: WorkoutSessionId

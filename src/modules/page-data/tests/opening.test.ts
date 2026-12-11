@@ -3,7 +3,7 @@ import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
 import { CASA } from '../../../domain/workoutFixtures.ts'
-import { openPage, P1, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
+import { openPage, P1, PLANS_DOC, serverWithData, SETTINGS_DOC } from './fakeBrowser.ts'
 import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 
 afterEach(() => vi.restoreAllMocks())
@@ -16,7 +16,9 @@ describe('opening Page Data', () => {
     expect(page.allows).toEqual({ change: true, export: true, import: true })
     expect(page.current().workouts.activePlanId).toBe(P1)
     expect(page.current().equipment.activeGymId).toBe(CASA)
+    expect(page.current().settings.rest.main).toBe(240)
     expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_DOC)
+    expect(storage.data[STORE_ADDRESS.settings]).toBe(SETTINGS_DOC)
   })
 
   it('is read-only on the server copy when the browser blocks its storage', async () => {

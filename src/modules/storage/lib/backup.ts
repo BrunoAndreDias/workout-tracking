@@ -121,7 +121,7 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
 function mergeBackup(current: AppData, incoming: AppData): Outcome<AppData> {
   const workouts = mergeWorkouts(current, incoming)
   if (!workouts.ok) return workouts
-  return succeed({ ...workouts.value, equipment: mergeEquipment(current.equipment, incoming.equipment) })
+  return succeed({ ...workouts.value, equipment: mergeEquipment(current.equipment, incoming.equipment), settings: current.settings })
 }
 
 export type ApplyMode = 'merge' | 'replace'

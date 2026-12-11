@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addPlannedCardio, appUrl, logCardio, assert, confirmNext, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 await openFresh(page, URL)

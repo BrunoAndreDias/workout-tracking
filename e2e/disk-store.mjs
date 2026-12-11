@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { readDiskStores } from '../server/diskStores.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 const DB = process.env.WORKOUT_DB
 if (!DB) throw new Error('set WORKOUT_DB to the test server database (npm run e2e does)')
 

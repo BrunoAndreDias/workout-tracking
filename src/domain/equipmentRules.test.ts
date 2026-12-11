@@ -51,9 +51,28 @@ describe('a Material or Local change says why it is refused', () => {
     expectRefused({ type: 'setActiveGym', gymId: GINASIO }, 'the active Local exists')
   })
 
+  it('a change to a Local that is not there', () => {
+    const changes: EquipmentAction[] = [
+      { type: 'renameGym', gymId: GINASIO, name: 'Ginásio' },
+      { type: 'removeGym', gymId: GINASIO },
+      { type: 'toggleHas', gymId: GINASIO, equipmentId: 'barbell' },
+      { type: 'setAllHas', gymId: GINASIO },
+      { type: 'clearHas', gymId: GINASIO },
+    ]
+    for (const action of changes) expectRefused(action, 'the Local exists')
+  })
+
+  it('a change to own Material that is not there', () => {
+    expectRefused({ type: 'renameCustom', id: UNKNOWN, name: 'Corda' }, 'the Material is one of the user’s own')
+    expectRefused({ type: 'removeCustom', id: UNKNOWN }, 'the Material is one of the user’s own')
+  })
+
   it('a change that leaves everything as it was is unchanged, not refused', () => {
     expect(changeEquipment(state, { type: 'resetNeeds', name: 'Supino' })).toEqual({ kind: 'unchanged' })
     expect(changeEquipment(state, { type: 'setActiveGym', gymId: CASA })).toEqual({ kind: 'unchanged' })
     expect(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: ' Elásticos ' })).toEqual({ kind: 'unchanged' })
+    expect(changeEquipment(state, { type: 'clearHas', gymId: CASA })).toEqual({ kind: 'unchanged' })
+    const full = material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'setAllHas', gymId: CASA })
+    expect(changeEquipment(full, { type: 'setAllHas', gymId: CASA })).toEqual({ kind: 'unchanged' })
   })
 })

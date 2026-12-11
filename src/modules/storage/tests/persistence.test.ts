@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../addresses.ts'
-import { fullStorage, memoryStorage } from '../memoryStorage.ts'
+import { memoryStorage } from '../memoryStorage.ts'
+import { fullStorage } from '../testing.ts'
 import { preserveCopy, saveItem } from '../storageText.ts'
 import { createStorageWarning } from '../warning.ts'
 

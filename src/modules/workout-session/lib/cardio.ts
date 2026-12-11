@@ -2,6 +2,8 @@ import { withCardio } from '../../../domain/cardioRows.ts'
 import type { WorkoutSessionId } from '../../../domain/types.ts'
 import { isLoggedCardioMinutes } from '../../../domain/workouts.ts'
 import type { SessionCardio, WorkoutSession } from '../../../domain/workouts.ts'
+import { edited, refusedBy, SESSION_RULES } from './rules.ts'
+import type { Edited } from './rules.ts'
 import { tickedCardio } from './tick.ts'
 
 export type SessionCardioChange =
@@ -24,17 +26,17 @@ function withDone(cardio: SessionCardio, done: boolean): SessionCardio {
 const changedCardio = (session: WorkoutSession, cardio: SessionCardio, next: SessionCardio): WorkoutSession =>
   next === cardio ? session : withCardio(session, next)
 
-export function changeCardio(session: WorkoutSession, change: SessionCardioChange): WorkoutSession {
+export function changeCardio(session: WorkoutSession, change: SessionCardioChange): Edited<WorkoutSession> {
   const { cardio } = session
+  if (change.type === 'addSessionCardio') return edited(cardio ? session : withCardio(session, { done: false, minutes: null, at: session.exercises.length }))
+  if (!cardio) return refusedBy(SESSION_RULES.cardio)
   switch (change.type) {
-    case 'addSessionCardio':
-      return cardio ? session : withCardio(session, { done: false, minutes: null, at: session.exercises.length })
     case 'setSessionCardio':
-      if (!cardio || (change.minutes !== null && !isLoggedCardioMinutes(change.minutes))) return session
-      return withCardio(session, withMinutes(cardio, change.minutes))
+      if (change.minutes !== null && !isLoggedCardioMinutes(change.minutes)) return refusedBy(SESSION_RULES.cardioMinutes)
+      return edited(withCardio(session, withMinutes(cardio, change.minutes)))
     case 'setSessionCardioDone':
-      return cardio ? changedCardio(session, cardio, withDone(cardio, change.done)) : session
+      return edited(changedCardio(session, cardio, withDone(cardio, change.done)))
     case 'removeSessionCardio':
-      return cardio ? withCardio(session, null) : session
+      return edited(withCardio(session, null))
   }
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
-import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
+import { memoryStoreServer } from '../../store-server/testing.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../../storage/addresses.ts'
 

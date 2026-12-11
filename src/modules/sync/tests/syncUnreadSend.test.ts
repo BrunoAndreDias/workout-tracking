@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { failingStorage } from '../../storage/memoryStorage.ts'
+import { failingStorage } from '../../storage/testing.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
-import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
+import { memoryStoreServer } from '../../store-server/testing.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 const EXERCISES = STORE_ADDRESS.exercises

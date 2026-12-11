@@ -8,7 +8,7 @@ import { MAX_BODY_BYTES, openStores, storeEndpoint } from './storeApi.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { httpStoreServer, STORE_TIMEOUTS } from '../src/modules/store-server/storeServer.ts'
 import type { StoreServer } from '../src/modules/store-server/storeServer.ts'
-import { memoryStoreServer } from '../src/modules/store-server/memoryStoreServer.ts'
+import { memoryStoreServer } from '../src/modules/store-server/testing.ts'
 import { listenOnFreePort } from './tests/listen.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans

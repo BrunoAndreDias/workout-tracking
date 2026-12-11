@@ -13,3 +13,9 @@ Test fixtures built from changes (`plansAfter`, the `logged` session fixture, `m
 - A pure check `checkEquipmentChange(state, action): Outcome<void>` beside the reducers. A smaller diff, but every other caller of the reducer stays unable to tell a refusal, and sessions are untouched.
 - Fix only the renames and the `addGym` message. The two meanings of `null` and the silent session change stay.
 - Revert a refused rename and show the message. The user would retype the whole name to fix one letter.
+
+## A change to something not there is refused too
+
+A change whose target is gone (an unknown session, Exercise, set, Cardio, Local or own Material) or whose value is out of range is refused with a rule of its own, logged the same way. Removing something already gone, such as a second tap on `Eliminar treino`, is one of them: the UI never sends it, so the log points at a stale id. `accepted` means something changed, so `Marcar tudo` or `Limpar` on a Local that already reads that way is `unchanged`. `startSession` and `deleteSession` stay in Page Data, which holds the sessions, with a rule each. The logged-set ranges have their own rules, not the plan's, since a logged set takes 0 reps and 0 Cardio minutes where a plan does not.
+
+Considered: counting a removal of something already gone as `unchanged`, quiet by design. A double tap would log nothing, but neither would a screen sending a stale id.

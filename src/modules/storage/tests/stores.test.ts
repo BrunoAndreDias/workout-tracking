@@ -3,11 +3,12 @@ import { freshEquipment } from '../../../domain/equipment.ts'
 import type { PlannedExercise, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import type { StorageSession } from '../session.ts'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
-import { fullStorage, memoryStorage } from '../memoryStorage.ts'
+import { memoryStorage } from '../memoryStorage.ts'
+import { fullStorage } from '../testing.ts'
 import { CASA, note, ids, date } from '../../../domain/workoutFixtures.ts'
 import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { openOn } from './pages.ts'
-import { recordWrites } from './recordWrites.ts'
+import { recordWrites } from '../testing.ts'
 
 function written(save: (page: StorageSession) => boolean): Record<string, string> {
   const storage = memoryStorage({})

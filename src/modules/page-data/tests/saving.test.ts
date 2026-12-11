@@ -1,18 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
-import { failingStorage, memoryStorage } from '../../storage/memoryStorage.ts'
+import { memoryStorage } from '../../storage/memoryStorage.ts'
+import { failingStorage, recordWrites } from '../../storage/testing.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { open, openPage, P1, P2, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
-
-function recordWrites(storage: Pick<Storage, 'setItem'>): string[] {
-  const writes: string[] = []
-  const write = storage.setItem.bind(storage)
-  storage.setItem = (key: string, text: string) => {
-    writes.push(key)
-    write(key, text)
-  }
-  return writes
-}
 
 const storeWrites = (writes: readonly string[]) => writes.filter((key) => Object.values(STORE_ADDRESS).some((address) => address === key))
 

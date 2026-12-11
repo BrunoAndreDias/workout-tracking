@@ -5,7 +5,7 @@ import { storedSessions } from '../../../domain/workoutFixtures.ts'
 import { CASA } from '../../../domain/workoutFixtures.ts'
 import { BENCH, openPage, P1, PLANS_DOC, serverWithData, SETTINGS_DOC } from './fakeBrowser.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
-import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
+import { memoryStoreServer } from '../../store-server/testing.ts'
 
 afterEach(() => vi.restoreAllMocks())
 

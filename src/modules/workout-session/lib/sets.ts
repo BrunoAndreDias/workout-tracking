@@ -1,34 +1,39 @@
 import { roundKg } from '../../../domain/numbers.ts'
 import { EMPTY_SET, isKg, isReps, isRir } from '../../../domain/workouts.ts'
 import type { LoggedSet } from '../../../domain/workouts.ts'
+import { edited, refusedBy, SESSION_RULES } from './rules.ts'
+import type { Edited } from './rules.ts'
 import { tickedSet } from './tick.ts'
 
-function changeAt(sets: readonly LoggedSet[], index: number, fn: (set: LoggedSet) => LoggedSet): readonly LoggedSet[] {
+type Sets = readonly LoggedSet[]
+
+function changeAt(sets: Sets, index: number, fn: (set: LoggedSet) => LoggedSet): Edited<Sets> {
   const old = sets[index]
-  if (!old) return sets
+  if (!old) return refusedBy(SESSION_RULES.knownSet)
   const next = fn(old)
-  return next === old ? sets : sets.map((s, i) => (i === index ? next : s))
+  return edited(next === old ? sets : sets.map((s, i) => (i === index ? next : s)))
 }
 
-export function setKg(sets: readonly LoggedSet[], index: number, kg: number | null): readonly LoggedSet[] {
-  if (kg !== null && !isKg(kg)) return sets
+export function setKg(sets: Sets, index: number, kg: number | null): Edited<Sets> {
+  if (kg !== null && !isKg(kg)) return refusedBy(SESSION_RULES.kg)
   return changeAt(sets, index, (s) => ({ ...s, kg: kg === null ? null : roundKg(kg) }))
 }
 
-export function setReps(sets: readonly LoggedSet[], index: number, reps: number | null): readonly LoggedSet[] {
-  if (reps !== null && !isReps(reps)) return sets
+export function setReps(sets: Sets, index: number, reps: number | null): Edited<Sets> {
+  if (reps !== null && !isReps(reps)) return refusedBy(SESSION_RULES.reps)
   return changeAt(sets, index, (s): LoggedSet => (s.done && reps !== null ? { ...s, reps } : { ...s, done: false, reps }))
 }
 
-export function tapRir(sets: readonly LoggedSet[], index: number, rir: number): readonly LoggedSet[] {
+export function tapRir(sets: Sets, index: number, rir: number): Edited<Sets> {
+  if (!isRir(rir)) return refusedBy(SESSION_RULES.rir)
   const old = sets[index]
-  if (!old || !isRir(rir)) return sets
+  if (!old) return refusedBy(SESSION_RULES.knownSet)
   if (old.rir === rir) return changeAt(sets, index, (s) => ({ ...s, rir: null }))
   const forward = sets.findIndex((s, i) => i > index && !s.done && s.rir === null)
-  return sets.map((s, i) => (i === index || i === forward ? { ...s, rir } : s))
+  return edited(sets.map((s, i) => (i === index || i === forward ? { ...s, rir } : s)))
 }
 
-export function setDone(sets: readonly LoggedSet[], index: number, done: boolean): readonly LoggedSet[] {
+export function setDone(sets: Sets, index: number, done: boolean): Edited<Sets> {
   return changeAt(sets, index, (s): LoggedSet => {
     if (s.done === done) return s
     if (!done) return { ...s, done: false }
@@ -36,10 +41,10 @@ export function setDone(sets: readonly LoggedSet[], index: number, done: boolean
   })
 }
 
-export const removeSet = (sets: readonly LoggedSet[], index: number): readonly LoggedSet[] =>
-  sets[index] ? sets.filter((_, i) => i !== index) : sets
+export const removeSet = (sets: Sets, index: number): Edited<Sets> =>
+  sets[index] ? edited(sets.filter((_, i) => i !== index)) : refusedBy(SESSION_RULES.knownSet)
 
-export function addSet(sets: readonly LoggedSet[]): readonly LoggedSet[] {
+export function addSet(sets: Sets): Edited<Sets> {
   const last = sets[sets.length - 1]
-  return [...sets, last ? { ...last, done: false } : EMPTY_SET]
+  return edited([...sets, last ? { ...last, done: false } : EMPTY_SET])
 }

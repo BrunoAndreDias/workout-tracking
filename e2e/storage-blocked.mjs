@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, loadApp, longDate, noHorizontalScroll, openPage, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SHOTS, synced, unreadLine } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 const DAY = '#treino/2026-05-01'
 const [forca] = fixture.stores.workoutPlans.plans

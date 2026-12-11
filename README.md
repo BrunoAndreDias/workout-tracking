@@ -116,7 +116,7 @@ npm run ship -- -m ".."  # commit, merge origin/main, check once, push and open 
 
 - `E2E_JOBS` sets the number of servers, a whole number of 1 or more; anything else stops the run.
 - `E2E_PORT` runs one server on that port, from 1 to 65535; anything else stops the run.
-- `APP_URL` with `WORKOUT_DB` runs every script on that server.
+- `APP_URL` with `WORKOUT_DB` runs every script on that server, once it answers `GET /api/test-server` with that database. A script run by hand needs both too ([ADR-0051](docs/adr/0051-every-url-from-outside-asks-the-server-which-database-it-holds.md)).
 - `SHOTS` moves the screenshots.
 - `E2E_VERBOSE=1` prints the output of every script. Without it, only a failed script's output shows, so a passing run stays a few lines long for the agents that read it.
 

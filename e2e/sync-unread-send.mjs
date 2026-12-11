@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, failedLine, failReadAfterNextWrite, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readServerStore, serverGyms, SHOTS, storeSent, synced, unreadLine } from './_driver.mjs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-const URL = appUrl()
+const URL = await appUrl()
 
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })

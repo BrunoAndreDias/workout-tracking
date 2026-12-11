@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { appUrl, assert, FAKE_MIC_ARGS, openFresh, openPage, readStored, recordPastTheClipsSpeech, SHOTS, watchMic } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 const CACHE = 'e2e/.cache/whisper'
 const CLIP = resolve('e2e/fixtures/nota.wav')
 mkdirSync(CACHE, { recursive: true })

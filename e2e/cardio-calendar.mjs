@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
 import { addPlannedCardio, appUrl, assert, createWorkoutPlan, FIXED_TODAY, logCardio, longDate, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY, expectErrors: [] })
 await openFresh(page, URL + '#treino')

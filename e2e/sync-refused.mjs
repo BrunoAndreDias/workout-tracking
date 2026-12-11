@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, failStoreRequests, FAILED_LOAD, noHorizontalScroll, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, storeSent, synced } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 const REFUSED = 'O servidor recusou uma alteração. Fica guardada neste navegador. Exporta os dados e recarrega.'
 
 const browser = await chromium.launch()

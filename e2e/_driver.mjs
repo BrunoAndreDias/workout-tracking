@@ -4,6 +4,7 @@ import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.
 import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
 import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
 import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
+import { assertTestServer } from '../scripts/testServerIdentity.mjs'
 import { watchDialogs } from './_dialogs.mjs'
 
 export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
@@ -15,10 +16,13 @@ export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, mi
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
 
+const { APP_URL, WORKOUT_DB } = process.env
+let testServer = null
+
 export function appUrl() {
-  const url = process.env.APP_URL
-  if (!url) throw new Error('set APP_URL to a test server: run the script with npm run e2e -- <name>')
-  return url
+  if (!APP_URL || !WORKOUT_DB) throw new Error('set APP_URL and WORKOUT_DB to a test server and its database: run the script with npm run e2e -- <name>')
+  testServer ??= assertTestServer(APP_URL, WORKOUT_DB).then(() => APP_URL)
+  return testServer
 }
 
 export const assert = (ok, msg) => { if (!ok) throw new Error('FAIL: ' + msg); console.log('ok:', msg) }

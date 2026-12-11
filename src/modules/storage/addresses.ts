@@ -16,6 +16,7 @@ export const DEVICE_ADDRESS = {
   theme: 'workout-tracking:theme',
   sync: 'workout-tracking:sync',
   syncedText: 'workout-tracking:synced-text',
+  rest: 'workout-tracking:rest',
 } as const
 
 export type DeviceAddress = (typeof DEVICE_ADDRESS)[keyof typeof DEVICE_ADDRESS]

@@ -6,7 +6,10 @@ The Rest Timer module (`src/modules/rest-timer/`) works the Role out when the se
 
 A running Rest is the instant it started, the instant it ends and its length, all in epoch milliseconds. What the bar shows is a function of the Rest and the current time: the seconds left are the end instant minus now, rounded up. The bar redraws on each animation frame, but never counts frames or timer ticks, so a page that the browser paused, hid or slowed still shows the right time when it draws again.
 
+The running Rest is kept in the device value `workout-tracking:rest`, so it survives a reload, including iOS closing the home-screen app. It is device-local: never a Store, never synced and never in a Backup. It follows the device bookkeeping rules of [ADR-0015](0015-device-bookkeeping-follows-the-version-rule.md). A Rest read back as the page starts is shown from its end instant like any other: still counting, ended with no beep, or not at all once its ended window has passed. The bar clears the value when it goes.
+
 ## Considered options
 
 - Store the Role on each session Exercise when the session starts. The Rest would follow the plan as it was that day, but every Workout Sessions document would gain a key and a version ([ADR-0006](0006-a-new-stored-key-bumps-the-version.md)), and sessions saved before would still need the rule above.
 - Count down with a one-second interval. Timers are throttled in a hidden tab and stopped on a locked iPhone, so the countdown would fall behind the clock.
+- Sync the running Rest through goku, so a Rest started on the iPhone shows on the Mac. Each tick would send a change to the server and could conflict with another device, for a value that matters only on the phone in the user's hand.

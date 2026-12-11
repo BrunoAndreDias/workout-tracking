@@ -32,5 +32,16 @@ export function useRestSignals(rest: Rest | null, sound: boolean): () => void {
     document.addEventListener('visibilitychange', shown)
     return () => document.removeEventListener('visibilitychange', shown)
   }, [signals])
+  const resting = rest !== null
+  useEffect(() => {
+    if (!resting) return
+    const tap = () => signals.unlock()
+    document.addEventListener('pointerup', tap)
+    document.addEventListener('keydown', tap)
+    return () => {
+      document.removeEventListener('pointerup', tap)
+      document.removeEventListener('keydown', tap)
+    }
+  }, [signals, resting])
   return signals.unlock
 }

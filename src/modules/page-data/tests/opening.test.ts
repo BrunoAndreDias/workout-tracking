@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { STORE_ADDRESS } from '../../storage/addresses.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../../storage/addresses.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
 import { CASA } from '../../../domain/workoutFixtures.ts'
-import { openPage, P1, PLANS_DOC, serverWithData, SETTINGS_DOC } from './fakeBrowser.ts'
+import { BENCH, openPage, P1, PLANS_DOC, serverWithData, SETTINGS_DOC } from './fakeBrowser.ts'
+import { ids } from '../../../domain/workoutFixtures.ts'
 import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
 
 afterEach(() => vi.restoreAllMocks())
@@ -47,6 +48,14 @@ describe('opening Page Data', () => {
     expect(page.access.kind).toBe('serverBroken')
     expect(page.allows).toEqual({ change: false, export: false, import: false })
     expect(page.current().workouts.plans).toEqual([])
+  })
+
+  it('reads back the Rest this browser was running before the reload', async () => {
+    const endsAt = Date.UTC(2026, 9, 6, 18, 3)
+    const rest = { sessionId: ids.session('s-later'), exerciseId: BENCH, setIndex: 1, startedAt: endsAt - 180_000, endsAt, total: 180_000 }
+    const storage = memoryStorage({ [DEVICE_ADDRESS.rest]: JSON.stringify({ version: 1, rest }) })
+    const page = await openPage(storage, serverWithData())
+    expect(page.rest.restore(endsAt - 60_000)).toEqual(rest)
   })
 
   it('writes no Store in a fresh browser until something changes', async () => {

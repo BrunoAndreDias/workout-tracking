@@ -161,7 +161,7 @@ Its length comes from the Exercise's Role, worked out at the tick and never stor
 The Role is the Planned Exercise's when the session's Workout Day still exists and plans the Exercise, otherwise the starting Role.
 A new tick starts a new Rest, and un-ticking the set that started it cancels it.
 None starts after the session's last pending set, for Cardio, on an earlier date, or read-only.
-At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows.
+At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows. A reload keeps it, with no late beep.
 _Avoid_: Timer, interval, break
 
 **Settings** (Definições):

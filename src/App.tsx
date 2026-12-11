@@ -82,7 +82,7 @@ export default function App({ page }: { page: PageData }) {
               <WorkoutStoreContext value={workoutStore}>
                 <EquipmentContext value={equipmentStore}>
                   <SettingsContext value={settingsStore}>
-                    <WorkoutView date={date} today={today} onDate={onDate} />
+                    <WorkoutView date={date} today={today} onDate={onDate} restRecord={page.rest} />
                   </SettingsContext>
                 </EquipmentContext>
               </WorkoutStoreContext>

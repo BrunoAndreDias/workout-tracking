@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addGym, appUrl, assert, breakNextSend, clickAndReload, failedLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, synced, SYNC_FAILED_ERROR } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [SYNC_FAILED_ERROR], today: null })

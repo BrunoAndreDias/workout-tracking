@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { appUrl, assert, longDate, openFresh, openPage, SHOTS } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 
 async function waitForALaterRender(page) {
   await page.evaluate(() => { window.location.hash = 'treino/2026-05-01' })

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { appUrl, assert, dictationSettled, fakeWhisper, FAKE_MIC_ARGS, holdRecording, micReleased, openFresh, openPage, openWorkoutTab, readStored, trackMicStreamsOnLoad } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
 const { page, noErrors } = await openPage(browser, { permissions: ['microphone'], mobile: false, expectErrors: [], today: null })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { readServerCopy } from '../sync.ts'
-import { memoryStoreServer } from '../../store-server/memoryStoreServer.ts'
+import { memoryStoreServer } from '../../store-server/testing.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 const SESSIONS = STORE_ADDRESS.workoutSessions

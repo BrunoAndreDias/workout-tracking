@@ -37,13 +37,23 @@ const isRestOf = (rest: Rest | null, change: SetDone): boolean =>
 
 const pendingSets = (session: WorkoutSession): number => session.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0)
 
-export function restAfter(change: SessionChange, context: RestContext): Rest | 'cancel' | 'keep' {
-  if (change.type !== 'setSetDone') return 'keep'
-  if (!change.done) return isRestOf(context.running, change) ? 'cancel' : 'keep'
+export type RestAfter = { readonly kind: 'start'; readonly rest: Rest } | { readonly kind: 'cancel' } | { readonly kind: 'keep' }
+
+const KEEP: RestAfter = { kind: 'keep' }
+
+export function restAfter(change: SessionChange, context: RestContext): RestAfter {
+  if (change.type !== 'setSetDone') return KEEP
+  if (!change.done) return isRestOf(context.running, change) ? { kind: 'cancel' } : KEEP
   const session = context.workouts.sessions.find((s) => s.id === change.sessionId)
   const set = session?.exercises.find((e) => e.exerciseId === change.exerciseId)?.sets[change.index]
-  if (!session || !set || set.done || !canTickSet(set)) return 'keep'
-  if (context.readOnly || session.date < context.today || pendingSets(session) === 1) return 'keep'
+  if (!session || !set || set.done || !canTickSet(set)) return KEEP
+  if (context.readOnly || session.date < context.today || pendingSets(session) === 1) return KEEP
   const ms = context.lengths[roleOf(session, change.exerciseId, context.workouts)] * 1000
-  return { sessionId: session.id, exerciseId: change.exerciseId, setIndex: change.index, startedAt: context.now, endsAt: context.now + ms, total: ms }
+  const rest = { sessionId: session.id, exerciseId: change.exerciseId, setIndex: change.index, startedAt: context.now, endsAt: context.now + ms, total: ms }
+  return { kind: 'start', rest }
+}
+
+export function restInWorkouts(rest: Rest, workouts: WorkoutState): Rest | null {
+  const session = workouts.sessions.find((s) => s.id === rest.sessionId)
+  return session?.exercises.some((e) => e.exerciseId === rest.exerciseId) ? rest : null
 }

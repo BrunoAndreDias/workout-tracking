@@ -13,9 +13,11 @@ interface RestView {
 
 export const restClock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
+export const goneAt = (rest: Rest): number => rest.endsAt + ENDED_FOR_MS
+
 export function restView(rest: Rest, now: number): RestView {
   const left = rest.endsAt - now
-  if (left <= 0) return { label: 'Vai!', secondsLeft: 0, fraction: 0, phase: left > -ENDED_FOR_MS ? 'ended' : 'gone' }
+  if (left <= 0) return { label: 'Vai!', secondsLeft: 0, fraction: 0, phase: now < goneAt(rest) ? 'ended' : 'gone' }
   const secondsLeft = Math.ceil(left / 1000)
   return { label: restClock(secondsLeft), secondsLeft, fraction: Math.min(1, left / rest.total), phase: 'counting' }
 }

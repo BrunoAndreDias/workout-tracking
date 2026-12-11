@@ -66,7 +66,7 @@ _Avoid_: Sync, export (as a noun)
 
 **Storage address**:
 Every place the app writes in the browser: one of the five Stores (Exercises, Workout Plans, Workout Sessions, Material and Settings), or one of the four device values (the theme, the sync bookkeeping, the synced texts and the running Rest).
-The running Rest (`workout-tracking:rest`) keeps the Rest the bar shows, so a reload or iOS closing the home-screen app does not lose it. The app reads it as the page starts and clears it when the bar goes. It is never synced and never in a Backup ([ADR-0051](adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)).
+The running Rest (`workout-tracking:rest`) keeps the Rest the bar shows, so a reload or iOS closing the home-screen app does not lose it. The app reads it as the page starts and clears it when the Rest goes, on whichever tab is open. It is never synced and never in a Backup ([ADR-0051](adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)).
 The server and the browser tests know the app's data only by these names.
 _Avoid_: Key, storage key
 

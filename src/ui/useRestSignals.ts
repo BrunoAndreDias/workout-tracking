@@ -22,8 +22,8 @@ const browserDevice = (): RestDevice => ({
   },
 })
 
-export function useRestSignals(rest: Rest | null, sound: boolean): () => void {
-  const [signals] = useState(() => restSignals(browserDevice()))
+export function useRestSignals(rest: Rest | null, sound: boolean, gone: () => void): () => void {
+  const [signals] = useState(() => restSignals(browserDevice(), gone))
   useEffect(() => signals.follow(rest, sound), [signals, rest, sound])
   useEffect(() => {
     const shown = () => {

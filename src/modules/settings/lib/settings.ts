@@ -1,5 +1,6 @@
 import { isRecord } from '../../../domain/records.ts'
 import { acceptedVersion, latestVersion } from '../../../domain/schemaVersions.ts'
+import { ROLES } from '../../../domain/workouts.ts'
 import type { Role } from '../../../domain/workouts.ts'
 
 export type RestLengths = { readonly [R in Role]: number }
@@ -27,13 +28,18 @@ export const SETTINGS_SCHEMA_VERSION = latestVersion(SETTINGS_VERSIONS)
 
 const isRestLength = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v % REST_STEP === 0 && v >= REST_MIN && v <= REST_MAX
 
+const parseRest = (raw: Record<string, unknown>): RestLengths | null =>
+  ROLES.reduce<RestLengths | null>((lengths, role) => {
+    const seconds = raw[role]
+    return lengths && isRestLength(seconds) ? { ...lengths, [role]: seconds } : null
+  }, DEFAULT_REST)
+
 export function parseSettings(raw: unknown): Settings | null {
   if (!isRecord(raw) || acceptedVersion(raw, SETTINGS_VERSIONS) === undefined) return null
   const { rest, sound } = raw
   if (!isRecord(rest) || typeof sound !== 'boolean') return null
-  const { main, secondary, isolation, abs } = rest
-  if (!isRestLength(main) || !isRestLength(secondary) || !isRestLength(isolation) || !isRestLength(abs)) return null
-  return { rest: { main, secondary, isolation, abs }, sound }
+  const lengths = parseRest(rest)
+  return lengths && { rest: lengths, sound }
 }
 
 export const settingsToDoc = ({ rest, sound }: Settings): object => ({ rest, sound })

@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { restView } from '../modules/rest-timer/restTimer.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
-
-const NUDGE_SECONDS = 15
+import { REST_STEP } from '../modules/settings/settings.ts'
 
 interface Props {
   rest: Rest | null
   name: string
   onNudge: (seconds: number) => void
   onSkip: () => void
-  onGone: () => void
 }
 
 function useFrameClock(running: boolean): number {
@@ -27,13 +25,10 @@ function useFrameClock(running: boolean): number {
   return now
 }
 
-export function RestBar({ rest, name, onNudge, onSkip, onGone }: Props) {
+export function RestBar({ rest, name, onNudge, onSkip }: Props) {
   const now = useFrameClock(rest !== null)
-  const view = rest && restView(rest, Math.max(now, rest.startedAt))
-  const gone = view?.phase === 'gone'
-  useEffect(() => {
-    if (gone) onGone()
-  }, [gone, onGone])
+  const shown = rest && restView(rest, Math.max(now, rest.startedAt))
+  const view = shown?.phase === 'gone' ? null : shown
   const counting = view?.phase === 'counting'
   const look = view === null ? 'rest-bar rest-idle' : counting ? 'rest-bar' : 'rest-bar rest-ended'
   return (
@@ -59,11 +54,11 @@ export function RestBar({ rest, name, onNudge, onSkip, onGone }: Props) {
           <div className="rest-actions">
             {counting && (
               <>
-                <button type="button" className="rest-btn" aria-label="Menos 15 segundos" onClick={() => onNudge(-NUDGE_SECONDS)}>
-                  −15
+                <button type="button" className="rest-btn" aria-label={`Menos ${REST_STEP} segundos`} onClick={() => onNudge(-REST_STEP)}>
+                  −{REST_STEP}
                 </button>
-                <button type="button" className="rest-btn" aria-label="Mais 15 segundos" onClick={() => onNudge(NUDGE_SECONDS)}>
-                  +15
+                <button type="button" className="rest-btn" aria-label={`Mais ${REST_STEP} segundos`} onClick={() => onNudge(REST_STEP)}>
+                  +{REST_STEP}
                 </button>
               </>
             )}

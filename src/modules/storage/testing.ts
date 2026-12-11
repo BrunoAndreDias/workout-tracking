@@ -1,1 +1,1 @@
-export { failingStorage, fullStorage, recordWrites } from './lib/testing/faultStorage.ts'
+export { failingStorage, fullStorage, recordWrites } from './lib/testing/storageFakes.ts'

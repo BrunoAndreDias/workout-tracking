@@ -185,7 +185,7 @@ async function measureOnce(browser, url, expected) {
   }
 }
 
-async function profile(page, cdp, label, work, { loadsPage = false } = {}) {
+async function profile(page, cdp, label, loadsPage, work) {
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 100 })
   await cdp.send('Performance.enable')
@@ -211,17 +211,17 @@ async function profileRun(url) {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
   await page.addInitScript(PAINT_OBSERVER)
-  await profile(page, cdp, 'first visit', async () => { await page.goto(url + '#treino'); await shown(cdp); await settled(page) }, { loadsPage: true })
-  await profile(page, cdp, 'reopen', async () => { await page.reload(); await shown(cdp); await settled(page) }, { loadsPage: true })
-  await profile(page, cdp, 'Começar', async () => {
+  await profile(page, cdp, 'first visit', true, async () => { await page.goto(url + '#treino'); await shown(cdp); await settled(page) })
+  await profile(page, cdp, 'reopen', true, async () => { await page.reload(); await shown(cdp); await settled(page) })
+  await profile(page, cdp, 'Começar', false, async () => {
     await page.getByRole('region', { name: 'Sem treino registado' }).getByRole('button').first().click()
     await page.locator('.set-row').first().waitFor()
   })
   const kg = page.locator('input[aria-label^="Kg da série"]').first()
-  await profile(page, cdp, '20 kg keystrokes', async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
+  await profile(page, cdp, '20 kg keystrokes', false, async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
   const tab = (name) => page.locator('nav[aria-label="Treino"]').getByRole('button', { name, exact: true }).click()
-  await profile(page, cdp, 'open Plano de treino', async () => { await tab('Plano de treino'); await page.locator('.block-card').first().waitFor() })
-  await profile(page, cdp, 'back to Registo', async () => { await tab('Registo'); await page.locator('.set-row').first().waitFor() })
+  await profile(page, cdp, 'open Plano de treino', false, async () => { await tab('Plano de treino'); await page.locator('.block-card').first().waitFor() })
+  await profile(page, cdp, 'back to Registo', false, async () => { await tab('Registo'); await page.locator('.set-row').first().waitFor() })
   await browser.close()
 }
 

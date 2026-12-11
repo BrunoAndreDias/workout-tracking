@@ -107,4 +107,8 @@ describe('a set refuses what the store would not read', () => {
   it('refuses a RIR below 0, above 10 or not whole', () => {
     for (const rir of [-1, 11, 1.5]) expect(refusal(one, chip(0, rir))).toBe('RIR is whole, 0 to 10')
   })
+
+  it('names the bad value before the missing set, for kg, reps and RIR alike', () => {
+    expect([kg(3, -1), reps(3, -1), chip(3, -1)].map((change) => refusal(one, change))).toEqual(['kg are 0 to 9999, or none', 'reps are whole, 0 to 9999, or none', 'RIR is whole, 0 to 10'])
+  })
 })

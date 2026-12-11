@@ -25,9 +25,9 @@ export function setReps(sets: Sets, index: number, reps: number | null): Edited<
 }
 
 export function tapRir(sets: Sets, index: number, rir: number): Edited<Sets> {
+  if (!isRir(rir)) return refusedBy(SESSION_RULES.rir)
   const old = sets[index]
   if (!old) return refusedBy(SESSION_RULES.knownSet)
-  if (!isRir(rir)) return refusedBy(SESSION_RULES.rir)
   if (old.rir === rir) return changeAt(sets, index, (s) => ({ ...s, rir: null }))
   const forward = sets.findIndex((s, i) => i > index && !s.done && s.rir === null)
   return edited(sets.map((s, i) => (i === index || i === forward ? { ...s, rir } : s)))

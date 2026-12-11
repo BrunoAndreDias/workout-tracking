@@ -1,0 +1,22 @@
+export const SESSION_RULES = {
+  names: 'an Exercise name is not blank',
+  exerciseIdTaken: 'a new Exercise id is not taken',
+  knownExercise: 'the Exercise is in the session',
+  knownSet: 'the set is in its Exercise',
+  kg: 'kg are 0 to 9999, or none',
+  reps: 'reps are whole, 0 to 9999, or none',
+  rir: 'RIR is whole, 0 to 10',
+  cardio: 'the session has a Cardio',
+  cardioMinutes: 'logged Cardio minutes are whole, 0 to 9999, or none',
+  afterEffectFits: 'an After-effect is dated after its session, on the session or one of its Exercises',
+} as const
+
+export type SessionRule = (typeof SESSION_RULES)[keyof typeof SESSION_RULES]
+
+export type Edited<T> = { readonly kind: 'edited'; readonly value: T } | { readonly kind: 'refused'; readonly rule: SessionRule }
+
+export const edited = <T>(value: T): Edited<T> => ({ kind: 'edited', value })
+
+export const refusedBy = <T>(rule: SessionRule): Edited<T> => ({ kind: 'refused', rule })
+
+export const thenEdit = <T, U>(was: Edited<T>, fn: (value: T) => U): Edited<U> => (was.kind === 'refused' ? was : edited(fn(was.value)))

@@ -14,9 +14,19 @@ export type WorkoutAction =
   | { type: 'startSession'; sessionId: WorkoutSessionId; date: IsoDate; dayId: WorkoutDayId | null }
   | { type: 'deleteSession'; sessionId: WorkoutSessionId }
 
+const SESSIONS_RULES = {
+  knownSession: 'the session exists',
+  sessionIdTaken: 'a new session id is not taken',
+} as const
+
+function refused(state: WorkoutState, change: WorkoutAction['type'], rule: string): WorkoutState {
+  console.error(`Session change ${change} refused`, rule)
+  return state
+}
+
 function changeOneSession(state: WorkoutState, change: SessionChange): WorkoutState {
   const session = state.sessions.find((s) => s.id === change.sessionId)
-  if (!session) return state
+  if (!session) return refused(state, change.type, SESSIONS_RULES.knownSession)
   const next = changeSession(session, change, state)
   switch (next.kind) {
     case 'accepted':
@@ -24,8 +34,7 @@ function changeOneSession(state: WorkoutState, change: SessionChange): WorkoutSt
     case 'unchanged':
       return state
     case 'refused':
-      console.error(`Session change ${next.reason.change} refused`, next.reason.rule)
-      return state
+      return refused(state, next.reason.change, next.reason.rule)
   }
 }
 
@@ -45,11 +54,12 @@ function changeAllPlans(state: WorkoutState, change: PlanChange): WorkoutState {
 export function workoutReducer(state: WorkoutState, action: WorkoutAction): WorkoutState {
   switch (action.type) {
     case 'startSession': {
-      if (hasId(state.sessions, action.sessionId)) return state
+      if (hasId(state.sessions, action.sessionId)) return refused(state, action.type, SESSIONS_RULES.sessionIdTaken)
       const day = action.dayId === null ? null : (findDay(state.plans, action.dayId) ?? null)
       return { ...state, sessions: [...state.sessions, newSession(state, day, action.date, action.sessionId)] }
     }
     case 'deleteSession':
+      if (!hasId(state.sessions, action.sessionId)) return refused(state, action.type, SESSIONS_RULES.knownSession)
       return { ...state, sessions: state.sessions.filter((s) => s.id !== action.sessionId) }
     case 'addSessionExercise':
     case 'removeSessionExercise':

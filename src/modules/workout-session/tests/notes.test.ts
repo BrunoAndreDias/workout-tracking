@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { at, date, ids, REMO, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import type { SessionChange } from '../sessionChange.ts'
-import { log, on, S1 } from './sessionFixtures.ts'
+import { log, on, refusal, S1 } from './sessionFixtures.ts'
 
 const start = on([{ exerciseId: SUPINO, sets: [] }, { exerciseId: REMO, sets: [] }])
 
@@ -18,10 +18,11 @@ describe('exercise notes', () => {
     ])
   })
 
-  it('changes nothing for a note left as it was or an Exercise the session does not have', () => {
+  it('changes nothing for a note left as it was, and refuses one on an Exercise the session does not have', () => {
     const note = (exerciseId: ExerciseId, text: string): SessionChange => ({ type: 'setExerciseNote', sessionId: S1, exerciseId, text, now: at('2026-10-06T18:40:00') })
     const s = log(start, [note(SUPINO, 'Bem')])
-    expect(log(s, [note(SUPINO, 'Bem'), note(REMO, ''), note(ids.exercise('agachamento'), 'Bem')])).toBe(s)
+    expect(log(s, [note(SUPINO, 'Bem'), note(REMO, '')])).toBe(s)
+    expect(refusal(s, note(ids.exercise('agachamento'), 'Bem'))).toBe('the Exercise is in the session')
   })
 
   it('removes the note, key and all, when cleared to blank', () => {
@@ -77,7 +78,8 @@ describe('end feel and After-effects', () => {
     expect(log(one, [after('2026-10-08', REMO, '', '2026-10-08T09:00:00')])).not.toHaveProperty('after')
   })
 
-  it('ignores an After-effect on the session’s own date or on an Exercise it does not have', () => {
-    expect(log(start, [after('2026-10-06', null, 'Hoje', '2026-10-06T20:00:00'), after('2026-10-07', ids.exercise('ex-outro'), 'Outro', '2026-10-07T08:00:00')])).toEqual(start)
+  it('refuses an After-effect on the session’s own date or on an Exercise it does not have', () => {
+    for (const change of [after('2026-10-06', null, 'Hoje', '2026-10-06T20:00:00'), after('2026-10-07', ids.exercise('ex-outro'), 'Outro', '2026-10-07T08:00:00')])
+      expect(refusal(start, change)).toBe('an After-effect is dated after its session, on the session or one of its Exercises')
   })
 })

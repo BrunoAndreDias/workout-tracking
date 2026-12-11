@@ -160,6 +160,20 @@ describe('exportCharts', () => {
     }
   })
 
+  it('never reads the real database in place of an empty Treino database path', () => {
+    const request = seeded()
+    const home = fakeHome()
+    try {
+      const real = openStores(home.realDb, () => new Date())
+      real.put(STORE_ADDRESS.exercises, JSON.stringify(EXERCISES), null)
+      real.close()
+      expect(() => exportCharts({ ...request, from: '' })).toThrow()
+      expect(existsSync(request.to)).toBe(false)
+    } finally {
+      home.remove()
+    }
+  })
+
   it('refuses a chart database that links to the Treino database', () => {
     const request = seeded()
     const link = join(dirname(request.from), 'link.sqlite')

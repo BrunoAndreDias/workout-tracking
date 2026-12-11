@@ -87,7 +87,7 @@ function writeRows(db: DatabaseSync, rows: ChartRows, stamp: string): void {
 }
 
 export function exportCharts({ from, to, env, today }: ExportRequest): 'written' | 'unchanged' {
-  const [input, output] = [resolve(dbPath({ ...env, WORKOUT_DB: from })), resolve(to)]
+  const [input, output] = [dbPath({ ...env, WORKOUT_DB: resolve(from) }), resolve(to)]
   if (sameFile(input, output)) throw new Error('the chart database cannot be the Treino database')
   if (isRealDatabase(output)) throw new Error(`refusing to write over ${output}: it is the real database`)
 

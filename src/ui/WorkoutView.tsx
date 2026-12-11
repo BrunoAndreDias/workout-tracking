@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
@@ -6,18 +6,22 @@ import { daysOf } from '../domain/splits.ts'
 import { findDay, nameLookup } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange } from '../modules/block-state/index.ts'
+import type { WorkoutAction } from '../modules/page-data/pageData.ts'
+import { DEFAULT_REST_LENGTHS, nudge, restAfter } from '../modules/rest-timer/restTimer.ts'
+import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
+import { RestBar } from './RestBar.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 import { CheckIcon, PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
 import { WorkoutSessionCard } from './WorkoutSessionCard.tsx'
-import { useWorkouts } from './workoutStoreContext.ts'
+import { useWorkouts, WorkoutStoreContext } from './workoutStoreContext.ts'
 
 interface Props {
   date: IsoDate
@@ -40,6 +44,8 @@ function BlockNotice({ block, changes: { entering, leaving }, exercises }: { blo
   )
 }
 
+const wallClock = (): number => Date.now()
+
 const TABS = [
   { id: 'log', label: 'Registo' },
   { id: 'plan', label: 'Plano de treino' },
@@ -53,6 +59,8 @@ export function WorkoutView({ date, today, onDate }: Props) {
   const titleId = useId()
   const [tab, setTab] = useState<Tab>('log')
   const [adding, setAdding] = useState(false)
+  const [rest, setRest] = useState<Rest | null>(null)
+  const clearRest = useCallback(() => setRest(null), [])
   const readOnly = useReadOnly()
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
@@ -67,6 +75,14 @@ export function WorkoutView({ date, today, onDate }: Props) {
     dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId: day?.id ?? null })
     setAdding(false)
   }
+  const logDispatch = (action: WorkoutAction) => {
+    if (action.type === 'setSetDone') {
+      const next = restAfter(action, { today, workouts: state, lengths: DEFAULT_REST_LENGTHS, readOnly, running: rest, now: wallClock() })
+      if (next === 'cancel') setRest(null)
+      else if (next !== 'keep') setRest(next)
+    }
+    dispatch(action)
+  }
 
   const view = () => {
     switch (tab) {
@@ -80,10 +96,12 @@ export function WorkoutView({ date, today, onDate }: Props) {
             <DateStepper date={date} today={today} onDate={goTo} label="Data do treino" />
             {date <= today && <RecentSessions date={date} />}
 
-            {sessions.map((s) => {
-              const day = s.workoutDayId === null ? undefined : findDay(state.plans, s.workoutDayId)
-              return <WorkoutSessionCard key={s.id} session={s} day={day} title={sessionTitle(s, state.plans)} />
-            })}
+            <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
+              {sessions.map((s) => {
+                const day = s.workoutDayId === null ? undefined : findDay(state.plans, s.workoutDayId)
+                return <WorkoutSessionCard key={s.id} session={s} day={day} title={sessionTitle(s, state.plans)} />
+              })}
+            </WorkoutStoreContext>
 
             {sessions.length > 0 && !adding ? (
               <button type="button" className="add-session" disabled={readOnly} onClick={() => setAdding(true)}>
@@ -130,6 +148,13 @@ export function WorkoutView({ date, today, onDate }: Props) {
                 )}
               </section>
             )}
+            <RestBar
+              rest={rest}
+              name={rest ? nameLookup(state.exercises)(rest.exerciseId) : ''}
+              onNudge={(seconds) => setRest(rest && nudge(rest, seconds, wallClock()))}
+              onSkip={clearRest}
+              onGone={clearRest}
+            />
           </>
         )
     }

@@ -29,7 +29,7 @@ interface EquipmentRefusal {
   readonly rule: EquipmentRule
 }
 
-type EquipmentChanged =
+export type EquipmentChanged =
   | { readonly kind: 'accepted'; readonly state: EquipmentState }
   | { readonly kind: 'unchanged' }
   | { readonly kind: 'refused'; readonly reason: EquipmentRefusal }

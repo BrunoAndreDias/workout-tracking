@@ -1,11 +1,10 @@
 import { createContext, useContext } from 'react'
-import type { Dispatch } from 'react'
 import type { EquipmentState } from '../modules/equipment/equipment.ts'
-import type { EquipmentAction } from '../modules/equipment/equipmentChange.ts'
+import type { EquipmentAction, EquipmentChanged } from '../modules/equipment/equipmentChange.ts'
 
 interface EquipmentStore {
   readonly state: EquipmentState
-  readonly dispatch: Dispatch<EquipmentAction>
+  readonly dispatch: (action: EquipmentAction) => EquipmentChanged
 }
 
 export const EquipmentContext = createContext<EquipmentStore | null>(null)

@@ -1,6 +1,6 @@
 import type { EquipmentState } from '../../equipment/equipment.ts'
-import { changeEquipment } from '../../equipment/equipmentChange.ts'
-import type { EquipmentAction } from '../../equipment/equipmentChange.ts'
+import { changeEquipment, EQUIPMENT_RULES } from '../../equipment/equipmentChange.ts'
+import type { EquipmentAction, EquipmentChanged } from '../../equipment/equipmentChange.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import type { WorkoutState } from '../../../domain/workouts.ts'
@@ -36,7 +36,7 @@ export interface PageData {
   readonly current: () => PageView
   readonly subscribe: (listener: () => void) => () => void
   readonly changeWorkouts: (action: WorkoutAction) => void
-  readonly changeEquipment: (action: EquipmentAction) => void
+  readonly changeEquipment: (action: EquipmentAction) => EquipmentChanged
   readonly stored: () => AppData
   readonly exportBackup: (now: Date) => Outcome<Exported>
   readonly importBackup: (incoming: AppData, mode: ApplyMode) => Outcome<void>
@@ -61,17 +61,10 @@ function rulesFor(access: StoreAccess): ModeRules {
   }
 }
 
-function equipmentAfter(state: EquipmentState, action: EquipmentAction): EquipmentState {
-  const next = changeEquipment(state, action)
-  switch (next.kind) {
-    case 'accepted':
-      return next.state
-    case 'unchanged':
-      return state
-    case 'refused':
-      console.error(`Material change ${next.reason.change} refused`, next.reason.rule)
-      return state
-  }
+const UNCHANGED: EquipmentChanged = { kind: 'unchanged' }
+
+function logRefusalButATakenName(changed: EquipmentChanged): void {
+  if (changed.kind === 'refused' && changed.reason.rule !== EQUIPMENT_RULES.uniqueMaterial) console.error(`Material change ${changed.reason.change} refused`, changed.reason.rule)
 }
 
 const SWITCHES_IN_READ_ONLY: ReadonlySet<string> = new Set<WorkoutAction['type'] | EquipmentAction['type']>(['activatePlan', 'setActiveGym'])
@@ -107,9 +100,14 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
     if (to.equipment !== from.equipment) session.saveStore('equipment', to.equipment)
   }
 
+  const mayApply = (action: { readonly type: string }) => allows.change || SWITCHES_IN_READ_ONLY.has(action.type)
+
   function apply(action: { readonly type: string }, change: (from: PageView) => PageView): void {
-    if (!allows.change && !SWITCHES_IN_READ_ONLY.has(action.type)) return
-    const next = change(view)
+    if (!mayApply(action)) return
+    show(change(view))
+  }
+
+  function show(next: PageView): void {
     if (next.workouts === view.workouts && next.equipment === view.equipment) return
     view = next
     if (allows.change && !unsaved) {
@@ -137,7 +135,13 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
       return () => void listeners.delete(listener)
     },
     changeWorkouts: (action) => apply(action, (from) => ({ ...from, workouts: workoutReducer(from.workouts, action) })),
-    changeEquipment: (action) => apply(action, (from) => ({ ...from, equipment: equipmentAfter(from.equipment, action) })),
+    changeEquipment(action) {
+      if (!mayApply(action)) return UNCHANGED
+      const changed = changeEquipment(view.equipment, action)
+      logRefusalButATakenName(changed)
+      if (changed.kind === 'accepted') show({ ...view, equipment: changed.state })
+      return changed
+    },
     stored: savedFirst(session.loadAll),
     exportBackup: savedFirst((now: Date) => (rules.exporting.ok ? succeed(session.exportBackup(now)) : rules.exporting)),
     importBackup: savedFirst((incoming: AppData, mode: ApplyMode) => (allows.import ? session.restore(incoming, mode) : fail(IMPORT_READ_ONLY))),

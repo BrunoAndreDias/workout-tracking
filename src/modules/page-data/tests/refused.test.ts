@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { date, ids } from '../../../domain/workoutFixtures.ts'
-import { materialId } from '../../equipment/testing.ts'
-import { BENCH, EARLIER, LATER, openPage, P1, P2, serverWithData, serverWithSessions } from './fakeBrowser.ts'
+import { EQUIPMENT_RULES } from '../../equipment/equipmentChange.ts'
+import { CASA, materialId } from '../../equipment/testing.ts'
+import { STORE_ADDRESS } from '../../storage/addresses.ts'
+import { BENCH, EARLIER, GINASIO, LATER, openPage, P1, P2, serverWithData, serverWithSessions } from './fakeBrowser.ts'
 
 describe('a refused plan change', () => {
   it('keeps the state as it was and logs one error naming the change and the rule', async () => {
@@ -32,11 +34,11 @@ describe('a refused session or Material change', () => {
     const logged: unknown[][] = []
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args))
     page.changeWorkouts({ type: 'addSessionExercise', sessionId: EARLIER, name: '  ', newExerciseId: ids.exercise('e-new') })
-    page.changeEquipment({ type: 'addCustom', id: materialId('mat:barra'), name: 'barra' })
+    page.changeEquipment({ type: 'renameGym', gymId: CASA, name: '  ' })
     expect(page.current()).toBe(before)
     expect(logged).toEqual([
       ['Session change addSessionExercise refused', 'an Exercise name is not blank'],
-      ['Material change addCustom refused', 'Material names are unique, ignoring case'],
+      ['Material change renameGym refused', 'names are not blank'],
     ])
   })
 
@@ -61,5 +63,48 @@ describe('a refused session or Material change', () => {
       ['Material change clearHas refused', 'the Local exists'],
       ['Material change removeCustom refused', 'the Material is one of the user’s own'],
     ])
+  })
+})
+
+describe('a Material change', () => {
+  it('returns accepted with the state the page now shows', async () => {
+    const page = await openPage(memoryStorage({}), serverWithData())
+    const changed = page.changeEquipment({ type: 'setActiveGym', gymId: GINASIO })
+    expect(changed).toEqual({ kind: 'accepted', state: page.current().equipment })
+    expect(page.current().equipment.activeGymId).toBe(GINASIO)
+  })
+
+  it('returns unchanged for a change that leaves the Material as it was', async () => {
+    const page = await openPage(memoryStorage({}), serverWithData())
+    const before = page.current()
+    expect(page.changeEquipment({ type: 'setActiveGym', gymId: CASA })).toEqual({ kind: 'unchanged' })
+    expect(page.current()).toBe(before)
+  })
+
+  it('returns a taken Material name as refused with its rule, logs nothing, and leaves the state and the Store as they were', async () => {
+    const storage = memoryStorage({})
+    const page = await openPage(storage, serverWithData())
+    const before = page.current()
+    const stored = storage.getItem(STORE_ADDRESS.equipment)
+    const error = vi.spyOn(console, 'error')
+    const changed = page.changeEquipment({ type: 'addCustom', id: materialId('mat:barra'), name: 'BARRA' })
+    expect(changed).toEqual({ kind: 'refused', reason: { change: 'addCustom', rule: EQUIPMENT_RULES.uniqueMaterial } })
+    expect(page.current()).toBe(before)
+    expect(storage.getItem(STORE_ADDRESS.equipment)).toBe(stored)
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('returns any other refusal with its rule after logging it once, and leaves the state and the Store as they were', async () => {
+    const storage = memoryStorage({})
+    const page = await openPage(storage, serverWithData())
+    const before = page.current()
+    const stored = storage.getItem(STORE_ADDRESS.equipment)
+    const logged: unknown[][] = []
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args))
+    const changed = page.changeEquipment({ type: 'removeGym', gymId: ids.gym('gym-gone') })
+    expect(changed).toEqual({ kind: 'refused', reason: { change: 'removeGym', rule: EQUIPMENT_RULES.knownGym } })
+    expect(page.current()).toBe(before)
+    expect(storage.getItem(STORE_ADDRESS.equipment)).toBe(stored)
+    expect(logged).toEqual([['Material change removeGym refused', 'the Local exists']])
   })
 })

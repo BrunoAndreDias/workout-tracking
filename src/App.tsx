@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
-import type { EquipmentAction } from './modules/equipment/equipmentChange.ts'
+import type { EquipmentAction, EquipmentChanged } from './modules/equipment/equipmentChange.ts'
 import type { PageData } from './modules/page-data/pageData.ts'
 import type { IsoDate } from './domain/types.ts'
 import type { WorkoutAction } from './modules/page-data/pageData.ts'
@@ -43,6 +43,8 @@ function useToday(): IsoDate {
   return today
 }
 
+const NOTHING_CHANGED: EquipmentChanged = { kind: 'unchanged' }
+
 export default function App({ page }: { page: PageData }) {
   const { access } = page
   const sync = access.kind === 'synced' ? access.sync : null
@@ -51,8 +53,8 @@ export default function App({ page }: { page: PageData }) {
   const today = useToday()
   const date = routeDate ?? today
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
-  const dispatchWorkouts = useCrashOnThrow<WorkoutAction>(page.changeWorkouts)
-  const dispatchEquipment = useCrashOnThrow<EquipmentAction>(page.changeEquipment)
+  const dispatchWorkouts = useCrashOnThrow<WorkoutAction, void>(page.changeWorkouts, undefined)
+  const dispatchEquipment = useCrashOnThrow<EquipmentAction, EquipmentChanged>(page.changeEquipment, NOTHING_CHANGED)
   const workoutStore = useMemo(() => ({ state: view.workouts, dispatch: dispatchWorkouts }), [view.workouts, dispatchWorkouts])
   const equipmentStore = useMemo(() => ({ state: view.equipment, dispatch: dispatchEquipment }), [view.equipment, dispatchEquipment])
 

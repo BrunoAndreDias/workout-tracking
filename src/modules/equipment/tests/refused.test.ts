@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { changeEquipment } from './equipment.ts'
-import type { EquipmentAction } from './equipment.ts'
-import { CASA, ELASTICOS, ids, material } from './workoutFixtures.ts'
+import { changeEquipment } from '../equipmentChange.ts'
+import type { EquipmentAction } from '../equipmentChange.ts'
+import { ids } from '../../../domain/workoutFixtures.ts'
+import { CASA, ELASTICOS, material, materialId } from '../testing.ts'
 
-const UNKNOWN = ids.material('mat:nada')
+const UNKNOWN = materialId('mat:nada')
 const GINASIO = ids.gym('gym-ginasio')
 const state = material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' })
 

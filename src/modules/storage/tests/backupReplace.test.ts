@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
-import { freshEquipment } from '../../../domain/equipment.ts'
+import { freshEquipment } from '../../equipment/equipment.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { fullStorage, recordWrites } from '../testing.ts'
 import { openOn } from './pages.ts'

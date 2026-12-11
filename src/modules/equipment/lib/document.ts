@@ -1,9 +1,9 @@
-import { allEquipment, freshEquipment, isCustomEquipmentId, isEquipmentList } from './equipment.ts'
-import type { CustomEquipment, EquipmentId, EquipmentState, Gym } from './equipment.ts'
-import { isGymId } from './ids.ts'
-import { defaultGymName, defaultMaterialName, withDefaultNames, withDistinctNames } from './names.ts'
-import { isRecord } from './records.ts'
-import { acceptedVersion, latestVersion } from './schemaVersions.ts'
+import { allEquipment, freshEquipment, isCustomEquipmentId, isEquipmentList } from './state.ts'
+import type { CustomEquipment, EquipmentId, EquipmentState, Gym } from './state.ts'
+import { isGymId } from '../../../domain/ids.ts'
+import { defaultGymName, defaultMaterialName, withDefaultNames, withDistinctNames } from '../../../domain/names.ts'
+import { isRecord } from '../../../domain/records.ts'
+import { acceptedVersion, latestVersion } from '../../../domain/schemaVersions.ts'
 
 const EQUIPMENT_VERSIONS = [1] as const
 
@@ -40,3 +40,5 @@ export function parseEquipment(raw: unknown): EquipmentState | null {
   }
   return { custom, gyms, activeGymId: active, needs }
 }
+
+export const equipmentToDoc = ({ custom, gyms, activeGymId, needs }: EquipmentState): object => ({ custom, gyms, activeGymId, needs })

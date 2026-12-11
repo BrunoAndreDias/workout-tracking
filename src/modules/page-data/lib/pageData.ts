@@ -1,5 +1,6 @@
-import { changeEquipment } from '../../../domain/equipment.ts'
-import type { EquipmentAction, EquipmentState } from '../../../domain/equipment.ts'
+import type { EquipmentState } from '../../equipment/equipment.ts'
+import { changeEquipment } from '../../equipment/equipmentChange.ts'
+import type { EquipmentAction } from '../../equipment/equipmentChange.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import type { WorkoutState } from '../../../domain/workouts.ts'

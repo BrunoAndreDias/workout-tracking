@@ -3,8 +3,6 @@ import { mint } from './brands.ts'
 import { parseIsoDate } from './dates.ts'
 import { isExerciseId, isGymId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId, isWorkoutSessionId } from './ids.ts'
 import { isLocalDateTime } from './notes.ts'
-import { changeEquipment, freshEquipment, isCustomEquipmentId } from './equipment.ts'
-import type { EquipmentAction, EquipmentState } from './equipment.ts'
 import type { TimedNote } from './notes.ts'
 import { blockExercises } from './exerciseRuns.ts'
 import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession } from './workouts.ts'
@@ -25,7 +23,6 @@ export const ids = {
   day: (s: string) => mint(s, isWorkoutDayId),
   session: (s: string) => mint(s, isWorkoutSessionId),
   gym: (s: string) => mint(s, isGymId),
-  material: (s: string) => mint(s, isCustomEquipmentId),
 }
 
 export const SUPINO = ids.exercise('ex-supino')
@@ -35,26 +32,6 @@ export const REMO = ids.exercise('ex-remo')
 export const SQUAT = ids.exercise('ex-agachamento')
 
 export const note = (text: string, time = '2026-05-01T21:00:00'): TimedNote => ({ text, createdAt: at(time), updatedAt: at(time) })
-
-export const CASA = ids.gym('gym-casa')
-
-export const ELASTICOS = ids.material('mat:elasticos')
-
-function withEquipmentChange(state: EquipmentState, action: EquipmentAction): EquipmentState {
-  const next = changeEquipment(state, action)
-  switch (next.kind) {
-    case 'accepted':
-      return next.state
-    case 'unchanged':
-      return state
-    case 'refused':
-      throw new Error(`Material change ${next.reason.change} refused: ${next.reason.rule}`)
-  }
-}
-
-export const equipmentAfter = (from: EquipmentState, ...actions: EquipmentAction[]): EquipmentState => actions.reduce(withEquipmentChange, from)
-
-export const material = (...actions: EquipmentAction[]) => equipmentAfter(freshEquipment(), ...actions)
 
 export const done = (reps: number, kg: number | null, rir: number | null = null): LoggedSet => ({ done: true, reps, kg, rir })
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { date, ids } from '../../../domain/workoutFixtures.ts'
+import { materialId } from '../../equipment/testing.ts'
 import { BENCH, EARLIER, LATER, openPage, P1, P2, serverWithData, serverWithSessions } from './fakeBrowser.ts'
 
 describe('a refused plan change', () => {
@@ -31,7 +32,7 @@ describe('a refused session or Material change', () => {
     const logged: unknown[][] = []
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args))
     page.changeWorkouts({ type: 'addSessionExercise', sessionId: EARLIER, name: '  ', newExerciseId: ids.exercise('e-new') })
-    page.changeEquipment({ type: 'addCustom', id: ids.material('mat:barra'), name: 'barra' })
+    page.changeEquipment({ type: 'addCustom', id: materialId('mat:barra'), name: 'barra' })
     expect(page.current()).toBe(before)
     expect(logged).toEqual([
       ['Session change addSessionExercise refused', 'an Exercise name is not blank'],
@@ -50,7 +51,7 @@ describe('a refused session or Material change', () => {
     page.changeWorkouts({ type: 'startSession', sessionId: EARLIER, date: date('2026-10-07'), dayId: null })
     page.changeWorkouts({ type: 'removeSet', sessionId: LATER, exerciseId: BENCH, index: 5 })
     page.changeEquipment({ type: 'clearHas', gymId: ids.gym('gym-gone') })
-    page.changeEquipment({ type: 'removeCustom', id: ids.material('mat:gone') })
+    page.changeEquipment({ type: 'removeCustom', id: materialId('mat:gone') })
     expect(page.current()).toBe(before)
     expect(logged).toEqual([
       ['Session change setSessionFeel refused', 'the session exists'],

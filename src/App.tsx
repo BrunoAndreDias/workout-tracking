@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
-import type { EquipmentAction } from './domain/equipment.ts'
+import type { EquipmentAction } from './modules/equipment/equipmentChange.ts'
 import type { PageData } from './modules/page-data/pageData.ts'
 import type { IsoDate } from './domain/types.ts'
 import type { WorkoutAction } from './modules/page-data/pageData.ts'

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { storedSessions } from '../../../domain/workoutFixtures.ts'
-import { CASA } from '../../../domain/workoutFixtures.ts'
+import { CASA } from '../../equipment/testing.ts'
 import { openPage, P1, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
 import { memoryStoreServer } from '../../store-server/testing.ts'
 

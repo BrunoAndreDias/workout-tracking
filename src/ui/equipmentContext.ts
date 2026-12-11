@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Dispatch } from 'react'
-import type { EquipmentAction, EquipmentState } from '../domain/equipment.ts'
+import type { EquipmentState } from '../modules/equipment/equipment.ts'
+import type { EquipmentAction } from '../modules/equipment/equipmentChange.ts'
 
 interface EquipmentStore {
   readonly state: EquipmentState

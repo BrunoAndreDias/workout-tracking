@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { activationByName } from '../domain/anatomy.ts'
-import { activeGym, missingAt, needsOf, readyFirst } from '../domain/equipment.ts'
+import { activeGym, missingAt, needsOf, readyFirst } from '../modules/equipment/equipment.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
 import { catalogEntry, MUSCLE_LABEL, pickerList } from '../domain/exerciseCatalog.ts'
 import { MUSCLES } from '../domain/catalogEntries.ts'

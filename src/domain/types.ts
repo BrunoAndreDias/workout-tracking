@@ -8,5 +8,4 @@ export type WorkoutPlanId = Brand<string, 'WorkoutPlanId'>
 export type WorkoutDayId = Brand<string, 'WorkoutDayId'>
 export type WorkoutBlockId = Brand<string, 'WorkoutBlockId'>
 export type WorkoutSessionId = Brand<string, 'WorkoutSessionId'>
-export type CustomEquipmentId = Brand<`mat:${string}`, 'CustomEquipmentId'>
 export type GymId = Brand<string, 'GymId'>

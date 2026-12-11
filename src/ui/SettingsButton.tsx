@@ -44,6 +44,20 @@ function RestRow({ role }: { role: Role }) {
   )
 }
 
+function SoundSwitch() {
+  const { state, dispatch } = useSettings()
+  const readOnly = useReadOnly()
+  return (
+    <label className="settings-sound">
+      <span className="result-main">
+        <span className="result-name">Som</span>
+        <span className="result-sub">Três bips quando o descanso acaba</span>
+      </span>
+      <input type="checkbox" role="switch" className="switch" checked={state.sound} disabled={readOnly} onChange={(e) => dispatch({ type: 'setSound', sound: e.target.checked })} />
+    </label>
+  )
+}
+
 export function SettingsButton() {
   const [open, setOpen] = useState(false)
   const restId = useId()
@@ -63,6 +77,7 @@ export function SettingsButton() {
                   <RestRow key={role} role={role} />
                 ))}
               </ul>
+              <SoundSwitch />
             </section>
           </div>
         </Panel>

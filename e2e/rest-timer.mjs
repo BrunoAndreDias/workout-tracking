@@ -6,11 +6,36 @@ const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
 const noon = new Date(`${FIXED_TODAY}T12:00:00`)
 await page.clock.install({ time: noon })
+await page.addInitScript(() => {
+  const device = { contexts: 0, resumes: 0, tones: 0, requests: 0, held: new Set(), session: { type: 'auto' } }
+  const node = () => ({ connect: (to) => to, frequency: { value: 0 }, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, start: () => device.tones++, stop() {} })
+  window.AudioContext = class {
+    state = 'suspended'
+    currentTime = 0
+    destination = {}
+    constructor() { device.contexts++ }
+    resume() { device.resumes++; this.state = 'running'; return Promise.resolve() }
+    createOscillator() { return node() }
+    createGain() { return node() }
+  }
+  const wakeLock = {
+    request() {
+      device.requests++
+      const sentinel = { released: false, release() { sentinel.released = true; device.held.delete(sentinel); return Promise.resolve() } }
+      device.held.add(sentinel)
+      return Promise.resolve(sentinel)
+    },
+  }
+  Object.defineProperty(Navigator.prototype, 'wakeLock', { get: () => wakeLock })
+  Object.defineProperty(Navigator.prototype, 'audioSession', { get: () => device.session })
+  window.restDevice = device
+})
 await openFresh(page, URL)
 
 const BENCH = 'Flat Barbell Bench Press'
 const bar = page.getByRole('region', { name: 'Descanso' })
 const time = bar.locator('.rest-time')
+const device = () => page.evaluate(() => ({ ...window.restDevice, held: window.restDevice.held.size, session: window.restDevice.session.type }))
 const shows = async (text, what) => {
   await page.clock.runFor(20)
   const got = (await time.count()) === 0 ? null : await time.textContent()
@@ -34,6 +59,9 @@ await shows(null, 'no rest bar before a set is ticked')
 
 await set(1).click()
 await shows('3:00', 'ticking a Principal set starts a 3:00 rest, the Role the plan day gives it')
+let signals = await device()
+assert(signals.contexts === 1 && signals.resumes === 1 && signals.session === 'playback', 'the tick tap makes and resumes the audio, with the silent switch overridden')
+assert(signals.held === 1, 'a screen wake lock is held while the bar is up')
 assert((await bar.locator('.rest-name').textContent()) === `Descanso · ${BENCH}`, 'the bar names the Exercise it rests from')
 assert((await bar.locator('[aria-live="polite"]').count()) === 1, 'the countdown region is a polite live region')
 for (const name of ['Menos 15 segundos', 'Mais 15 segundos', 'Saltar']) {
@@ -49,8 +77,19 @@ await shows('3:00', '+15 adds 15 s to this rest')
 await bar.getByRole('button', { name: 'Menos 15 segundos' }).click()
 await bar.getByRole('button', { name: 'Menos 15 segundos' }).click()
 await shows('2:30', '−15 takes 15 s off this rest')
+await page.evaluate(() => {
+  for (const sentinel of window.restDevice.held) void sentinel.release()
+  document.dispatchEvent(new Event('visibilitychange'))
+})
+await page.clock.runFor(20)
+signals = await device()
+assert(signals.requests === 2 && signals.held === 1, 'the wake lock is asked for again when the page comes back during a rest')
 await bar.getByRole('button', { name: 'Saltar' }).click()
 await shows(null, 'Saltar dismisses the rest')
+signals = await device()
+assert(signals.held === 0, 'the wake lock goes with the bar')
+await page.clock.runFor(180_000)
+assert((await device()).tones === 0, 'a rest dismissed with Saltar never beeps')
 
 await set(2).click()
 await shows('3:00', 'ticking another set starts a new rest')
@@ -62,10 +101,13 @@ await shows(null, 'un-ticking the set that started the rest cancels it')
 await set(2).click()
 await page.clock.runFor(180_000)
 await shows('Vai!', 'at zero the bar says Vai!')
+assert((await device()).tones === 3, 'with Som on, the end of the rest plays a triple beep')
 assert(await bar.evaluate((el) => el.classList.contains('rest-ended')), 'the ended bar takes the accent colour')
 await page.screenshot({ path: `${SHOTS}/rest-timer-ended.png` })
 await page.clock.runFor(4_000)
 await shows(null, 'a few seconds after the end the bar hides itself')
+signals = await device()
+assert(signals.tones === 3 && signals.held === 0, 'the beep plays once, and the wake lock goes when the bar hides')
 
 const settingsStore = () => page.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.settings)
 assert((await settingsStore()) === null, 'the settings Store is not written before a change')
@@ -103,6 +145,25 @@ await set(1).click()
 await set(1).click()
 await shows('3:00', 'and the next rest is 3:00 again')
 await bar.getByRole('button', { name: 'Saltar' }).click()
+
+panel = await openSettings()
+const som = panel.getByRole('switch', { name: 'Som' })
+assert(await som.isChecked(), 'Som is on by default')
+await som.click()
+assert(!(await som.isChecked()), 'the switch turns Som off')
+await panel.getByRole('button', { name: 'Fechar' }).click()
+await page.clock.runFor(20)
+assert(JSON.parse((await settingsStore()) ?? 'null')?.sound === false, 'Som off is written to the settings Store')
+const before = (await device()).tones
+await set(1).click()
+await set(1).click()
+await page.clock.runFor(180_000)
+await shows('Vai!', 'with Som off the rest still ends')
+assert((await device()).tones === before, 'with Som off the end of the rest is silent')
+await page.clock.runFor(4_000)
+panel = await openSettings()
+await panel.getByRole('switch', { name: 'Som' }).click()
+await panel.getByRole('button', { name: 'Fechar' }).click()
 
 await page.getByRole('button', { name: 'Dia anterior' }).click()
 const pastSet = await startPush()

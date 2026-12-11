@@ -39,6 +39,8 @@ describe('saving after a change', () => {
     expect(JSON.parse(storage.data[STORE_ADDRESS.settings]).rest).toEqual({ main: 240, secondary: 120, isolation: 90, abs: 45 })
     page.changeSettings({ type: 'resetRestLength', role: 'main' })
     expect(page.current().settings.rest.main).toBe(180)
+    page.changeSettings({ type: 'setSound', sound: false })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.settings]).sound).toBe(false)
   })
 
   it('writes nothing when a change leaves every Store value as it was opened', async () => {

@@ -18,6 +18,7 @@ import { RestBar } from './RestBar.tsx'
 import { SettingsButton } from './SettingsButton.tsx'
 import { useSettings } from './settingsContext.ts'
 import { ThemeToggle } from './ThemeToggle.tsx'
+import { useRestSignals } from './useRestSignals.ts'
 import { CheckIcon, PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
@@ -64,7 +65,8 @@ export function WorkoutView({ date, today, onDate }: Props) {
   const [rest, setRest] = useState<Rest | null>(null)
   const clearRest = useCallback(() => setRest(null), [])
   const readOnly = useReadOnly()
-  const lengths = useSettings().state.rest
+  const { rest: lengths, sound } = useSettings().state
+  const unlockSound = useRestSignals(rest, sound)
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
   const now = activePlan && blockState(activePlan, state.sessions, date)
@@ -82,7 +84,10 @@ export function WorkoutView({ date, today, onDate }: Props) {
     if (action.type === 'setSetDone') {
       const next = restAfter(action, { today, workouts: state, lengths, readOnly, running: rest, now: wallClock() })
       if (next === 'cancel') setRest(null)
-      else if (next !== 'keep') setRest(next)
+      else if (next !== 'keep') {
+        unlockSound()
+        setRest(next)
+      }
     }
     dispatch(action)
   }

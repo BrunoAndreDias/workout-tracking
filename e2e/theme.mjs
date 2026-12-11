@@ -3,7 +3,7 @@ import { DEVICE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { appUrl, assert, openFresh, openPage, reloadApp } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { expectErrors: [/^Reading workout-tracking:sync(ed-text)? failed, so this page leaves it as it is/], mobile: false, today: null })
+const { page, noErrors } = await openPage(browser, { expectErrors: [/^Reading workout-tracking:(sync|synced-text|rest) failed, so this page leaves it as it is/], mobile: false, today: null })
 await openFresh(page, URL)
 
 await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()

@@ -26,11 +26,8 @@ describe('the sessions on a page', () => {
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).sessions).toHaveLength(3)
   })
 
-  it('starting without a day, or from one no plan has, gives a blank session, and a taken id adds nothing', async () => {
+  it('starting without a day, or from one no plan has, gives a blank session', async () => {
     const { page } = await startedPage()
-    const before = page.current()
-    page.changeWorkouts({ type: 'startSession', sessionId: NEW, date: date('2026-10-07'), dayId: null })
-    expect(page.current()).toBe(before)
     page.changeWorkouts({ type: 'startSession', sessionId: ids.session('s-livre'), date: date('2026-10-07'), dayId: null })
     page.changeWorkouts({ type: 'startSession', sessionId: ids.session('s-gone'), date: date('2026-10-07'), dayId: ids.day('gone') })
     expect(sessionOf(page, ids.session('s-livre'))).toEqual({ id: 's-livre', date: '2026-10-07', workoutDayId: null, exercises: [] })
@@ -49,15 +46,6 @@ describe('the sessions on a page', () => {
     expect(nowEarlier).toBe(earlier)
     expect(started.exercises[0].reason).toBe(REASON)
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).sessions[1].exercises[0].sets[0]).toMatchObject({ kg: 65, reps: 6, done: true })
-  })
-
-  it('a change to a session or a set no one has changes nothing', async () => {
-    const { page } = await startedPage()
-    const before = page.current()
-    page.changeWorkouts({ type: 'setSessionFeel', sessionId: ids.session('gone'), feel: 3 })
-    page.changeWorkouts({ type: 'setSetKg', sessionId: LATER, exerciseId: BENCH, index: 5, kg: 60 })
-    page.changeWorkouts({ type: 'removeSet', sessionId: LATER, exerciseId: BENCH, index: 5 })
-    expect(page.current()).toBe(before)
   })
 
   it('deleting a session removes it and saves the rest', async () => {

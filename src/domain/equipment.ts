@@ -244,6 +244,8 @@ export const EQUIPMENT_RULES = {
   ids: 'a new id is not taken',
   knownMaterial: 'material is built in or the user’s own',
   activeGym: 'the active Local exists',
+  knownGym: 'the Local exists',
+  knownCustom: 'the Material is one of the user’s own',
 } as const
 
 type EquipmentRule = (typeof EQUIPMENT_RULES)[keyof typeof EQUIPMENT_RULES]
@@ -267,7 +269,13 @@ const refusedBy = (rule: EquipmentRule): Applied => ({ kind: 'refused', rule })
 const nameTaken = (state: EquipmentState, name: string, except: EquipmentId | null) => allEquipment(state).some((e) => e.id !== except && nameKey(e.label) === nameKey(name))
 
 function applyChange(state: EquipmentState, action: EquipmentAction): Applied {
-  const editGym = (gymId: GymId, edit: (gym: Gym) => Gym) => applied(hasId(state.gyms, gymId) ? { ...state, gyms: state.gyms.map((g) => (g.id === gymId ? edit(g) : g)) } : state)
+  const editGym = (gymId: GymId, edit: (gym: Gym) => Gym) => {
+    const gym = state.gyms.find((g) => g.id === gymId)
+    if (!gym) return refusedBy(EQUIPMENT_RULES.knownGym)
+    const next = edit(gym)
+    return applied(next === gym ? state : { ...state, gyms: state.gyms.map((g) => (g === gym ? next : g)) })
+  }
+  const isOwn = (id: EquipmentId) => state.custom.some((c) => c.id === id)
   const name = 'name' in action ? action.name.trim() : ''
   switch (action.type) {
     case 'addGym':
@@ -278,6 +286,7 @@ function applyChange(state: EquipmentState, action: EquipmentAction): Applied {
       if (!name) return refusedBy(EQUIPMENT_RULES.names)
       return editGym(action.gymId, (g) => (g.name === name ? g : { ...g, name }))
     case 'removeGym': {
+      if (!hasId(state.gyms, action.gymId)) return refusedBy(EQUIPMENT_RULES.knownGym)
       const gyms = state.gyms.filter((g) => g.id !== action.gymId)
       return applied({ ...state, gyms, activeGymId: state.activeGymId === action.gymId ? (gyms[0]?.id ?? null) : state.activeGymId })
     }
@@ -287,20 +296,26 @@ function applyChange(state: EquipmentState, action: EquipmentAction): Applied {
     case 'toggleHas':
       if (!isKnownEquipment(state.custom, action.equipmentId)) return refusedBy(EQUIPMENT_RULES.knownMaterial)
       return editGym(action.gymId, (g) => ({ ...g, has: g.has.includes(action.equipmentId) ? g.has.filter((id) => id !== action.equipmentId) : [...g.has, action.equipmentId] }))
-    case 'setAllHas':
-      return editGym(action.gymId, (g) => ({ ...g, has: allEquipment(state).map((e) => e.id) }))
+    case 'setAllHas': {
+      const all = allEquipment(state).map((e) => e.id)
+      return editGym(action.gymId, (g) => (sameSet(g.has, all) ? g : { ...g, has: all }))
+    }
     case 'clearHas':
-      return editGym(action.gymId, (g) => ({ ...g, has: [] }))
+      return editGym(action.gymId, (g) => (g.has.length === 0 ? g : { ...g, has: [] }))
     case 'addCustom':
       if (!name) return refusedBy(EQUIPMENT_RULES.names)
       if (allEquipment(state).some((e) => e.id === action.id)) return refusedBy(EQUIPMENT_RULES.ids)
       if (nameTaken(state, name, null)) return refusedBy(EQUIPMENT_RULES.uniqueMaterial)
       return applied({ ...state, custom: [...state.custom, { id: action.id, name }] })
-    case 'renameCustom':
+    case 'renameCustom': {
       if (!name) return refusedBy(EQUIPMENT_RULES.names)
+      const own = state.custom.find((c) => c.id === action.id)
+      if (!own) return refusedBy(EQUIPMENT_RULES.knownCustom)
       if (nameTaken(state, name, action.id)) return refusedBy(EQUIPMENT_RULES.uniqueMaterial)
-      return applied(state.custom.some((c) => c.id === action.id && c.name !== name) ? { ...state, custom: state.custom.map((c) => (c.id === action.id ? { ...c, name } : c)) } : state)
+      return applied(own.name === name ? state : { ...state, custom: state.custom.map((c) => (c === own ? { ...c, name } : c)) })
+    }
     case 'removeCustom': {
+      if (!isOwn(action.id)) return refusedBy(EQUIPMENT_RULES.knownCustom)
       const drop = (ids: readonly EquipmentId[]) => ids.filter((id) => id !== action.id)
       return applied({
         ...state,

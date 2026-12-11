@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { at, date, done, ids, pending, REMO, session, SUPINO } from '../../../domain/workoutFixtures.ts'
 import { changeSession } from '../sessionChange.ts'
-import { log, logged, on, S1 } from './sessionFixtures.ts'
+import { log, logged, on, refusal, S1 } from './sessionFixtures.ts'
 
 describe('the Exercises of a session', () => {
   const start = on([{ exerciseId: SUPINO, sets: [pending(8, 60)] }])
@@ -39,7 +39,7 @@ describe('the Exercises of a session', () => {
     expect(log(s, [{ type: 'removeSessionExercise', sessionId: S1, exerciseId: REMO }])).not.toHaveProperty('after')
   })
 
-  it('removing an Exercise the session does not have changes nothing', () => {
-    expect(log(start, [{ type: 'removeSessionExercise', sessionId: S1, exerciseId: ids.exercise('ex-outro') }])).toBe(start)
+  it('refuses removing an Exercise the session does not have', () => {
+    expect(refusal(start, { type: 'removeSessionExercise', sessionId: S1, exerciseId: ids.exercise('ex-outro') })).toBe('the Exercise is in the session')
   })
 })

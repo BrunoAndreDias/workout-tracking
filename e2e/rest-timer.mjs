@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, openFresh, openPage, openWorkoutTab, reloadApp, rendered, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, openFresh, openPage, openWorkoutTab, reloadApp, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
 const URL = appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
@@ -109,6 +109,18 @@ await shows(null, 'a few seconds after the end the bar hides itself')
 signals = await device()
 assert(signals.tones === 3 && signals.held === 0, 'the beep plays once, and the wake lock goes when the bar hides')
 
+const restValue = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), DEVICE_ADDRESS.rest)
+await set(1).click()
+await shows('3:00', 'a rest starts before leaving Registo')
+await openWorkoutTab(page, 'Material')
+await page.clock.runFor(184_000)
+signals = await device()
+assert(signals.tones === 6 && signals.held === 0, 'a rest that ends while Material is open beeps, then lets the screen sleep')
+assert((await restValue())?.rest === null, 'and its device value is cleared without going back to Registo')
+await openWorkoutTab(page, 'Registo')
+await shows(null, 'back on Registo there is no bar')
+await set(1).click()
+
 const settingsStore = () => page.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.settings)
 assert((await settingsStore()) === null, 'the settings Store is not written before a change')
 const openSettings = async () => {
@@ -165,13 +177,12 @@ panel = await openSettings()
 await panel.getByRole('switch', { name: 'Som' }).click()
 await panel.getByRole('button', { name: 'Fechar' }).click()
 
-const restValue = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), DEVICE_ADDRESS.rest)
 await set(1).click()
 await set(1).click()
 await page.clock.runFor(30_000)
 await shows('2:30', 'a new rest has counted 30 s')
 const kept = await restValue()
-assert(kept?.version === 1 && kept.rest?.setIndex === 0 && kept.rest.endsAt - kept.rest.startedAt === 180_000, 'the running rest is kept in its device value')
+assert(kept?.version === REST_RECORD_VERSION && kept.rest?.setIndex === 0 && kept.rest.endsAt - kept.rest.startedAt === 180_000, 'the running rest is kept in its device value')
 await reloadApp(page)
 await shows('2:30', 'a reload mid-rest shows the bar with the time left')
 assert((await bar.locator('.rest-name').textContent()) === `Descanso · ${BENCH}`, 'the restored bar names its Exercise')
@@ -185,7 +196,7 @@ await shows('Vai!', 'the restored rest ends on time')
 assert((await device()).tones === 3, 'and beeps, since the page was there at its end')
 await page.clock.runFor(4_000)
 await shows(null, 'the restored rest hides itself after the end')
-assert((await restValue())?.rest === null, 'the bar hiding clears the device value')
+assert((await restValue())?.rest === null, 'the end of its window clears the device value')
 
 const reloadAt = async (ms) => {
   await page.goto('about:blank')
@@ -221,6 +232,13 @@ await page.clock.runFor(20)
 assert((await restValue())?.rest === null, 'un-ticking the set that started the rest clears the device value')
 await reloadApp(page)
 await shows(null, 'so a reload opens no rest')
+
+await set(1).click()
+await shows('3:00', 'a rest starts')
+confirmNext(page, new RegExp(BENCH), { accept: true })
+await page.getByRole('button', { name: `Remover ${BENCH}` }).click()
+await shows(null, 'removing the Exercise the rest times from the session takes the bar away')
+assert((await restValue())?.rest === null, 'and clears the device value')
 
 await page.getByRole('button', { name: 'Dia anterior' }).click()
 const pastSet = await startPush()

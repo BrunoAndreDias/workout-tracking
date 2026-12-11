@@ -6,7 +6,7 @@ The Rest Timer module (`src/modules/rest-timer/`) works the Role out when the se
 
 A running Rest is the instant it started, the instant it ends and its length, all in epoch milliseconds. What the bar shows is a function of the Rest and the current time: the seconds left are the end instant minus now, rounded up. The bar redraws on each animation frame, but never counts frames or timer ticks, so a page that the browser paused, hid or slowed still shows the right time when it draws again.
 
-The running Rest is kept in the device value `workout-tracking:rest`, so it survives a reload, including iOS closing the home-screen app. It is device-local: never a Store, never synced and never in a Backup. It follows the device bookkeeping rules of [ADR-0015](0015-device-bookkeeping-follows-the-version-rule.md). A Rest read back as the page starts is shown from its end instant like any other: still counting, ended with no beep, or not at all once its ended window has passed. The bar clears the value when it goes.
+The running Rest is kept in the device value `workout-tracking:rest`, so it survives a reload, including iOS closing the home-screen app. It is device-local: never a Store, never synced and never in a Backup. It follows the device bookkeeping rules of [ADR-0015](0015-device-bookkeeping-follows-the-version-rule.md). A Rest read back as the page starts is shown from its end instant like any other: still counting, ended with no beep, or not at all once its ended window has passed. The app clears the value when the Rest goes: by Saltar, a cancel, the end of its ended window on any tab, or the removal of its session or Exercise.
 
 ## Considered options
 

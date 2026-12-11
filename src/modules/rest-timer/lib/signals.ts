@@ -1,4 +1,5 @@
 import type { Rest } from './after.ts'
+import { goneAt } from './view.ts'
 
 interface Tone {
   readonly frequency: { value: number }
@@ -63,11 +64,11 @@ function beep(audio: Audio) {
   }
 }
 
-export function restSignals(device: RestDevice): RestSignals {
+export function restSignals(device: RestDevice, gone: () => void): RestSignals {
   let audio: Audio | null = null
   let rest: Rest | null = null
   let sound = true
-  let cancelEnd = () => {}
+  let cancelTimers = () => {}
   let hold: WakeLockHold | null = null
   let asking = false
 
@@ -101,21 +102,32 @@ export function restSignals(device: RestDevice): RestSignals {
     if (held && !held.released) await held.release()
   }
 
+  const follow = (next: Rest | null) => {
+    rest = next
+    cancelTimers()
+    cancelTimers = () => {}
+    if (!next) {
+      void letSleep()
+      return
+    }
+    const now = device.now()
+    const cancelEnd = next.endsAt >= now ? device.after(next.endsAt - now, ended) : () => {}
+    const cancelGone = device.after(Math.max(0, goneAt(next) - now), () => {
+      follow(null)
+      gone()
+    })
+    cancelTimers = () => {
+      cancelEnd()
+      cancelGone()
+    }
+    void keepAwake()
+  }
+
   return {
     unlock: () => void ready(),
     follow: (next, nextSound) => {
       sound = nextSound
-      if (next === rest) return
-      rest = next
-      cancelEnd()
-      cancelEnd = () => {}
-      if (!next) {
-        void letSleep()
-        return
-      }
-      const left = next.endsAt - device.now()
-      if (left >= 0) cancelEnd = device.after(left, ended)
-      void keepAwake()
+      if (next !== rest) follow(next)
     },
     shown: () => {
       if (rest) void keepAwake()

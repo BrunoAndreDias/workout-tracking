@@ -3,10 +3,10 @@ import { SUPINO } from '../../../domain/workoutFixtures.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { DEVICE_ADDRESS } from '../../storage/addresses.ts'
-import { openRestRecord } from '../restRecord.ts'
-import { restView } from '../restTimer.ts'
+import { openRestRecord, REST_RECORD_VERSION } from '../restRecord.ts'
+import { restInWorkouts, restView } from '../restTimer.ts'
 import type { Rest } from '../restTimer.ts'
-import { NOW, S1 } from './restFixtures.ts'
+import { NOW, onDay, RAISE, S1, threeSets, workouts } from './restFixtures.ts'
 
 const rest: Rest = { sessionId: S1, exerciseId: SUPINO, setIndex: 0, startedAt: NOW, endsAt: NOW + 180_000, total: 180_000 }
 const at = (seconds: number) => NOW + seconds * 1000
@@ -51,7 +51,7 @@ describe('a running rest survives a reload', () => {
     record.save(rest)
     record.save(null)
     expect(reload(storage).restore(at(60))).toBeNull()
-    expect(JSON.parse(storage.data[DEVICE_ADDRESS.rest])).toEqual({ version: 1, rest: null })
+    expect(JSON.parse(storage.data[DEVICE_ADDRESS.rest])).toEqual({ version: REST_RECORD_VERSION, rest: null })
   })
 
   it('is never written by a page that starts no rest', () => {
@@ -77,6 +77,20 @@ describe('a running rest survives a reload', () => {
   })
 })
 
+describe('a rest whose set is gone', () => {
+  it('stays while its session holds its Exercise', () => {
+    expect(restInWorkouts(rest, workouts(onDay([threeSets(SUPINO)])))).toBe(rest)
+  })
+
+  it('goes when its session was removed, here or on another device', () => {
+    expect(restInWorkouts(rest, { ...workouts(onDay([threeSets(SUPINO)])), sessions: [] })).toBeNull()
+  })
+
+  it('goes when its Exercise was removed from the session', () => {
+    expect(restInWorkouts(rest, workouts(onDay([threeSets(RAISE)])))).toBeNull()
+  })
+})
+
 describe('a rest record the app cannot read', () => {
   const ISO = new Date(NOW).toISOString()
 
@@ -91,9 +105,9 @@ describe('a rest record the app cannot read', () => {
 
   it.each([
     ['not JSON', '{nope'],
-    ['a missing rest', JSON.stringify({ version: 1 })],
-    ['a rest with no end', JSON.stringify({ version: 1, rest: { ...rest, endsAt: null } })],
-    ['a negative set', JSON.stringify({ version: 1, rest: { ...rest, setIndex: -1 } })],
+    ['a missing rest', JSON.stringify({ version: REST_RECORD_VERSION })],
+    ['a rest with no end', JSON.stringify({ version: REST_RECORD_VERSION, rest: { ...rest, endsAt: null } })],
+    ['a negative set', JSON.stringify({ version: REST_RECORD_VERSION, rest: { ...rest, setIndex: -1 } })],
     ['no version', JSON.stringify({ rest })],
   ])('opens no rest and is kept aside under :unreadable: before the next rest is saved: %s', (_, text) => {
     const storage = memoryStorage({ [DEVICE_ADDRESS.rest]: text })
@@ -101,11 +115,11 @@ describe('a rest record the app cannot read', () => {
     expect(record.restore(NOW)).toBeNull()
     expect(storage.data[`${DEVICE_ADDRESS.rest}:unreadable:${ISO}`]).toBe(text)
     record.save(rest)
-    expect(JSON.parse(storage.data[DEVICE_ADDRESS.rest])).toEqual({ version: 1, rest })
+    expect(JSON.parse(storage.data[DEVICE_ADDRESS.rest])).toEqual({ version: REST_RECORD_VERSION, rest })
   })
 
   it('is never written over when a newer version of the app wrote it', () => {
-    const newer = JSON.stringify({ version: 2, rest, later: true })
+    const newer = JSON.stringify({ version: REST_RECORD_VERSION + 1, rest, later: true })
     const storage = memoryStorage({ [DEVICE_ADDRESS.rest]: newer })
     const record = openRestRecord(createStorageWarning(), storage)
     expect(record.restore(NOW)).toBeNull()

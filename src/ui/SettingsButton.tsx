@@ -32,11 +32,11 @@ function RestRow({ role }: { role: Role }) {
         )}
       </span>
       <span className="settings-stepper" role="group" aria-label={`Descanso de ${label}`}>
-        <button type="button" className="icon-btn" aria-label={`Menos 15 segundos de ${label}`} disabled={readOnly || seconds <= REST_MIN} onClick={() => step(-REST_STEP)}>
+        <button type="button" className="icon-btn" aria-label={`Menos ${REST_STEP} segundos de ${label}`} disabled={readOnly || seconds <= REST_MIN} onClick={() => step(-REST_STEP)}>
           −
         </button>
         <output className="settings-length">{restClock(seconds)}</output>
-        <button type="button" className="icon-btn" aria-label={`Mais 15 segundos de ${label}`} disabled={readOnly || seconds >= REST_MAX} onClick={() => step(REST_STEP)}>
+        <button type="button" className="icon-btn" aria-label={`Mais ${REST_STEP} segundos de ${label}`} disabled={readOnly || seconds >= REST_MAX} onClick={() => step(REST_STEP)}>
           +
         </button>
       </span>

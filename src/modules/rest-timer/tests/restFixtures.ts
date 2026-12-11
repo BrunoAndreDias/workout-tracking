@@ -4,7 +4,7 @@ import { emptyWorkouts } from '../../../domain/workouts.ts'
 import type { Exercise, SessionExercise, WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
 import { freshSettings } from '../../settings/settings.ts'
-import type { Rest, RestContext } from '../restTimer.ts'
+import type { Rest, RestAfter, RestContext } from '../restTimer.ts'
 
 const TODAY = date('2026-10-06')
 export const NOW = Date.UTC(2026, 9, 6, 18, 0, 0)
@@ -50,4 +50,9 @@ export const contextFor = (s: WorkoutSession, over: Partial<RestContext> = {}): 
 
 export const tick = (exerciseId: ExerciseId, index: number, done = true): SessionChange => ({ type: 'setSetDone', sessionId: S1, exerciseId, index, done })
 
-export const seconds = (rest: Rest | 'cancel' | 'keep'): number | string => (typeof rest === 'string' ? rest : (rest.endsAt - rest.startedAt) / 1000)
+export const KEEP: RestAfter = { kind: 'keep' }
+export const CANCEL: RestAfter = { kind: 'cancel' }
+
+export const started = (rest: Rest): RestAfter => ({ kind: 'start', rest })
+
+export const seconds = (next: RestAfter): number | string => (next.kind === 'start' ? (next.rest.endsAt - next.rest.startedAt) / 1000 : next.kind)

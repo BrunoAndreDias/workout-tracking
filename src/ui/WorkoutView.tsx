@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
@@ -6,9 +6,6 @@ import { daysOf } from '../domain/splits.ts'
 import { findDay, nameLookup } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange } from '../modules/block-state/index.ts'
-import type { WorkoutAction } from '../modules/page-data/pageData.ts'
-import { nudge, restAfter } from '../modules/rest-timer/restTimer.ts'
-import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
@@ -17,9 +14,8 @@ import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
 import { RestBar } from './RestBar.tsx'
 import { SettingsButton } from './SettingsButton.tsx'
-import { useSettings } from './settingsContext.ts'
 import { ThemeToggle } from './ThemeToggle.tsx'
-import { useRestSignals } from './useRestSignals.ts'
+import { useRest } from './useRest.ts'
 import { CheckIcon, PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
@@ -49,8 +45,6 @@ function BlockNotice({ block, changes: { entering, leaving }, exercises }: { blo
   )
 }
 
-const wallClock = (): number => Date.now()
-
 const TABS = [
   { id: 'log', label: 'Registo' },
   { id: 'plan', label: 'Plano de treino' },
@@ -64,12 +58,8 @@ export function WorkoutView({ date, today, onDate, restRecord }: Props) {
   const titleId = useId()
   const [tab, setTab] = useState<Tab>('log')
   const [adding, setAdding] = useState(false)
-  const [rest, setRest] = useState<Rest | null>(() => restRecord.restore(wallClock()))
-  useEffect(() => restRecord.save(rest), [restRecord, rest])
-  const clearRest = useCallback(() => setRest(null), [])
+  const { rest, dispatch: logDispatch, nudge, skip } = useRest(restRecord, today)
   const readOnly = useReadOnly()
-  const { rest: lengths, sound } = useSettings().state
-  const unlockSound = useRestSignals(rest, sound)
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
   const now = activePlan && blockState(activePlan, state.sessions, date)
@@ -82,17 +72,6 @@ export function WorkoutView({ date, today, onDate, restRecord }: Props) {
   const start = (day: WorkoutDay | null) => {
     dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId: day?.id ?? null })
     setAdding(false)
-  }
-  const logDispatch = (action: WorkoutAction) => {
-    if (action.type === 'setSetDone') {
-      const next = restAfter(action, { today, workouts: state, lengths, readOnly, running: rest, now: wallClock() })
-      if (next === 'cancel') setRest(null)
-      else if (next !== 'keep') {
-        unlockSound()
-        setRest(next)
-      }
-    }
-    dispatch(action)
   }
 
   const view = () => {
@@ -159,13 +138,7 @@ export function WorkoutView({ date, today, onDate, restRecord }: Props) {
                 )}
               </section>
             )}
-            <RestBar
-              rest={rest}
-              name={rest ? nameLookup(state.exercises)(rest.exerciseId) : ''}
-              onNudge={(seconds) => setRest(rest && nudge(rest, seconds, wallClock()))}
-              onSkip={clearRest}
-              onGone={clearRest}
-            />
+            <RestBar rest={rest} name={rest ? nameLookup(state.exercises)(rest.exerciseId) : ''} onNudge={nudge} onSkip={skip} />
           </>
         )
     }

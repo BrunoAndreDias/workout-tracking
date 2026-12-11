@@ -157,12 +157,17 @@ _Avoid_: Rep set, entry; "filled" for done
 
 **Rest** (Descanso):
 The pause between two sets, counted down in a bar at the bottom of Treino → Registo, started by ticking a set done.
-Its length comes from the Exercise's Role, worked out at the tick and never stored ([ADR-0051](docs/adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00.
+Its length comes from the Exercise's Role, worked out at the tick and never stored ([ADR-0051](docs/adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
 The Role is the Planned Exercise's when the session's Workout Day still exists and plans the Exercise, otherwise the starting Role.
 A new tick starts a new Rest, and un-ticking the set that started it cancels it.
 None starts after the session's last pending set, for Cardio, on an earlier date, or read-only.
 At zero the bar says "Vai!" and hides a few seconds later.
 _Avoid_: Timer, interval, break
+
+**Settings** (Definições):
+The user's choices, in a Store of their own: the Rest length of each Role, 0:15 to 10:00 in 15 s steps, and whether a Rest beeps (Som, on by default).
+They open from the ⚙ button beside the theme button. A changed length shows "Alterado", and Repor puts its default back.
+_Avoid_: Preferences, config, options
 
 **Cardio** (Cardio):
 Time spent on cardio, in whole minutes, with no activity, distance, pace or intensity.

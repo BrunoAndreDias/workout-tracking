@@ -214,3 +214,13 @@
 .rest-ended .rest-btn { color: inherit; }
 .rest-ended .rest-btn:hover { background: var(--accent-dark); }
 .page:has(.rest-bar:not(.rest-idle)) .sync-lines { bottom: calc(var(--fab-inset) + 64px + 12px); }
+
+/* Definições panel. */
+.settings-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.settings-rests { margin: 12px 0 0; padding: 0; list-style: none; }
+.settings-rest { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--rule); padding: 8px 0; }
+.settings-changed { display: flex; align-items: center; gap: 8px; }
+.settings-changed .link-btn { min-height: 28px; padding: 0; font-size: 13px; }
+.settings-stepper { display: flex; align-items: center; flex: none; }
+.settings-stepper .icon-btn { width: 44px; height: 44px; font-size: 20px; color: var(--ink-2); }
+.settings-length { min-width: 3.5ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }

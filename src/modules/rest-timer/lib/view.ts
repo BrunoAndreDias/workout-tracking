@@ -11,13 +11,13 @@ interface RestView {
   readonly phase: RestPhase
 }
 
-const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+export const restClock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
 export function restView(rest: Rest, now: number): RestView {
   const left = rest.endsAt - now
   if (left <= 0) return { label: 'Vai!', secondsLeft: 0, fraction: 0, phase: left > -ENDED_FOR_MS ? 'ended' : 'gone' }
   const secondsLeft = Math.ceil(left / 1000)
-  return { label: clock(secondsLeft), secondsLeft, fraction: Math.min(1, left / rest.total), phase: 'counting' }
+  return { label: restClock(secondsLeft), secondsLeft, fraction: Math.min(1, left / rest.total), phase: 'counting' }
 }
 
 export function nudge(rest: Rest, seconds: number, now: number): Rest | null {

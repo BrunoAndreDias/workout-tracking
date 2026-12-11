@@ -1,6 +1,6 @@
 # Rest bar
 
-Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the screen, a region named `Descanso`, counts down from the length of the Exercise's Role (Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00). It names the Exercise and has `−15`, `+15`, `Saltar` and a thin progress line. At zero it turns to the accent colour, says `Vai!`, and hides itself 4 seconds later. The rules live in the Rest Timer module (`src/modules/rest-timer/`); the bar is `src/ui/RestBar.tsx`, and `WorkoutView` holds the running Rest.
+Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the screen, a region named `Descanso`, counts down from the length of the Exercise's Role (by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00; changed in [Definições](settings.md)). It names the Exercise and has `−15`, `+15`, `Saltar` and a thin progress line. At zero it turns to the accent colour, says `Vai!`, and hides itself 4 seconds later. The rules live in the Rest Timer module (`src/modules/rest-timer/`); the bar is `src/ui/RestBar.tsx`, and `WorkoutView` holds the running Rest.
 
 ## Sub-features
 
@@ -36,4 +36,4 @@ Preconditions:
 
 - With an installed clock that is paused, nothing redraws until `runFor`; the bar reads the time from `Date.now()` on each animation frame.
 - Without the feedback button (`WORKOUT_TEST=1`), the bar leaves an empty gap on its right where that button sits in `npm run show`.
-- No settings, sound, wake lock or reload survival yet: a reload drops the Rest.
+- No sound, wake lock or reload survival yet: a reload drops the Rest.

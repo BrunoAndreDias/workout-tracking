@@ -7,7 +7,7 @@ import { findDay, nameLookup } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange } from '../modules/block-state/index.ts'
 import type { WorkoutAction } from '../modules/page-data/pageData.ts'
-import { DEFAULT_REST_LENGTHS, nudge, restAfter } from '../modules/rest-timer/restTimer.ts'
+import { nudge, restAfter } from '../modules/rest-timer/restTimer.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
@@ -15,6 +15,8 @@ import { EquipmentView } from './EquipmentView.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
 import { RestBar } from './RestBar.tsx'
+import { SettingsButton } from './SettingsButton.tsx'
+import { useSettings } from './settingsContext.ts'
 import { ThemeToggle } from './ThemeToggle.tsx'
 import { CheckIcon, PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -62,6 +64,7 @@ export function WorkoutView({ date, today, onDate }: Props) {
   const [rest, setRest] = useState<Rest | null>(null)
   const clearRest = useCallback(() => setRest(null), [])
   const readOnly = useReadOnly()
+  const lengths = useSettings().state.rest
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
   const now = activePlan && blockState(activePlan, state.sessions, date)
@@ -77,7 +80,7 @@ export function WorkoutView({ date, today, onDate }: Props) {
   }
   const logDispatch = (action: WorkoutAction) => {
     if (action.type === 'setSetDone') {
-      const next = restAfter(action, { today, workouts: state, lengths: DEFAULT_REST_LENGTHS, readOnly, running: rest, now: wallClock() })
+      const next = restAfter(action, { today, workouts: state, lengths, readOnly, running: rest, now: wallClock() })
       if (next === 'cancel') setRest(null)
       else if (next !== 'keep') setRest(next)
     }
@@ -171,6 +174,7 @@ export function WorkoutView({ date, today, onDate }: Props) {
             </button>
           ))}
         </nav>
+        <SettingsButton />
         <ThemeToggle />
       </div>
 

@@ -1,3 +1,3 @@
-export { DEFAULT_REST_LENGTHS, restAfter } from './lib/after.ts'
+export { restAfter } from './lib/after.ts'
 export type { Rest, RestContext } from './lib/after.ts'
-export { nudge, restView } from './lib/view.ts'
+export { nudge, restClock, restView } from './lib/view.ts'

@@ -3,7 +3,7 @@ import type { ExerciseId } from '../../../domain/types.ts'
 import { emptyWorkouts } from '../../../domain/workouts.ts'
 import type { Exercise, SessionExercise, WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
-import { DEFAULT_REST_LENGTHS } from '../restTimer.ts'
+import { freshSettings } from '../../settings/settings.ts'
 import type { Rest, RestContext } from '../restTimer.ts'
 
 const TODAY = date('2026-10-06')
@@ -41,7 +41,7 @@ export const workouts = (s: WorkoutSession, withPlan = true): WorkoutState => ({
 export const contextFor = (s: WorkoutSession, over: Partial<RestContext> = {}): RestContext => ({
   today: TODAY,
   workouts: workouts(s),
-  lengths: DEFAULT_REST_LENGTHS,
+  lengths: freshSettings().rest,
   readOnly: false,
   running: null,
   now: NOW,

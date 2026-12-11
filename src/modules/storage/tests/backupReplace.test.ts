@@ -4,7 +4,9 @@ import { freshEquipment } from '../../../domain/equipment.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { fullStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
-import { EMPTY, filled, SUPINO_EXERCISE } from './backupFixtures.ts'
+import { EMPTY, filled, parsed, SUPINO_EXERCISE } from './backupFixtures.ts'
+import { freshSettings } from '../../settings/settings.ts'
+import { settingsAfter } from '../../settings/settingsAfter.ts'
 import { recordWrites } from './recordWrites.ts'
 
 describe('replacing everything keeps a copy of what it replaces', () => {
@@ -20,7 +22,7 @@ describe('replacing everything keeps a copy of what it replaces', () => {
     const writes = recordWrites(storage)
     expect(page.restore({ ...EMPTY, exercises: [SUPINO_EXERCISE] }, 'replace')).toEqual({ ok: true })
     expect(copiesOf(storage.data)).toEqual(STORE_ADDRESSES.map((key) => [key, old[key]]))
-    expect(writes.slice(0, 4).every((k) => k.includes(':replaced:'))).toBe(true)
+    expect(writes.slice(0, STORE_ADDRESSES.length).every((k) => k.includes(':replaced:'))).toBe(true)
     expect(page.loadAll().equipment).toEqual(freshEquipment())
   })
 
@@ -64,5 +66,18 @@ describe('replacing everything keeps a copy of what it replaces', () => {
     const page = openOn(storage)
     expect(page.restore({ ...EMPTY, exercises: [{ id: ids.exercise('ex-remo'), name: 'Remo' }] }, 'merge')).toEqual({ ok: true })
     expect(copiesOf(storage.data)).toEqual([])
+  })
+})
+
+describe('replacing the settings', () => {
+  it('takes the file’s settings, and the defaults from a file without them', () => {
+    const storage = filled()
+    const theirs = settingsAfter({ type: 'setRestLength', role: 'abs', seconds: 30 })
+    expect(openOn(storage).restore({ ...EMPTY, settings: theirs }, 'replace')).toEqual({ ok: true })
+    expect(openOn(storage).loadAll().settings).toEqual(theirs)
+    const { file } = openOn(filled()).exportBackup(new Date())
+    const { settings: _, ...withoutSettings } = file.stores
+    expect(openOn(storage).restore(parsed({ ...file, stores: withoutSettings }), 'replace')).toEqual({ ok: true })
+    expect(openOn(storage).loadAll().settings).toEqual(freshSettings())
   })
 })

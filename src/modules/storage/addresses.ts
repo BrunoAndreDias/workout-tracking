@@ -3,6 +3,7 @@ export const STORE_ADDRESS = {
   workoutPlans: 'workout-tracking:workout-plans',
   workoutSessions: 'workout-tracking:workout-sessions',
   equipment: 'workout-tracking:equipment',
+  settings: 'workout-tracking:settings',
 } as const
 
 export type StoreAddress = (typeof STORE_ADDRESS)[keyof typeof STORE_ADDRESS]

@@ -170,6 +170,11 @@ jobs:
           gh issue comment "$ISSUE_NUMBER" --body-file /tmp/handoff.md
           gh issue edit "$ISSUE_NUMBER" --add-label "needs-a-human"
 
+      - name: Merge the latest main in
+        id: main
+        if: steps.built.outputs.built == 'true'
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-merge-main@main
+
       - name: Run npm run check
         if: steps.built.outputs.built == 'true'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
@@ -204,6 +209,8 @@ jobs:
         if: steps.built.outputs.built == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          MAIN_STATE: ${{ steps.main.outputs.state }}
+          CONFLICTS: ${{ steps.main.outputs.conflicts }}
         run: |
           set -euo pipefail
           title="$(gh issue view "$ISSUE_NUMBER" --json title --jq .title)"
@@ -213,6 +220,10 @@ jobs:
             echo "---"
             echo ""
             echo "Closes #${ISSUE_NUMBER}. Built unattended by [this run](${RUN_URL}); \`npm run check\` passed."
+            if [ "$MAIN_STATE" = "conflict" ]; then
+              files="$(printf '%s' "$CONFLICTS" | sed 's/,/`, `/g')"
+              echo "\`main\` moved during the run and conflicts with this branch in \`${files}\`. \`agent:merge\` resolves the conflicts before it merges."
+            fi
             echo "The reviewer has been asked to read it. It stays a draft until the verdict is posted."
           } >> "$body_file"
           shopt -s nullglob

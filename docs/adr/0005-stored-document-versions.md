@@ -1,6 +1,6 @@
 # Stored documents migrate forward, and a plan that can't is dropped only from old versions
 
-**Deprecated** on 2026-12-03. Its two rules, reading older versions forward and when a plan is dropped or refused, are in `docs/glossary-storage.md` (Store). The version history lives in `src/domain/workoutStorage.ts`. The record below is kept for its reasons and is not maintained.
+**Deprecated** on 2026-12-03. Its two rules, reading older versions forward and when a plan is dropped or refused, are in `docs/glossary-storage.md` (Store). The version history lives beside each reader: `src/modules/workout-session/lib/document.ts` for Workout Sessions, `src/modules/workout-plan/lib/document.ts` for Workout Plans and `src/domain/workoutStorage.ts` for Exercises. The record below is kept for its reasons and is not maintained.
 
 Every stored document carries a version, and loading reads each older version forward instead of rejecting it, keeping the old text under `:migrated:` first.
 

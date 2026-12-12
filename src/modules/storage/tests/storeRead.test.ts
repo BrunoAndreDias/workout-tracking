@@ -4,7 +4,7 @@ import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { failingStorage } from '../testing.ts'
 import { openOn } from './pages.ts'
-import { storedSessions } from '../../../domain/workoutFixtures.ts'
+import { storedSessions } from '../../workout-session/testing.ts'
 
 const ADDRESS = STORE_ADDRESS.exercises
 const SAVED = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"}]}`

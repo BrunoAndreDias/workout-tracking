@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { date, session, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { chartRows } from '../index.ts'
 import { BENCH, benchSet, rowsOf } from './fixtures.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 
 describe('chartRows: planned sets', () => {
   it('lists the sets the plan asked for each week, from the Training Block the week fell in', () => {

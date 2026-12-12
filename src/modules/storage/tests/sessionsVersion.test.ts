@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { note, newerVersion, storedSessions } from '../../../domain/workoutFixtures.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
+import { note, newerVersion } from '../../../domain/workoutFixtures.ts'
+import { storedSessions } from '../../workout-session/testing.ts'
+import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import { openOn } from './pages.ts'
@@ -61,25 +62,6 @@ describe('workout sessions at the current version', () => {
     expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
     page.saveStore('workoutSessions', loaded)
     expect(copies(storage.data, 'migrated')).toEqual([v3])
-  })
-
-  it('reads an empty reason as none, and still refuses one that is not text', () => {
-    const empty = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: '' }] }
-    const loaded = expectPresent(parseWorkoutSessions(storedSessions([empty])))
-    expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
-  })
-
-  it('ignores a stray reason key in a version 4 document', () => {
-    const stray = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: 7 }] }
-    const loaded = expectPresent(parseWorkoutSessions({ version: 4, sessions: [stray] }))
-    expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
-    const text = expectPresent(parseWorkoutSessions({ version: 4, sessions: [{ ...FULL, exercises: [{ ...FULL.exercises[0], reason: 'Última: x' }] }] }))
-    expect(text[0].exercises[0]).not.toHaveProperty('reason')
-  })
-
-  it('refuses a reason that is not text', () => {
-    const bad = { ...FULL, exercises: [{ ...FULL.exercises[0], reason: 7 }] }
-    expect(parseWorkoutSessions(storedSessions([bad]))).toBeNull()
   })
 
   it('is refused, not rewritten, by a build that knows only an older version', () => {

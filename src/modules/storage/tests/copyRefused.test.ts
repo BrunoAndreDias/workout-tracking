@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { fullStorage } from '../testing.ts'
 import type { WorkoutSession } from '../../../domain/workouts.ts'
-import { ids, date, newerVersion, storedSessions } from '../../../domain/workoutFixtures.ts'
+import { ids, date, newerVersion } from '../../../domain/workoutFixtures.ts'
+import { storedSessions } from '../../workout-session/testing.ts'
 import { openOn } from './pages.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 
 const ADDRESS = STORE_ADDRESS.workoutSessions
 const SESSIONS_V1 = JSON.stringify({ version: 1, sessions: [{ id: 's1', date: '2026-10-05', workoutDayId: null, exercises: [], notes: 'Bom treino' }] })

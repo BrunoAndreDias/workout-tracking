@@ -87,9 +87,10 @@ The plan's row reads "Rever: N semanas feitas".
 _Avoid_: Rotation, expiry
 
 **Estimated 1RM** (1RM estimado):
-The most kg a set suggests could be lifted once, by Epley: kg × (1 + (reps + RIR) / 30), with the reps alone when no RIR was logged.
+The most kg a set suggests could be lifted once, by Epley: kg × (1 + (reps + RIR) / 30).
 A bodyweight set has none.
-The Suggested Target uses the same estimate to re-work the reps at a new load, and the dashboard on goku charts it per Exercise ([ADR-0040](docs/adr/0040-charts-read-a-chart-database-never-treinos.md)).
+The dashboard on goku charts it per Exercise, with the reps alone when no RIR was logged ([ADR-0040](docs/adr/0040-charts-read-a-chart-database-never-treinos.md)).
+The Suggested Target uses it to re-work the reps at a new load, counting a set with no RIR logged at the low end of the RIR Target it aimed at ([ADR-0002](docs/adr/0002-suggested-target-follows-the-rir-table.md)).
 
 **Role** (Função):
 What a Planned Exercise does in its day: Principal (the main lift, 6–8 reps), Secundário (8–10), Isolamento (10–15) or Abs (10–15), each 3 sets by default.

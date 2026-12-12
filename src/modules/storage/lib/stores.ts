@@ -7,7 +7,9 @@ import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { isRetiredPlans, parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { planExerciseIds, sessionExerciseIds, unknownExerciseId } from '../../../domain/workouts.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
+import type { ExerciseId } from '../../../domain/types.ts'
 import { freshSettings, parseSettings, SETTINGS_SCHEMA_VERSION, settingsToDoc } from '../../settings/settings.ts'
 import type { Settings } from '../../settings/settings.ts'
 
@@ -133,6 +135,20 @@ function isRepaired<T>(def: StoreDef<T>, doc: unknown, value: T): boolean {
 export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData {
   const at = <N extends StoreName>(name: N): AppData[N] => fn(name, storeDef(name))
   return { exercises: at('exercises'), workoutPlans: at('workoutPlans'), workoutSessions: at('workoutSessions'), equipment: at('equipment'), settings: at('settings') }
+}
+
+type ReferringStore = 'workoutPlans' | 'workoutSessions'
+
+export function withKnownExercises(data: AppData, refuse: (name: ReferringStore, id: ExerciseId) => void): AppData {
+  const inPlans = unknownExerciseId(data.exercises, planExerciseIds(data.workoutPlans.plans))
+  const inSessions = unknownExerciseId(data.exercises, sessionExerciseIds(data.workoutSessions))
+  if (inPlans !== undefined) refuse('workoutPlans', inPlans)
+  if (inSessions !== undefined) refuse('workoutSessions', inSessions)
+  return {
+    ...data,
+    workoutPlans: inPlans === undefined ? data.workoutPlans : STORES.workoutPlans.fresh(),
+    workoutSessions: inSessions === undefined ? data.workoutSessions : STORES.workoutSessions.fresh(),
+  }
 }
 
 type DocumentRead<T> =

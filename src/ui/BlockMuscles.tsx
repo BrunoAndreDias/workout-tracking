@@ -8,7 +8,7 @@ import type { MuscleVolume } from '../domain/muscles.ts'
 import { ratioText } from '../domain/numbers.ts'
 import { rankedVolumes, REFERENCE_RANGE, volumeNotes, volumeZone } from '../domain/volume.ts'
 import type { VolumeNote, VolumeZone } from '../domain/volume.ts'
-import { nameLookup } from '../domain/workouts.ts'
+import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutState } from '../domain/workouts.ts'
 import { HALVES, regionsOf } from './bodyHalves.ts'
 import { FIGURE_BOX, MIRROR, SIDE_LABEL } from './bodyShape.ts'
@@ -121,7 +121,7 @@ function noteText(note: VolumeNote): string {
 export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[]; exercises: WorkoutState['exercises'] }) {
   const titleId = useId()
   const [selected, setSelected] = useState<Muscle | null>(null)
-  const { muscles, ungrouped } = blockMuscles(days, nameLookup(exercises))
+  const { muscles, ungrouped } = blockMuscles(days, knownNames(exercises))
   const ranked = rankedVolumes(muscles)
   const untrained = muscles.filter((m) => m.sets === 0)
   const most = ranked[0]?.sets ?? 0

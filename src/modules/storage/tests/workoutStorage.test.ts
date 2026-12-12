@@ -5,7 +5,7 @@ import { parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-p
 import { memoryStorage } from '../memoryStorage.ts'
 import { ids, newerVersion, storedSessions } from '../../../domain/workoutFixtures.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
-import { openOn } from './pages.ts'
+import { openOn, storedExercises } from './pages.ts'
 
 const SET = { done: true, kg: 62.5, reps: 8, rir: 2 }
 const SESSION = {
@@ -59,7 +59,7 @@ describe('workout storage', () => {
   })
 
   it('reads back a session’s end feel and After-effects', () => {
-    const storage = memoryStorage({})
+    const storage = memoryStorage(storedExercises('e1'))
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions({ ...SESSION, feel: 4, after: AFTER }))))
     expect(page.loadAll().workoutSessions).toEqual([{ ...SESSION, feel: 4, after: AFTER }])
@@ -72,7 +72,7 @@ describe('workout storage', () => {
 
   it('reads back a kept target that aimed at a RIR range, and one without `rirMax` as a single RIR', () => {
     const ranged = { ...SESSION, exercises: [{ ...SESSION.exercises[0], target: { kg: 10, reps: 12, rir: 1, rirMax: 3 } }] }
-    const storage = memoryStorage({})
+    const storage = memoryStorage(storedExercises('e1'))
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(ranged, { ...SESSION, id: 's2' }))))
     expect(page.loadAll().workoutSessions).toEqual([ranged, { ...SESSION, id: 's2' }])
@@ -81,7 +81,7 @@ describe('workout storage', () => {
 
   it('reads back a kept light target', () => {
     const light = { ...SESSION, exercises: [{ ...SESSION.exercises[0], target: { kg: 10, reps: 12, rir: 3, rirMax: 5, light: true } }] }
-    const storage = memoryStorage({})
+    const storage = memoryStorage(storedExercises('e1'))
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(light))))
     expect(page.loadAll().workoutSessions).toEqual([light])

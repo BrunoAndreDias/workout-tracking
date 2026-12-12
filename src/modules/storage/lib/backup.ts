@@ -4,7 +4,7 @@ import type { BrowserStorage, StorageLike } from './persistence.ts'
 import type { SaveReport, StorageWarningReporter } from './warning.ts'
 import { STORE_ADDRESSES } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
-import { mapStores, readStoreFrom, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import { mapStores, readStoreFrom, storeDef, STORE_NAMES, STORES, withKnownExercises } from './stores.ts'
 import type { AppData, StoreName } from './stores.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { mergeEquipment } from '../../../domain/equipment.ts'
@@ -72,7 +72,11 @@ export function parseBackup(raw: unknown): Outcome<AppData> {
     return fresh()
   })
   if (invalidLabel !== undefined) return fail(invalidStore(invalidLabel))
-  return succeed(data)
+  let brokenLabel: string | undefined
+  withKnownExercises(data, (name) => {
+    brokenLabel ??= STORES[name].label
+  })
+  return brokenLabel === undefined ? succeed(data) : fail(invalidStore(brokenLabel))
 }
 
 function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppData, 'exercises' | 'workoutPlans' | 'workoutSessions'>> {

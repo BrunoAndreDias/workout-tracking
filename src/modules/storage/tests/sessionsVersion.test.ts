@@ -5,7 +5,7 @@ import { note, newerVersion, storedSessions } from '../../../domain/workoutFixtu
 import { WORKOUT_SESSIONS_SCHEMA_VERSION, parseWorkoutSessions } from '../../../domain/workoutStorage.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
-import { openOn } from './pages.ts'
+import { openOn, storedExercises } from './pages.ts'
 
 const ADDRESS = STORE_ADDRESS.workoutSessions
 const copies = (data: Record<string, string>, kind: 'migrated' | 'unreadable') =>
@@ -33,7 +33,7 @@ const FULL = {
 
 describe('workout sessions at the current version', () => {
   it('saves every optional key and reads each one back', () => {
-    const storage = memoryStorage({})
+    const storage = memoryStorage(storedExercises('e1'))
     const page = openOn(storage)
     page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(storedSessions([FULL]))))
     expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
@@ -44,7 +44,7 @@ describe('workout sessions at the current version', () => {
     const { reason: _reason, ...withoutReason } = FULL.exercises[0]
     const old = { ...FULL, exercises: [withoutReason] }
     const v4 = JSON.stringify({ version: 4, sessions: [old] })
-    const storage = memoryStorage({ [ADDRESS]: v4 })
+    const storage = memoryStorage({ ...storedExercises('e1'), [ADDRESS]: v4 })
     const page = openOn(storage)
     const loaded = page.loadAll().workoutSessions
     expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
@@ -55,7 +55,7 @@ describe('workout sessions at the current version', () => {
 
   it('reads a version 3 document with all its keys but the reason, keeping its text aside before saving it at the current version', () => {
     const v3 = JSON.stringify({ version: 3, sessions: [FULL] })
-    const storage = memoryStorage({ [ADDRESS]: v3 })
+    const storage = memoryStorage({ ...storedExercises('e1'), [ADDRESS]: v3 })
     const page = openOn(storage)
     const loaded = page.loadAll().workoutSessions
     expect(loaded[0].exercises[0]).not.toHaveProperty('reason')

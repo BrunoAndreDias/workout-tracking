@@ -108,8 +108,8 @@ export function parseWorkoutPlans(raw: unknown): WorkoutPlanState | null {
   const parsed = parseList(raw.plans, (r) => parsePlan(r, version))
   if (!parsed || !(raw.activePlanId === null || isWorkoutPlanId(raw.activePlanId))) return null
   const plans = withDefaultNames(parsed, defaultPlanName).map(typedPlan)
-  if (plans.includes(null)) return null
-  const state = { plans: plans.filter((p) => p !== null), activePlanId: raw.activePlanId }
+  if (!plans.every((p) => p !== null)) return null
+  const state = { plans, activePlanId: raw.activePlanId }
   return brokenPlanRule(state) === null ? state : null
 }
 

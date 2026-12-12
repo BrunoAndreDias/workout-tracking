@@ -3,7 +3,7 @@ import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { MAX_TYPED } from '../domain/numbers.ts'
 import type { WorkoutSessionId } from '../domain/types.ts'
-import { nameLookup } from '../domain/workouts.ts'
+import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import { describeSession } from '../modules/workout-session/sessionCard.ts'
 import type { ExerciseRow } from '../modules/workout-session/sessionCard.ts'
@@ -31,7 +31,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const readOnly = useReadOnly()
-  const nameOf = nameLookup(exercises)
+  const nameOf = knownNames(exercises)
   const { rows, tally } = describeSession(session, day, nameOf)
   const { done, total, cardioMinutes, muscles } = tally
   const sessionId = session.id

@@ -15,7 +15,8 @@ const V4_PLANS = JSON.stringify({
   plans: [{ id: 'p4', name: 'Antigo', split: 'ppf', blocks: [{ id: 'b4', name: 'Bloco A', weeks: 6, light: false, days: ['d1', 'd2', 'd3'].map((id) => ({ id, name: id, exercises: [] })) }], start: null }],
   activePlanId: 'p4',
 })
-const V5_STATE = plansToDoc(plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], NO_PLANS))
+const V5 = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], NO_PLANS)
+const V5_STATE = plansToDoc(V5)
 const asideAs = (storage: { data: Record<string, string> }, kind: 'unreadable' | 'unsynced') =>
   Object.entries(storage.data)
     .filter(([k]) => k.startsWith(`${PLANS}:${kind}:`))
@@ -53,7 +54,9 @@ describe('Workout Plans at version 5 and a copy still on version 4', () => {
     const first = memoryStorage({})
     const firstWarning = createStorageWarning()
     const firstSync = await startSync({ storage: first, warning: firstWarning, server, ...SYNC_TIMINGS, debounceMs: 10 })
-    createStorageSession(firstSync.storage, firstWarning).saveStore('workoutPlans', V5_STATE)
+    const firstPage = createStorageSession(firstSync.storage, firstWarning)
+    firstPage.saveStore('exercises', V5.exercises)
+    firstPage.saveStore('workoutPlans', V5_STATE)
     await firstSync.flush()
     const later = memoryStorage({ [PLANS]: V4_PLANS })
     const warning = createStorageWarning()

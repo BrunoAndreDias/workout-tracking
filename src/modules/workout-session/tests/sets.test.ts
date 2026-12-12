@@ -108,7 +108,11 @@ describe('a set refuses what the store would not read', () => {
     for (const rir of [-1, 11, 1.5]) expect(refusal(one, chip(0, rir))).toBe('RIR is whole, 0 to 10')
   })
 
-  it('names the bad value before the missing set, for kg, reps and RIR alike', () => {
-    expect([kg(3, -1), reps(3, -1), chip(3, -1)].map((change) => refusal(one, change))).toEqual(['kg are 0 to 9999, or none', 'reps are whole, 0 to 9999, or none', 'RIR is whole, 0 to 10'])
+  it('names the missing set before the bad value, for kg, reps and RIR alike', () => {
+    for (const change of [kg(3, -1), reps(3, -1), chip(3, -1)]) expect(refusal(one, change)).toBe('the set is in its Exercise')
+  })
+
+  it('refuses kg that round up past 9999', () => {
+    expect(refusal(one, kg(0, 9999.996))).toBe('kg are 0 to 9999, or none')
   })
 })

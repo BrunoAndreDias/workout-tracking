@@ -128,7 +128,7 @@ A session also has free-text notes: one Timed Note about the workout as a whole,
 The session names the muscle groups its done sets trained, with their sets.
 At its end the user may rate how it felt ("No fim do treino") on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects.
 A date may hold more than one session.
-One module, Workout Session, holds the rules for logging a session and what its card shows ([ADR-0043](docs/adr/0043-session-rules-live-in-the-workout-session-module.md)).
+One module, Workout Session, holds the rules for logging a session and what its card shows ([ADR-0043](docs/adr/0043-session-rules-live-in-the-workout-session-module.md)), and one check refuses both a session change and a stored session that breaks them ([ADR-0053](docs/adr/0053-the-workout-session-module-reads-the-sessions-document.md)).
 Treino → Registo shows one date at a time; tapping it opens a calendar of its month, which browses any month, marks each date holding a session with a done set or a counted Cardio with its Workout Day, or "Cardio" when the Cardio is all it counts, and how it felt at the end, and opens today or an earlier date, never a later one.
 _Avoid_: Workout (as a type name), training log
 

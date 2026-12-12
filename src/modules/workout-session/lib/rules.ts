@@ -9,6 +9,12 @@ export const SESSION_RULES = {
   cardio: 'the session has a Cardio',
   cardioMinutes: 'logged Cardio minutes are whole, 0 to 9999, or none',
   afterEffectFits: 'an After-effect is dated after its session, on the session or one of its Exercises',
+  target: 'a target’s kg, reps and RIR are in range, and its RIR range runs upward',
+  onceInSession: 'an Exercise appears once in a session',
+  oneAfterEffect: 'one After-effect per date and Exercise',
+  cardioPlace: 'a Cardio sits among the session’s rows',
+  sessionIds: 'session ids are unique',
+  storedShape: 'a stored document has a version this app reads and the stored shape',
 } as const
 
 export type SessionRule = (typeof SESSION_RULES)[keyof typeof SESSION_RULES]

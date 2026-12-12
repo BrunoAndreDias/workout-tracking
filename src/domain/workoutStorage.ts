@@ -19,7 +19,7 @@ export function parseList<T>(raw: unknown, parse: (raw: unknown, index: number) 
   return items
 }
 
-export function parseUniqueList<T>(raw: unknown, parse: (raw: unknown) => T | null, key: (item: T) => string): T[] | null {
+function parseUniqueList<T>(raw: unknown, parse: (raw: unknown) => T | null, key: (item: T) => string): T[] | null {
   const items = parseList(raw, parse)
   return items && new Set(items.map(key)).size === items.length ? items : null
 }

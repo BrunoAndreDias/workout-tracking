@@ -6,7 +6,7 @@ import { newerVersion } from '../../../domain/workoutFixtures.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
-import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
+import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
 
 const copies = (data: Record<string, string>, key: string) => Object.entries(data).filter(([k]) => k.startsWith(`${key}:unreadable:`))
 

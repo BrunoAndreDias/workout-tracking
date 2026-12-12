@@ -7,6 +7,5 @@ describe('fixture brands', () => {
     expect(() => at('2026-02-30T18:00:00')).toThrow()
     expect(() => at('2026-02-28 18:00')).toThrow()
     expect(() => ids.plan('')).toThrow()
-    expect(() => ids.material('elasticos')).toThrow()
   })
 })

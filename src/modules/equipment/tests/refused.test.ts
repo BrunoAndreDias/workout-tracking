@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { changeEquipment } from './equipment.ts'
-import type { EquipmentAction } from './equipment.ts'
-import { CASA, ELASTICOS, ids, material } from './workoutFixtures.ts'
+import { changeEquipment, isNameTaken } from '../equipmentChange.ts'
+import type { EquipmentAction } from '../equipmentChange.ts'
+import { CASA, ELASTICOS, material, materialId } from '../testing.ts'
+import { GINASIO } from './equipmentFixtures.ts'
 
-const UNKNOWN = ids.material('mat:nada')
-const GINASIO = ids.gym('gym-ginasio')
+const UNKNOWN = materialId('mat:nada')
 const state = material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' })
 
 function expectRefused(action: EquipmentAction, rule: string) {
@@ -43,12 +43,19 @@ describe('a Material or Local change says why it is refused', () => {
     expectRefused({ type: 'renameCustom', id: ELASTICOS, name: 'Barra' }, 'Material names are unique, ignoring case')
   })
 
+  it('only a Material named like another is a taken name', () => {
+    expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: 'Barra' }))).toBe(true)
+    expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: '' }))).toBe(false)
+    expect(isNameTaken(changeEquipment(state, { type: 'addGym', gymId: GINASIO, name: 'casa' }))).toBe(false)
+    expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: 'Elásticos' }))).toBe(false)
+  })
+
   it('a Local named like another is accepted, since Locais may share a name', () => {
     expect(changeEquipment(state, { type: 'addGym', gymId: GINASIO, name: 'casa' }).kind).toBe('accepted')
   })
 
   it('switching to a Local that is not there', () => {
-    expectRefused({ type: 'setActiveGym', gymId: GINASIO }, 'the active Local exists')
+    expectRefused({ type: 'setActiveGym', gymId: GINASIO }, 'the active Local exists, or is none')
   })
 
   it('a change to a Local that is not there', () => {

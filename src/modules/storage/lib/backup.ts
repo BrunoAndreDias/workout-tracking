@@ -7,14 +7,14 @@ import type { StoreAddress } from '../addresses.ts'
 import { mapStores, readStoreFrom, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreName } from './stores.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
-import { mergeEquipment } from '../../../domain/equipment.ts'
+import { mergeEquipment } from '../../equipment/equipmentMerge.ts'
 import { findExercise } from '../../../domain/names.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import { withIdsMapped } from '../../../domain/ids.ts'
 import { mergePlans } from '../../workout-plan/plansMerge.ts'
 import type { Exercise } from '../../../domain/workouts.ts'
-import { APPLY_FAILED, clashError, COPY_FAILED, invalidStore, NO_STORES, NOT_A_BACKUP, PLANS_CLASH, RESTORE_FAILED, UNKNOWN_VERSION, UNREAD } from './messages.ts'
+import { APPLY_FAILED, clashError, COPY_FAILED, EQUIPMENT_CLASH, invalidStore, NO_STORES, NOT_A_BACKUP, PLANS_CLASH, RESTORE_FAILED, UNKNOWN_VERSION, UNREAD } from './messages.ts'
 
 const BACKUP_APP = 'workout-tracking'
 const BACKUP_VERSION = 1
@@ -121,7 +121,9 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
 function mergeBackup(current: AppData, incoming: AppData): Outcome<AppData> {
   const workouts = mergeWorkouts(current, incoming)
   if (!workouts.ok) return workouts
-  return succeed({ ...workouts.value, equipment: mergeEquipment(current.equipment, incoming.equipment), settings: current.settings })
+  const equipment = mergeEquipment(current.equipment, incoming.equipment)
+  if (equipment.kind === 'refused') return fail(EQUIPMENT_CLASH)
+  return succeed({ ...workouts.value, equipment: equipment.equipment, settings: current.settings })
 }
 
 export type ApplyMode = 'merge' | 'replace'

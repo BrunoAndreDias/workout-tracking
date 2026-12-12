@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../../storage/addresses.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
-import { CASA } from '../../../domain/workoutFixtures.ts'
-import { BENCH, openPage, P1, PLANS_DOC, serverWithData, SETTINGS_DOC } from './fakeBrowser.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
+import { CASA } from '../../equipment/testing.ts'
+import { BENCH, openPage, P1, PLANS_DOC, serverWithData, SETTINGS_DOC } from './fakeBrowser.ts'
 import { memoryStoreServer } from '../../store-server/testing.ts'
 
 afterEach(() => vi.restoreAllMocks())

@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
 import { cliArgs, optionalPort } from './cliArgs.ts'
+import { answersWith } from './testServerIdentity.mjs'
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -45,15 +46,6 @@ const portTaken = (port) =>
     probe.once('error', (e) => (e.code === 'EADDRINUSE' ? resolve(true) : reject(e)))
     probe.listen(Number(port), '127.0.0.1', () => probe.close(() => resolve(false)))
   })
-
-async function answersWith(url, db) {
-  try {
-    const reply = await fetch(`${url}api/test-server`, { signal: AbortSignal.timeout(1000) })
-    return reply.ok && (await reply.json()).db === db
-  } catch {
-    return false
-  }
-}
 
 function killGroup(pid) {
   if (pid === undefined) return

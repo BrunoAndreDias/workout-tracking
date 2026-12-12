@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 
 const browser = await chromium.launch()
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height

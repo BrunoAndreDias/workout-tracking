@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { appUrl, assert, loadApp, mondayWeeksAgo, openFresh, openPage, openWorkoutTab, readServerStore, seedStored, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-const URL = appUrl()
+const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [/Unknown Exercise in the stored workoutSessions/], today: null })
 await openFresh(page, URL)

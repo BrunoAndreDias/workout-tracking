@@ -1,27 +1,10 @@
-import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
 import { USER_DEV_PORT } from '../server/userDevPort.ts'
+import { runNode, tempDir } from './tests/runNode.ts'
 
-const dirs: string[] = []
-afterAll(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
-
-const run = (script: string, args: string[], env: Record<string, string> = {}, folders: string[] = []) => {
-  const cwd = mkdtempSync(join(tmpdir(), 'cli-args-test-'))
-  dirs.push(cwd)
-  folders.forEach((folder) => mkdirSync(join(cwd, folder)))
-  const child = spawn(process.execPath, [resolve('scripts', script), ...args], { cwd, env: { ...process.env, APP_URL: '', WORKOUT_DB: '', E2E_PORT: '', ...env } })
-  let stdout = ''
-  let stderr = ''
-  child.stdout.on('data', (d) => (stdout += d))
-  child.stderr.on('data', (d) => (stderr += d))
-  return new Promise<{ status: number | null; stdout: string; stderr: string; written: string[] }>((done, fail) => {
-    child.once('error', fail)
-    child.once('close', (status) => done({ status, stdout, stderr, written: readdirSync(cwd) }))
-  })
-}
+const run = (script: string, args: string[], env: Record<string, string> = {}, folders: string[] = []) =>
+  runNode([resolve('scripts', script), ...args], env, folders)
 
 describe.concurrent('perf.mjs flags', () => {
   it.each([
@@ -83,8 +66,7 @@ describe.concurrent('the server CLIs', () => {
     ['show.mjs', ['--port', 'abc'], '--port needs a whole number from 1 to 65535, not "abc"'],
     ['show.mjs', ['--no-opn'], "Unknown option '--no-opn'"],
   ])('%s refuses %j before it starts a server', async (script, args, message) => {
-    const home = mkdtempSync(join(tmpdir(), 'cli-args-home-'))
-    dirs.push(home)
+    const home = tempDir('cli-args-home-')
     const result = await run(script, args, { HOME: home })
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(message)

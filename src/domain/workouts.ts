@@ -119,11 +119,14 @@ export interface SetTarget {
 
 export const aimedAt = (t: SetTarget): RirTarget => ({ min: t.rir, max: t.rirMax ?? t.rir, light: t.light === true })
 
+export type PlannedAtStart = Pick<PlannedExercise, 'role' | 'sets' | 'reps'>
+
 export interface SessionExercise {
   readonly exerciseId: ExerciseId
   readonly sets: readonly LoggedSet[]
   readonly target?: SetTarget
   readonly reason?: string
+  readonly planned?: PlannedAtStart
   readonly note?: TimedNote
 }
 
@@ -139,6 +142,7 @@ export interface WorkoutSession {
   readonly id: WorkoutSessionId
   readonly date: IsoDate
   readonly workoutDayId: WorkoutDayId | null
+  readonly dayName?: string
   readonly exercises: readonly SessionExercise[]
   readonly cardio?: SessionCardio
   readonly note?: TimedNote

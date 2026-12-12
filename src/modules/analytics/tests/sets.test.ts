@@ -43,6 +43,19 @@ describe('chartRows: one row per done Logged Set', () => {
     ])
   })
 
+  it('takes the Workout Day name and the Role the session kept at its start over the plan as it stands, even once the day is gone', () => {
+    const kept = { ...benchSet(8, 60), planned: { role: 'secondary', sets: 3, reps: { min: 8, max: 10 } } } as const
+    const edited = { ...session('s1', '2026-10-06', [kept, { exerciseId: PLANK, sets: [done(12, 10)] }], 'a1'), dayName: 'Push' }
+    const gone = { ...session('s2', '2026-10-08', [kept], 'gone'), dayName: 'Lower A' }
+    const { sets, sessions } = rowsOf([edited, gone])
+    expect(sets.map((s) => [s.day, s.role])).toEqual([
+      ['Push', 'secondary'],
+      ['Push', null],
+      ['Lower A', 'secondary'],
+    ])
+    expect(sessions.map((s) => s.day)).toEqual(['Push', 'Lower A'])
+  })
+
   it('keeps the RIR Target the session aimed at, a light block’s included, and none when the session kept none', () => {
     const aimed = { exerciseId: BENCH, sets: [done(8, 60, 3)], target: { kg: 60, reps: 8, rir: 3, rirMax: 4, light: true as const } }
     const { sets } = rowsOf([session('s1', '2026-10-06', [aimed]), session('s2', '2026-10-08', [benchSet(8, 60)])])

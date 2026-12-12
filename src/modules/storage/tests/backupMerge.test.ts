@@ -136,6 +136,22 @@ describe('merging a Backup', () => {
     expect(storage.data).toEqual(old)
   })
 
+  it('a session brings the Workout Day name and plan it kept at its start, and one that keeps a plan with no day is refused', () => {
+    const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'supino' }
+    const planned = { role: 'main', sets: 4, reps: { min: 6, max: 8 } } as const
+    const base = workout('ws-2', theirSupino.id)
+    const kept: WorkoutSession = { ...base, workoutDayId: ids.day('wd-gone'), dayName: 'Push', exercises: [{ ...base.exercises[0], planned }] }
+    const merged = mergedInto(filled(), { ...EMPTY, exercises: [theirSupino], workoutSessions: [kept] }).workoutSessions.find((s) => s.id === kept.id)
+    expect(merged).toEqual({ ...kept, exercises: [{ ...kept.exercises[0], exerciseId: SUPINO }] })
+    const storage = filled()
+    const old = { ...storage.data }
+    expect(openOn(storage).restore({ ...EMPTY, exercises: [theirSupino], workoutSessions: [{ ...kept, workoutDayId: null }] }, 'merge')).toEqual({
+      ok: false,
+      error: 'Não foi possível juntar: juntos aos teus, os treinos do ficheiro quebrariam uma regra. Não foi alterado nada.',
+    })
+    expect(storage.data).toEqual(old)
+  })
+
   it('keeps the user’s settings, whether the file has its own or none', () => {
     const theirs = settingsAfter({ type: 'setRestLength', role: 'abs', seconds: 30 })
     expect(mergedInto(filled(), { ...EMPTY, settings: theirs }).settings).toEqual(MY_SETTINGS)

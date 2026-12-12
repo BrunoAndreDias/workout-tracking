@@ -21,7 +21,8 @@ describe('the sessions on a page', () => {
   it('starting from a day adds a session filled at each Suggested Target, and saves it', async () => {
     const { page, storage } = await startedPage()
     expect(sessionsOf(page).map((s) => s.id)).toEqual([EARLIER, LATER, NEW])
-    expect(sessionOf(page, NEW)?.exercises[0]).toEqual({ exerciseId: BENCH, sets: Array(PUSH.exercises[0].sets).fill(pending(8, 60)), target: { kg: 60, reps: 8, rir: 2 }, reason: REASON })
+    expect(sessionOf(page, NEW)?.exercises[0]).toEqual({ exerciseId: BENCH, sets: Array(PUSH.exercises[0].sets).fill(pending(8, 60)), target: { kg: 60, reps: 8, rir: 2 }, reason: REASON, planned: { role: PUSH.exercises[0].role, sets: PUSH.exercises[0].sets, reps: PUSH.exercises[0].reps } })
+    expect(sessionOf(page, NEW)?.dayName).toBe(PUSH.name)
     expect(sessionOf(page, NEW)?.exercises).toHaveLength(PUSH.exercises.length)
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).sessions).toHaveLength(3)
   })

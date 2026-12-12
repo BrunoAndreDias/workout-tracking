@@ -89,6 +89,21 @@ describe('the rows of the session card', () => {
     expect(lift(rows, SQUAT)).toMatchObject({ planned: null, reason: null })
   })
 
+  it('shows the sets and rep range the session saved at its start, not the plan as edited since', () => {
+    const kept = { role: 'isolation', sets: 3, reps: { min: 12, max: 15 } } as const
+    const started = on([{ exerciseId: REMO, sets: [pending(12, 20)], planned: kept }, { exerciseId: SQUAT, sets: [pending(null, null)] }])
+    const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5, reps: { min: 6, max: 8 } }, { exerciseId: SQUAT, role: 'main', sets: 4, reps: { min: 3, max: 5 } }] } as const
+    const { rows } = describeSession(started, edited, nameOf)
+    expect(lift(rows, REMO).planned).toEqual(kept)
+    expect(lift(rows, SQUAT).planned).toEqual(edited.exercises[1])
+    expect(lift(describeSession(started, undefined, nameOf).rows, REMO).planned).toEqual(kept)
+  })
+
+  it('a session saved before it kept its plan shows the plan as it stands now', () => {
+    const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5 }] }
+    expect(lift(describeSession(mid, edited, nameOf).rows, REMO).planned).toEqual(edited.exercises[0])
+  })
+
   it('a set can be ticked with reps, and a done set can always be unticked', () => {
     const { rows } = card(mid)
     expect(lift(rows, REMO).sets.map((s) => s.canTick)).toEqual([true, true, false])

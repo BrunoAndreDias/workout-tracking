@@ -1,5 +1,6 @@
-import { afterEffectFits, afterEffectKey, isCardioPlace, isKg, isLoggedCardioMinutes, isReps, isRir } from '../../../domain/workouts.ts'
-import type { LoggedSet, SessionCardio, SessionExercise, SetTarget, WorkoutSession } from '../../../domain/workouts.ts'
+import { isRole } from '../../../domain/splits.ts'
+import { afterEffectFits, afterEffectKey, isCardioPlace, isKg, isLoggedCardioMinutes, isRepRange, isReps, isRir, isSetCount } from '../../../domain/workouts.ts'
+import type { LoggedSet, PlannedAtStart, RepRange, SessionCardio, SessionExercise, SetTarget, WorkoutSession } from '../../../domain/workouts.ts'
 import { SESSION_RULES } from './rules.ts'
 import type { SessionRule } from './rules.ts'
 
@@ -14,10 +15,17 @@ export interface StoredTarget extends Omit<SetTarget, 'light'> {
   readonly light?: unknown
 }
 
-export interface StoredExercise extends Omit<SessionExercise, 'sets' | 'target' | 'reason'> {
+export interface StoredPlanned {
+  readonly role: string
+  readonly sets: number
+  readonly reps: RepRange
+}
+
+export interface StoredExercise extends Omit<SessionExercise, 'sets' | 'target' | 'reason' | 'planned'> {
   readonly sets: readonly StoredSet[]
   readonly target?: StoredTarget
   readonly reason?: unknown
+  readonly planned?: StoredPlanned
 }
 
 export interface StoredCardio {
@@ -39,8 +47,11 @@ const isLightMark = (light: unknown): light is true | undefined => light === und
 
 const isReason = (reason: unknown): reason is string | undefined => reason === undefined || typeof reason === 'string'
 
+const isPlannedAtStart = (planned: StoredPlanned | undefined): planned is PlannedAtStart | undefined =>
+  planned === undefined || (isRole(planned.role) && isSetCount(planned.sets) && isRepRange(planned.reps))
+
 const isSessionExercise = (exercise: StoredExercise): exercise is SessionExercise =>
-  exercise.sets.every(isLoggedSet) && isLightMark(exercise.target?.light) && isReason(exercise.reason)
+  exercise.sets.every(isLoggedSet) && isLightMark(exercise.target?.light) && isReason(exercise.reason) && isPlannedAtStart(exercise.planned)
 
 const isSessionCardio = (cardio: StoredCardio): cardio is SessionCardio => !cardio.done || cardio.minutes !== null
 
@@ -63,14 +74,19 @@ function exerciseRule(exercise: StoredExercise): SessionRule | null {
     const broken = setRule(set)
     if (broken) return broken
   }
-  const { target, reason } = exercise
+  const { target, reason, planned } = exercise
   if (target !== undefined && !isTarget(target)) return SESSION_RULES.target
   if (!isLightMark(target?.light)) return SESSION_RULES.targetLight
-  return isReason(reason) ? null : SESSION_RULES.reason
+  if (!isReason(reason)) return SESSION_RULES.reason
+  return isPlannedAtStart(planned) ? null : SESSION_RULES.planned
 }
 
+const keepsPlan = ({ dayName, exercises }: StoredSession): boolean => dayName !== undefined || exercises.some((e) => e.planned !== undefined)
+
 export function brokenSessionRule(session: StoredSession): SessionRule | null {
-  const { exercises, after = [], cardio } = session
+  const { exercises, after = [], cardio, dayName } = session
+  if (dayName !== undefined && dayName.trim() === '') return SESSION_RULES.dayName
+  if (session.workoutDayId === null && keepsPlan(session)) return SESSION_RULES.keptPlan
   if (!isUnique(exercises.map((e) => e.exerciseId))) return SESSION_RULES.onceInSession
   for (const exercise of exercises) {
     const broken = exerciseRule(exercise)

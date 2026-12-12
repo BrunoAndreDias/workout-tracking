@@ -18,17 +18,18 @@ export function loggedRows(sessions: readonly WorkoutSession[], plans: WorkoutPl
   for (const s of sessions) {
     const week = mondayOf(s.date)
     const day = s.workoutDayId === null ? undefined : findDay(plans.plans, s.workoutDayId)
+    const dayName = s.dayName ?? day?.name ?? null
     const doneSets = loggedCounts(s).sets
     const cardioMinutes = countedCardioMinutes(s)
-    if (doneSets > 0 || cardioMinutes > 0) out.sessions.push({ sessionId: s.id, date: s.date, week, day: day?.name ?? null, doneSets, cardioMinutes })
+    if (doneSets > 0 || cardioMinutes > 0) out.sessions.push({ sessionId: s.id, date: s.date, week, day: dayName, doneSets, cardioMinutes })
     for (const e of s.exercises) {
       const exercise = nameOf(e.exerciseId)
       const muscles = primaryMuscles(exercise)
-      const role = day?.exercises.find((p) => p.exerciseId === e.exerciseId)?.role ?? null
+      const role = (e.planned ?? day?.exercises.find((p) => p.exerciseId === e.exerciseId))?.role ?? null
       const rirTarget = e.target ? aimedAt(e.target) : null
       for (const set of e.sets.filter(isDone)) {
         const oneRepMax = set.kg === null ? null : estimatedOneRepMax(set.kg, set.reps + (set.rir ?? 0))
-        out.sets.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, exercise, catalog: muscles !== null, day: day?.name ?? null, role, kg: set.kg, reps: set.reps, rir: set.rir, rirTarget, oneRepMax })
+        out.sets.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, exercise, catalog: muscles !== null, day: dayName, role, kg: set.kg, reps: set.reps, rir: set.rir, rirTarget, oneRepMax })
         for (const muscle of muscles ?? []) out.muscles.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, muscle })
       }
     }

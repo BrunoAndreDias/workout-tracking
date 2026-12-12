@@ -49,6 +49,13 @@ describe('an older sessions document', () => {
     expect(readSessions(at(5, withCardio))?.[0]).not.toHaveProperty('cardio')
   })
 
+  it('reads a version 6 session with no kept day name or plan, and ignores those keys there', () => {
+    const plain = session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60)] }], 'd1')
+    const kept = { ...plain, dayName: 'Push', exercises: [{ ...plain.exercises[0], planned: { role: 'main', sets: 3, reps: { min: 6, max: 8 } } }] }
+    expect(readSessions(at(6, plain))).toEqual([plain])
+    expect(readSessions(at(6, kept))).toEqual([plain])
+  })
+
   it.each([
     ['a version 1 session without notes', at(1, { ...SESSION, note: undefined })],
     ['a version 1 session with no notes key', at(1, bare())],

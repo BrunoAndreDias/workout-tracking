@@ -119,6 +119,7 @@ Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
 It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it. A start from any other day is refused.
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
+The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's "Plano 3 × 8–12" line and the chart database read those, so editing or removing the day never changes them. A session saved before it kept them, and an Exercise added by hand, read the plan as it stands now.
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
 Removing logged data asks first: an Exercise with a set, note or After-effect, a set done or with a value, a Cardio with minutes.

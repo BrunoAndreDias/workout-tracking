@@ -6,7 +6,7 @@ import type { TimedNote } from '../../../domain/notes.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { doneSets, loggedCounts } from '../../../domain/workouts.ts'
-import type { LoggedSet, PlannedExercise, SessionExercise, WorkoutDay, WorkoutSession } from '../../../domain/workouts.ts'
+import type { LoggedSet, PlannedAtStart, SessionExercise, WorkoutDay, WorkoutSession } from '../../../domain/workouts.ts'
 import { rirInTarget } from '../../suggested-target/rirInTarget.ts'
 import { canTickCardio, canTickSet } from './tick.ts'
 
@@ -33,7 +33,7 @@ export interface ExerciseRow {
   readonly complete: boolean
   readonly current: boolean
   readonly chips: RirChips | null
-  readonly planned: PlannedExercise | null
+  readonly planned: PlannedAtStart | null
   readonly reason: string | null
   readonly note: TimedNote | undefined
   readonly afterEffects: number
@@ -67,7 +67,7 @@ function chipsFor(exercise: SessionExercise): RirChips | null {
   return { index, chips: RIR_CHIPS.map((rir) => ({ rir, chosen: set.rir === rir, inTarget: target !== undefined && rirInTarget(rir, target) })) }
 }
 
-function exerciseRow(exercise: SessionExercise, current: boolean, planned: PlannedExercise | undefined, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
+function exerciseRow(exercise: SessionExercise, current: boolean, inPlanNow: PlannedAtStart | undefined, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
   const { exerciseId, sets } = exercise
   const done = doneSets(exercise)
   return {
@@ -78,7 +78,7 @@ function exerciseRow(exercise: SessionExercise, current: boolean, planned: Plann
     complete: sets.length > 0 && done === sets.length,
     current,
     chips: current ? chipsFor(exercise) : null,
-    planned: planned ?? null,
+    planned: exercise.planned ?? inPlanNow ?? null,
     reason: exercise.reason ?? null,
     note: exercise.note,
     afterEffects,

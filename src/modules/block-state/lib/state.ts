@@ -14,7 +14,12 @@ interface RunFields {
   readonly week: number
 }
 
-export type DueRun = RunFields & { readonly status: 'due'; readonly extended: number }
+export interface RunExtension {
+  readonly weeks: number
+  readonly restart: boolean
+}
+
+export type DueRun = RunFields & { readonly status: 'due'; readonly extended: RunExtension }
 
 export type RunState = (RunFields & { readonly status: 'running' | 'nextBlock' }) | DueRun
 

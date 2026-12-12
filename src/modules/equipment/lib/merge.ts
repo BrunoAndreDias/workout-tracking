@@ -1,6 +1,7 @@
 import { nameKey } from '../../../domain/names.ts'
 import { brokenEquipmentRule } from './check.ts'
 import type { EquipmentRule } from './check.ts'
+import { needsByName } from './state.ts'
 import type { CustomEquipment, EquipmentId, EquipmentState } from './state.ts'
 
 type EquipmentMerged = { readonly kind: 'accepted'; readonly equipment: EquipmentState } | { readonly kind: 'refused'; readonly rule: EquipmentRule }
@@ -17,12 +18,12 @@ export function mergeEquipment(current: EquipmentState, incoming: EquipmentState
     else added.push(theirs)
   }
   const mapIds = (ids: readonly EquipmentId[]) => [...new Set(ids.map((id) => toMine.get(id) ?? id))]
-  const incomingNeeds = Object.fromEntries(Object.entries(incoming.needs).map(([key, ids]) => [key, mapIds(ids)]))
+  const incomingNeeds = needsByName(Object.entries(incoming.needs).map(([name, ids]) => [name, mapIds(ids)]))
   const equipment = {
     custom: [...current.custom, ...added],
     gyms: [...current.gyms, ...incoming.gyms.filter((g) => !gymIds.has(g.id)).map((g) => ({ ...g, has: mapIds(g.has) }))],
     activeGymId: current.activeGymId ?? incoming.activeGymId,
-    needs: { ...incomingNeeds, ...current.needs },
+    needs: { ...incomingNeeds, ...needsByName(Object.entries(current.needs)) },
   }
   const rule = brokenEquipmentRule(equipment)
   return rule === null ? { kind: 'accepted', equipment } : { kind: 'refused', rule }

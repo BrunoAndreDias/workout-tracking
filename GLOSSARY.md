@@ -82,14 +82,15 @@ A copied block carries its runs on.
 An Exercise on several days of a block is one run with one length: changing its weeks on one day changes them on every day of the block, and every day shows the same "exercício na semana N de M".
 Adding or swapping an Exercise into a day of a block where it is already planned joins that run, its length and its weeks done; only an Exercise new to the block starts a run.
 A run comes due only at a block change: once the weeks it ran before the current block's first week reach its length. A run that reaches its length mid-block reads "exercício na semana N · troca no próximo bloco" until then.
-Once a run of the active plan's current block is due, Treino → Registo lists it under "Exercícios a rever" with two ways out: "Trocar", for another Exercise (the same movement lists first, so the same muscle at another angle), on every day it is planned, or "Mais 4 semanas", four more weeks from now.
+Once a run of the active plan's current block is due, Treino → Registo lists it under "Exercícios a rever" with two ways out: "Trocar", for another Exercise (the same movement lists first, so the same muscle at another angle), on every day it is planned, or "Mais 4 semanas", four more weeks from now, up to 52 in all; a run with 52 weeks done starts again from today for 4 weeks.
 The plan's row reads "Rever: N semanas feitas".
 _Avoid_: Rotation, expiry
 
 **Estimated 1RM** (1RM estimado):
-The most kg a set suggests could be lifted once, by Epley: kg × (1 + (reps + RIR) / 30), with the reps alone when no RIR was logged.
+The most kg a set suggests could be lifted once, by Epley: kg × (1 + (reps + RIR) / 30).
 A bodyweight set has none.
-The Suggested Target uses the same estimate to re-work the reps at a new load, and the dashboard on goku charts it per Exercise ([ADR-0040](docs/adr/0040-charts-read-a-chart-database-never-treinos.md)).
+The dashboard on goku charts it per Exercise, with the reps alone when no RIR was logged ([ADR-0040](docs/adr/0040-charts-read-a-chart-database-never-treinos.md)).
+The Suggested Target uses it to re-work the reps at a new load, counting a set with no RIR logged at the low end of the RIR Target it aimed at ([ADR-0002](docs/adr/0002-suggested-target-follows-the-rir-table.md)).
 
 **Role** (Função):
 What a Planned Exercise does in its day: Principal (the main lift, 6–8 reps), Secundário (8–10), Isolamento (10–15) or Abs (10–15), each 3 sets by default.

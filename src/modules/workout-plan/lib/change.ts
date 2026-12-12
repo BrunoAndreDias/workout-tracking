@@ -34,6 +34,7 @@ export type PlanChange =
   | ({ type: 'swapPlannedExercise'; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate } & DayAddress)
   | ({ type: 'setPlannedExercise'; planned: PlannedExercise } & DayAddress)
   | { type: 'setExerciseRunWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number | null }
+  | { type: 'extendExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number; restart: boolean; today: IsoDate }
   | { type: 'swapExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | ({ type: 'removePlannedExercise'; exerciseId: ExerciseId } & DayAddress)
   | ({ type: 'addPlannedCardio' } & DayAddress)
@@ -208,6 +209,10 @@ function applyChange(state: PlansAndExercises, change: PlanChange): Applied {
       return bringIn(state, change, (id) => replaceIn(change.exerciseId, id), swappedRun(change.exerciseId, change.today))
     case 'setExerciseRunWeeks':
       return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, runs: b.runs.map((r) => (r.exerciseId === change.exerciseId ? { ...r, weeks: change.weeks } : r)) })))
+    case 'extendExerciseRun': {
+      const extend = (r: ExerciseRun): ExerciseRun => ({ ...r, weeks: change.weeks, since: change.restart ? change.today : r.since })
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, runs: b.runs.map((r) => (r.exerciseId === change.exerciseId ? extend(r) : r)) })))
+    }
     case 'setPlannedExercise': {
       const set = onDay(change.dayId, (d) => ({ ...d, exercises: d.exercises.map((p) => (p.exerciseId === change.planned.exerciseId ? change.planned : p)) }))
       return applied(updateBlockDays(state, change.planId, change.blockId, set, noFreshRuns))

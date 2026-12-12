@@ -19,6 +19,7 @@ const runPlan = (one: ExerciseRun[], two: ExerciseId[], startOn: string | null) 
     },
   ], 'R')
 const runs = (plan: ReturnType<typeof runPlan>, sessions: WorkoutSession[], on: string) => blockState(plan, sessions, date(on)).runs.map((r) => [r.exerciseId, r.done, r.status])
+const weeklyFrom = (monday: string, count: number) => Array.from({ length: count }, (_, i) => trained(new Date(Date.parse(monday) + 7 * i * 86_400_000).toISOString().slice(0, 10)))
 const WEEKS = [MONDAY, '2026-10-12', '2026-10-19'].map((d) => trained(d))
 
 describe('Exercise Runs', () => {
@@ -57,15 +58,27 @@ describe('Exercise Runs', () => {
   it('an Exercise on two days is the block’s one run, read the same on both days', () => {
     const plan = runPlan([exerciseRun(REMO, 2, MONDAY)], [REMO], null)
     const [remo] = blockState(plan, [trained(MONDAY), trained('2026-10-12')], date('2026-10-19')).runs
-    expect(remo).toEqual({ exerciseId: REMO, dayIds: ['r1', 'r2'], weeks: 2, done: 2, week: 3, status: 'due', extended: 6 })
+    expect(remo).toEqual({ exerciseId: REMO, dayIds: ['r1', 'r2'], weeks: 2, done: 2, week: 3, status: 'due', extended: { weeks: 6, restart: false } })
   })
 
   it('gives a due run the length “Mais 4 semanas” sets, four weeks past what it has run, at most 52', () => {
     const [remo] = blockState(runPlan([exerciseRun(REMO, 1, MONDAY)], [], null), WEEKS, date('2026-10-26')).runs
-    expect(remo.status === 'due' && remo.extended).toBe(7)
-    const many = Array.from({ length: 51 }, (_, i) => trained(new Date(Date.UTC(2025, 9, 6 + 7 * i)).toISOString().slice(0, 10)))
-    const [capped] = blockState(runPlan([exerciseRun(REMO, 1, '2025-10-06')], [], null), many, date('2026-10-05')).runs
-    expect(capped.status === 'due' && capped.extended).toBe(52)
+    expect(remo.status === 'due' && remo.extended).toEqual({ weeks: 7, restart: false })
+    const [capped] = blockState(runPlan([exerciseRun(REMO, 1, '2025-10-06')], [], null), weeklyFrom('2025-10-06', 50), date('2026-10-05')).runs
+    expect(capped.status === 'due' && capped.done).toBe(50)
+    expect(capped.status === 'due' && capped.extended).toEqual({ weeks: 52, restart: false })
+  })
+
+  it('“Mais 4 semanas” on a run with 52 weeks done starts it again, four weeks from today', () => {
+    const plan = { ...runPlan([exerciseRun(REMO, 52, '2025-10-06')], [], null), id: P }
+    const sessions = weeklyFrom('2025-10-06', 53)
+    const today = date('2026-10-12')
+    const [due] = blockState(plan, sessions, today).runs
+    expect(due.status === 'due' && [due.done, due.extended]).toEqual([53, { weeks: 4, restart: true }])
+    if (due.status !== 'due') return
+    const after = plansAfter([{ type: 'extendExerciseRun', planId: P, blockId: ids.block('R'), exerciseId: REMO, ...due.extended, today }], { ...emptyWorkouts(), plans: [plan], activePlanId: P, sessions })
+    const [remo] = blockState(after.plans[0], after.sessions, today).runs
+    expect([remo.status, remo.week, remo.weeks]).toEqual(['running', 1, 4])
   })
 
   it('swapping an Exercise that is due starts a new run, and a copied block carries the run on', () => {

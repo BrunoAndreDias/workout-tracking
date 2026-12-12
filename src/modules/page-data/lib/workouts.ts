@@ -94,6 +94,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'swapPlannedExercise':
     case 'setPlannedExercise':
     case 'setExerciseRunWeeks':
+    case 'extendExerciseRun':
     case 'swapExerciseRun':
     case 'removePlannedExercise':
     case 'addPlannedCardio':

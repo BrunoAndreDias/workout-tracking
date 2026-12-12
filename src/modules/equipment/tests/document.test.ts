@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { needsOf } from '../equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../equipmentDocument.ts'
 import { CASA } from '../testing.ts'
 import { GINASIO } from './equipmentFixtures.ts'
@@ -23,5 +24,14 @@ describe('the material document', () => {
   it('reads with no active Local, even when it has Locais', () => {
     const doc = { version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [{ id: CASA, name: 'Casa', has: [] }], activeGymId: null, needs: {} }
     expect(parseEquipment(doc)?.activeGymId).toBeNull()
+  })
+
+  it('reads a correction under any case of the Exercise’s name, keeping the one stored as the app writes it when two collide', () => {
+    const doc = { version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [], activeGymId: null, needs: { 'Supino Reto': ['bench'], 'Face Pulls': ['barbell'], 'face pulls': ['dumbbells'] } }
+    const read = parseEquipment(doc)
+    if (!read) throw new Error('the document did not read')
+    expect(needsOf(read, 'supino reto')).toEqual(['bench'])
+    expect(needsOf(read, 'FACE PULLS')).toEqual(['dumbbells'])
+    expect(Object.keys(read.needs)).toEqual(['supino reto', 'face pulls'])
   })
 })

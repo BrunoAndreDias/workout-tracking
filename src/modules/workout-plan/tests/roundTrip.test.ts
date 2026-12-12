@@ -90,6 +90,11 @@ const changes = {
     { type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId: BENCH, weeks: null },
     { type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId: BENCH, weeks: 0 },
   ],
+  extendExerciseRun: [
+    { type: 'extendExerciseRun', planId: P, blockId: B, exerciseId: BENCH, weeks: 12, restart: false, today: TODAY },
+    { type: 'extendExerciseRun', planId: P, blockId: B, exerciseId: BENCH, weeks: 4, restart: true, today: date('2026-11-16') },
+    { type: 'extendExerciseRun', planId: P, blockId: B, exerciseId: BENCH, weeks: 53, restart: false, today: TODAY },
+  ],
   swapExerciseRun: [
     { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: BENCH, name: 'Peito novo', newExerciseId: ids.exercise('e-peito'), today: TODAY },
     { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: BENCH, name: 'Supino', newExerciseId: ids.exercise('e-y'), today: TODAY },

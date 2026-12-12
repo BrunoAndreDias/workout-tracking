@@ -123,7 +123,7 @@ function mergeBackup(current: AppData, incoming: AppData): Outcome<AppData> {
   if (!workouts.ok) return workouts
   const equipment = mergeEquipment(current.equipment, incoming.equipment)
   if (equipment.kind === 'refused') return fail(EQUIPMENT_CLASH)
-  return succeed({ ...workouts.value, equipment: equipment.equipment })
+  return succeed({ ...workouts.value, equipment: equipment.equipment, settings: current.settings })
 }
 
 export type ApplyMode = 'merge' | 'replace'

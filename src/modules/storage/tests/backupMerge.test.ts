@@ -8,7 +8,8 @@ import type { AppData } from '../session.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { failingStorage } from '../testing.ts'
 import { openOn } from './pages.ts'
-import { casaWith, EMPTY, filled, mergedInto, PEITO, PEITO_DAY, restDay, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
+import { settingsAfter } from '../../settings/settingsAfter.ts'
+import { casaWith, EMPTY, filled, mergedInto, MY_SETTINGS, parsed, PEITO, PEITO_DAY, restDay, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 
 describe('merging a Backup', () => {
   it('saves what the user has with the Exercises of the file added', () => {
@@ -121,5 +122,13 @@ describe('merging a Backup', () => {
       error: 'Não foi possível juntar: o material do ficheiro entra em conflito com o teu. Não foi alterado nada.',
     })
     expect(storage.data).toEqual(old)
+  })
+
+  it('keeps the user’s settings, whether the file has its own or none', () => {
+    const theirs = settingsAfter({ type: 'setRestLength', role: 'abs', seconds: 30 })
+    expect(mergedInto(filled(), { ...EMPTY, settings: theirs }).settings).toEqual(MY_SETTINGS)
+    const { file } = openOn(filled()).exportBackup(new Date())
+    const { settings: _, ...withoutSettings } = file.stores
+    expect(mergedInto(filled(), parsed({ ...file, stores: withoutSettings })).settings).toEqual(MY_SETTINGS)
   })
 })

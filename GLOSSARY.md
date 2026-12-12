@@ -141,6 +141,20 @@ Picking a RIR also fills the next pending set that has none.
 Sets logged before done sets existed count as done when they have reps.
 _Avoid_: Rep set, entry; "filled" for done
 
+**Rest** (Descanso):
+The pause between two sets, counted down in a bar at the bottom of Treino → Registo, started by ticking a set done.
+Its length comes from the Exercise's Role, worked out at the tick and never stored ([ADR-0051](docs/adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
+The Role is the Planned Exercise's when the session's Workout Day still exists and plans the Exercise, otherwise the starting Role.
+A new tick starts a new Rest, and un-ticking the set that started it cancels it.
+None starts after the session's last pending set, for Cardio, on an earlier date, or read-only.
+At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows. A reload keeps it, with no late beep.
+_Avoid_: Timer, interval, break
+
+**Settings** (Definições):
+The user's choices, in a Store of their own: the Rest length of each Role, 0:15 to 10:00 in 15 s steps, and whether a Rest beeps (Som, on by default).
+They open from the ⚙ button beside the theme button. A changed length shows "Alterado", and Repor puts its default back.
+_Avoid_: Preferences, config, options
+
 **Cardio** (Cardio):
 Time spent on cardio, in whole minutes, with no activity, distance, pace or intensity.
 It is not an Exercise: it has no muscle group, Role, sets, reps, Exercise Run or Material.
@@ -151,22 +165,6 @@ Cardio is not training volume: it never counts toward a Training Block's weeks, 
 A cardio-only session reads "Cardio" in the calendar, and a session that mixes both reads as its Workout Day.
 _Avoid_: Exercise (an Exercise has muscle groups, a Role and sets), cardio exercise, activity, aerobic, conditioning
 
-**Exercise Note** (Nota):
-A Timed Note on one Exercise of one Workout Session, for pain, discomfort or anything else about how that Exercise went. Starting a session never copies one.
-
-**After-effect** (Depois do treino):
-A Timed Note about how a Workout Session feels on a later date: soreness, pain or recovery that shows a day or two after training.
-It is about the session as a whole or about one of its Exercises, and a session has at most one per date and Exercise.
-It is written on Treino → Registo, in the "Treinos anteriores" card of the date it is felt, which lists each session from one to three days before that date.
-The session's own card lists its After-effects read only by day ("Dia seguinte", "2 dias depois"), so an injury can be followed across days.
-Removing an Exercise from the session removes its After-effects.
-_Avoid_: Injury log, pain entry, follow-up
-
-**Timed Note**:
-A free-text note that records when it was written, so a later look at it knows as much as possible: when it first held text and when its text last changed, as local date and time to the second, with no time zone: as the user's clock read.
-A note cleared to blank is removed, times and all.
-The app shows the times under the note, as "Escrito a 6 out, 18:50 · editado 19:02", leaving out the edit within the same minute and repeating the date when the edit was on another day.
-Exercise Notes, After-effects and a Workout Session's note are Timed Notes.
-A session note from before Timed Notes counts as written at midday of the session's date.
+**Exercise Note**, **After-effect** and **Timed Note**: see [docs/glossary-notes.md](docs/glossary-notes.md), the terms for the free-text notes on a session and its Exercises.
 
 **Store**, **Backup**, **Storage address**, **Storage Session**, **Page Data** and **Store server**: see [docs/glossary-storage.md](docs/glossary-storage.md), the terms for how the app keeps, syncs and backs up the data.

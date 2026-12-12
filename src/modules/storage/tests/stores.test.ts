@@ -183,8 +183,14 @@ describe('a storage that refuses a write', () => {
 describe('loadAll', () => {
   it('gives every store under its name, in the order of the Stores, fresh in a storage that holds none', () => {
     const data = openOn(memoryStorage({})).loadAll()
-    expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment'])
-    expect(data).toEqual({ exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment() })
+    expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment', 'settings'])
+    expect(data).toEqual({
+      exercises: [],
+      workoutPlans: { plans: [], activePlanId: null },
+      workoutSessions: [],
+      equipment: freshEquipment(),
+      settings: { rest: { main: 180, secondary: 120, isolation: 90, abs: 60 }, sound: true },
+    })
   })
 
   it('reads every store in the order of the Stores, so their unreadable copies are kept in that order', () => {

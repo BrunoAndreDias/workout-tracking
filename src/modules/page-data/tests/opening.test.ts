@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { STORE_ADDRESS } from '../../storage/addresses.ts'
+import { DEVICE_ADDRESS, STORE_ADDRESS } from '../../storage/addresses.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
-import { storedSessions } from '../../../domain/workoutFixtures.ts'
+import { ids, storedSessions } from '../../../domain/workoutFixtures.ts'
 import { CASA } from '../../equipment/testing.ts'
-import { openPage, P1, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
+import { BENCH, openPage, P1, PLANS_DOC, serverWithData, SETTINGS_DOC } from './fakeBrowser.ts'
 import { memoryStoreServer } from '../../store-server/testing.ts'
 
 afterEach(() => vi.restoreAllMocks())
@@ -16,7 +16,9 @@ describe('opening Page Data', () => {
     expect(page.allows).toEqual({ change: true, export: true, import: true })
     expect(page.current().workouts.activePlanId).toBe(P1)
     expect(page.current().equipment.activeGymId).toBe(CASA)
+    expect(page.current().settings.rest.main).toBe(240)
     expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_DOC)
+    expect(storage.data[STORE_ADDRESS.settings]).toBe(SETTINGS_DOC)
   })
 
   it('is read-only on the server copy when the browser blocks its storage', async () => {
@@ -45,6 +47,14 @@ describe('opening Page Data', () => {
     expect(page.access.kind).toBe('serverBroken')
     expect(page.allows).toEqual({ change: false, export: false, import: false })
     expect(page.current().workouts.plans).toEqual([])
+  })
+
+  it('reads back the Rest this browser was running before the reload', async () => {
+    const endsAt = Date.UTC(2026, 9, 6, 18, 3)
+    const rest = { sessionId: ids.session('s-later'), exerciseId: BENCH, setIndex: 1, startedAt: endsAt - 180_000, endsAt, total: 180_000 }
+    const storage = memoryStorage({ [DEVICE_ADDRESS.rest]: JSON.stringify({ version: 1, rest }) })
+    const page = await openPage(storage, serverWithData())
+    expect(page.rest.restore(endsAt - 60_000)).toEqual(rest)
   })
 
   it('writes no Store in a fresh browser until something changes', async () => {

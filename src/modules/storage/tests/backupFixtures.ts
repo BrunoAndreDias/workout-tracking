@@ -5,6 +5,8 @@ import { SUPINO, date, ids } from '../../../domain/workoutFixtures.ts'
 import { CASA, ELASTICOS, material } from '../../equipment/testing.ts'
 import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { memoryStorage } from '../memoryStorage.ts'
+import { freshSettings } from '../../settings/settings.ts'
+import { settingsAfter } from '../../settings/settingsAfter.ts'
 import type { BrowserStorage } from '../storageText.ts'
 import { parseBackup } from '../session.ts'
 import type { AppData } from '../session.ts'
@@ -27,7 +29,8 @@ export const workout = (id: string, exerciseId: ExerciseId): WorkoutSession => (
   exercises: [{ exerciseId, sets: [{ done: true, reps: 8, kg: 60, rir: null }] }],
 })
 export const casaWith = (...actions: EquipmentAction[]) => material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, ...actions)
-export const EMPTY: AppData = { exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment() }
+export const MY_SETTINGS = settingsAfter({ type: 'setRestLength', role: 'main', seconds: 240 })
+export const EMPTY: AppData = { exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment(), settings: freshSettings() }
 
 export function filled() {
   const storage = memoryStorage({})
@@ -36,6 +39,7 @@ export function filled() {
   page.saveStore('workoutPlans', { plans: [PEITO], activePlanId: PEITO.id })
   page.saveStore('workoutSessions', [workout('ws-1', SUPINO)])
   page.saveStore('equipment', casaWith({ type: 'toggleHas', gymId: CASA, equipmentId: ELASTICOS }))
+  page.saveStore('settings', MY_SETTINGS)
   return storage
 }
 

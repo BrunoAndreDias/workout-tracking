@@ -9,6 +9,8 @@ import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import { openPageData } from '../pageData.ts'
+import { SETTINGS_SCHEMA_VERSION, settingsToDoc } from '../../settings/settings.ts'
+import { settingsAfter } from '../../settings/settingsAfter.ts'
 
 const TIMINGS = { debounceMs: 1, retryMs: 60_000, brokenRetryMs: 60_000 }
 
@@ -39,6 +41,8 @@ export const EQUIPMENT_DOC = JSON.stringify({
   ...material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addGym', gymId: GINASIO, name: 'Ginásio' }, { type: 'setActiveGym', gymId: CASA }),
 })
 
+export const SETTINGS_DOC = JSON.stringify({ version: SETTINGS_SCHEMA_VERSION, ...settingsToDoc(settingsAfter({ type: 'setRestLength', role: 'main', seconds: 240 })) })
+
 export const PUSH = twoPlans.plans[0].blocks[0].days[0]
 export const BENCH = PUSH.exercises[0].exerciseId
 export const EARLIER = ids.session('s-earlier')
@@ -54,6 +58,7 @@ export const serverWithData = () =>
   memoryStoreServer({
     [STORE_ADDRESS.workoutPlans]: { doc: PLANS_DOC, rev: 1 },
     [STORE_ADDRESS.equipment]: { doc: EQUIPMENT_DOC, rev: 1 },
+    [STORE_ADDRESS.settings]: { doc: SETTINGS_DOC, rev: 1 },
   })
 
 export const serverWithSessions = () =>

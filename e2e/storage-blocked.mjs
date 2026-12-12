@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, loadApp, longDate, noHorizontalScroll, openPage, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SHOTS, synced, unreadLine } from './_driver.mjs'
+import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, loadApp, longDate, noHorizontalScroll, openPage, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, synced, unreadLine } from './_driver.mjs'
 const URL = appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 const DAY = '#treino/2026-05-01'
@@ -10,6 +10,7 @@ const seeded = {
   ...fixture.stores,
   workoutPlans: { ...fixture.stores.workoutPlans, plans: [forca, { ...forca, id: 'wp-2', name: 'Hipertrofia', blocks: forca.blocks.map((b) => ({ ...b, id: 'wb-2', name: 'Bloco H', days: b.days.map((d) => ({ ...d, id: `${d.id}-h` })) })), start: null }] },
   equipment: { ...fixture.stores.equipment, gyms: [...fixture.stores.equipment.gyms, { id: 'gym-rua', name: 'Rua', has: [] }] },
+  settings: { version: SETTINGS_SCHEMA_VERSION, rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true },
 }
 
 async function addGymAndSync(page) {
@@ -58,12 +59,18 @@ await gyms.getByRole('button', { name: 'Rua' }).click()
 await page.getByRole('list', { name: 'Material em Rua' }).waitFor()
 assert(await gyms.getByRole('button', { name: 'Rua' }).getAttribute('aria-pressed') === 'true', 'another Local’s material can be viewed')
 assert(await page.getByRole('checkbox', { name: 'Elásticos' }).isDisabled(), 'but not changed')
+await page.getByRole('button', { name: 'Definições' }).click()
+const settings = page.getByRole('dialog', { name: 'Definições' })
+assert(await settings.locator('.settings-rest', { hasText: 'Principal' }).locator('.settings-length').textContent() === '4:00', 'Definições shows the server’s rest lengths')
+assert(await settings.getByRole('button', { name: 'Mais 15 segundos de Secundário' }).isDisabled() && await settings.getByRole('button', { name: 'Menos 15 segundos de Secundário' }).isDisabled() && await settings.getByRole('button', { name: 'Repor o descanso de Principal' }).isDisabled(), 'but its steppers and Repor are disabled')
+assert(await settings.getByRole('switch', { name: 'Som' }).isDisabled(), 'and so is the Som switch')
+await settings.getByRole('button', { name: 'Fechar' }).click()
 await openWorkoutTab(page, 'Plano de treino')
 assert(await plans.getByRole('button', { name: 'Hipertrofia' }).getAttribute('aria-current') === 'page', 'the viewed plan stays across tabs')
 await openWorkoutTab(page, 'Registo')
 
 const { file } = await exportBackupFile(page, page)
-assert(Object.keys(file.stores).join() === Object.keys(fixture.stores).join() && file.stores.workoutSessions.sessions.map((s) => s.id).join() === 'ws-1', 'Exportar dados exports the server’s copy of every store')
+assert(Object.keys(file.stores).join() === Object.keys(seeded).join() && file.stores.workoutSessions.sessions.map((s) => s.id).join() === 'ws-1', 'Exportar dados exports the server’s copy of every store')
 blocked.noErrors()
 
 const offline = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [FAILED_LOAD], today: null })

@@ -19,6 +19,21 @@ describe('saving after a change', () => {
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P2)
   })
 
+  it('saves the settings Store alone after a settings change, and writes nothing for a change to the length it has', async () => {
+    const storage = memoryStorage({})
+    const page = await openPage(storage, serverWithData())
+    const writes = recordWrites(storage)
+    page.changeSettings({ type: 'setRestLength', role: 'main', seconds: 240 })
+    expect(storeWrites(writes)).toEqual([])
+    page.changeSettings({ type: 'setRestLength', role: 'abs', seconds: 45 })
+    expect(storeWrites(writes)).toEqual([STORE_ADDRESS.settings])
+    expect(JSON.parse(storage.data[STORE_ADDRESS.settings]).rest).toEqual({ main: 240, secondary: 120, isolation: 90, abs: 45 })
+    page.changeSettings({ type: 'resetRestLength', role: 'main' })
+    expect(page.current().settings.rest.main).toBe(180)
+    page.changeSettings({ type: 'setSound', sound: false })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.settings]).sound).toBe(false)
+  })
+
   it('writes nothing when a change leaves every Store value as it was opened', async () => {
     const storage = memoryStorage({})
     const page = await openPage(storage, serverWithData())

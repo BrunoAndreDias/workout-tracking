@@ -5,11 +5,13 @@ import type { EquipmentAction, EquipmentChanged } from './modules/equipment/equi
 import type { PageData } from './modules/page-data/pageData.ts'
 import type { IsoDate } from './domain/types.ts'
 import type { WorkoutAction } from './modules/page-data/pageData.ts'
+import type { SettingsChange } from './modules/settings/settings.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
 import { EquipmentContext } from './ui/equipmentContext.ts'
 import { FeedbackButton } from './ui/FeedbackButton.tsx'
 import { ReadOnlyLine } from './ui/ReadOnlyLine.tsx'
 import { ReadOnlyContext } from './ui/readOnlyContext.ts'
+import { SettingsContext } from './ui/settingsContext.ts'
 import { StorageSessionContext } from './ui/storageSessionContext.ts'
 import { useCrashOnThrow } from './ui/useCrashOnThrow.ts'
 import { SyncLine } from './ui/SyncLine.tsx'
@@ -56,6 +58,8 @@ export default function App({ page }: { page: PageData }) {
   const dispatchEquipment = useCrashOnThrow<EquipmentAction, EquipmentChanged>(page.changeEquipment, EQUIPMENT_UNCHANGED)
   const workoutStore = useMemo(() => ({ state: view.workouts, dispatch: dispatchWorkouts }), [view.workouts, dispatchWorkouts])
   const equipmentStore = useMemo(() => ({ state: view.equipment, dispatch: dispatchEquipment }), [view.equipment, dispatchEquipment])
+  const dispatchSettings = useCrashOnThrow<SettingsChange, void>(page.changeSettings, undefined)
+  const settingsStore = useMemo(() => ({ state: view.settings, dispatch: dispatchSettings }), [view.settings, dispatchSettings])
 
   useEffect(() => {
     const onNavigate = () => setRouteDate(dateFromHash())
@@ -78,7 +82,9 @@ export default function App({ page }: { page: PageData }) {
             <ReadOnlyContext value={!page.allows.change}>
               <WorkoutStoreContext value={workoutStore}>
                 <EquipmentContext value={equipmentStore}>
-                  <WorkoutView date={date} today={today} onDate={onDate} />
+                  <SettingsContext value={settingsStore}>
+                    <WorkoutView date={date} today={today} onDate={onDate} restRecord={page.rest} />
+                  </SettingsContext>
                 </EquipmentContext>
               </WorkoutStoreContext>
             </ReadOnlyContext>

@@ -22,6 +22,12 @@ describe('the sessions document', () => {
     expect(readBack(sessions(ranged, light, { ...SESSION, id: 's3' }))).toEqual([ranged, light, { ...SESSION, id: 's3' }])
   })
 
+  it('writes the Workout Day name and each Exercise\'s plan a session kept at its start, and reads them back', () => {
+    const planned = { role: 'secondary', sets: 3, reps: { min: 8, max: 10 } }
+    const kept = { ...SESSION, dayName: 'Push', exercises: [{ ...SESSION.exercises[0], planned }, { exerciseId: 'e2', sets: [] }] }
+    expect(readBack(sessions(kept))).toEqual([kept])
+  })
+
   it('reads a Cardio and writes it back', () => {
     expect(readBack(withCardio({ done: true, minutes: 25, at: 1 }))?.[0].cardio).toEqual({ done: true, minutes: 25, at: 1 })
   })
@@ -87,6 +93,15 @@ describe('the sessions document', () => {
     ['a Cardio with no done', withCardio({ minutes: 20, at: 0 })],
     ['a Cardio with no place', withCardio({ done: false, minutes: 20 })],
     ['a null Cardio', withCardio(null)],
+    ['a kept plan with no Role', sessions(withExercise({ planned: { sets: 3, reps: { min: 8, max: 10 } } }))],
+    ['a kept plan with an unknown Role', sessions(withExercise({ planned: { role: 'warmup', sets: 3, reps: { min: 8, max: 10 } } }))],
+    ['a kept plan of 0 sets', sessions(withExercise({ planned: { role: 'main', sets: 0, reps: { min: 8, max: 10 } } }))],
+    ['a kept plan whose rep range runs down', sessions(withExercise({ planned: { role: 'main', sets: 3, reps: { min: 10, max: 8 } } }))],
+    ['a kept plan with a rep range as text', sessions(withExercise({ planned: { role: 'main', sets: 3, reps: '8-10' } }))],
+    ['a null kept plan', sessions(withExercise({ planned: null }))],
+    ['a blank day name', sessions({ ...SESSION, dayName: ' ' })],
+    ['a day name that is not text', sessions({ ...SESSION, dayName: 7 })],
+    ['a day name on a session started blank', sessions({ ...SESSION, workoutDayId: null, dayName: 'Push' })],
   ])('refuses the document for %s', (_, raw) => {
     expect(readSessions(raw)).toBeNull()
   })

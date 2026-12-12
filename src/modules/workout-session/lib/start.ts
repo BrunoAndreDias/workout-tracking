@@ -26,12 +26,13 @@ function currentBlockDay(state: WorkoutState, dayId: WorkoutDayId, date: IsoDate
 function plannedSession(sessions: readonly WorkoutSession[], { day, light }: BlockDay, date: IsoDate, id: WorkoutSessionId): WorkoutSession {
   const suggestions = startSuggestions(sessions, day, light, date)
   const exercises = day.exercises.map((p): SessionExercise => {
+    const planned = { role: p.role, sets: p.sets, reps: p.reps }
     const s = suggestions.find((x) => x.exerciseId === p.exerciseId)
-    if (!s) return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(EMPTY_SET) }
+    if (!s) return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(EMPTY_SET), planned }
     const set: PendingSet = { done: false, kg: s.target.kg, reps: s.target.reps, rir: null }
-    return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: s.target, reason: s.reason }
+    return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: s.target, reason: s.reason, planned }
   })
-  return { id, date, workoutDayId: day.id, exercises, ...(day.cardio && { cardio: cardioFromPlan(day.cardio) }) }
+  return { id, date, workoutDayId: day.id, dayName: day.name, exercises, ...(day.cardio && { cardio: cardioFromPlan(day.cardio) }) }
 }
 
 export function newSession(state: WorkoutState, dayId: WorkoutDayId | null, date: IsoDate, id: WorkoutSessionId): Started {

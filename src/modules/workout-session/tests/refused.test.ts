@@ -87,6 +87,14 @@ describe('a stored document refused for what no single session change can do', (
     expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], reason: 7 }] }))).toBe('a reason is text')
   })
 
+  it('a kept plan out of range, a blank kept day name, or either on a session started blank, which only a start writes', () => {
+    const fromDay = { ...one, workoutDayId: 'd1' }
+    expect(readRefusal(stored({ ...fromDay, exercises: [{ exerciseId: SUPINO, sets: [], planned: { role: 'main', sets: 0, reps: { min: 6, max: 8 } } }] }))).toBe('a kept plan has a Role, 1 to 9999 sets and a rep range')
+    expect(readRefusal(stored({ ...fromDay, dayName: '' }))).toBe('a kept Workout Day name is not blank')
+    expect(readRefusal(stored({ ...one, dayName: 'Push' }))).toBe('only a session started from a Workout Day keeps its plan')
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], planned: { role: 'main', sets: 3, reps: { min: 6, max: 8 } } }] }))).toBe('only a session started from a Workout Day keeps its plan')
+  })
+
   it('reads a good document', () => {
     expect(readWorkoutSessions(stored(one))).toEqual({ kind: 'read', sessions: [one] })
   })

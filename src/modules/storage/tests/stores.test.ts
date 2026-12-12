@@ -45,13 +45,14 @@ describe('the text each store writes', () => {
         id: ids.session('s1'),
         date: date('2026-10-05'),
         workoutDayId: ids.day('wd1'),
-        exercises: [{ exerciseId: ids.exercise('x1'), sets: [{ done: true, reps: 10, kg: 42.5, rir: 2 }, { done: false, reps: null, kg: null, rir: null }], target: { kg: 42.5, reps: 10, rir: 2 }, note: note('Ombro bem', '2026-10-05T18:00:00') }],
+        dayName: 'Push',
+        exercises: [{ exerciseId: ids.exercise('x1'), sets: [{ done: true, reps: 10, kg: 42.5, rir: 2 }, { done: false, reps: null, kg: null, rir: null }], target: { kg: 42.5, reps: 10, rir: 2 }, planned: { role: 'main', sets: 2, reps: { min: 8, max: 10 } }, note: note('Ombro bem', '2026-10-05T18:00:00') }],
         note: note('Bom treino', '2026-10-05T18:30:00'),
       },
     ]
     expect(written((page) => page.saveStore('workoutSessions', sessions))).toMatchInlineSnapshot(`
       {
-        "workout-tracking:workout-sessions": "{"version":6,"sessions":[{"id":"s1","date":"2026-10-05","workoutDayId":"wd1","exercises":[{"exerciseId":"x1","sets":[{"done":true,"reps":10,"kg":42.5,"rir":2},{"done":false,"reps":null,"kg":null,"rir":null}],"target":{"kg":42.5,"reps":10,"rir":2},"note":{"text":"Ombro bem","createdAt":"2026-10-05T18:00:00","updatedAt":"2026-10-05T18:00:00"}}],"note":{"text":"Bom treino","createdAt":"2026-10-05T18:30:00","updatedAt":"2026-10-05T18:30:00"}}]}",
+        "workout-tracking:workout-sessions": "{"version":7,"sessions":[{"id":"s1","date":"2026-10-05","workoutDayId":"wd1","dayName":"Push","exercises":[{"exerciseId":"x1","sets":[{"done":true,"reps":10,"kg":42.5,"rir":2},{"done":false,"reps":null,"kg":null,"rir":null}],"target":{"kg":42.5,"reps":10,"rir":2},"planned":{"role":"main","sets":2,"reps":{"min":8,"max":10}},"note":{"text":"Ombro bem","createdAt":"2026-10-05T18:00:00","updatedAt":"2026-10-05T18:00:00"}}],"note":{"text":"Bom treino","createdAt":"2026-10-05T18:30:00","updatedAt":"2026-10-05T18:30:00"}}]}",
       }
     `)
   })

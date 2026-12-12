@@ -3,9 +3,12 @@ import { block, cycle, date, HISTORY, ids, PEITO, pending, REMO, SUPINO } from '
 import { emptyWorkouts } from '../../../domain/workouts.ts'
 import type { WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
 import { newSession } from '../newSession.ts'
+import { sessionsRead, storedSessions } from '../testing.ts'
 
 const ON = date('2026-10-06')
 const REASON = 'Última: 62,5 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 62,5 kg.'
+const SUPINO_PLAN = { role: 'main', sets: 4, reps: { min: 6, max: 8 } } as const
+const REMO_PLAN = { role: 'isolation', sets: 2, reps: { min: 10, max: 15 } } as const
 
 function planned(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY, light = false): WorkoutState {
   const plan = cycle(null, [{ ...block('b', 8, [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }]), light }], 'b')
@@ -23,8 +26,8 @@ describe('a new session', () => {
     const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'))
     expect(started).toMatchObject({ id: 'new', date: '2026-10-06', workoutDayId: 'd-peito' })
     const [supino, remo] = started.exercises
-    expect(supino).toEqual({ exerciseId: SUPINO, sets: Array(4).fill(pending(8, 62.5)), target: { kg: 62.5, reps: 8, rir: 2 }, reason: REASON })
-    expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null), pending(null, null)] })
+    expect(supino).toEqual({ exerciseId: SUPINO, sets: Array(4).fill(pending(8, 62.5)), target: { kg: 62.5, reps: 8, rir: 2 }, reason: REASON, planned: SUPINO_PLAN })
+    expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null), pending(null, null)], planned: REMO_PLAN })
   })
 
   it('from a day in a light block marks each Suggested Target light', () => {
@@ -34,8 +37,8 @@ describe('a new session', () => {
 
   it('from a day whose Exercises were never done leaves their sets empty, with no target', () => {
     expect(startFrom(planned(PEITO, []), PEITO.id, ON, ids.session('new')).exercises).toEqual([
-      { exerciseId: SUPINO, sets: Array(4).fill(pending(null, null)) },
-      { exerciseId: REMO, sets: [pending(null, null), pending(null, null)] },
+      { exerciseId: SUPINO, sets: Array(4).fill(pending(null, null)), planned: SUPINO_PLAN },
+      { exerciseId: REMO, sets: [pending(null, null), pending(null, null)], planned: REMO_PLAN },
     ])
   })
 
@@ -43,6 +46,13 @@ describe('a new session', () => {
     const day = { ...PEITO, cardio: { minutes: 25, at: 1 } }
     expect(startFrom(planned(day), day.id, ON, ids.session('c')).cardio).toEqual({ done: false, minutes: 25, at: 1 })
     expect(startFrom(planned(PEITO), PEITO.id, ON, ids.session('c'))).not.toHaveProperty('cardio')
+  })
+
+  it('from a Workout Day keeps the day name and each Planned Exercise as planned, which the stored check reads back', () => {
+    const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'))
+    expect(started.dayName).toBe('Peito')
+    expect(started.exercises.map((e) => e.planned)).toEqual([SUPINO_PLAN, REMO_PLAN])
+    expect(sessionsRead(JSON.parse(JSON.stringify(storedSessions([started]))))).toEqual([started])
   })
 
   it('started blank is empty', () => {

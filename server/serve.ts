@@ -3,17 +3,14 @@ import { createServer } from 'node:http'
 import { hostname, networkInterfaces } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { apiHandler } from './api.ts'
-import { feedbackDeps } from './feedback.ts'
+import { envOf } from './env.ts'
 import { phoneUrls } from './lanAddresses.ts'
-import { servePort } from './port.ts'
 import { staticHandler } from './static.ts'
-import { dbPath, MAX_BODY_BYTES, openStores } from './storeApi.ts'
+import { MAX_BODY_BYTES, openStores } from './storeApi.ts'
 
-const port = servePort(process.env)
-const host = process.env.HOST ?? '127.0.0.1'
-const file = dbPath(process.env)
-const stores = openStores(file, () => new Date())
-const api = apiHandler(process.env, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback: feedbackDeps(process.env) })
+const { host, port, db, feedback, env } = envOf(process.env)
+const stores = openStores(db, () => new Date())
+const api = apiHandler(env, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback })
 const server = createServer(staticHandler(fileURLToPath(new URL('../dist/', import.meta.url)), api))
 
 const localHostName = (): string | undefined => {
@@ -28,7 +25,7 @@ const localHostName = (): string | undefined => {
 }
 
 server.listen(port, host, () => {
-  console.log(`Treino on http://${host}:${port}/ (database ${file})`)
+  console.log(`Treino on http://${host}:${port}/ (database ${db})`)
   if (host !== '0.0.0.0' && host !== '::') return
   console.log('Open on the iPhone (same Wi-Fi):')
   for (const url of phoneUrls(networkInterfaces(), localHostName(), port)) console.log(`  ${url}`)

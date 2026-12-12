@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { freshEquipment, needsOf } from '../../../domain/equipment.ts'
-import type { EquipmentState } from '../../../domain/equipment.ts'
-import { CASA, ELASTICOS, SUPINO, date, ids, material, note } from '../../../domain/workoutFixtures.ts'
+import { freshEquipment, needsOf } from '../../equipment/equipment.ts'
+import type { EquipmentState } from '../../equipment/equipment.ts'
+import { SUPINO, date, ids, note } from '../../../domain/workoutFixtures.ts'
+import { CASA, ELASTICOS, material, materialId } from '../../equipment/testing.ts'
 import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import type { AppData } from '../session.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
@@ -16,7 +17,7 @@ describe('merging a Backup', () => {
     expect(mergedInto(filled(), { ...EMPTY, exercises: [remo] }).exercises).toEqual([SUPINO_EXERCISE, remo])
   })
 
-  it('a session brings its end feel and After-effects, which follow an Exercise merged by name', () => {
+  it('a session brings its rows, end feel and After-effects, which follow an Exercise merged by name', () => {
     const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'supino' }
     const at = '2026-05-02T08:00:00'
     const theirs: WorkoutSession = {
@@ -26,9 +27,9 @@ describe('merging a Backup', () => {
     }
     const data = mergedInto(filled(), { ...EMPTY, exercises: [theirSupino], workoutSessions: [{ ...workout('ws-1', SUPINO), feel: 5 }, theirs] })
     expect(data.exercises).toEqual([SUPINO_EXERCISE])
-    expect(data.workoutSessions.map((s) => [s.id, s.feel, s.after?.map((a) => [a.exerciseId, a.note.text])])).toEqual([
-      ['ws-1', undefined, undefined],
-      ['ws-2', 2, [['ex-supino', 'Ombro dói'], [null, 'Cansado']]],
+    expect(data.workoutSessions.map((s) => [s.id, s.exercises.map((e) => e.exerciseId), s.feel, s.after?.map((a) => [a.exerciseId, a.note.text])])).toEqual([
+      ['ws-1', ['ex-supino'], undefined, undefined],
+      ['ws-2', ['ex-supino'], 2, [['ex-supino', 'Ombro dói'], [null, 'Cansado']]],
     ])
   })
 
@@ -109,6 +110,30 @@ describe('merging a Backup', () => {
     expect([needsOf(once, 'Planks'), needsOf(once, 'Push-Ups')]).toEqual([[ELASTICOS], ['bench']])
     expect(mergedInto(storage, incoming).equipment).toEqual(once)
     expect(mergedInto(withEquipment(freshEquipment()), incoming).equipment.activeGymId).toBe(GINASIO)
+  })
+
+  it('refuses a merge whose Material would not read, and writes no Store', () => {
+    const storage = filled()
+    const old = { ...storage.data }
+    const gym = { id: ids.gym('gym-ginasio'), name: 'Ginásio', has: [materialId('mat:fantasma')] }
+    const remo = { id: ids.exercise('ex-remo'), name: 'Remo' }
+    expect(openOn(storage).restore({ ...EMPTY, exercises: [remo], equipment: { custom: [], gyms: [gym], activeGymId: null, needs: {} } }, 'merge')).toEqual({
+      ok: false,
+      error: 'Não foi possível juntar: o material do ficheiro entra em conflito com o teu. Não foi alterado nada.',
+    })
+    expect(storage.data).toEqual(old)
+  })
+
+  it('refuses a merge whose Workout Sessions would not read, and writes no Store', () => {
+    const storage = filled()
+    const old = { ...storage.data }
+    const remo = { id: ids.exercise('ex-remo'), name: 'Remo' }
+    const early: WorkoutSession = { ...workout('ws-2', remo.id), after: [{ date: date('2026-04-30'), exerciseId: null, note: note('Cansado', '2026-04-30T08:00:00') }] }
+    expect(openOn(storage).restore({ ...EMPTY, exercises: [remo], workoutSessions: [early] }, 'merge')).toEqual({
+      ok: false,
+      error: 'Não foi possível juntar: juntos aos teus, os treinos do ficheiro quebrariam uma regra. Não foi alterado nada.',
+    })
+    expect(storage.data).toEqual(old)
   })
 
   it('keeps the user’s settings, whether the file has its own or none', () => {

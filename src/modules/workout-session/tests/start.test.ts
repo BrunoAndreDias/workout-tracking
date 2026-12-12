@@ -7,22 +7,33 @@ import { newSession } from '../newSession.ts'
 const ON = date('2026-10-06')
 const REASON = 'Última: 62,5 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 62,5 kg.'
 
-function planned(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY): WorkoutState {
-  const plan = cycle(null, [block('b', 8, [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }])], 'b')
+function planned(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY, light = false): WorkoutState {
+  const plan = cycle(null, [{ ...block('b', 8, [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }]), light }], 'b')
   return { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions: [...sessions] }
+}
+
+function startFrom(...args: Parameters<typeof newSession>): WorkoutSession {
+  const started = newSession(...args)
+  if (started.kind === 'refused') throw new Error(started.rule)
+  return started.session
 }
 
 describe('a new session', () => {
   it('from a Workout Day fills each planned set, pending, at its Suggested Target, and keeps the target with its reason', () => {
-    const started = newSession(planned(PEITO), PEITO, ON, ids.session('new'))
+    const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'))
     expect(started).toMatchObject({ id: 'new', date: '2026-10-06', workoutDayId: 'd-peito' })
     const [supino, remo] = started.exercises
     expect(supino).toEqual({ exerciseId: SUPINO, sets: Array(4).fill(pending(8, 62.5)), target: { kg: 62.5, reps: 8, rir: 2 }, reason: REASON })
     expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null), pending(null, null)] })
   })
 
+  it('from a day in a light block marks each Suggested Target light', () => {
+    const [supino] = startFrom(planned(PEITO, HISTORY, true), PEITO.id, ON, ids.session('new')).exercises
+    expect(supino?.target?.light).toBe(true)
+  })
+
   it('from a day whose Exercises were never done leaves their sets empty, with no target', () => {
-    expect(newSession(planned(PEITO, []), PEITO, ON, ids.session('new')).exercises).toEqual([
+    expect(startFrom(planned(PEITO, []), PEITO.id, ON, ids.session('new')).exercises).toEqual([
       { exerciseId: SUPINO, sets: Array(4).fill(pending(null, null)) },
       { exerciseId: REMO, sets: [pending(null, null), pending(null, null)] },
     ])
@@ -30,12 +41,12 @@ describe('a new session', () => {
 
   it('from a day with a Cardio gets it pending at the planned minutes, in the same place', () => {
     const day = { ...PEITO, cardio: { minutes: 25, at: 1 } }
-    expect(newSession(planned(day), day, ON, ids.session('c')).cardio).toEqual({ done: false, minutes: 25, at: 1 })
-    expect(newSession(planned(PEITO), PEITO, ON, ids.session('c'))).not.toHaveProperty('cardio')
+    expect(startFrom(planned(day), day.id, ON, ids.session('c')).cardio).toEqual({ done: false, minutes: 25, at: 1 })
+    expect(startFrom(planned(PEITO), PEITO.id, ON, ids.session('c'))).not.toHaveProperty('cardio')
   })
 
   it('started blank is empty', () => {
-    expect(newSession(planned(PEITO), null, ON, ids.session('b'))).toEqual({ id: 'b', date: '2026-10-06', workoutDayId: null, exercises: [] })
+    expect(startFrom(planned(PEITO), null, ON, ids.session('b'))).toEqual({ id: 'b', date: '2026-10-06', workoutDayId: null, exercises: [] })
   })
 
 })

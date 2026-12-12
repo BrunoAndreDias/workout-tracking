@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
-import { storedSessions } from '../../../domain/workoutFixtures.ts'
-import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { storedSessions } from '../../workout-session/testing.ts'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
   Object.entries(data)

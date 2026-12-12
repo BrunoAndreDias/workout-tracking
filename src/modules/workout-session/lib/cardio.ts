@@ -1,6 +1,5 @@
 import { withCardio } from '../../../domain/cardioRows.ts'
 import type { WorkoutSessionId } from '../../../domain/types.ts'
-import { isLoggedCardioMinutes } from '../../../domain/workouts.ts'
 import type { SessionCardio, WorkoutSession } from '../../../domain/workouts.ts'
 import { edited, refusedBy, SESSION_RULES } from './rules.ts'
 import type { Edited } from './rules.ts'
@@ -32,7 +31,6 @@ export function changeCardio(session: WorkoutSession, change: SessionCardioChang
   if (!cardio) return refusedBy(SESSION_RULES.cardio)
   switch (change.type) {
     case 'setSessionCardio':
-      if (change.minutes !== null && !isLoggedCardioMinutes(change.minutes)) return refusedBy(SESSION_RULES.cardioMinutes)
       return edited(withCardio(session, withMinutes(cardio, change.minutes)))
     case 'setSessionCardioDone':
       return edited(changedCardio(session, cardio, withDone(cardio, change.done)))

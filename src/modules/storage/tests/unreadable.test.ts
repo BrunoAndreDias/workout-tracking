@@ -1,11 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
 import { newerVersion } from '../../../domain/workoutFixtures.ts'
-import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
-import { EQUIPMENT_SCHEMA_VERSION } from '../../../domain/equipmentStorage.ts'
+import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
 
 const copies = (data: Record<string, string>, key: string) => Object.entries(data).filter(([k]) => k.startsWith(`${key}:unreadable:`))
 
@@ -34,6 +35,14 @@ describe('an unreadable stored document', () => {
     const page = openOn(storage)
     expect(page.loadAll().workoutSessions).toEqual([])
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions).map(([, v]) => v)).toEqual([raw])
+  })
+
+  it('a sessions document with a session that breaks a rule logs the rule once as it loads', () => {
+    const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [{ exerciseId: 'e1', sets: [{ done: true, kg: 10000, reps: 8, rir: null }] }] }
+    const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] }) })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(openOn(storage).loadAll().workoutSessions).toEqual([])
+    expect(log.mock.calls).toEqual([['Storage refused the stored Workout Sessions', 'kg are 0 to 9999, or none']])
   })
 
   it('preserves a different unreadable text separately', () => {

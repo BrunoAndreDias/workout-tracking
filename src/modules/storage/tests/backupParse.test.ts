@@ -7,7 +7,8 @@ import { openOn } from './pages.ts'
 import { filled, parsed, PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { SETTINGS_SCHEMA_VERSION } from '../../settings/settings.ts'
-import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 
 describe('exporting and parsing a Backup', () => {
   it('round-trips every store through export and parse', () => {

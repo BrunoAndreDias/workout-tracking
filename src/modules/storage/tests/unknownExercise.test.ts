@@ -6,7 +6,8 @@ import { parseBackup } from '../session.ts'
 import { openOn } from './pages.ts'
 import { PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 import { REMO, SUPINO } from '../../../domain/workoutFixtures.ts'
-import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 
 const EXERCISES = JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [SUPINO_EXERCISE] })

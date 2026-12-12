@@ -14,21 +14,7 @@ Picking or typing a name the user already has, ignoring case, is that Exercise; 
 An Exercise may need Material, and then it needs every piece listed.
 _Avoid_: Movement, lift; primary muscle for Alvo (a primary muscle is the muscle group a set counts for)
 
-**Material** (Equipment):
-What an Exercise is done with, such as a Barra, Halteres or a Banco plano: a fixed list the app ships, in Portuguese, plus material the user adds and names, such as Elásticos.
-Every catalog Exercise comes with the app's guess of the Material it needs; an Exercise of the user's own needs none until the user says so.
-The user corrects any Exercise's Material on Treino → Material, which marks it Alterado until they tap Repor, so over time the list says what each Exercise really asks for.
-A correction to no Material at all still replaces the guess, and correcting it back to the guess is no correction, so Alterado only marks a real difference.
-Material the user adds or renames needs a name that is not blank and that no other Material has, ignoring case.
-Material never blocks an Exercise: it only orders and flags suggestions.
-_Avoid_: Equipment in the UI, gear, kit
-
-**Local** (Gym):
-A place the user trains, such as Ginásio or Casa, and the Material it has.
-The user may keep several and one is active. Two Locais may share a name.
-In the exercise picker, what the active Local has every Material for lists first, and the rest shows with `Falta: <material>` and stays pickable; a Planned Exercise shows the same line.
-With no Local, nothing is flagged.
-_Avoid_: Gym in the UI, location
+**Material** and **Local**: see [docs/glossary-material.md](docs/glossary-material.md), the terms for what each Exercise is done with and where the user trains.
 
 **Dictation** (Ditado):
 Speaking a note instead of typing it.
@@ -131,7 +117,7 @@ Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "
 
 **Workout Session** (Treino):
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
-It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it.
+It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it. A start from any other day is refused.
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
@@ -142,7 +128,7 @@ A session also has free-text notes: one Timed Note about the workout as a whole,
 The session names the muscle groups its done sets trained, with their sets.
 At its end the user may rate how it felt ("No fim do treino") on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects.
 A date may hold more than one session.
-One module, Workout Session, holds the rules for logging a session and what its card shows ([ADR-0043](docs/adr/0043-session-rules-live-in-the-workout-session-module.md)).
+One module, Workout Session, holds the rules for logging a session and what its card shows ([ADR-0043](docs/adr/0043-session-rules-live-in-the-workout-session-module.md)), and one check refuses both a session change and a stored session that breaks them ([ADR-0053](docs/adr/0053-the-workout-session-module-reads-the-sessions-document.md)).
 Treino → Registo shows one date at a time; tapping it opens a calendar of its month, which browses any month, marks each date holding a session with a done set or a counted Cardio with its Workout Day, or "Cardio" when the Cardio is all it counts, and how it felt at the end, and opens today or an earlier date, never a later one.
 _Avoid_: Workout (as a type name), training log
 

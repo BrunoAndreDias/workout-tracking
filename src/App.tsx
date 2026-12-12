@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
-import type { EquipmentAction } from './domain/equipment.ts'
+import { EQUIPMENT_UNCHANGED } from './modules/equipment/equipmentChange.ts'
+import type { EquipmentAction, EquipmentChanged } from './modules/equipment/equipmentChange.ts'
 import type { PageData } from './modules/page-data/pageData.ts'
 import type { IsoDate } from './domain/types.ts'
 import type { WorkoutAction } from './modules/page-data/pageData.ts'
@@ -53,11 +54,11 @@ export default function App({ page }: { page: PageData }) {
   const today = useToday()
   const date = routeDate ?? today
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
-  const dispatchWorkouts = useCrashOnThrow<WorkoutAction>(page.changeWorkouts)
-  const dispatchEquipment = useCrashOnThrow<EquipmentAction>(page.changeEquipment)
+  const dispatchWorkouts = useCrashOnThrow<WorkoutAction, void>(page.changeWorkouts, undefined)
+  const dispatchEquipment = useCrashOnThrow<EquipmentAction, EquipmentChanged>(page.changeEquipment, EQUIPMENT_UNCHANGED)
   const workoutStore = useMemo(() => ({ state: view.workouts, dispatch: dispatchWorkouts }), [view.workouts, dispatchWorkouts])
   const equipmentStore = useMemo(() => ({ state: view.equipment, dispatch: dispatchEquipment }), [view.equipment, dispatchEquipment])
-  const dispatchSettings = useCrashOnThrow<SettingsChange>(page.changeSettings)
+  const dispatchSettings = useCrashOnThrow<SettingsChange, void>(page.changeSettings, undefined)
   const settingsStore = useMemo(() => ({ state: view.settings, dispatch: dispatchSettings }), [view.settings, dispatchSettings])
 
   useEffect(() => {

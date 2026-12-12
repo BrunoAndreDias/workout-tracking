@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { missingAt } from '../domain/equipment.ts'
+import { missingAt } from '../modules/equipment/equipment.ts'
 import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
 import { dayMuscleSets } from '../domain/muscles.ts'
 import type { DayMuscle } from '../domain/muscles.ts'

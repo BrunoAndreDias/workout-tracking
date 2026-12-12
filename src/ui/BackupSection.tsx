@@ -43,7 +43,7 @@ export function BackupSection({ page }: { page: PageData }) {
   const exportData = useCrashOnThrow(() => {
     const exported = downloadBackup(() => page.exportBackup(new Date()))
     setError(exported.ok ? null : exported.error)
-  })
+  }, undefined)
 
   const apply = (mode: ApplyMode) => {
     if (!incoming) return

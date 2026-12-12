@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import { failingStorage } from '../testing.ts'
 import { session, ids } from '../../../domain/workoutFixtures.ts'
-import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { openOn } from './pages.ts'
 
 const ADDRESS = STORE_ADDRESS.exercises

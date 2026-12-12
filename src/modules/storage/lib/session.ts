@@ -5,7 +5,7 @@ import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 import { exportBackupFrom, restoreBackup } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import { mapStores, readStoreFrom, serializeStore, storeDef, STORES, withKnownExercises } from './stores.ts'
+import { mapStores, readStoreFrom, serializeStore, storeDef, STORES, exerciseMisses, withoutStores } from './stores.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 
@@ -107,16 +107,17 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
       if (name === 'exercises') exercisesFailed = opened.failed
       return opened.value
     })
-    const data = withKnownExercises(read, (name, id) => {
-      migrated.delete(name)
+    const misses = exerciseMisses(read)
+    for (const { store, id } of misses) {
+      migrated.delete(store)
       if (exercisesFailed) {
-        warning.reportUnread(STORES[name].address)
-        return
+        warning.reportUnread(STORES[store].address)
+        continue
       }
-      console.error(`Unknown Exercise in the stored ${name}`, id)
-      keepCopy(STORES[name].address, expectPresent(texts.get(name)), 'unreadable')
-    })
-    return { data, migrated: [...migrated] }
+      console.error(`Unknown Exercise in the stored ${store}`, id)
+      keepCopy(STORES[store].address, expectPresent(texts.get(store)), 'unreadable')
+    }
+    return { data: withoutStores(read, misses), migrated: [...migrated] }
   }
 
   const loadAll = (): AppData => openAll().data

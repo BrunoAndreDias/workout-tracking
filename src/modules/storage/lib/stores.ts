@@ -147,17 +147,21 @@ export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
 
 type ReferringStore = 'workoutPlans' | 'workoutSessions'
 
-export function withKnownExercises(data: AppData, refuse: (name: ReferringStore, id: ExerciseId) => void): AppData {
-  const inPlans = unknownExerciseId(data.exercises, planExerciseIds(data.workoutPlans.plans))
-  const inSessions = unknownExerciseId(data.exercises, sessionExerciseIds(data.workoutSessions))
-  if (inPlans !== undefined) refuse('workoutPlans', inPlans)
-  if (inSessions !== undefined) refuse('workoutSessions', inSessions)
-  return {
-    ...data,
-    workoutPlans: inPlans === undefined ? data.workoutPlans : STORES.workoutPlans.fresh(),
-    workoutSessions: inSessions === undefined ? data.workoutSessions : STORES.workoutSessions.fresh(),
-  }
+interface ExerciseMiss {
+  readonly store: ReferringStore
+  readonly id: ExerciseId
 }
+
+export function exerciseMisses(data: Pick<AppData, 'exercises' | ReferringStore>): readonly ExerciseMiss[] {
+  const firsts = [
+    { store: 'workoutPlans', id: unknownExerciseId(data.exercises, planExerciseIds(data.workoutPlans.plans)) },
+    { store: 'workoutSessions', id: unknownExerciseId(data.exercises, sessionExerciseIds(data.workoutSessions)) },
+  ] as const
+  return firsts.flatMap(({ store, id }) => (id === undefined ? [] : [{ store, id }]))
+}
+
+export const withoutStores = (data: AppData, misses: readonly ExerciseMiss[]): AppData =>
+  misses.reduce<AppData>((d, { store }) => ({ ...d, [store]: STORES[store].fresh() }), data)
 
 type DocumentRead<T> =
   | { readonly kind: 'absent'; readonly value: T }

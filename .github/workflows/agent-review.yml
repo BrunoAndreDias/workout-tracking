@@ -1,7 +1,7 @@
 name: "Agent: review a pull request"
 
 on:
-  pull_request:
+  pull_request_target:
     types: [labeled]
 
 permissions:
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   review:
-    if: github.event.label.name == 'agent:review'
+    if: github.event.label.name == 'agent:review' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
 

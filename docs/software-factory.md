@@ -55,14 +55,14 @@ A planner picks the unblocked open issues labelled `agent:local`. Up to three im
 - `claude setup-token`, saved as the repo secret `CLAUDE_CODE_OAUTH_TOKEN`.
 - Limit issue and pull request creation to collaborators: the repo is public.
 - Create the starting labels: `gh label create agent:implement --color 5319E7`, `gh label create agent:review --color 5319E7`, `gh label create agent:local --color 5319E7`, `gh label create agent:explore --color 5319E7`, `gh label create agent:improvement:workaround --color C5DEF5`, `gh label create agent:improvement:pattern --color BFD4F2` and `gh label create needs-a-human --color D93F0B`. The button fails to file an issue while `agent:explore` is missing.
-- On a public repo, allow `pull_request_target` for the merger and Implement PR, and `workflow_dispatch` for the merger, which starts its own next run. GitHub blocks `pull_request_target` there by default, and both workflows then fail to start:
+- On a public repo, allow `pull_request_target` for the merger, Implement PR and the reviewer, and `workflow_dispatch` for the merger, which starts its own next run. GitHub blocks `pull_request_target` there by default, and the three workflows then fail to start:
 
   ```sh
   gh api -X POST repos/{owner}/{repo}/actions/policies --input - <<'EOF'
   {
-    "name": "Factory: allow pull_request_target for the merger and Implement PR",
+    "name": "Factory: allow pull_request_target for the merger, Implement PR and the reviewer",
     "enforcement": "active",
-    "conditions": { "workflow_path": { "include": [".github/workflows/agent-merge.yml", ".github/workflows/agent-implement-pr.yml"], "exclude": [] } },
+    "conditions": { "workflow_path": { "include": [".github/workflows/agent-merge.yml", ".github/workflows/agent-implement-pr.yml", ".github/workflows/agent-review.yml"], "exclude": [] } },
     "rules": [{ "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target", "issue_comment", "workflow_dispatch"] } }]
   }
   EOF

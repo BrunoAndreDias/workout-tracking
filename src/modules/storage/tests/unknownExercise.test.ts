@@ -52,6 +52,27 @@ describe('a stored reference to an Exercise the exercises store does not hold', 
     expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(SESSIONS)
   })
 
+  it('does not save an older sessions document that names one over its stored text', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const v3 = JSON.stringify({ version: 3, sessions: [workout('ws-1', REMO)] })
+    const storage = memoryStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STORE_ADDRESS.workoutSessions]: v3 })
+    const page = openOn(storage)
+    const opened = page.openAll()
+    expect(opened.migrated).toEqual([])
+    page.saveMigrated(opened)
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(v3)
+    expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([v3])
+  })
+
+  it('puts the sessions aside too when the exercises text itself cannot be read', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = memoryStorage({ [STORE_ADDRESS.exercises]: '{not json', [STORE_ADDRESS.workoutSessions]: SESSIONS })
+    const page = openOn(storage)
+    expect(page.loadAll().workoutSessions).toEqual([])
+    expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([SESSIONS])
+    expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(SESSIONS)
+  })
+
   it('refuses a Backup whose sessions name one', () => {
     const backup = { app: 'workout-tracking', version: 1, stores: { exercises: JSON.parse(EXERCISES), workoutSessions: JSON.parse(SESSIONS) } }
     expect(parseBackup(backup)).toEqual({ ok: false, error: 'A cópia de segurança está danificada: os dados de treinos não são válidos. Não foi alterado nada.' })

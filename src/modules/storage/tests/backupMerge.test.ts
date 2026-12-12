@@ -124,6 +124,18 @@ describe('merging a Backup', () => {
     expect(storage.data).toEqual(old)
   })
 
+  it('refuses a merge whose Workout Sessions would not read, and writes no Store', () => {
+    const storage = filled()
+    const old = { ...storage.data }
+    const remo = { id: ids.exercise('ex-remo'), name: 'Remo' }
+    const early: WorkoutSession = { ...workout('ws-2', remo.id), after: [{ date: date('2026-04-30'), exerciseId: null, note: note('Cansado', '2026-04-30T08:00:00') }] }
+    expect(openOn(storage).restore({ ...EMPTY, exercises: [remo], workoutSessions: [early] }, 'merge')).toEqual({
+      ok: false,
+      error: 'Não foi possível juntar: os treinos do ficheiro entram em conflito com os teus. Não foi alterado nada.',
+    })
+    expect(storage.data).toEqual(old)
+  })
+
   it('keeps the user’s settings, whether the file has its own or none', () => {
     const theirs = settingsAfter({ type: 'setRestLength', role: 'abs', seconds: 30 })
     expect(mergedInto(filled(), { ...EMPTY, settings: theirs }).settings).toEqual(MY_SETTINGS)

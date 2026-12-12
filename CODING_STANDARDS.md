@@ -51,6 +51,8 @@ A panel is a `Panel`, a native `<dialog>` opened with `showModal()`, which traps
 
 Read every environment variable at the start of a run, not at the moment of use. A variable read in a rarely-run branch turns a missing value into a failure that shows up only when that branch first runs. Resolve config at the edge (the server's entry point, or a function that takes `env` as a parameter, as `dbPath` does), so a missing variable stops the process before any work starts.
 
+An empty variable means unset: no variable here has a meaningful empty value, and a shell template leaves `VAR=` behind. A set variable that is not valid stops the run. Read them through one reader per entry point: `envOf` in `server/env.ts` for the server, `e2eEnv` for the e2e runner and its scripts, `runEnv` for a verify-treino scenario. Each drops empty values with `setOnly` before anything reads them.
+
 ## Filters stay in sync with the data
 
 When a new field changes what a thing is (its kind, status or state), every filter, count and badge that shows that concept takes the new field into account in the same change. When they drift from the data's shape, they show wrong results and nothing fails.

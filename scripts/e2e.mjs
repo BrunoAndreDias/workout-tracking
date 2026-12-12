@@ -1,18 +1,24 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
-import { cliArgs, failUsage, optionalPort, positiveInteger } from './cliArgs.ts'
+import { cliArgs, failUsage } from './cliArgs.ts'
+import { e2eEnv } from './e2eEnv.ts'
 import { prebundleTestDeps, START_TIMEOUT_MS, startTestServer } from './testServer.mjs'
 import { assertTestServer } from './testServerIdentity.mjs'
 
 const USAGE = 'node scripts/e2e.mjs [name ...]   (APP_URL and WORKOUT_DB run every script on that server instead of starting one; SHOTS sets the screenshot folder; E2E_VERBOSE=1 prints the output of scripts that pass too)'
 const { positionals: names } = cliArgs(USAGE, { options: {}, allowPositionals: true })
-const { APP_URL, WORKOUT_DB, SHOTS = 'e2e/shots', E2E_PORT, E2E_JOBS, E2E_VERBOSE } = process.env
+const readEnv = () => {
+  try {
+    return e2eEnv(process.env)
+  } catch (e) {
+    return failUsage(USAGE, e.message)
+  }
+}
+const { appUrl: APP_URL, workoutDb: WORKOUT_DB, shots: SHOTS, port: portAsked, jobs: jobsAsked, verbose } = readEnv()
 if (APP_URL && !WORKOUT_DB) failUsage(USAGE, 'APP_URL needs WORKOUT_DB, the database of the server it names')
-if (APP_URL && E2E_PORT) failUsage(USAGE, 'APP_URL names a running server, so E2E_PORT has nothing to start')
+if (APP_URL && portAsked) failUsage(USAGE, 'APP_URL names a running server, so E2E_PORT has nothing to start')
 if (APP_URL) await assertTestServer(APP_URL, WORKOUT_DB).catch((e) => failUsage(USAGE, e.message))
-const portAsked = optionalPort(USAGE, 'E2E_PORT', E2E_PORT || undefined)
-const jobsAsked = E2E_JOBS ? positiveInteger(USAGE, 'E2E_JOBS', E2E_JOBS) : undefined
 const scripts = readdirSync('e2e')
   .filter((f) => f.endsWith('.mjs') && !f.startsWith('_'))
   .filter((f) => names.length === 0 || names.includes(f.replace(/\.mjs$/, '')))
@@ -48,7 +54,7 @@ function run(script, server) {
   return new Promise((resolve) =>
     child.on('close', (code) => {
       durations[script] = (Date.now() - started) / 1000
-      if (code !== 0 || E2E_VERBOSE === '1') process.stdout.write(`\n== e2e/${script} (${durations[script].toFixed(1)} s)\n${output}`)
+      if (code !== 0 || verbose) process.stdout.write(`\n== e2e/${script} (${durations[script].toFixed(1)} s)\n${output}`)
       resolve(code === 0)
     }),
   )

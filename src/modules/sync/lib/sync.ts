@@ -9,8 +9,8 @@ import type { StoreAddress } from '../../storage/addresses.ts'
 import { isRev } from '../../store-server/storeServer.ts'
 import type { Listing, Stored, StoreList, StoreRevs, StoreServer } from '../../store-server/storeServer.ts'
 import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
-
-type SyncStatus = 'connected' | 'offline' | 'broken' | 'conflict' | 'refused' | 'failed'
+import { belowBroken, step, worst } from './status.ts'
+import type { RetryPace, SyncStatus } from './status.ts'
 
 interface SyncMeta {
   revs: Partial<Record<StoreAddress, number>>
@@ -38,10 +38,6 @@ interface SyncOptions extends SyncTimings {
   readonly warning: StorageReport
   readonly server: StoreServer
 }
-
-const RANK: Record<SyncStatus, number> = { connected: 0, offline: 1, broken: 2, refused: 3, failed: 4, conflict: 5 }
-
-const worst = (statuses: readonly SyncStatus[]): SyncStatus => statuses.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'connected')
 
 type StoreRead = { readonly kind: 'read'; readonly text: string | null } | { readonly kind: 'unread' }
 
@@ -118,14 +114,15 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
     delete meta.revs[address]
     delete synced[address]
   }
+  const retryAfter: Record<RetryPace, number> = { offline: retryMs, broken: brokenRetryMs }
   const setStatus = (next: SyncStatus) => {
-    if (RANK[next] < RANK.broken) brokenLogged = false
-    if (RANK[status] > RANK.broken && RANK[next] <= RANK[status]) return
+    if (belowBroken(next)) brokenLogged = false
+    const moved = step(status, next)
+    if (moved === null) return
     clearTimeout(retry)
-    if (next === 'offline') retry = setTimeout(() => void flush(), retryMs)
-    if (next === 'broken') retry = setTimeout(() => void flush(), brokenRetryMs)
-    if (status === next) return
-    status = next
+    if (moved.retry !== null) retry = setTimeout(() => void flush(), retryAfter[moved.retry])
+    if (!moved.changed) return
+    status = moved.status
     for (const listener of listeners) listener()
   }
   const fail = (error: unknown) => {

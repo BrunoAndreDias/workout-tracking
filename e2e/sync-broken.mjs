@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addGym, appUrl, assert, blockStorage, clickAndReload, failStoreRequests, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readOnlyLine, serverGyms, SHOTS, synced } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 const BROKEN = 'O servidor respondeu com um erro. As alterações ficam neste navegador, e o Treino tenta outra vez a cada minuto.'
 const SYNC_ERROR = /^Sync: the server answered with an error 500/
 const START_ERROR = /^Reading the server copy failed: the server answered with an error 500/

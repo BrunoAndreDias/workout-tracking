@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, openFresh, openPage, openWorkoutTab, reloadApp, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
-const URL = appUrl()
+const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
 const noon = new Date(`${FIXED_TODAY}T12:00:00`)

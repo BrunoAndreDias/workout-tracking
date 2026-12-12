@@ -3,7 +3,7 @@ import type { IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/ty
 import type { WorkoutState } from '../../../domain/workouts.ts'
 import { changePlans } from '../../workout-plan/planChange.ts'
 import type { PlanChange } from '../../workout-plan/planChange.ts'
-import { newSession, START_RULE } from '../../workout-session/newSession.ts'
+import { newSession } from '../../workout-session/newSession.ts'
 import { changeSession } from '../../workout-session/sessionChange.ts'
 import type { SessionChange, SessionRule } from '../../workout-session/sessionChange.ts'
 
@@ -20,7 +20,7 @@ const SESSION_LIST_RULES = {
 
 type SessionListRule = (typeof SESSION_LIST_RULES)[keyof typeof SESSION_LIST_RULES]
 
-function refused(state: WorkoutState, change: WorkoutAction['type'], rule: SessionListRule | SessionRule | typeof START_RULE): WorkoutState {
+function refused(state: WorkoutState, change: WorkoutAction['type'], rule: SessionListRule | SessionRule): WorkoutState {
   console.error(`Session change ${change} refused`, rule)
   return state
 }

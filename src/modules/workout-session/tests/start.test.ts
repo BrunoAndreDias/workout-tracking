@@ -7,8 +7,8 @@ import { newSession } from '../newSession.ts'
 const ON = date('2026-10-06')
 const REASON = 'Última: 62,5 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 62,5 kg.'
 
-function planned(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY): WorkoutState {
-  const plan = cycle(null, [block('b', 8, [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }])], 'b')
+function planned(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY, light = false): WorkoutState {
+  const plan = cycle(null, [{ ...block('b', 8, [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }]), light }], 'b')
   return { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions: [...sessions] }
 }
 
@@ -25,6 +25,11 @@ describe('a new session', () => {
     const [supino, remo] = started.exercises
     expect(supino).toEqual({ exerciseId: SUPINO, sets: Array(4).fill(pending(8, 62.5)), target: { kg: 62.5, reps: 8, rir: 2 }, reason: REASON })
     expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null), pending(null, null)] })
+  })
+
+  it('from a day in a light block marks each Suggested Target light', () => {
+    const [supino] = startFrom(planned(PEITO, HISTORY, true), PEITO.id, ON, ids.session('new')).exercises
+    expect(supino?.target?.light).toBe(true)
   })
 
   it('from a day whose Exercises were never done leaves their sets empty, with no target', () => {

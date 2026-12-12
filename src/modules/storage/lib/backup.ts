@@ -14,7 +14,7 @@ import type { Outcome } from '../../../domain/outcome.ts'
 import { mergePlans } from '../../workout-plan/plansMerge.ts'
 import { mergeSessions } from '../../workout-session/sessionsMerge.ts'
 import type { Exercise } from '../../../domain/workouts.ts'
-import { APPLY_FAILED, clashError, COPY_FAILED, EQUIPMENT_CLASH, invalidStore, NO_STORES, NOT_A_BACKUP, PLANS_CLASH, RESTORE_FAILED, SESSIONS_CLASH, UNKNOWN_VERSION, UNREAD } from './messages.ts'
+import { APPLY_FAILED, clashError, COPY_FAILED, EQUIPMENT_CLASH, invalidStore, NO_STORES, NOT_A_BACKUP, PLANS_CLASH, RESTORE_FAILED, SESSIONS_BREAK_A_RULE, UNKNOWN_VERSION, UNREAD } from './messages.ts'
 
 const BACKUP_APP = 'workout-tracking'
 const BACKUP_VERSION = 1
@@ -107,7 +107,7 @@ function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppDat
   const plans = mergePlans(current.workoutPlans, incoming.workoutPlans.plans, mapId)
   if (plans.kind === 'refused') return fail(PLANS_CLASH)
   const sessions = mergeSessions(current.workoutSessions, incoming.workoutSessions, mapId)
-  if (sessions.kind === 'refused') return fail(SESSIONS_CLASH)
+  if (sessions.kind === 'refused') return fail(SESSIONS_BREAK_A_RULE)
   return succeed({ exercises, workoutPlans: plans.plans, workoutSessions: sessions.sessions })
 }
 

@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { note, newerVersion } from '../../../domain/workoutFixtures.ts'
-import { storedSessions } from '../../workout-session/testing.ts'
-import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
+import { sessionsRead, storedSessions } from '../../workout-session/testing.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
-import { expectPresent } from '../../../domain/expectPresent.ts'
 import { openOn } from './pages.ts'
 
 const ADDRESS = STORE_ADDRESS.workoutSessions
@@ -36,7 +35,7 @@ describe('workout sessions at the current version', () => {
   it('saves every optional key and reads each one back', () => {
     const storage = memoryStorage({})
     const page = openOn(storage)
-    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(storedSessions([FULL]))))
+    page.saveStore('workoutSessions', sessionsRead(storedSessions([FULL])))
     expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
     expect(page.loadAll().workoutSessions).toEqual([FULL])
   })
@@ -94,7 +93,7 @@ describe('a document this build refuses', () => {
     const storage = memoryStorage({ [ADDRESS]: newer })
     const page = openOn(storage)
     page.loadAll()
-    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(storedSessions([FULL]))))
+    page.saveStore('workoutSessions', sessionsRead(storedSessions([FULL])))
     expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
   })
@@ -103,7 +102,7 @@ describe('a document this build refuses', () => {
 describe('the text a sessions save writes', () => {
   it('is what JSON.stringify writes for the whole document, with every optional key', () => {
     const storage = memoryStorage({})
-    const sessions = expectPresent(parseWorkoutSessions({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL, { ...FULL, id: 's2' }] }))
+    const sessions = sessionsRead({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL, { ...FULL, id: 's2' }] })
     expect(openOn(storage).saveStore('workoutSessions', sessions)).toBe(true)
     expect(storage.data[ADDRESS]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }))
   })

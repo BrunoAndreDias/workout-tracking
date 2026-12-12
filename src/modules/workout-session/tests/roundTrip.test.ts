@@ -3,10 +3,11 @@ import { at, date, done, ids, note, pending, REMO, SUPINO } from '../../../domai
 import type { WorkoutSession } from '../../../domain/workouts.ts'
 import { changeSession } from '../sessionChange.ts'
 import type { SessionChange, SessionHistory } from '../sessionChange.ts'
-import { parseWorkoutSessions, sessionsToDoc, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../sessionsDocument.ts'
+import { sessionsToDoc, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../sessionsDocument.ts'
+import { readSessions } from './documentFixtures.ts'
 import { on, S1 } from './sessionFixtures.ts'
 
-const readBack = (session: WorkoutSession) => parseWorkoutSessions(JSON.parse(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, ...sessionsToDoc([session]) })))
+const readBack = (session: WorkoutSession) => readSessions(JSON.parse(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, ...sessionsToDoc([session]) })))
 
 const AGACHAMENTO = ids.exercise('ex-agachamento')
 const s = { sessionId: S1 }

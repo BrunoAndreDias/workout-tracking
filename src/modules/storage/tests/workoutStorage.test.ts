@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { parseWorkoutSessions } from '../../workout-session/sessionsDocument.ts'
 import { parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
-import { storedSessions } from '../../workout-session/testing.ts'
+import { sessionsRead, storedSessions } from '../../workout-session/testing.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import { openOn } from './pages.ts'
 
@@ -39,7 +38,7 @@ describe('workout storage', () => {
     const page = openOn(storage)
     page.saveStore('exercises', [{ id: ids.exercise('e1'), name: 'Supino' }])
     page.saveStore('workoutPlans', expectPresent(parseWorkoutPlans(plans(PLAN))))
-    page.saveStore('workoutSessions', expectPresent(parseWorkoutSessions(sessions(SESSION))))
+    page.saveStore('workoutSessions', sessionsRead(sessions(SESSION)))
     const { exercises, workoutPlans, workoutSessions } = page.loadAll()
     expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [{ id: 'e1', name: 'Supino' }], workoutPlans: { plans: [PLAN], activePlanId: 'p1' }, workoutSessions: [SESSION] })
   })

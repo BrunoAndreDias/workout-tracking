@@ -67,8 +67,24 @@ describe('a stored document refused for what no single session change can do', (
     expect(readRefusal(storedSessions([one, one]))).toBe('session ids are unique')
   })
 
-  it('a value of the wrong shape, such as a done set with no reps', () => {
-    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: REMO, sets: [{ done: true, kg: 60, reps: null, rir: null }] }] }))).toBe('a stored document has a version this app reads and the stored shape')
+  it('a value of the wrong JSON type, such as kg as text', () => {
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: REMO, sets: [{ done: false, kg: '60', reps: 8, rir: null }] }] }))).toBe('a stored document has a version this app reads and the stored shape')
+  })
+
+  it('a done set with no reps, which ticking or clearing reps never leaves', () => {
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: REMO, sets: [{ done: true, kg: 60, reps: null, rir: null }] }] }))).toBe('a done set has reps')
+  })
+
+  it('a done Cardio with no minutes, which ticking or clearing minutes never leaves', () => {
+    expect(readRefusal(stored({ ...one, cardio: { done: true, minutes: null, at: 1 } }))).toBe('a done Cardio has minutes')
+  })
+
+  it('a target marked light with anything but true, which only a start writes', () => {
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], target: { kg: 60, reps: 8, rir: 2, light: false } }] }))).toBe('a target is marked light with true, or not at all')
+  })
+
+  it('a reason that is not text, which only a start writes', () => {
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], reason: 7 }] }))).toBe('a reason is text')
   })
 
   it('reads a good document', () => {

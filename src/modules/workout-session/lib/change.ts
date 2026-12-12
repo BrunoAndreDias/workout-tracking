@@ -7,8 +7,8 @@ import type { ExerciseId, IsoDate, LocalDateTime, WorkoutSessionId } from '../..
 import { EMPTY_SET } from '../../../domain/workouts.ts'
 import type { Exercise, LoggedSet, PendingSet, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
 import { changeCardio } from './cardio.ts'
-import { brokenSessionRule } from './check.ts'
 import type { SessionCardioChange } from './cardio.ts'
+import { brokenSessionRule } from './check.ts'
 import { editAfterEffect, withOptional } from './optional.ts'
 import { edited, refusedBy, SESSION_RULES, thenEdit } from './rules.ts'
 import type { Edited, SessionRule } from './rules.ts'
@@ -125,9 +125,11 @@ export function changeSession(session: WorkoutSession, change: SessionChange, hi
   switch (after.kind) {
     case 'refused':
       return { kind: 'refused', reason: { change: change.type, rule: after.rule } }
-    case 'applied':
+    case 'applied': {
       if (after.session === session && after.exercises === history.exercises) return { kind: 'unchanged' }
       const rule = brokenSessionRule(after.session)
-      return rule === null ? { kind: 'accepted', session: after.session, exercises: after.exercises } : { kind: 'refused', reason: { change: change.type, rule } }
+      if (rule !== null) return { kind: 'refused', reason: { change: change.type, rule } }
+      return { kind: 'accepted', session: after.session, exercises: after.exercises }
+    }
   }
 }

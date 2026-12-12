@@ -1,4 +1,4 @@
-import { setOnly } from '../server/env.ts'
+import { flagOn, setOnly } from '../server/env.ts'
 import { parsePort } from '../server/port.ts'
 
 type E2eEnv = {
@@ -18,11 +18,6 @@ function jobCount(text: string): number {
   return n
 }
 
-function verboseFlag(flag: string | undefined): boolean {
-  if (flag !== undefined && flag !== '1') throw new Error(`E2E_VERBOSE is 1 or unset, not ${JSON.stringify(flag)}`)
-  return flag === '1'
-}
-
 export function e2eEnv(processEnv: NodeJS.ProcessEnv): E2eEnv {
   const env = setOnly(processEnv)
   return {
@@ -31,6 +26,6 @@ export function e2eEnv(processEnv: NodeJS.ProcessEnv): E2eEnv {
     shots: env.SHOTS ?? DEFAULT_SHOTS,
     port: env.E2E_PORT === undefined ? null : parsePort('E2E_PORT', env.E2E_PORT),
     jobs: env.E2E_JOBS === undefined ? null : jobCount(env.E2E_JOBS),
-    verbose: verboseFlag(env.E2E_VERBOSE),
+    verbose: flagOn(env, 'E2E_VERBOSE'),
   }
 }

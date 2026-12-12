@@ -23,8 +23,10 @@ function serveHost(host: string): string {
   return host
 }
 
-function testFlag(flag: string | undefined): void {
-  if (flag !== undefined && flag !== '1') throw new Error(`WORKOUT_TEST is 1 or unset, not ${JSON.stringify(flag)}`)
+export function flagOn(env: SetEnv, name: string): boolean {
+  const flag = env[name]
+  if (flag !== undefined && flag !== '1') throw new Error(`${name} is 1 or unset, not ${JSON.stringify(flag)}`)
+  return flag === '1'
 }
 
 export function setOnly(env: NodeJS.ProcessEnv): SetEnv {
@@ -33,7 +35,7 @@ export function setOnly(env: NodeJS.ProcessEnv): SetEnv {
 
 export function envOf(processEnv: NodeJS.ProcessEnv): ServerEnv {
   const env = setOnly(processEnv)
-  testFlag(env.WORKOUT_TEST)
+  flagOn(env, 'WORKOUT_TEST')
   return {
     host: serveHost(env.HOST ?? DEFAULT_HOST),
     port: env.PORT === undefined ? DEFAULT_PORT : parsePort('PORT', env.PORT),

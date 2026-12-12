@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
+import { readWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/modules/workout-session/sessionsDocument.ts'
 import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
 import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
 import { watchDialogs } from './_dialogs.mjs'
@@ -132,7 +132,8 @@ export async function putStore(page, url, name, doc) {
 
 export function putSessions(page, url, sessions) {
   const doc = { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }
-  if (parseWorkoutSessions(doc) === null) throw new FlowError('the app refuses the seeded sessions', 'build them in the shape parseWorkoutSessions reads at the current version')
+  const read = readWorkoutSessions(doc)
+  if (read.kind === 'refused') throw new FlowError(`the app refuses the seeded sessions: ${read.rule}`, 'build them in the shape readWorkoutSessions reads at the current version')
   return putStore(page, url, 'workoutSessions', doc)
 }
 

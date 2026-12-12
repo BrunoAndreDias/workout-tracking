@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { SUPINO } from '../../../domain/workoutFixtures.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { fullStorage } from '../testing.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'

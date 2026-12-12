@@ -6,7 +6,6 @@ import { isLocalDateTime } from './notes.ts'
 import type { TimedNote } from './notes.ts'
 import { blockExercises } from './exerciseRuns.ts'
 import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession } from './workouts.ts'
-import { WORKOUT_SESSIONS_SCHEMA_VERSION } from './workoutStorage.ts'
 
 export const date = (s: string) => {
   const parsed = parseIsoDate(s)
@@ -83,7 +82,5 @@ export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], b
 })
 
 export const trained = (on: string, dayId: string | null = null) => session(`s-${on}`, on, [{ exerciseId: SQUAT, sets: [done(5, 100)] }], dayId)
-
-export const storedSessions = (sessions: readonly unknown[]) => ({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions })
 
 export const newerVersion = (current: number) => current + 1

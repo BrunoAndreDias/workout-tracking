@@ -12,6 +12,7 @@ export const invalidStore = (label: string) => `A cópia de segurança está dan
 export const clashError = (first: Exercise, second: Exercise, mine: Exercise) =>
   `Não foi possível juntar: os exercícios “${first.name}” e “${second.name}” do ficheiro são ambos o teu “${mine.name}”. ${UNCHANGED}`
 export const PLANS_CLASH = `Não foi possível juntar: os planos de treino do ficheiro entram em conflito com os teus. ${UNCHANGED}`
+export const SESSIONS_BREAK_A_RULE = `Não foi possível juntar: juntos aos teus, os treinos do ficheiro quebrariam uma regra. ${UNCHANGED}`
 export const EQUIPMENT_CLASH = `Não foi possível juntar: o material do ficheiro entra em conflito com o teu. ${UNCHANGED}`
 export const APPLY_FAILED = `Não foi possível guardar os dados: ${NO_SPACE}. ${UNCHANGED}`
 export const UNREAD = `${UNREAD_BROWSER}. Recarrega a página antes de importar. ${UNCHANGED}`

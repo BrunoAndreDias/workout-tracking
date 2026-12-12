@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { parseRepRange } from './workouts.ts'
-import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutSessions } from './workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, parseExercises } from './workoutStorage.ts'
 import { resolveExercise } from './names.ts'
-import { SUPINO, done, session, storedSessions } from './workoutFixtures.ts'
+import { SUPINO } from './workoutFixtures.ts'
 
 describe('one limit for the field, the store and the suggestion', () => {
   it('a rep range typed above 9999 does not parse', () => {
     expect(parseRepRange('8-9999')).toEqual({ min: 8, max: 9999 })
     expect(parseRepRange('8-10000')).toBeNull()
-  })
-
-  it('a stored set above 9999 kg makes the sessions unreadable', () => {
-    const stored = (kg: number) => storedSessions([session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, kg)] }])])
-    expect(parseWorkoutSessions(stored(9999))).not.toBeNull()
-    expect(parseWorkoutSessions(stored(10000))).toBeNull()
   })
 
   it('the store reads an Exercise name the way the reducer keeps it', () => {

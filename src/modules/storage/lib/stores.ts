@@ -5,8 +5,9 @@ import { presentText, refusedByStorage, storedText } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
-import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { EXERCISES_SCHEMA_VERSION, parseExercises } from '../../../domain/workoutStorage.ts'
 import { isRetiredPlans, parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { readWorkoutSessions, sessionsToDoc, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 import { freshSettings, parseSettings, SETTINGS_SCHEMA_VERSION, settingsToDoc } from '../../settings/settings.ts'
 import type { Settings } from '../../settings/settings.ts'
@@ -26,6 +27,13 @@ export interface StoreDef<T> {
 const store = <T>(def: StoreDef<T>): StoreDef<T> => def
 
 const neverRetired = (): boolean => false
+
+function parseWorkoutSessions(raw: unknown): readonly WorkoutSession[] | null {
+  const read = readWorkoutSessions(raw)
+  if (read.kind === 'read') return read.sessions
+  console.error('Storage refused the stored Workout Sessions', read.rule)
+  return null
+}
 
 export const STORE_NAMES = ['exercises', 'workoutPlans', 'workoutSessions', 'equipment', 'settings'] as const
 
@@ -59,7 +67,7 @@ export const STORES = {
     label: 'treinos',
     version: WORKOUT_SESSIONS_SCHEMA_VERSION,
     parse: parseWorkoutSessions,
-    toDoc: (sessions) => ({ sessions }),
+    toDoc: sessionsToDoc,
     fresh: () => [],
     isRetired: neverRetired,
     cachesItems: true,

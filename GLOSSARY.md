@@ -31,7 +31,7 @@ The user may keep several and one is active: the days of its current block are t
 Plans saved in an older version are put aside with their stored text, not converted ([ADR-0037](docs/adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
 A plan or block name is trimmed and never blank. A blank one stored by an older build reads as its default name, such as "Plano de treino 2" or "Bloco B" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
 A blank Exercise, Material or Local name reads as "Exercício 1", "Material 1" or "Local 1", and an Exercise or Material named like an earlier one, ignoring case, reads as "Supino (2)" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
-One module, Workout Plan, holds the plan rules, and one check refuses both a plan change and a stored document whose plans would not read ([ADR-0045](docs/adr/0045-plan-rules-live-in-the-workout-plan-module.md)).
+One module, Workout Plan, holds the plan rules, and one check refuses both a plan change and a stored document whose plans would not read.
 _Avoid_: Program, routine
 
 **Training Split** (Divisão):
@@ -130,7 +130,7 @@ A session also has free-text notes: one Timed Note about the workout as a whole,
 The session names the muscle groups its done sets trained, with their sets.
 At its end the user may rate how it felt ("No fim do treino") on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects.
 A date may hold more than one session.
-One module, Workout Session, holds the rules for logging a session and what its card shows ([ADR-0043](docs/adr/0043-session-rules-live-in-the-workout-session-module.md)), and one check refuses both a session change and a stored session that breaks them ([ADR-0053](docs/adr/0053-the-workout-session-module-reads-the-sessions-document.md)).
+One module, Workout Session, holds the rules for logging a session and what its card shows, and one check refuses both a session change and a stored session that breaks them.
 Treino → Registo shows one date at a time; tapping it opens a calendar of its month, which browses any month, marks each date holding a session with a done set or a counted Cardio with its Workout Day, or "Cardio" when the Cardio is all it counts, and how it felt at the end, and opens today or an earlier date, never a later one.
 _Avoid_: Workout (as a type name), training log
 

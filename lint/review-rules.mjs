@@ -5,12 +5,12 @@ const callsFetch = (callee) =>
   (callee.type === 'MemberExpression' && !callee.computed && callee.property.name === 'fetch' && callee.object.type === 'Identifier' && FETCH_HOSTS.has(callee.object.name))
 
 const fetchThroughRequestJson = {
-  meta: { type: 'problem', docs: { description: 'Every request the browser makes goes through requestJson, which has a timeout and checks the body (ADR-0024).' } },
+  meta: { type: 'problem', docs: { description: 'Every request the browser makes goes through requestJson, which has a timeout and checks the body.' } },
   create(context) {
     return {
       CallExpression(node) {
         if (callsFetch(node.callee))
-          context.report({ node, message: 'A bare `fetch` has no timeout, so a server that hangs leaves the screen waiting forever. Pass `globalThis.fetch` to a function that calls `requestJson` (src/requestJson.ts) with a timeout and a body check (ADR-0024).' })
+          context.report({ node, message: 'A bare `fetch` has no timeout, so a server that hangs leaves the screen waiting forever. Pass `globalThis.fetch` to a function that calls `requestJson` (src/requestJson.ts) with a timeout and a body check.' })
       },
     }
   },

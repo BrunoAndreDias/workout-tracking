@@ -35,7 +35,7 @@ const noBrandCasts = {
     const check = (node) => {
       const name = brandIn(node.typeAnnotation, aliases)
       if (name !== null)
-        context.report({ node, message: `\`as ${name}\` skips the brand's check: build it with its guard and \`mint\`, its parser, or a helper from src/domain/workoutFixtures.ts in a test (ADR-0021).` })
+        context.report({ node, message: `\`as ${name}\` skips the brand's check: build it with its guard and \`mint\`, its parser, or a helper from src/domain/workoutFixtures.ts in a test.` })
     }
     const rememberAlias = (node) => {
       const imported = node.imported.type === 'Identifier' ? node.imported.name : node.imported.value

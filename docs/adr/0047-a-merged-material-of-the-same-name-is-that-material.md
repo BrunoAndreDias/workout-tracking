@@ -8,5 +8,5 @@ This rewrites what a merge stores: once applied, the two ids cannot be told apar
 
 ## Considered options
 
-- Refuse the merge on a Material name clash, as for Exercises (ADR-0013). It writes nothing new, but the user has to rename by hand before importing.
+- Refuse the merge on a Material name clash, as for Exercises (`docs/glossary-storage.md`, Backup). It writes nothing new, but the user has to rename by hand before importing.
 - Keep the rename, done in the merge and named to the user. It keeps two ids for what the owner treats as one item.

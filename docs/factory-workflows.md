@@ -32,7 +32,7 @@ No label starts the workaround or pattern hunter, which share `agent-hunt.yml`. 
 
 The apply job runs no agent. It installs with `npm ci --ignore-scripts`, so no package script runs, and checks the plan against `.sandcastle/agent-workflows/hunt/plan-schema.ts` in a step with no token. A plan that fails is refused whole. Only then does the one step with the PAT file each issue with the hunter's label and no label that starts a run, so an issue waits until a person adds `agent:explore` or `agent:implement`. A run files at most five issues, and no run files past its hunter's cap of open ones, so the queue stays short enough to read. Patterns left out stay in the report and come back the next day if they still exist. With no issue to comment on, a failed run writes its reason to the run summary.
 
-The subscription behind `CLAUDE_CODE_OAUTH_TOKEN` has a usage cap, so the hunt asks for four subagents, one per area. `claudeAgent()` backs that for every factory agent with two Claude Code variables ([ADR-0010](adr/0010-factory-agents-verify-and-show-evidence.md)). `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=4` refuses a fifth subagent while four run, and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` stops a subagent from spawning its own. Claude Code has no cap on the total, so only the prompt holds back a fifth subagent started after one returns.
+The subscription behind `CLAUDE_CODE_OAUTH_TOKEN` has a usage cap, so the hunt asks for four subagents, one per area. `claudeAgent()` backs that for every factory agent with two Claude Code variables ([below](#four-subagents-at-most)). `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=4` refuses a fifth subagent while four run, and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` stops a subagent from spawning its own. Claude Code has no cap on the total, so only the prompt holds back a fifth subagent started after one returns.
 
 ## What the reviewer does
 
@@ -46,7 +46,7 @@ An implementer that argued itself into a shortcut would argue a reviewer that sh
 
 It runs on `pull_request_target` and checks out the pull request's head. GitHub starts no `pull_request` workflow on a pull request that conflicts with its base, so a conflicting pull request would keep `agent:review` with no run and no comment. It never runs on a fork.
 
-It commits a fix for every finding that is not a decision for a person. It leaves the rest as inline comments on one `COMMENT` review whose body is the verdict. Findings on lines outside the diff go into the verdict, since GitHub rejects a whole review for one such comment. Its push is never forced. When the review made commits, the job runs `npm run check` on the tree it pushes, after `npm ci` when its merge of `main` changed the lockfile, and ignores the stamp. The push turns hooks off, so the pre-push hook never checks the fixes, and a human can merge them with the button with no merger run in between. A failing check pushes nothing, still posts the verdict, and labels the pull request `agent:blocked`. So do uncommitted changes. A bad verdict (ADR-0010) posts nothing and blocks. When someone pushed during the run, the fixes go to `<branch>-<run id>` as a draft pull request of their own, and the original gets `agent:blocked`. It merges `main` rather than rebasing, so the push stays a fast-forward.
+It commits a fix for every finding that is not a decision for a person. It leaves the rest as inline comments on one `COMMENT` review whose body is the verdict. Findings on lines outside the diff go into the verdict, since GitHub rejects a whole review for one such comment. Its push is never forced. When the review made commits, the job runs `npm run check` on the tree it pushes, after `npm ci` when its merge of `main` changed the lockfile, and ignores the stamp. The push turns hooks off, so the pre-push hook never checks the fixes, and a human can merge them with the button with no merger run in between. A failing check pushes nothing, still posts the verdict, and labels the pull request `agent:blocked`. So do uncommitted changes. A bad verdict ([below](#the-body-and-the-verdict-are-checked)) posts nothing and blocks. When someone pushed during the run, the fixes go to `<branch>-<run id>` as a draft pull request of their own, and the original gets `agent:blocked`. It merges `main` rather than rebasing, so the push stays a fast-forward.
 
 Once the verdict is posted, the pull request goes ready for review, on a fail as on a pass, unless an earlier step failed. Ready is not approved. A human decides every merge: with the merge button, or by adding `agent:merge`.
 
@@ -69,3 +69,31 @@ Its first step refuses, with a comment and before any checkout, a pull request t
 The workflow merges `origin/main` into the branch in a shell step, before any script from the repository runs. A branch made before `agent:merge` existed has no `merge.ts`, and the merge brings it in from `main`. A branch that already has `main`, or that merges cleanly, needs no agent. On a conflict, `.sandcastle/agent-workflows/merge/merge.ts` runs the agent. The agent, with no GitHub token, resolves the conflict, keeping both sides' intents, or the pull request's goal where they cannot both stand. It invents no behaviour. A conflict that needs a person's decision comes back as `safeToMerge: false`, and the run fails without pushing, quoting the agent's account of the conflict. The script also fails when conflicts are left, the merge is uncommitted, or the branch no longer contains `main`.
 
 Then `npm run check` runs, always and without reading the stamp, since this tree is what lands on `main`, after `npm ci` when the merge changed the lockfile. The push is a fast-forward with `--force-with-lease` against the head SHA the first step read. Before merging, the job reads `main` again. If it moved during the run, `npm run check` did not test what would land, so the job merges the new `main` in, runs `npm run check` again and pushes, once. These are separate steps: the merge reads `main` with `git ls-remote`, runs `npm ci` when the new `main` changed the lockfile so the ADR renumbering commit's hook sees the new dependencies, and holds no token; `agent-check` checks, and `agent-push` pushes with a lease on the head before that merge. A new `main` that conflicts, or a `main` that moves again before the merge, stops the run with `agent:blocked`; the next `agent:merge` resolves it. Otherwise it marks a draft ready and runs `gh pr merge --merge --match-head-commit`, so GitHub merges only the commit that passed. The repository deletes the merged branch.
+
+## What the agents must show
+
+The implementer builds test-first, takes a BEFORE and an AFTER screenshot with verify-treino, and writes the pull request body in Matt Pocock's `pr` template. The reviewer runs his `code-review` skill and drives the change in the browser.
+
+### Matt Pocock's skills are installed on the runner, not committed
+
+`.github/actions/agent-setup` and `.sandcastle/Dockerfile` install the skills `MATT_SKILLS` lists into `~/.claude/skills`. A copy in the repo would drift from upstream unnoticed and sit beside the repo's own skills as if the repo owned it. Outside the work tree, an agent's `git add` can never sweep them into a pull request. The `skills` CLI, the skills' tag and Claude Code are pinned once, in `.sandcastle/versions.env`, so an upgrade is a commit that can be reverted. The job fails when a listed skill's `SKILL.md` is missing.
+
+`/pstack:maintain-verification-skill` stays with the owner: it cannot be invoked by a model, links outside its folder and opens a pull request of its own. Agents edit the verify skill's feature map by hand in the commit that changes the behaviour.
+
+### The body and the verdict are checked
+
+`.sandcastle/agent-workflows/shared/pr-body.ts` checks the implementer's body and `review/verdict.ts` the reviewer's verdict. When a check fails, the script resumes the same session with the problems and asks for that file alone. If it still fails, the run fails with the problems in `failure_reason.txt` and pushes nothing. No script writes a placeholder verdict, so a missing verdict blocks instead of hiding the failure.
+
+Only the implementer should write the body; the reviewer and Implement PR comment. The review prompt still tells the reviewer to correct the body and `agent-review.yml` still posts an edited one with `gh pr edit`, which skips the check. The fix is to delete those prompt lines and that workflow block with its `pr-body-before.md` copy.
+
+### Screenshots
+
+A change to `src/ui/` or `src/styles/` without a screenshot gets `⚠️ No screenshots` on top of the body, and the reviewer then takes the pair itself. Every shot is named `before-<view>.png` or `after-<view>.png`, and `screenshotTable()` pairs them in a Markdown table, one row per view, built in the agent's step, which holds no token. The table is Markdown because `gh` rewrites paths only in `![alt](path)`. The body check refuses a body that embeds a screenshot itself, since it would show twice. The implementer takes its BEFORE before it changes code, so it needs no second server.
+
+### Four subagents at most
+
+The subscription behind `CLAUDE_CODE_OAUTH_TOKEN` has a usage cap, and `code-review` fans out to two subagents on its own. Every prompt caps the run at four, and `claudeAgent()` in `.sandcastle/agent-workflows/shared/common.ts` sets `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=4` and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`. Both are undocumented and were found in the pinned Claude Code binary, so an upgrade must check they still exist.
+
+### Follow-ups are listed, not filed
+
+No agent holds a GitHub token. Each lists its follow-ups where its output goes (the body, the verdict, Implement PR's summary, the local loop's last message), and the owner files the ones worth keeping.

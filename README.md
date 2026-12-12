@@ -49,7 +49,7 @@ PORT=8080 WORKOUT_DB=/path/to/workout.sqlite npm run serve
 
 The server listens on this machine only. `HOST=0.0.0.0` opens it to your network, and it has no login, so anyone who can reach it reads and changes everything. Put it behind authentication before you do that.
 
-Tests never open your database. `isRealDatabase` (`server/storeApi.ts`) is the one check for it, and follows symlinks: `dbPath` refuses it under `WORKOUT_TEST=1`, and the analytics export never writes over it. `npm run e2e` and the verify-treino skill start each dev server through `scripts/testServer.mjs`, which gives it a temp `WORKOUT_DB` and `WORKOUT_TEST=1`. Under `WORKOUT_TEST=1` the API has two more routes. `DELETE /api/stores` empties the temp database between flows. `GET /api/test-server` names the database, so the starter knows the server on the port is its own ([ADR-0035](docs/adr/0035-a-test-server-is-ready-when-it-names-its-database.md)). `npm run dev` and `npm run serve` have neither route ([ADR-0017](docs/adr/0017-the-test-server-owns-the-reset.md)).
+Tests never open your database. `isRealDatabase` (`server/storeApi.ts`) is the one check for it, and follows symlinks: `dbPath` refuses it under `WORKOUT_TEST=1`, and the analytics export never writes over it. `npm run e2e` and the verify-treino skill start each dev server through `scripts/testServer.mjs`, which gives it a temp `WORKOUT_DB` and `WORKOUT_TEST=1`. Under `WORKOUT_TEST=1` the API has two more routes. `DELETE /api/stores` empties the temp database between flows. `GET /api/test-server` names the database, so the starter knows the server on the port is its own. `npm run dev` and `npm run serve` have neither route.
 
 ## On the iPhone
 
@@ -116,7 +116,7 @@ npm run ship -- -m ".."  # commit, merge origin/main, check once, push and open 
 
 - `E2E_JOBS` sets the number of servers, a whole number of 1 or more; anything else stops the run.
 - `E2E_PORT` runs one server on that port, from 1 to 65535; anything else stops the run.
-- `APP_URL` with `WORKOUT_DB` runs every script on that server, once it answers `GET /api/test-server` with that database. A script run by hand needs both too ([ADR-0055](docs/adr/0055-every-url-from-outside-asks-the-server-which-database-it-holds.md)).
+- `APP_URL` with `WORKOUT_DB` runs every script on that server, once it answers `GET /api/test-server` with that database. A script run by hand needs both too.
 - `SHOTS` moves the screenshots.
 - `E2E_VERBOSE=1` prints the output of every script. Without it, only a failed script's output shows, so a passing run stays a few lines long for the agents that read it.
 

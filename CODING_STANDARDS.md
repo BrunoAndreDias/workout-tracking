@@ -8,6 +8,10 @@ Code that replaces stored user data (load fallbacks, sync, import, migration) ke
 
 A button that removes something asks with `window.confirm` first when the removal drops data the user logged, and only then: a session, a plan, a block, a set done or holding a value, an Exercise or Cardio with anything logged, a Planned Exercise whose run has weeks done. The question names what is lost. An empty set, an empty Exercise, a planned item with nothing counted and a need chip go on one tap. The rule for the session and plan rows lives once, in `src/ui/removals.ts`: a new removal of logged data adds its question there.
 
+Each stored document has one check, in the module that owns it (`workout-plan`, `workout-session`, `equipment`). The document reader runs it on what it parsed, and a change and a Backup merge run it on their result, so the app can never save a document its own reader refuses. A new rule goes into that check, not into a change or a reader alone.
+
+A reducer returns every item it did not change as the same object. A save reuses the text an unchanged session was serialised to, so a copied session is serialised again on every keystroke.
+
 ## Function signatures
 
 The `treino/required-params` lint refuses optional parameters. What it cannot see is an optional key in an exported shape, such as a stored document, that a function takes as its parameter: a caller that leaves it out gets the default without deciding to. Make it required and update the callers.
@@ -22,11 +26,26 @@ Oxlint refuses `any`, every assertion but `as const`, a switch over a union that
 
 Put only the calls that can fail for reasons outside the app inside a `try`: a request and the reading of its body, a storage read, a `setItem`. The app's own code, such as a serialiser, a reply parser or the sync bookkeeping, runs outside it. Its throw is a bug: it reaches the crash page, or `console.error` with a status of its own, and never shows as the server being unreachable or the storage being full. A catch that takes in more tells the user something false, logs nothing and repeats the bug on every retry. ADR-0016 records the case for sync.
 
+Around a storage call, only a `DOMException` is the storage refusing. Every such `catch` calls `refusedByStorage` from the storage module, which rethrows anything else. The crash page's own `Exportar dados` is the one catch-all: it is the way out when the app has already failed.
+
 ## Results and messages
 
 A result the user sees is an `Outcome<T>` from `src/domain/outcome.ts`: `{ ok: true, value }` or `{ ok: false, error }`, with the error as the Portuguese text to show. An internal result with no message for the user keeps its own shape, and one with more than two cases that the code handles itself is a union keyed by `kind`. A `string | null` where `null` means success reads the wrong way round beside the `T | null` parsers, so use `Outcome` there.
 
+A change to plans, a session or Material returns `accepted` with the new state, `unchanged`, or `refused` with the change and the rule it broke. A change to something no longer there, or with a value out of range, is refused with a rule of its own. Page Data logs each refusal once with `console.error` and keeps its state, so a browser check fails on a screen that sends one. The UI turns only a rule the user can act on into a message, such as `Esse nome já existe.`, which is not logged, and a refused rename keeps the user's draft. Test fixtures built from changes throw on a refusal.
+
 A message the user can see is European Portuguese in the informal `tu` form ("Exporta", "Tenta outra vez"), the feedback endpoint's error bodies included. A text that appears in more than one place is one constant, such as `STORAGE_UNAVAILABLE`. Console logs are English and start with a label that says what failed, followed by the error. Each failure is logged once.
+
+## Fields and panels
+
+Each kind of field has one save model:
+
+- A name field sits in a `<form>` and saves on submit, from Enter or `Guardar`. Escape or `Cancelar` drops the draft, and leaving the field saves nothing. It uses `useRenameDraft`.
+- A number field saves each value that parses as the user types, so the counts beside it follow at once. Escape puts back the value it had on focus. It uses `useDraftText`.
+- A field that adds or picks something sits in a `<form>` and acts on submit, which Enter and the iPhone's Go key both send. No field reads Enter itself.
+- A note saves on every keystroke, with no draft and no Escape, so dictated text is never lost.
+
+A panel is a `Panel`, a native `<dialog>` opened with `showModal()`, which traps focus and returns it to the opener. Don't patch focus by hand. A panel over a panel nests inside it.
 
 ## Configuration
 

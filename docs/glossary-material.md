@@ -11,7 +11,7 @@ The user corrects any Exercise's Material on Treino → Material, which marks it
 A correction to no Material at all still replaces the guess, and correcting it back to the guess is no correction, so Alterado only marks a real difference.
 Material the user adds or renames needs a name, not blank, that no other Material has, ignoring case.
 Material never blocks an Exercise: it only orders and flags suggestions.
-One module, Material (`equipment`), has its rules, and one check refuses a Material change, a stored document and a Backup merge whose Material would not read ([ADR-0051](adr/0051-material-rules-live-in-the-material-module.md)).
+One module, Material (`equipment`), has its rules, and one check refuses a Material change, a stored document and a Backup merge whose Material would not read ([ADR-0052](adr/0052-material-rules-live-in-the-material-module.md)).
 _Avoid_: Equipment in the UI, gear, kit
 
 **Local** (Gym):

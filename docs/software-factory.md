@@ -26,7 +26,7 @@ Every agent job installs Matt Pocock's `pr` and `code-review` skills into `~/.cl
 
 ## Daily hunters
 
-Two read-only hunters run every day, from `.github/workflows/agent-hunt.yml`:
+Two read-only hunters run every second day (odd days of the month), from `.github/workflows/agent-hunt.yml`:
 
 | Workflow | Time (UTC) | Finds | Label | Open cap |
 |---|---|---|---|---|

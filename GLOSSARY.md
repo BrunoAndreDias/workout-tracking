@@ -117,7 +117,7 @@ Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "
 
 **Workout Session** (Treino):
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
-It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it.
+It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it. A start from any other day is refused.
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.

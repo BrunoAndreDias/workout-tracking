@@ -1,1 +1,1 @@
-export { newSession } from './lib/start.ts'
+export { newSession, START_RULE } from './lib/start.ts'

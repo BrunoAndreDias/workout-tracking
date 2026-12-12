@@ -5,9 +5,11 @@ import { startSuggestions } from '../startSuggestions.ts'
 
 const DAY_ID = ids.day('d')
 
-const stateOf = (exercises: PlannedExercise[], sessions: WorkoutSession[], light = false): WorkoutState => {
+const dayOf = (exercises: PlannedExercise[]): WorkoutDay => ({ id: DAY_ID, name: 'Dia', exercises })
+
+const stateOf = (day: WorkoutDay, sessions: WorkoutSession[], light = false): WorkoutState => {
   const days: [WorkoutDay, WorkoutDay, WorkoutDay] = [
-    { id: DAY_ID, name: 'Dia', exercises },
+    day,
     { id: ids.day('d2'), name: 'Dia 2', exercises: [] },
     { id: ids.day('d3'), name: 'Dia 3', exercises: [] },
   ]
@@ -15,7 +17,10 @@ const stateOf = (exercises: PlannedExercise[], sessions: WorkoutSession[], light
   return { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions }
 }
 
-export const startAt = (on: string, exercises: PlannedExercise[], sessions: WorkoutSession[], light = false) => startSuggestions(stateOf(exercises, sessions, light), DAY_ID, date(on))
+export const startAt = (on: string, exercises: PlannedExercise[], sessions: WorkoutSession[], light = false) => {
+  const day = dayOf(exercises)
+  return startSuggestions(stateOf(day, sessions, light), day, date(on))
+}
 
 export const startFor = (role: PlannedExercise['role'], range: PlannedExercise['reps'], sessions: WorkoutSession[], on = '2026-10-06') => {
   const found = startAt(on, [planned(SUPINO, role, 3, range)], sessions).find((s) => s.exerciseId === SUPINO)

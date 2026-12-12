@@ -12,9 +12,15 @@ function planned(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY)
   return { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions: [...sessions] }
 }
 
+function startFrom(...args: Parameters<typeof newSession>): WorkoutSession {
+  const started = newSession(...args)
+  if (started.kind === 'refused') throw new Error(started.rule)
+  return started.session
+}
+
 describe('a new session', () => {
   it('from a Workout Day fills each planned set, pending, at its Suggested Target, and keeps the target with its reason', () => {
-    const started = newSession(planned(PEITO), PEITO, ON, ids.session('new'))
+    const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'))
     expect(started).toMatchObject({ id: 'new', date: '2026-10-06', workoutDayId: 'd-peito' })
     const [supino, remo] = started.exercises
     expect(supino).toEqual({ exerciseId: SUPINO, sets: Array(4).fill(pending(8, 62.5)), target: { kg: 62.5, reps: 8, rir: 2 }, reason: REASON })
@@ -22,7 +28,7 @@ describe('a new session', () => {
   })
 
   it('from a day whose Exercises were never done leaves their sets empty, with no target', () => {
-    expect(newSession(planned(PEITO, []), PEITO, ON, ids.session('new')).exercises).toEqual([
+    expect(startFrom(planned(PEITO, []), PEITO.id, ON, ids.session('new')).exercises).toEqual([
       { exerciseId: SUPINO, sets: Array(4).fill(pending(null, null)) },
       { exerciseId: REMO, sets: [pending(null, null), pending(null, null)] },
     ])
@@ -30,12 +36,12 @@ describe('a new session', () => {
 
   it('from a day with a Cardio gets it pending at the planned minutes, in the same place', () => {
     const day = { ...PEITO, cardio: { minutes: 25, at: 1 } }
-    expect(newSession(planned(day), day, ON, ids.session('c')).cardio).toEqual({ done: false, minutes: 25, at: 1 })
-    expect(newSession(planned(PEITO), PEITO, ON, ids.session('c'))).not.toHaveProperty('cardio')
+    expect(startFrom(planned(day), day.id, ON, ids.session('c')).cardio).toEqual({ done: false, minutes: 25, at: 1 })
+    expect(startFrom(planned(PEITO), PEITO.id, ON, ids.session('c'))).not.toHaveProperty('cardio')
   })
 
   it('started blank is empty', () => {
-    expect(newSession(planned(PEITO), null, ON, ids.session('b'))).toEqual({ id: 'b', date: '2026-10-06', workoutDayId: null, exercises: [] })
+    expect(startFrom(planned(PEITO), null, ON, ids.session('b'))).toEqual({ id: 'b', date: '2026-10-06', workoutDayId: null, exercises: [] })
   })
 
 })

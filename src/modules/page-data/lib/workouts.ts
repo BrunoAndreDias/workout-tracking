@@ -1,10 +1,9 @@
 import { hasId } from '../../../domain/ids.ts'
 import type { IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
-import { findDay } from '../../../domain/workouts.ts'
 import type { WorkoutState } from '../../../domain/workouts.ts'
 import { changePlans } from '../../workout-plan/planChange.ts'
 import type { PlanChange } from '../../workout-plan/planChange.ts'
-import { newSession } from '../../workout-session/newSession.ts'
+import { newSession, START_RULE } from '../../workout-session/newSession.ts'
 import { changeSession } from '../../workout-session/sessionChange.ts'
 import type { SessionChange, SessionRule } from '../../workout-session/sessionChange.ts'
 
@@ -21,7 +20,7 @@ const SESSION_LIST_RULES = {
 
 type SessionListRule = (typeof SESSION_LIST_RULES)[keyof typeof SESSION_LIST_RULES]
 
-function refused(state: WorkoutState, change: WorkoutAction['type'], rule: SessionListRule | SessionRule): WorkoutState {
+function refused(state: WorkoutState, change: WorkoutAction['type'], rule: SessionListRule | SessionRule | typeof START_RULE): WorkoutState {
   console.error(`Session change ${change} refused`, rule)
   return state
 }
@@ -57,8 +56,9 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
   switch (action.type) {
     case 'startSession': {
       if (hasId(state.sessions, action.sessionId)) return refused(state, action.type, SESSION_LIST_RULES.sessionIdTaken)
-      const day = action.dayId === null ? null : (findDay(state.plans, action.dayId) ?? null)
-      return { ...state, sessions: [...state.sessions, newSession(state, day, action.date, action.sessionId)] }
+      const started = newSession(state, action.dayId, action.date, action.sessionId)
+      if (started.kind === 'refused') return refused(state, action.type, started.rule)
+      return { ...state, sessions: [...state.sessions, started.session] }
     }
     case 'deleteSession':
       if (!hasId(state.sessions, action.sessionId)) return refused(state, action.type, SESSION_LIST_RULES.knownSession)

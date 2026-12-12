@@ -1,6 +1,5 @@
-import type { ExerciseId, IsoDate, WorkoutDayId } from '../../domain/types.ts'
-import { daysOf } from '../../domain/splits.ts'
-import type { SetTarget, WorkoutState } from '../../domain/workouts.ts'
+import type { ExerciseId, IsoDate } from '../../domain/types.ts'
+import type { SetTarget, WorkoutDay, WorkoutState } from '../../domain/workouts.ts'
 import { blockState } from '../block-state/index.ts'
 import { repRangeOf } from './lib/repRange.ts'
 import { roleRir } from './lib/rir.ts'
@@ -12,12 +11,11 @@ interface ExerciseSuggestion {
   readonly reason: string
 }
 
-export function startSuggestions(state: WorkoutState, dayId: WorkoutDayId | null, date: IsoDate): ExerciseSuggestion[] {
+export function startSuggestions(state: WorkoutState, day: WorkoutDay | null, date: IsoDate): ExerciseSuggestion[] {
   const plan = state.plans.find((p) => p.id === state.activePlanId)
-  if (!plan || dayId === null) return []
-  const { block, light } = blockState(plan, state.sessions, date)
-  const day = daysOf(block).find((d) => d.id === dayId)
-  return (day?.exercises ?? []).flatMap((p) => {
+  if (!plan || day === null) return []
+  const { light } = blockState(plan, state.sessions, date)
+  return day.exercises.flatMap((p) => {
     const rir = roleRir(p.role, light)
     const s = suggest(state.sessions, p.exerciseId, date, rir, repRangeOf(p))
     if (!s) return []

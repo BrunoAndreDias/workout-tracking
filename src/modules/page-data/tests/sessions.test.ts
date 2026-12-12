@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { B, date, ids, pending } from '../../../domain/workoutFixtures.ts'
@@ -26,12 +26,23 @@ describe('the sessions on a page', () => {
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).sessions).toHaveLength(3)
   })
 
-  it('starting without a day, or from one no plan has, gives a blank session', async () => {
+  it('starting without a day gives a blank session', async () => {
     const { page } = await startedPage()
     page.changeWorkouts({ type: 'startSession', sessionId: ids.session('s-livre'), date: date('2026-10-07'), dayId: null })
-    page.changeWorkouts({ type: 'startSession', sessionId: ids.session('s-gone'), date: date('2026-10-07'), dayId: ids.day('gone') })
     expect(sessionOf(page, ids.session('s-livre'))).toEqual({ id: 's-livre', date: '2026-10-07', workoutDayId: null, exercises: [] })
-    expect(sessionOf(page, ids.session('s-gone'))?.workoutDayId).toBeNull()
+  })
+
+  it('refuses a start for a day of another plan, of another block of the active plan, or of no plan, and logs each once', async () => {
+    const { page } = await startedPage()
+    page.changeWorkouts({ type: 'addBlock', planId: P1, blockId: ids.block('b3'), copyOf: B })
+    const before = page.current()
+    const logged: unknown[][] = []
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args))
+    for (const dayId of [ids.day('b2-d1'), ids.day('b3-d1'), ids.day('gone')]) {
+      page.changeWorkouts({ type: 'startSession', sessionId: ids.session(`s-${dayId}`), date: date('2026-10-07'), dayId })
+    }
+    expect(page.current()).toBe(before)
+    expect(logged).toEqual(Array(3).fill(['Session change startSession refused', 'a started day is in the current block of the active plan']))
   })
 
   it('a session change reaches only its own session, and saves it', async () => {

@@ -1,5 +1,5 @@
 import { brokenEquipmentRule } from './check.ts'
-import { allEquipment, freshEquipment, isCustomEquipmentId, isEquipmentId } from './state.ts'
+import { allEquipment, freshEquipment, isCustomEquipmentId, isEquipmentId, needsByName } from './state.ts'
 import type { CustomEquipment, EquipmentId, EquipmentState, Gym } from './state.ts'
 import { isGymId } from '../../../domain/ids.ts'
 import { defaultGymName, defaultMaterialName, withDefaultNames, withDistinctNames } from '../../../domain/names.ts'
@@ -33,12 +33,13 @@ export function parseEquipment(raw: unknown): EquipmentState | null {
   const active = activeGymId === null || isGymId(activeGymId) ? activeGymId : undefined
   if (active === undefined) return null
 
-  const needs: Record<string, readonly EquipmentId[]> = {}
-  for (const [key, ids] of Object.entries(rawNeeds)) {
+  const needList: [string, readonly EquipmentId[]][] = []
+  for (const [name, ids] of Object.entries(rawNeeds)) {
     const list = idList(ids)
     if (!list) return null
-    needs[key] = list
+    needList.push([name, list])
   }
+  const needs = needsByName(needList)
   const state = { custom, gyms, activeGymId: active, needs }
   return brokenEquipmentRule(state) === null ? state : null
 }

@@ -54,6 +54,15 @@ describe('a Backup’s material merged in', () => {
     expect(needsOf(merged, 'Face Pulls')).toEqual([ELASTICOS, 'dumbbells'])
   })
 
+  it('matches a correction to the Exercise ignoring case, and keeps the user’s when both have one', () => {
+    const here: EquipmentState = { ...CASA_FITTED(), needs: { 'Face Pulls': ['dumbbells'] } }
+    const file: EquipmentState = { custom: [], gyms: [], activeGymId: null, needs: { 'FACE PULLS': ['barbell'], 'Supino Reto': ['bench'] } }
+    const merged = accepted(mergeEquipment(here, file))
+    expect(needsOf(merged, 'face pulls')).toEqual(['dumbbells'])
+    expect(needsOf(merged, 'supino reto')).toEqual(['bench'])
+    expect(Object.keys(merged.needs).toSorted()).toEqual(['face pulls', 'supino reto'])
+  })
+
   it('comes in as it is when no Material here shares its name', () => {
     const bandas = materialId('mat:bandas')
     const here = CASA_FITTED({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' })

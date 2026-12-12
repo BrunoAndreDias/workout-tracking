@@ -4,6 +4,8 @@ import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import { needsOf } from '../../equipment/equipment.ts'
+import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
   Object.entries(data)
@@ -40,5 +42,17 @@ describe('a stored document whose names the app repairs as it reads them', () =>
     const page = openOn(storage)
     page.saveStore('exercises', [...page.loadAll().exercises, REMO])
     expect(Object.keys(storage.data)).toEqual([STORE_ADDRESS.exercises])
+  })
+
+  it('reads a correction stored under a cased name without saving the store, and keeps that text aside before the next save', () => {
+    const cased = JSON.stringify({ version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [], activeGymId: null, needs: { 'Supino Reto': ['bench'] } })
+    const storage = memoryStorage({ [STORE_ADDRESS.equipment]: cased })
+    const page = openOn(storage)
+    const read = page.loadAll().equipment
+    expect(needsOf(read, 'supino reto')).toEqual(['bench'])
+    expect(storage.data[STORE_ADDRESS.equipment]).toBe(cased)
+    expect(page.saveStore('equipment', { ...read, needs: { ...read.needs, planks: [] } })).toBe(true)
+    expect(copies(storage.data, STORE_ADDRESS.equipment)).toEqual([cased])
+    expect(JSON.parse(storage.data[STORE_ADDRESS.equipment]).needs).toEqual({ 'supino reto': ['bench'], planks: [] })
   })
 })

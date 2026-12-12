@@ -57,6 +57,15 @@ export const defaultNeeds = (name: string): readonly EquipmentId[] => {
   return (entry && DEFAULT_NEEDS[entry.id]) ?? []
 }
 
+export function needsByName(entries: Iterable<readonly [string, readonly EquipmentId[]]>): Readonly<Record<string, readonly EquipmentId[]>> {
+  const needs = new Map<string, readonly EquipmentId[]>()
+  for (const [name, ids] of entries) {
+    const key = nameKey(name)
+    if (!needs.has(key) || name === key) needs.set(key, ids)
+  }
+  return Object.fromEntries(needs)
+}
+
 export const needsOf = (state: EquipmentState, name: string): readonly EquipmentId[] => state.needs[nameKey(name)] ?? defaultNeeds(name)
 
 export const isChanged = (state: EquipmentState, name: string): boolean => nameKey(name) in state.needs

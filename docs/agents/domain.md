@@ -4,7 +4,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root, and each `docs/glossary-*.md` it links to (here `docs/glossary-storage.md`, for the storage terms, and `docs/glossary-notes.md`, for the notes).
+- **`GLOSSARY.md`** at the repo root, and each `docs/glossary-*.md` it links to (here `docs/glossary-storage.md`, for the storage terms, `docs/glossary-material.md`, for Material and Locais, and `docs/glossary-notes.md`, for the notes).
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in.
 
 ## Use the glossary's vocabulary

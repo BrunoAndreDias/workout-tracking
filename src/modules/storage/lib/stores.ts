@@ -1,6 +1,6 @@
-import { freshEquipment } from '../../../domain/equipment.ts'
-import type { EquipmentState } from '../../../domain/equipment.ts'
-import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../../../domain/equipmentStorage.ts'
+import { freshEquipment } from '../../equipment/equipment.ts'
+import type { EquipmentState } from '../../equipment/equipment.ts'
+import { EQUIPMENT_SCHEMA_VERSION, equipmentToDoc, parseEquipment } from '../../equipment/equipmentDocument.ts'
 import { presentText, refusedByStorage, storedText } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
@@ -70,7 +70,7 @@ export const STORES = {
     label: 'material',
     version: EQUIPMENT_SCHEMA_VERSION,
     parse: parseEquipment,
-    toDoc: ({ custom, gyms, activeGymId, needs }) => ({ custom, gyms, activeGymId, needs }),
+    toDoc: equipmentToDoc,
     fresh: freshEquipment,
     isRetired: neverRetired,
     cachesItems: false,

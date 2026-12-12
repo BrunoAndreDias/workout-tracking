@@ -8,7 +8,7 @@ import { watchDialogs } from './_dialogs.mjs'
 
 export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
 export { EXERCISES_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
-export { EQUIPMENT_SCHEMA_VERSION } from '../src/domain/equipmentStorage.ts'
+export { EQUIPMENT_SCHEMA_VERSION } from '../src/modules/equipment/equipmentDocument.ts'
 export { SETTINGS_SCHEMA_VERSION } from '../src/modules/settings/settings.ts'
 export { REST_RECORD_VERSION } from '../src/modules/rest-timer/restRecord.ts'
 export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'

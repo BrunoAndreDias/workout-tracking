@@ -12,7 +12,7 @@ Before merging, review the diff against `CODING_STANDARDS.md`.
 
 ## Agent skills
 
-Issues live in this repo's GitHub Issues, through the `gh` CLI (`docs/agents/issue-tracker.md`). Only `ready-for-agent` and `ready-for-human` are labels (`docs/agents/triage-labels.md`). Single-context domain docs: `GLOSSARY.md`, `docs/glossary-storage.md` and `docs/adr/` (`docs/agents/domain.md`).
+Issues live in this repo's GitHub Issues, through the `gh` CLI (`docs/agents/issue-tracker.md`). Only `ready-for-agent` and `ready-for-human` are labels (`docs/agents/triage-labels.md`). Single-context domain docs: `GLOSSARY.md`, `docs/glossary-storage.md`, `docs/glossary-material.md` and `docs/adr/` (`docs/agents/domain.md`).
 
 ## Rules
 

@@ -9,6 +9,8 @@ import { watchDialogs } from './_dialogs.mjs'
 export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
 export { EXERCISES_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
 export { EQUIPMENT_SCHEMA_VERSION } from '../src/domain/equipmentStorage.ts'
+export { SETTINGS_SCHEMA_VERSION } from '../src/modules/settings/settings.ts'
+export { REST_RECORD_VERSION } from '../src/modules/rest-timer/restRecord.ts'
 export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'

@@ -9,20 +9,23 @@ describe('the Storage addresses', () => {
       workoutPlans: 'workout-tracking:workout-plans',
       workoutSessions: 'workout-tracking:workout-sessions',
       equipment: 'workout-tracking:equipment',
+      settings: 'workout-tracking:settings',
     })
     expect(DEVICE_ADDRESS).toEqual({
       theme: 'workout-tracking:theme',
       sync: 'workout-tracking:sync',
       syncedText: 'workout-tracking:synced-text',
+      rest: 'workout-tracking:rest',
     })
   })
 
-  it('list the four Store addresses', () => {
+  it('list the five Store addresses', () => {
     expect(STORE_ADDRESSES).toEqual([
       'workout-tracking:exercises',
       'workout-tracking:workout-plans',
       'workout-tracking:workout-sessions',
       'workout-tracking:equipment',
+      'workout-tracking:settings',
     ])
   })
 

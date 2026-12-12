@@ -20,6 +20,7 @@ describe('exporting a Backup with no Storage Session, as the crash page does', (
       workoutPlans: JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]),
       workoutSessions: JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]),
       equipment: JSON.parse(storage.data[STORE_ADDRESS.equipment]),
+      settings: JSON.parse(storage.data[STORE_ADDRESS.settings]),
     })
   })
 

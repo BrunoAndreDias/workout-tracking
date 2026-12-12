@@ -2,6 +2,7 @@
 @import './design-system/plano/components.css';
 @import './styles/base.css';
 @import './styles/workouts.css';
+@import './styles/rest.css';
 @import './styles/bodymap.css';
 @import './styles/calendar.css';
 @import './styles/responsive.css';

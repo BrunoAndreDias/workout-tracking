@@ -1,0 +1,23 @@
+# Note terms
+
+The `GLOSSARY.md` terms for the free-text notes on a Workout Session and its Exercises.
+
+## Language
+
+**Exercise Note** (Nota):
+A Timed Note on one Exercise of one Workout Session, for pain, discomfort or anything else about how that Exercise went. Starting a session never copies one.
+
+**After-effect** (Depois do treino):
+A Timed Note about how a Workout Session feels on a later date: soreness, pain or recovery that shows a day or two after training.
+It is about the session as a whole or about one of its Exercises, and a session has at most one per date and Exercise.
+It is written on Treino → Registo, in the "Treinos anteriores" card of the date it is felt, which lists each session from one to three days before that date.
+The session's own card lists its After-effects read only by day ("Dia seguinte", "2 dias depois"), so an injury can be followed across days.
+Removing an Exercise from the session removes its After-effects.
+_Avoid_: Injury log, pain entry, follow-up
+
+**Timed Note**:
+A free-text note that records when it was written, so a later look at it knows as much as possible: when it first held text and when its text last changed, as local date and time to the second, with no time zone: as the user's clock read.
+A note cleared to blank is removed, times and all.
+The app shows the times under the note, as "Escrito a 6 out, 18:50 · editado 19:02", leaving out the edit within the same minute and repeating the date when the edit was on another day.
+Exercise Notes, After-effects and a Workout Session's note are Timed Notes.
+A session note from before Timed Notes counts as written at midday of the session's date.

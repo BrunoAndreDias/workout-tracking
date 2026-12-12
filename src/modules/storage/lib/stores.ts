@@ -8,6 +8,8 @@ import type { StoreAddress } from '../addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises, parseWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { isRetiredPlans, parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
+import { freshSettings, parseSettings, SETTINGS_SCHEMA_VERSION, settingsToDoc } from '../../settings/settings.ts'
+import type { Settings } from '../../settings/settings.ts'
 
 export interface StoreDef<T> {
   readonly address: StoreAddress
@@ -25,7 +27,7 @@ const store = <T>(def: StoreDef<T>): StoreDef<T> => def
 
 const neverRetired = (): boolean => false
 
-export const STORE_NAMES = ['exercises', 'workoutPlans', 'workoutSessions', 'equipment'] as const
+export const STORE_NAMES = ['exercises', 'workoutPlans', 'workoutSessions', 'equipment', 'settings'] as const
 
 export type StoreName = (typeof STORE_NAMES)[number]
 
@@ -74,6 +76,17 @@ export const STORES = {
     cachesItems: false,
     repairsNames: true,
   }),
+  settings: store<Settings>({
+    address: STORE_ADDRESS.settings,
+    label: 'definições',
+    version: SETTINGS_SCHEMA_VERSION,
+    parse: parseSettings,
+    toDoc: settingsToDoc,
+    fresh: freshSettings,
+    isRetired: neverRetired,
+    cachesItems: false,
+    repairsNames: false,
+  }),
 } satisfies Record<StoreName | keyof typeof STORE_ADDRESS, unknown>
 
 export type AppData = { readonly [N in StoreName]: (typeof STORES)[N] extends StoreDef<infer T> ? T : never }
@@ -119,7 +132,7 @@ function isRepaired<T>(def: StoreDef<T>, doc: unknown, value: T): boolean {
 
 export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppData[N]>) => AppData[N]): AppData {
   const at = <N extends StoreName>(name: N): AppData[N] => fn(name, storeDef(name))
-  return { exercises: at('exercises'), workoutPlans: at('workoutPlans'), workoutSessions: at('workoutSessions'), equipment: at('equipment') }
+  return { exercises: at('exercises'), workoutPlans: at('workoutPlans'), workoutSessions: at('workoutSessions'), equipment: at('equipment'), settings: at('settings') }
 }
 
 type DocumentRead<T> =

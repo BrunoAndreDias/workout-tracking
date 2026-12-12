@@ -6,6 +6,7 @@ import { SUPINO, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
 import { filled, parsed, PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { SETTINGS_SCHEMA_VERSION } from '../../settings/settings.ts'
 import { EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 
 describe('exporting and parsing a Backup', () => {
@@ -39,7 +40,7 @@ describe('exporting and parsing a Backup', () => {
     const { file } = openOn(filled()).exportBackup(new Date())
     const old = { ...file, stores: { ...file.stores, health: { version: 1, samples: [{ date: '2026-05-01', metric: 'steps', value: 8123 }] }, watchWorkouts: { version: 1, workouts: [] } } }
     const data = parsed(old)
-    expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment'])
+    expect(Object.keys(data)).toEqual(['exercises', 'workoutPlans', 'workoutSessions', 'equipment', 'settings'])
     expect(data).toEqual(openOn(filled()).loadAll())
   })
 
@@ -64,6 +65,11 @@ describe('exporting and parsing a Backup', () => {
       'A cópia de segurança está danificada: os dados de planos de treino não são válidos. Não foi alterado nada.',
     ],
     [
+      'a rest length off the 15 s step',
+      { app: 'workout-tracking', version: 1, stores: { settings: { version: SETTINGS_SCHEMA_VERSION, rest: { main: 100, secondary: 120, isolation: 90, abs: 60 }, sound: true } } },
+      'A cópia de segurança está danificada: os dados de definições não são válidos. Não foi alterado nada.',
+    ],
+    [
       'two invalid stores, listed in another order, by the first the app keeps',
       {
         app: 'workout-tracking',
@@ -85,7 +91,7 @@ describe('exporting and parsing a Backup', () => {
       storage.data[STORE_ADDRESS.workoutPlans] = JSON.stringify({ version: newerVersion(WORKOUT_PLANS_SCHEMA_VERSION), plans: [] })
       const { file, skipped } = openOn(storage).exportBackup(new Date())
       expect(skipped).toEqual(['planos de treino'])
-      expect(Object.keys(file.stores)).toEqual(['exercises', 'workoutSessions', 'equipment'])
+      expect(Object.keys(file.stores)).toEqual(['exercises', 'workoutSessions', 'equipment', 'settings'])
     })
 
     it('lists corrupt JSON too, but not a store that was never saved', () => {

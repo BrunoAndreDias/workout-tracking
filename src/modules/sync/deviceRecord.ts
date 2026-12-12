@@ -1,1 +1,1 @@
-export { openDeviceRecord } from './lib/deviceRecord.ts'
+export { NEWER, openDeviceRecord } from './lib/deviceRecord.ts'

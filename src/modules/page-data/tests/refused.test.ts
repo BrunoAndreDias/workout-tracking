@@ -24,7 +24,7 @@ describe('a refused plan change', () => {
   })
 })
 
-describe('a refused session or Material change', () => {
+describe('a refused session, Material or settings change', () => {
   it('keeps the state as it was and logs one error naming the change and the rule', async () => {
     const page = await openPage(memoryStorage({}), serverWithSessions())
     const before = page.current()
@@ -32,10 +32,12 @@ describe('a refused session or Material change', () => {
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args))
     page.changeWorkouts({ type: 'addSessionExercise', sessionId: EARLIER, name: '  ', newExerciseId: ids.exercise('e-new') })
     page.changeEquipment({ type: 'addCustom', id: ids.material('mat:barra'), name: 'barra' })
+    page.changeSettings({ type: 'setRestLength', role: 'main', seconds: 615 })
     expect(page.current()).toBe(before)
     expect(logged).toEqual([
       ['Session change addSessionExercise refused', 'an Exercise name is not blank'],
       ['Material change addCustom refused', 'Material names are unique, ignoring case'],
+      ['Settings change setRestLength refused', 'a rest is a multiple of 15 s from 15 s to 10 min'],
     ])
   })
 

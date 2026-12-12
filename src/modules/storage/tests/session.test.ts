@@ -98,6 +98,6 @@ describe('saving a device value through the session', () => {
 describe('a Store label', () => {
   it('names each Store in Portuguese', () => {
     const page = openOn(memoryStorage({}))
-    expect(Object.values(STORE_ADDRESS).map(page.storeLabel)).toEqual(['exercícios', 'planos de treino', 'treinos', 'material'])
+    expect(Object.values(STORE_ADDRESS).map(page.storeLabel)).toEqual(['exercícios', 'planos de treino', 'treinos', 'material', 'definições'])
   })
 })

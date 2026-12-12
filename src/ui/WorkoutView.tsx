@@ -6,23 +6,28 @@ import { daysOf } from '../domain/splits.ts'
 import { findDay, nameLookup } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange } from '../modules/block-state/index.ts'
+import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
+import { RestBar } from './RestBar.tsx'
+import { SettingsButton } from './SettingsButton.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
+import { useRest } from './useRest.ts'
 import { CheckIcon, PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
 import { WorkoutSessionCard } from './WorkoutSessionCard.tsx'
-import { useWorkouts } from './workoutStoreContext.ts'
+import { useWorkouts, WorkoutStoreContext } from './workoutStoreContext.ts'
 
 interface Props {
   date: IsoDate
   today: IsoDate
   onDate: (date: IsoDate) => void
+  restRecord: RestRecord
 }
 
 function blockLine(block: WorkoutBlock, week: number | null, light: boolean): string {
@@ -48,11 +53,12 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]['id']
 
-export function WorkoutView({ date, today, onDate }: Props) {
+export function WorkoutView({ date, today, onDate, restRecord }: Props) {
   const { state, dispatch } = useWorkouts()
   const titleId = useId()
   const [tab, setTab] = useState<Tab>('log')
   const [adding, setAdding] = useState(false)
+  const { rest, dispatch: logDispatch, nudge, skip } = useRest(restRecord, today)
   const readOnly = useReadOnly()
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
@@ -80,10 +86,12 @@ export function WorkoutView({ date, today, onDate }: Props) {
             <DateStepper date={date} today={today} onDate={goTo} label="Data do treino" />
             {date <= today && <RecentSessions date={date} />}
 
-            {sessions.map((s) => {
-              const day = s.workoutDayId === null ? undefined : findDay(state.plans, s.workoutDayId)
-              return <WorkoutSessionCard key={s.id} session={s} day={day} title={sessionTitle(s, state.plans)} />
-            })}
+            <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
+              {sessions.map((s) => {
+                const day = s.workoutDayId === null ? undefined : findDay(state.plans, s.workoutDayId)
+                return <WorkoutSessionCard key={s.id} session={s} day={day} title={sessionTitle(s, state.plans)} />
+              })}
+            </WorkoutStoreContext>
 
             {sessions.length > 0 && !adding ? (
               <button type="button" className="add-session" disabled={readOnly} onClick={() => setAdding(true)}>
@@ -130,6 +138,7 @@ export function WorkoutView({ date, today, onDate }: Props) {
                 )}
               </section>
             )}
+            <RestBar rest={rest} name={rest ? nameLookup(state.exercises)(rest.exerciseId) : ''} onNudge={nudge} onSkip={skip} />
           </>
         )
     }
@@ -146,6 +155,7 @@ export function WorkoutView({ date, today, onDate }: Props) {
             </button>
           ))}
         </nav>
+        <SettingsButton />
         <ThemeToggle />
       </div>
 

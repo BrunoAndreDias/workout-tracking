@@ -48,6 +48,13 @@ describe('one Exercise Run per Exercise per Training Block', () => {
     for (const weeks of [0, 53, 2.5]) expect(changePlans(created, setWeeks(PRESS, weeks)).kind).toBe('refused')
   })
 
+  it('extending a run sets its length and keeps its start, and restarting it also starts it today', () => {
+    const extend = (weeks: number, restart: boolean): PlanChange => ({ type: 'extendExerciseRun', planId: P, blockId: B, exerciseId: PRESS, weeks, restart, today: LATER })
+    expect(runOf(plansAfter([extend(12, false)], created), PRESS)).toEqual({ exerciseId: PRESS, weeks: 12, since: TODAY })
+    expect(runOf(plansAfter([extend(4, true)], created), PRESS)).toEqual({ exerciseId: PRESS, weeks: 4, since: LATER })
+    expect(changePlans(created, extend(53, false)).kind).toBe('refused')
+  })
+
   it('adding an Exercise new to the block starts its run today at its role’s length; adding one planned on another day joins its run', () => {
     const s = plansAfter([add(PUSH.id, 'Leg Extensions'), setWeeks(CURLS, 5), add(PUSH.id, 'Standing Barbell Curls')], created)
     expect(runOf(s, idOf(s, 'Leg Extensions'))).toEqual({ exerciseId: idOf(s, 'Leg Extensions'), weeks: 8, since: LATER })

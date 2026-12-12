@@ -6,6 +6,7 @@ import { storedSessions } from '../../workout-session/testing.ts'
 import { CASA, material } from '../../equipment/testing.ts'
 import { NO_PLANS, plansAfter } from '../../workout-plan/plansAfter.ts'
 import { plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
@@ -36,6 +37,7 @@ const twoPlans = plansAfter([
   { type: 'activatePlan', planId: P1 },
 ], NO_PLANS)
 
+export const EXERCISES_DOC = JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: twoPlans.exercises })
 export const PLANS_DOC = JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, ...plansToDoc(twoPlans) })
 export const EQUIPMENT_DOC = JSON.stringify({
   version: EQUIPMENT_SCHEMA_VERSION,
@@ -57,6 +59,7 @@ export const SESSIONS_DOC = JSON.stringify(
 
 export const serverWithData = () =>
   memoryStoreServer({
+    [STORE_ADDRESS.exercises]: { doc: EXERCISES_DOC, rev: 1 },
     [STORE_ADDRESS.workoutPlans]: { doc: PLANS_DOC, rev: 1 },
     [STORE_ADDRESS.equipment]: { doc: EQUIPMENT_DOC, rev: 1 },
     [STORE_ADDRESS.settings]: { doc: SETTINGS_DOC, rev: 1 },
@@ -64,6 +67,7 @@ export const serverWithData = () =>
 
 export const serverWithSessions = () =>
   memoryStoreServer({
+    [STORE_ADDRESS.exercises]: { doc: EXERCISES_DOC, rev: 1 },
     [STORE_ADDRESS.workoutPlans]: { doc: PLANS_DOC, rev: 1 },
     [STORE_ADDRESS.equipment]: { doc: EQUIPMENT_DOC, rev: 1 },
     [STORE_ADDRESS.workoutSessions]: { doc: SESSIONS_DOC, rev: 1 },

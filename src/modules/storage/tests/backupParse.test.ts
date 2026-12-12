@@ -25,7 +25,7 @@ describe('exporting and parsing a Backup', () => {
   it('restores a Backup whose sessions are version 4 into the current version, with no reason', () => {
     const exercise = { exerciseId: 'e1', sets: [{ done: true, kg: 60, reps: 8, rir: 2 }], target: { kg: 60, reps: 8, rir: 2 } }
     const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [exercise] }
-    const data = parsed({ app: 'workout-tracking', version: 1, stores: { workoutSessions: { version: 4, sessions: [session] } } })
+    const data = parsed({ app: 'workout-tracking', version: 1, stores: { exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', name: 'Supino' }] }, workoutSessions: { version: 4, sessions: [session] } } })
     const storage = memoryStorage({})
     expect(openOn(storage).restore(data, 'replace')).toEqual({ ok: true })
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] })

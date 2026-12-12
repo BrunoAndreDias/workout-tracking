@@ -10,9 +10,23 @@ export interface Exercise {
   readonly name: string
 }
 
-export function nameLookup(exercises: readonly Exercise[]): (id: ExerciseId) => string {
+export function nameLookup(exercises: readonly Exercise[]): (id: ExerciseId) => string | undefined {
   const names = new Map(exercises.map((e) => [e.id, e.name]))
-  return (id) => names.get(id) ?? 'Exercício desconhecido'
+  return (id) => names.get(id)
+}
+
+export function knownNames(exercises: readonly Exercise[]): (id: ExerciseId) => string {
+  const nameOf = nameLookup(exercises)
+  return (id) => {
+    const name = nameOf(id)
+    if (name === undefined) throw new Error(`Unknown Exercise ${id}`)
+    return name
+  }
+}
+
+export function unknownExerciseId(exercises: readonly Exercise[], ids: readonly ExerciseId[]): ExerciseId | undefined {
+  const known = new Set(exercises.map((e) => e.id))
+  return ids.find((id) => !known.has(id))
 }
 
 export interface RepRange {
@@ -136,6 +150,11 @@ export const afterEffectFits = (session: { readonly date: IsoDate; readonly exer
   date > session.date && (exerciseId === null || session.exercises.some((e) => e.exerciseId === exerciseId))
 
 export const afterEffectKey = (a: Pick<AfterEffect, 'date' | 'exerciseId'>): string => `${a.date} ${a.exerciseId}`
+
+export const planExerciseIds = (plans: readonly WorkoutPlan[]): ExerciseId[] =>
+  plans.flatMap((p) => p.blocks.flatMap((b) => [...b.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)), ...b.runs.map((r) => r.exerciseId)]))
+
+export const sessionExerciseIds = (sessions: readonly WorkoutSession[]): ExerciseId[] => sessions.flatMap((s) => s.exercises.map((e) => e.exerciseId))
 
 export interface WorkoutPlanState {
   readonly plans: readonly WorkoutPlan[]

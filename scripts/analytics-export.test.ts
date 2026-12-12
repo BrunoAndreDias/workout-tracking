@@ -126,10 +126,18 @@ describe('exportCharts', () => {
   it('charts an empty stored document as an absent store, as Treino does', () => {
     const request = seeded()
     const db = new DatabaseSync(request.from)
-    db.prepare("UPDATE stores SET doc = '' WHERE key = ?").run(STORE_ADDRESS.exercises)
+    db.prepare("UPDATE stores SET doc = '' WHERE key = ?").run(STORE_ADDRESS.workoutSessions)
     db.close()
     expect(exportCharts(request)).toBe('written')
-    expect(query(request.to, 'SELECT id FROM exercises')).toEqual([])
+    expect(query(request.to, 'SELECT session_id FROM sessions')).toEqual([])
+  })
+
+  it('refuses sessions that name an Exercise the exercises store lacks, as Treino does', () => {
+    const request = seeded()
+    const db = new DatabaseSync(request.from)
+    db.prepare("UPDATE stores SET doc = '' WHERE key = ?").run(STORE_ADDRESS.exercises)
+    db.close()
+    expect(() => exportCharts(request)).toThrow('the stored Workout Sessions name an unknown Exercise: ex-bench')
   })
 
   it('leaves the Treino database unchanged byte for byte', () => {

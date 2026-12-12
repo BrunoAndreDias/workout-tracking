@@ -1,5 +1,5 @@
 import type { IsoDate, WorkoutSessionId, ExerciseId } from '../../../domain/types.ts'
-import { findDay, nameLookup } from '../../../domain/workouts.ts'
+import { findDay, knownNames } from '../../../domain/workouts.ts'
 import type { Role, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
 import { startingRole } from '../../workout-plan/startingRole.ts'
@@ -29,7 +29,7 @@ export interface RestContext {
 function roleOf(session: WorkoutSession, exerciseId: ExerciseId, workouts: WorkoutState): Role {
   const day = session.workoutDayId === null ? undefined : findDay(workouts.plans, session.workoutDayId)
   const planned = day?.exercises.find((p) => p.exerciseId === exerciseId)
-  return planned?.role ?? startingRole(nameLookup(workouts.exercises)(exerciseId))
+  return planned?.role ?? startingRole(knownNames(workouts.exercises)(exerciseId))
 }
 
 const isRestOf = (rest: Rest | null, change: SetDone): boolean =>

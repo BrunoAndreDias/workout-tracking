@@ -4,7 +4,7 @@ import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { failingStorage } from '../../storage/testing.ts'
 import { parseBackup } from '../../storage/session.ts'
 import { NOTHING_TO_EXPORT, NOTHING_TO_EXPORT_AFTER_ERROR } from '../pageData.ts'
-import { openPage, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
+import { EXERCISES_DOC, openPage, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
 import { memoryStoreServer } from '../../store-server/testing.ts'
 
 afterEach(() => vi.restoreAllMocks())
@@ -12,7 +12,7 @@ afterEach(() => vi.restoreAllMocks())
 const NOW = new Date('2026-11-02T10:00:00Z')
 
 function backupOf(doc: string) {
-  const parsed = parseBackup({ app: 'workout-tracking', version: 1, exportedAt: NOW.toISOString(), stores: { workoutPlans: JSON.parse(doc) } })
+  const parsed = parseBackup({ app: 'workout-tracking', version: 1, exportedAt: NOW.toISOString(), stores: { exercises: JSON.parse(EXERCISES_DOC), workoutPlans: JSON.parse(doc) } })
   if (!parsed.ok) throw new Error(parsed.error)
   return parsed.value
 }

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { ExerciseId, IsoDate, LocalDateTime } from '../domain/types.ts'
-import { doneSets, nameLookup } from '../domain/workouts.ts'
+import { doneSets, knownNames } from '../domain/workouts.ts'
 import { recentSessions } from '../domain/sessions.ts'
 import type { AfterEffect, WorkoutSession } from '../domain/workouts.ts'
 import { AfterEffects } from './AfterEffects.tsx'
@@ -18,7 +18,7 @@ export function RecentSessions({ date }: Props) {
   const titleId = useId()
   const sessions = recentSessions(state.sessions, date)
   if (sessions.length === 0) return null
-  const nameOf = nameLookup(state.exercises)
+  const nameOf = knownNames(state.exercises)
   return (
     <section className="card session" aria-labelledby={titleId}>
       <h2 id={titleId} className="session-title">Treinos anteriores</h2>

@@ -46,8 +46,11 @@ export const allEquipment = (state: EquipmentState): readonly { id: EquipmentId;
   ...state.custom.map((c) => ({ id: c.id, label: c.name })),
 ]
 
-export const equipmentLabel = (state: EquipmentState, id: EquipmentId): string =>
-  BUILT_IN.get(id) ?? state.custom.find((c) => c.id === id)?.name ?? 'Material desconhecido'
+export function equipmentLabel(state: EquipmentState, id: EquipmentId): string {
+  const label = BUILT_IN.get(id) ?? state.custom.find((c) => c.id === id)?.name
+  if (label === undefined) throw new Error(`Unknown Material ${id}`)
+  return label
+}
 
 export const defaultNeeds = (name: string): readonly EquipmentId[] => {
   const entry = catalogEntry(name)

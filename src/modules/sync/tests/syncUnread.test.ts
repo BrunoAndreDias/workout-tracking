@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { failingStorage } from '../../storage/testing.ts'
+import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageSession } from '../../storage/session.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
@@ -55,5 +56,36 @@ describe('a change whose earlier text cannot be read', () => {
     expect(sync.status()).toBe('connected')
     await startSync({ storage, warning: createStorageWarning(), server, ...SYNC_TIMINGS })
     expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
+  })
+})
+
+describe('a store read that throws something other than the browser refusing', () => {
+  const bugOn = (storage: Pick<Storage, 'getItem'>, address: string) => {
+    const read = storage.getItem.bind(storage)
+    const bug = new TypeError('bug')
+    storage.getItem = (key: string) => {
+      if (key === address) throw bug
+      return read(key)
+    }
+    return bug
+  }
+
+  it('reaches the caller of the start instead of naming the store unread', async () => {
+    const server = memoryStoreServer({ [PLANS]: { doc: '"server"', rev: 2 } })
+    const storage = memoryStorage({ [PLANS]: '"local"' })
+    const bug = bugOn(storage, PLANS)
+    const warning = createStorageWarning()
+    await expect(startSync({ storage, warning, server, ...SYNC_TIMINGS })).rejects.toBe(bug)
+    expect(warning.unreadStores()).toEqual([])
+  })
+
+  it('reaches the caller of a change instead of naming the store unread', async () => {
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = memoryStorage({})
+    const warning = createStorageWarning()
+    const sync = await startSync({ storage, warning, server, ...SYNC_TIMINGS, debounceMs: 10 })
+    const bug = bugOn(storage, EXERCISES)
+    expect(() => sync.storage.setItem(EXERCISES, '"b"')).toThrow(bug)
+    expect(warning.unreadStores()).toEqual([])
   })
 })

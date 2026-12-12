@@ -1,6 +1,6 @@
 import { NEWER, openDeviceRecord } from './deviceRecord.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
-import { presentText, preserveCopy, saveItem, storedText } from '../../storage/storageText.ts'
+import { presentText, preserveCopy, refusedByStorage, saveItem, storedText } from '../../storage/storageText.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import { isRecord } from '../../../domain/records.ts'
 import type { StorageReport } from '../../storage/warning.ts'
@@ -84,13 +84,16 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
   const unread = new Set<StoreAddress>()
   const readOrReport = (address: StoreAddress): StoreRead => {
     if (unread.has(address)) return UNREAD
+    let text: string | null
     try {
-      return { kind: 'read', text: storedText(storage, address) }
-    } catch {
+      text = storedText(storage, address)
+    } catch (error) {
+      refusedByStorage(error)
       unread.add(address)
       warning.reportUnread(address)
       return UNREAD
     }
+    return { kind: 'read', text }
   }
   const readText = (address: StoreAddress): string | null => {
     const read = readOrReport(address)

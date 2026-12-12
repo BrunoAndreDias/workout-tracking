@@ -1,4 +1,4 @@
-import { preserveCopy, saveItem, storedText } from '../../storage/storageText.ts'
+import { preserveCopy, refusedByStorage, saveItem, storedText } from '../../storage/storageText.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import type { SaveReport } from '../../storage/warning.ts'
 import type { DeviceAddress } from '../../storage/addresses.ts'
@@ -19,6 +19,7 @@ function readRecord<T>(storage: Pick<Storage, 'getItem'>, address: DeviceAddress
   try {
     text = storedText(storage, address)
   } catch (error) {
+    refusedByStorage(error)
     logRefused(address, error)
     return { kind: 'leftAsIs' }
   }
@@ -38,6 +39,7 @@ function stillHolds(storage: Pick<Storage, 'getItem'>, address: DeviceAddress, t
   try {
     return storage.getItem(address) === text
   } catch (error) {
+    refusedByStorage(error)
     logRefused(address, error)
     return null
   }

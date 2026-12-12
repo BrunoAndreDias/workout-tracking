@@ -3,7 +3,7 @@ import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
 import { daysOf } from '../domain/splits.ts'
-import { findDay, nameLookup } from '../domain/workouts.ts'
+import { findDay, knownNames } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange } from '../modules/block-state/index.ts'
 import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
@@ -35,7 +35,7 @@ function blockLine(block: WorkoutBlock, week: number | null, light: boolean): st
 }
 
 function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
-  const nameOf = nameLookup(exercises)
+  const nameOf = knownNames(exercises)
   return (
     <section className="block-notice" aria-label="Novo bloco">
       <p className="block-notice-title">Começa o {block.name} esta semana.</p>
@@ -138,7 +138,7 @@ export function WorkoutView({ date, today, onDate, restRecord }: Props) {
                 )}
               </section>
             )}
-            <RestBar rest={rest} name={rest ? nameLookup(state.exercises)(rest.exerciseId) : ''} onNudge={nudge} onSkip={skip} />
+            <RestBar rest={rest} name={rest ? knownNames(state.exercises)(rest.exerciseId) : ''} onNudge={nudge} onSkip={skip} />
           </>
         )
     }

@@ -11,7 +11,7 @@ describe('applying a Backup is all or nothing', () => {
   const FAILED = { ok: false, error: 'Não foi possível guardar os dados: o armazenamento do navegador não tem espaço. Não foi alterado nada.' }
   const before = () => {
     const storage = filled()
-    delete storage.data[STORE_ADDRESS.exercises]
+    delete storage.data[STORE_ADDRESS.settings]
     return { ...storage.data }
   }
   const incoming = (): AppData => ({ ...EMPTY, exercises: [SUPINO_EXERCISE] })
@@ -37,7 +37,7 @@ describe('applying a Backup is all or nothing', () => {
     const page = openOn(storage)
     expect(page.restore(incoming(), 'merge')).toEqual(FAILED)
     expect(storage.data).toEqual(initial)
-    expect(storage.data[STORE_ADDRESS.exercises]).toBeUndefined()
+    expect(storage.data[STORE_ADDRESS.settings]).toBeUndefined()
   })
 
   it('puts every key back and rethrows when saving a store partway through throws in the app\'s own code', () => {
@@ -49,7 +49,7 @@ describe('applying a Backup is all or nothing', () => {
     }
     const broken: AppData = { ...incoming(), workoutSessions: [Object.assign(workout('ws-9', SUPINO), { toJSON })] }
     expect(() => page.restore(broken, 'merge')).toThrow('serialiser bug')
-    expect(storage.data[STORE_ADDRESS.exercises]).toBeUndefined()
+    expect(storage.data[STORE_ADDRESS.settings]).toBeUndefined()
     expect(storage.data).toEqual(initial)
   })
 
@@ -73,7 +73,7 @@ describe('applying a Backup is all or nothing', () => {
       throw new DOMException('denied', 'SecurityError')
     }
     expect(page.restore(incoming(), 'merge').ok).toBe(false)
-    expect({ ...storage.data, [STORE_ADDRESS.exercises]: undefined }).toEqual({ ...initial, [STORE_ADDRESS.exercises]: undefined })
+    expect({ ...storage.data, [STORE_ADDRESS.settings]: undefined }).toEqual({ ...initial, [STORE_ADDRESS.settings]: undefined })
     expect(page.storageFull()).toBe(true)
   })
 
@@ -82,6 +82,6 @@ describe('applying a Backup is all or nothing', () => {
     const page = openOn(storage)
     expect(page.restore(incoming(), 'replace')).toEqual({ ok: true })
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [] })
-    expect(STORE_ADDRESS.exercises in storage.data).toBe(true)
+    expect(STORE_ADDRESS.settings in storage.data).toBe(true)
   })
 })

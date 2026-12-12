@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { equipmentLabel, freshEquipment, isChanged, missingAt, needsOf, readyFirst } from '../equipment.ts'
+import { equipmentLabel, freshEquipment, isChanged, isKnownEquipment, missingAt, needsOf, readyFirst } from '../equipment.ts'
 import { CATALOG } from '../../../domain/catalogEntries.ts'
 import { CASA_FITTED, GINASIO } from './equipmentFixtures.ts'
 import { CASA, ELASTICOS, equipmentAfter, material } from '../testing.ts'
@@ -10,7 +10,7 @@ describe('material an Exercise needs', () => {
     expect(needsOf(state, 'flat barbell bench press')).toEqual(['barbell', 'bench', 'rack'])
     expect(needsOf(state, 'Planks')).toEqual([])
     expect(needsOf(state, 'Supino')).toEqual([])
-    expect(CATALOG.every((e) => needsOf(state, e.name).every((id) => equipmentLabel(state, id) !== 'Material desconhecido'))).toBe(true)
+    expect(CATALOG.every((e) => needsOf(state, e.name).every((id) => isKnownEquipment(state.custom, id)))).toBe(true)
   })
 
   it('takes the user’s correction, even to nothing, and Repor goes back to the guess', () => {
@@ -87,5 +87,6 @@ describe('the user’s own material', () => {
     expect(state.custom).toEqual([])
     expect(state.gyms[0].has).toEqual(['dumbbells', 'bench'])
     expect(needsOf(state, 'Face Pulls')).toEqual([])
+    expect(() => equipmentLabel(state, ELASTICOS)).toThrow(`Unknown Material ${ELASTICOS}`)
   })
 })

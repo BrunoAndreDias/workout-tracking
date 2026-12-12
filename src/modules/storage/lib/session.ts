@@ -5,7 +5,8 @@ import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 import { exportBackupFrom, restoreBackup } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import { mapStores, readStoreFrom, serializeStore, storeDef, STORES } from './stores.ts'
+import { mapStores, readStoreFrom, serializeStore, storeDef, STORES, exerciseMisses, withoutStores } from './stores.ts'
+import { expectPresent } from '../../../domain/expectPresent.ts'
 import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 
 export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'unreadStores' | 'subscribe'> {
@@ -30,25 +31,32 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     else uncopied.set(address, { text, reason })
   }
 
-  function readStore<T>(def: StoreDef<T>): { value: T; migrated: boolean } {
+  interface Opened<T> {
+    readonly value: T
+    readonly migrated: boolean
+    readonly failed: boolean
+    readonly text: string | null
+  }
+
+  function readStore<T>(def: StoreDef<T>): Opened<T> {
     const read: StoreRead<T> = readStoreFrom(storage, def)
     if (read.kind === 'failed') {
       warning.reportUnread(def.address)
-      return { value: def.fresh(), migrated: false }
+      return { value: def.fresh(), migrated: false, failed: true, text: null }
     }
     uncopied.delete(def.address)
     switch (read.kind) {
       case 'absent':
-        return { value: read.value, migrated: false }
+        return { value: read.value, migrated: false, failed: false, text: null }
       case 'retired':
       case 'unreadable':
         keepCopy(def.address, read.text, 'unreadable')
-        return { value: def.fresh(), migrated: false }
+        return { value: def.fresh(), migrated: false, failed: false, text: null }
       case 'read': {
         if (read.migrated) keepCopy(def.address, read.text, 'migrated')
         else if (read.repaired) keepCopy(def.address, read.text, 'repaired')
         else if (typeof read.value === 'object' && read.value !== null) readFrom.set(read.value, read.text)
-        return { value: read.value, migrated: read.migrated }
+        return { value: read.value, migrated: read.migrated, failed: false, text: read.text }
       }
     }
   }
@@ -89,13 +97,27 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
   const saveStore = <N extends StoreName>(name: N, value: AppData[N]): boolean => save(storeDef(name), value)
 
   function openAll(): OpenedStores {
-    const migrated: StoreName[] = []
-    const data = mapStores((name, def) => {
-      const read = readStore(def)
-      if (read.migrated) migrated.push(name)
-      return read.value
+    const migrated = new Set<StoreName>()
+    const texts = new Map<StoreName, string>()
+    let exercisesFailed = false
+    const read = mapStores((name, def) => {
+      const opened = readStore(def)
+      if (opened.migrated) migrated.add(name)
+      if (opened.text !== null) texts.set(name, opened.text)
+      if (name === 'exercises') exercisesFailed = opened.failed
+      return opened.value
     })
-    return { data, migrated }
+    const misses = exerciseMisses(read)
+    for (const { store, id } of misses) {
+      migrated.delete(store)
+      if (exercisesFailed) {
+        warning.reportUnread(STORES[store].address)
+        continue
+      }
+      console.error(`Unknown Exercise in the stored ${store}`, id)
+      keepCopy(STORES[store].address, expectPresent(texts.get(store)), 'unreadable')
+    }
+    return { data: withoutStores(read, misses), migrated: [...migrated] }
   }
 
   const loadAll = (): AppData => openAll().data

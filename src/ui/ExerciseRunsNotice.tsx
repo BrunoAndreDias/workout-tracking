@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import type { IsoDate, WorkoutPlanId } from '../domain/types.ts'
-import { nameLookup } from '../domain/workouts.ts'
+import { knownNames } from '../domain/workouts.ts'
 import { daysOf } from '../domain/splits.ts'
 import type { WorkoutBlock } from '../domain/workouts.ts'
 import { RUN_EXTENSION } from '../modules/block-state/index.ts'
@@ -23,7 +23,7 @@ export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
   const [swapping, setSwapping] = useState<DueRun | null>(null)
   const readOnly = useReadOnly()
   if (due.length === 0) return null
-  const nameOf = nameLookup(exercises)
+  const nameOf = knownNames(exercises)
   const blockId = block.id
   const runDays = (run: DueRun) => daysOf(block).filter((d) => run.dayIds.includes(d.id))
   const extend = (run: DueRun) => dispatch({ type: 'setExerciseRunWeeks', planId, blockId, exerciseId: run.exerciseId, weeks: run.extended })

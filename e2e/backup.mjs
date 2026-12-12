@@ -121,7 +121,7 @@ assert(Object.values(STORE_ADDRESS).every((key, i) => before[i] === null || kept
 await page.evaluate(([key, doc]) => {
   for (const day of ['01', '02', '03']) localStorage.setItem(`${key}:replaced:2020-01-${day}T00:00:00.000Z`, `old ${day}`)
   localStorage.setItem(key, doc)
-}, [STORE_ADDRESS.exercises, JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [] })])
+}, [STORE_ADDRESS.exercises, JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'ex-supino', name: 'Supino' }, { id: 'ex-remada', name: 'Remada' }] })])
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 await panel.locator('.backup-summary').waitFor()
 await clickAndReload(page, replaceAllButton())

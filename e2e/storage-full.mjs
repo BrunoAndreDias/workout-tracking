@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = appUrl()
 
 const browser = await chromium.launch()
@@ -34,6 +34,7 @@ assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_ADDRESS.th
 const migrated = await openPage(browser, { mobile: false, expectErrors: [], today: null })
 const old = migrated.page
 await seedV1Sessions(old)
+await old.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.exercises, JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'x1', name: 'Supino' }] })])
 await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_ADDRESS.workoutSessions}:migrated:`], keys: [], times: null, thenKeys: [] })
 await loadApp(old, URL + '#treino')
 await storageFullLine(old).waitFor()

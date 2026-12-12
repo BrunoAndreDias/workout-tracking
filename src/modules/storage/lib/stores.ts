@@ -7,8 +7,10 @@ import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises } from '../../../domain/workoutStorage.ts'
 import { isRetiredPlans, parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { planExerciseIds, sessionExerciseIds, unknownExerciseId } from '../../../domain/workouts.ts'
 import { readWorkoutSessions, sessionsToDoc, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
+import type { ExerciseId } from '../../../domain/types.ts'
 import { freshSettings, parseSettings, SETTINGS_SCHEMA_VERSION, settingsToDoc } from '../../settings/settings.ts'
 import type { Settings } from '../../settings/settings.ts'
 
@@ -142,6 +144,24 @@ export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
   const at = <N extends StoreName>(name: N): AppData[N] => fn(name, storeDef(name))
   return { exercises: at('exercises'), workoutPlans: at('workoutPlans'), workoutSessions: at('workoutSessions'), equipment: at('equipment'), settings: at('settings') }
 }
+
+type ReferringStore = 'workoutPlans' | 'workoutSessions'
+
+interface ExerciseMiss {
+  readonly store: ReferringStore
+  readonly id: ExerciseId
+}
+
+export function exerciseMisses(data: Pick<AppData, 'exercises' | ReferringStore>): readonly ExerciseMiss[] {
+  const firsts = [
+    { store: 'workoutPlans', id: unknownExerciseId(data.exercises, planExerciseIds(data.workoutPlans.plans)) },
+    { store: 'workoutSessions', id: unknownExerciseId(data.exercises, sessionExerciseIds(data.workoutSessions)) },
+  ] as const
+  return firsts.flatMap(({ store, id }) => (id === undefined ? [] : [{ store, id }]))
+}
+
+export const withoutStores = (data: AppData, misses: readonly ExerciseMiss[]): AppData =>
+  misses.reduce<AppData>((d, { store }) => ({ ...d, [store]: STORES[store].fresh() }), data)
 
 type DocumentRead<T> =
   | { readonly kind: 'absent'; readonly value: T }

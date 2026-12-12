@@ -30,7 +30,7 @@ describe('the rest length comes from the Exercise’s Role', () => {
     expect(restOf(BENCH, null)).toBe(120)
     expect(restOf(RAISE, null)).toBe(90)
     expect(restOf(SUPINO, null)).toBe(90)
-    expect(restOf(ids.exercise('ex-unknown'), null)).toBe(90)
+    expect(() => restOf(ids.exercise('ex-unknown'), null)).toThrow('Unknown Exercise ex-unknown')
   })
 
   it('takes each Role’s length from the lengths given', () => {

@@ -7,7 +7,7 @@ import { isExerciseId, newId } from '../domain/ids.ts'
 import { isRole, ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { MAX_TYPED } from '../domain/numbers.ts'
-import { MAX_BLOCK_WEEKS, nameLookup, ROLES } from '../domain/workouts.ts'
+import { MAX_BLOCK_WEEKS, knownNames, ROLES } from '../domain/workouts.ts'
 import type { PlannedCardio, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { cardioRows } from '../domain/cardioRows.ts'
 import type { DayAddress } from '../modules/workout-plan/planChange.ts'
@@ -91,7 +91,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
   const readOnly = useReadOnly()
   const dayId: WorkoutDayId = day.id
   const blockId: WorkoutBlockId = block.id
-  const nameOf = nameLookup(exercises)
+  const nameOf = knownNames(exercises)
   const muscles = dayMuscleSets(day, nameOf)
   const onPick = (name: string) => {
     const swapping = picking?.swapping ?? null

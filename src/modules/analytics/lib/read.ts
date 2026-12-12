@@ -1,4 +1,4 @@
-import { readStoredDocument } from '../../storage/storedDocument.ts'
+import { exerciseMisses, readStoredDocument } from '../../storage/storedDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 import type { StoredDocuments } from './rows.ts'
 
@@ -22,8 +22,9 @@ function read<N extends keyof typeof LABEL>(name: N, text: string | null) {
   }
 }
 
-export const readStores = (docs: StoredDocuments): ReadStores => ({
-  exercises: read('exercises', docs.exercises),
-  plans: read('workoutPlans', docs.workoutPlans),
-  sessions: read('workoutSessions', docs.workoutSessions),
-})
+export function readStores(docs: StoredDocuments): ReadStores {
+  const stores = { exercises: read('exercises', docs.exercises), plans: read('workoutPlans', docs.workoutPlans), sessions: read('workoutSessions', docs.workoutSessions) }
+  const [miss] = exerciseMisses({ exercises: stores.exercises, workoutPlans: stores.plans, workoutSessions: stores.sessions })
+  if (miss !== undefined) throw new Error(`the stored ${LABEL[miss.store]} name an unknown Exercise: ${miss.id}`)
+  return stores
+}

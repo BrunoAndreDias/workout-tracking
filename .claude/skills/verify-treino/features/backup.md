@@ -47,7 +47,7 @@ Preconditions: a fresh `openApp`. Build state under test through the UI; `e2e/fi
 - Apply ends in `location.reload()`, so wait for the load before asserting.
 - A merge never overwrites what the user has: existing ids win.
 - An error from applying a file (a merge clash, full storage) shows inside the import panel while it is open, and under the buttons once it is closed.
-- A store the app cannot read (unknown or newer version, corrupt JSON) is copied to `workout-tracking:<store>:unreadable:<ISO time>` on load, once per distinct text. The app starts fresh but leaves the unreadable text in place until the store changes.
+- A store the app cannot read (unknown or newer version, corrupt JSON, or plans or sessions that name an Exercise the exercises store lacks) is copied to `workout-tracking:<store>:unreadable:<ISO time>` on load, once per distinct text. The app starts fresh but leaves the unreadable text in place until the store changes.
 - `Substituir tudo` copies every store to `workout-tracking:<store>:replaced:<ISO time>` before writing, so a mistaken replace can be undone by hand from those keys. Nothing in the UI shows or restores them.
 - A store the app converts from an older version (version 1 to 3 workout sessions) is copied to `workout-tracking:<store>:migrated:<ISO time>` on load, once per distinct text, before the converted document is saved over it.
 - Only the two newest copies per store and reason stay: a third `Substituir tudo` with a new text deletes the oldest `:replaced:` copy of each store. When the storage refuses a new copy, the app first deletes older copies and tries again (ADR-0025).

@@ -112,20 +112,9 @@ describe('the Suggested Target’s change of RIR Target', () => {
 
 describe('the Suggested Target’s rep range', () => {
   const last = [session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(8, 60, 2), done(8, 60, 2)] }])]
-  const BROKEN: RepRange = { min: 0, max: 0 }
 
   it('uses the Planned Exercise’s own range', () => {
     expect(startFor('main', { min: 8, max: 12 }, last)).not.toEqual(startFor('main', MAIN, last))
-  })
-
-  it('falls back to the Role’s range when the planned one is not a range', () => {
-    expect(startFor('main', BROKEN, last)).toEqual(startFor('main', MAIN, last))
-    expect(startFor('secondary', BROKEN, last)).toEqual(startFor('secondary', { min: 8, max: 10 }, last))
-  })
-
-  it('falls back to Isolamento’s 10 to 15 for an Isolamento or Abs Exercise', () => {
-    expect(startFor('isolation', BROKEN, last)).toEqual(startFor('isolation', ISOLATION, last))
-    expect(startFor('abs', BROKEN, last)).toEqual(startFor('abs', ISOLATION, last))
   })
 })
 

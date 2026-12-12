@@ -177,3 +177,37 @@ describe('a device record whose parser throws', () => {
     expect(storage.data).toEqual({ [META]: '{"version":1}' })
   })
 })
+
+describe('a device record read that throws something other than the browser refusing', () => {
+  const bugOn = (storage: Pick<Storage, 'getItem'>, address: string) => {
+    const read = storage.getItem.bind(storage)
+    const bug = new TypeError('bug')
+    storage.getItem = (key: string) => {
+      if (key === address) throw bug
+      return read(key)
+    }
+    return bug
+  }
+
+  it('reaches the caller of the start instead of leaving the record as it is', async () => {
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = memoryStorage({ [META]: 'kept' })
+    const bug = bugOn(storage, META)
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await expect(startSync({ storage, warning: page, server, ...SYNC_TIMINGS })).rejects.toBe(bug)
+    expect(logged).not.toHaveBeenCalled()
+  })
+
+  it('reaches the caller of a save when the later read of the record throws it', async () => {
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    const storage = fullStorage({ [META]: '{nope' })
+    storage.refuse = (key) => key.startsWith(`${META}:unreadable:`)
+    const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS, debounceMs: 60_000 })
+    storage.refuse = () => false
+    const bug = bugOn(storage, META)
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(() => sync.storage.setItem(EXERCISES, '"b"')).toThrow(bug)
+    expect(storage.data[META]).toBe('{nope')
+    expect(logged).not.toHaveBeenCalled()
+  })
+})

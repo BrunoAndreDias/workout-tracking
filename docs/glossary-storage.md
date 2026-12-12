@@ -19,7 +19,7 @@ A stored document is read whole or not at all: one item the app cannot read, or 
 A Workout Plans or Workout Sessions document that names an Exercise the Exercises Store lacks is refused the same way, as the app opens, and so is a Backup that does ([ADR-0054](adr/0054-a-reference-to-a-missing-exercise-makes-its-store-unreadable.md)).
 A name is read trimmed, a blank one as its default name, and an Exercise or Material named like an earlier one, ignoring case, with a suffix such as `Supino (2)`; the stored text is kept under `:repaired:` before a save writes over it ([ADR-0026](adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme, or put a Store back after applying a Backup failed.
-Only the storage itself refusing counts, which the browser signals with a `DOMException`: a save that fails in the app's own code, such as turning a Store into its text or a storage call that throws anything else, shows the crash page instead ([ADR-0046](adr/0046-only-the-storage-refusing-is-caught.md)), and applying a Backup that hits one puts every Store back as it was.
+Only the storage itself refusing counts, which the browser signals with a `DOMException`: a save that fails in the app's own code, such as turning a Store into its text or a storage call that throws anything else, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was.
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
 A read the sync makes counts the same, whether as it starts or later while it sends a change or asks the server for its copies: the sync neither sends that Store nor takes the server's copy of it in that page, and a change to it stays in this browser until the next start sends it ([ADR-0042](adr/0042-a-refused-read-in-sync-is-unread.md)).
 A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, with every control that would change it disabled; when the server does not answer either, the app holds no Store and says the server did not answer, without naming any Store as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
@@ -52,9 +52,9 @@ A merge adds the Exercises, Workout Plans and Workout Sessions the user does not
 Locais and the user's own Material are added by id, and a Material correction only for an Exercise the user has not corrected; the active Local stays, or becomes the file's when the user has none.
 A merge keeps the user's Settings and a replace takes the file's. A file from before Settings is valid: a merge leaves them as they are, and a replace reads them as the defaults. The chart database ignores them.
 An incoming Exercise named like one the user has, ignoring case, becomes that one, in its sets and its After-effects alike.
-A merge refuses a file in which two Exercises would become the same one of the user's, names them and changes nothing ([ADR-0013](adr/0013-a-merge-refuses-two-exercises-that-become-one.md)).
-A merge also refuses a file whose Workout Plans, added to the user's, would not read, such as a plan whose block or day reuses an id the user already has. It says so and changes nothing ([ADR-0045](adr/0045-plan-rules-live-in-the-workout-plan-module.md)).
-It refuses a file whose Workout Sessions, added to the user's, would break a session rule the same way ([ADR-0053](adr/0053-the-workout-session-module-reads-the-sessions-document.md)).
+A merge refuses a file in which two Exercises would become the same one of the user's, names them and changes nothing.
+A merge also refuses a file whose Workout Plans, added to the user's, would not read, such as a plan whose block or day reuses an id the user already has. It says so and changes nothing.
+It refuses a file whose Workout Sessions, added to the user's, would break a session rule the same way.
 A file that is invalid in any store the app keeps is rejected whole and changes nothing.
 Replacing everything first keeps each Store's current text aside under `<key>:replaced:<time>`, and when the storage has no room for those copies it refuses the replace and changes no Store, keeping the copies already made.
 Applying a Backup writes every Store or none: when one write fails, every key goes back to its old value, and a key that did not exist is removed.
@@ -76,12 +76,12 @@ _Avoid_: Key, storage key
 What one page load knows about its Stores beyond their text: the text each Store was read from and the copies the storage had no room for yet, read together with the warning of which saves failed and which Stores the browser refused to read.
 It holds the storage it was made with, so no call to it names a storage.
 `main.tsx` makes the warning and hands it to Page Data, which hands it to the sync. Page Data then makes the session on the sync's storage, or on the server's copy when the browser blocks its storage, and opens and saves every Store through it. Only Page Data talks to the session.
-A reload starts a new session with none of the old page's state ([ADR-0022](adr/0022-one-storage-session-per-page-load.md)).
+A reload starts a new session with none of the old page's state.
 _Avoid_: Storage health (for the whole), global storage state
 
 **Page Data**:
 The app's live data for one page load: the Exercises, Workout Plans, Workout Sessions, Material and Settings as they stand now, the mode the page opened in (synced, read-only on the server's copy, or holding nothing when the server did not answer) and what that mode allows.
-Every change the screens make goes to it. It applies the change, and once the frame is painted asks the Storage Session to save each Store that changed ([ADR-0044](adr/0044-page-data-saves-after-the-frame.md)). In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
+Every change the screens make goes to it. It applies the change, and once the frame is painted asks the Storage Session to save each Store that changed. In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
 It also reads the running Rest as the page starts, and the bar saves it through Page Data.
 It is not the Storage Session, which keeps how the Stores sit in the browser and knows nothing of what they hold, and it is not a Store.
 A reload starts new Page Data.

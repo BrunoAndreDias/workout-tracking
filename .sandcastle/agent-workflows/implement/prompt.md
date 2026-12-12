@@ -55,7 +55,10 @@ and run `cleanup.sh` when you are done with the server.
   pair. Open every BEFORE and AFTER with the Read tool and check that it
   shows what its `<view>` names before you report it.
 - Run at most four subagents in the whole run.
-- Code has no comments. A decision goes into an ADR in `docs/adr/`.
+- Code has no comments. Write an ADR in `docs/adr/` only for a decision that
+  is hard to reverse, would surprise someone reading the code, and came from
+  a real trade-off. A rule for future code goes in `CODING_STANDARDS.md`. A
+  reason the code, a test or a lint rule already shows needs no record.
 - No file over 5000 tokens (bytes / 4). Split a file that grows past it.
 - A behaviour change updates the `e2e/` checks, the verify-treino feature map
   (`.claude/skills/verify-treino/features/`, edited by hand) and any

@@ -11,6 +11,6 @@ Two decimals cover every load the app makes or a gym has: the progression maths 
 
 ## Consequences
 
-Rounding applies to typed kg only. Stored documents keep reading any non-negative kg, so a set saved with more decimals before this still loads ([ADR-0005](0005-stored-document-versions.md)), shows rounded to two, and is stored rounded only when the user types over it. No stored key changed, so no version bump ([ADR-0006](0006-a-new-stored-key-bumps-the-version.md)).
+Rounding applies to typed kg only. Stored documents keep reading any non-negative kg, so a set saved with more decimals before this still loads, shows rounded to two, and is stored rounded only when the user types over it. No stored key changed, so no version bump ([ADR-0006](0006-a-new-stored-key-bumps-the-version.md)).
 
 The muscle-volume ratio (`1,5× as séries`) is not a load and keeps one decimal.

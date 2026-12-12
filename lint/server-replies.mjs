@@ -4,7 +4,7 @@ const repliesThroughJson = {
   meta: { type: 'problem', docs: { description: 'Server endpoints reply only through send and endpoint from server/json.ts, and read their URL only from endpoint.' } },
   create(context) {
     const report = (node, name) =>
-      context.report({ node, message: `\`${name}\` writes a reply by hand: answer with \`send\` from server/json.ts, so every endpoint replies the same way (ADR-0023).` })
+      context.report({ node, message: `\`${name}\` writes a reply by hand: answer with \`send\` from server/json.ts, so every endpoint replies the same way, and a body over its limit is read to its end before the 413, which the browser then sees instead of a dropped connection it would retry for ever.` })
     return {
       MemberExpression(node) {
         if (node.computed || node.property.type !== 'Identifier') return

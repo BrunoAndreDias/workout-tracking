@@ -150,12 +150,8 @@ the button files
  The button fails to file an issue while `agent:explore` is missing.
 @@ adr_security_link
 [ADR-0009](adr/0009-software-factory-security-model.md)
-@@ adr_evidence_link
-[ADR-0010](adr/0010-factory-agents-verify-and-show-evidence.md)
 @@ adr_security
 ADR-0009
-@@ adr_evidence
-ADR-0010
 @@ run
 npm run
 @@ non_ui_samples

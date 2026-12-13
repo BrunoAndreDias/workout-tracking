@@ -15,7 +15,7 @@ export const actionsReviewArgs = ({ prNumber, branch, baseRef }: { prNumber: str
   EVIDENCE: [
     `When your fixes change the UI, save an \`after-<view>.png\` of each in ${EVIDENCE_DIR}/ too, and a \`before-<view>.png\` of the same view on the branch before your fix.`,
     'Embed no image in the verdict; name the view instead. The workflow uploads the screenshots in a comment with a table that puts each BEFORE on the left of its AFTER.',
-    'You cannot edit the pull request body: its Summary, Evidence and Merge Danger stay as the implementer wrote them, so put what is new in the verdict.',
+    'You cannot edit the pull request body: its Summary, Verified, Decisions and Merge Danger stay as the implementer wrote them, so put what is new in the verdict.',
     'The workflow pushes your commits, posts the verdict as a review with your inline comments, and marks the pull request ready. It never approves.',
   ].join(' '),
 })

@@ -58,10 +58,10 @@ describe('the screenshot table', () => {
     expect(withScreenshotTable('## Summary\n', '')).toBe('## Summary\n')
   })
 
-  it('goes at the end of the Evidence section', () => {
-    const body = '## Summary\n\nx\n\n## Evidence\n\n- the test\n\n## Merge Danger\n\n**Door:** two-way\n'
-    expect(withScreenshotTable(body, 'TABLE')).toBe('## Summary\n\nx\n\n## Evidence\n\n- the test\n\n### Screenshots\n\nTABLE\n\n## Merge Danger\n\n**Door:** two-way\n')
-    expect(withScreenshotTable('## Evidence\n\n- the test\n', 'TABLE')).toBe('## Evidence\n\n- the test\n\n### Screenshots\n\nTABLE\n')
+  it('goes at the end of the Verified section', () => {
+    const body = '## Summary\n\nx\n\n## Verified\n\n- the test\n\n## Decisions\n\nNone.\n'
+    expect(withScreenshotTable(body, 'TABLE')).toBe('## Summary\n\nx\n\n## Verified\n\n- the test\n\n### Screenshots\n\nTABLE\n\n## Decisions\n\nNone.\n')
+    expect(withScreenshotTable('## Verified\n\n- the test\n', 'TABLE')).toBe('## Verified\n\n- the test\n\n### Screenshots\n\nTABLE\n')
     expect(withScreenshotTable('Fixed it.\n', 'TABLE')).toBe('Fixed it.\n\n### Screenshots\n\nTABLE\n')
   })
 })

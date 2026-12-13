@@ -1,8 +1,21 @@
 import { EVIDENCE_DIR } from './screenshots.ts'
 
-const SECTIONS = ['## Summary', '## Evidence', '## Merge Danger'] as const
+const SECTIONS = ['## Summary', '## Verified', '## Decisions', '## Merge Danger'] as const
 
-const TEMPLATE_PLACEHOLDERS = ['<diagram, diff-sketch, or tree>', '<screenshot/output/failing test run>', '<screenshot/output/passing test run>', '<one-way or two-way>', '<one-word description>']
+const TEMPLATE_PLACEHOLDERS = [
+  '<diagram, diff-sketch, or tree>',
+  '<flow>',
+  '<outcome>',
+  '<evidence>',
+  '<screenshot/output/failing test run>',
+  '<screenshot/output/passing test run>',
+  '<commands, each with its result>',
+  '<named, or "none">',
+  '<a call made without the owner, with the recommended answer>',
+  '<one-way or two-way>',
+  '<one-word description>',
+  '<each one checked, and what happens to it>',
+]
 
 const sectionBodies = (body: string): Map<string, string[]> => {
   const sections: { heading: string; lines: string[] }[] = []
@@ -34,6 +47,9 @@ export const prBodyProblems = (body: string): string[] => {
   const radius = danger.split('\n').filter((line) => line.startsWith('**Blast Radius:**'))
   if (radius.length !== 1) problems.push('`## Merge Danger` needs exactly one `**Blast Radius:**` line.')
   else if (!/^\*\*Blast Radius:\*\* \S/.test(radius[0])) problems.push('The `**Blast Radius:**` line needs a description after it.')
+
+  if (!danger.split('\n').some((line) => line.startsWith('Callers outside the diff:')))
+    problems.push('`## Merge Danger` needs a `Callers outside the diff:` line: search the whole repo for callers of what changed, and list them or write that none were found.')
 
   if (body.includes(`](${EVIDENCE_DIR}/`)) problems.push(`The body embeds a screenshot from \`${EVIDENCE_DIR}/\`. Leave the images out. The workflow adds a table that puts each BEFORE beside its AFTER, so name each view in text instead.`)
 

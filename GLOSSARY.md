@@ -49,7 +49,7 @@ Each training week since that week moves the cycle on one week, into the next bl
 The week of a date is the training week after those before it, whether or not it holds a session yet.
 On a block's first week the app switches to its days by itself and says which Exercises come in and which go, compared with the block before.
 A new block starts as a copy of the selected one, light or not; a deload is a short light block.
-Removing a block keeps the sessions logged from its days, which then read "Dia de treino eliminado".
+Removing a block keeps the sessions logged from its days, with the day name they saved.
 The plan shows the selected block's planned sets a week for each muscle group, counting each day once and every set for each primary muscle of its catalog Exercise: on a body shaded by sets, beside the groups ranked most sets first, with the days that train each; an untrained group shows as a gap, and the user's own Exercises, which have no muscle group, are listed apart.
 Each group is placed against the Reference Range, and notes point at untrained groups, groups outside it and uneven pairs (chest and back, quads and hamstrings, biceps and triceps), for information only.
 _Avoid_: Mesocycle, phase, cycle (that is the order of the blocks), program
@@ -121,8 +121,8 @@ Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
 It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it. A start from any other day is refused.
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
-The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's title and "Plano 3 × 8–12" line, the calendar and the chart database read those, so editing the day never changes them.
-A session whose day was removed reads "Dia de treino eliminado". A session saved before it kept them, and an Exercise added by hand, read the plan as it stands now.
+The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's title and "Plano 3 × 8–12" line, the calendar, the Rest and the chart database read those, so editing or removing the day never changes them ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)).
+A session saved before it kept them, and an Exercise added by hand, read the plan as it stands now; such a session whose day was removed reads "Dia de treino eliminado".
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
 Removing logged data asks first: an Exercise with a set, note or After-effect, a set done or with a value, a Cardio with minutes.
@@ -147,8 +147,8 @@ _Avoid_: Rep set, entry; "filled" for done
 
 **Rest** (Descanso):
 The pause between two sets, counted down in a bar at the bottom of Treino → Registo, started by ticking a set done.
-Its length comes from the Exercise's Role, worked out at the tick and never stored ([ADR-0051](docs/adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
-The Role is the Planned Exercise's when the session's Workout Day still exists and plans the Exercise, otherwise the starting Role.
+Its length comes from the Exercise's Role, worked out at the tick ([ADR-0051](docs/adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
+The Role is the one the session Exercise kept at its start, as on the card ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)). A session saved before it kept one takes the Planned Exercise's while its day still plans the Exercise, otherwise the starting Role.
 A new tick starts a new Rest, and un-ticking the set that started it cancels it.
 None starts after the session's last pending set, for Cardio, on an earlier date, or read-only.
 At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows. A reload keeps it, with no late beep.

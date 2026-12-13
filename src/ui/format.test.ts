@@ -41,9 +41,13 @@ describe('session titles', () => {
     expect(sessionTitle(session('s2', '2026-05-01', [], upper.id), plans)).toBe('Upper')
   })
 
-  it('names a session started blank Treino livre, and one whose day was removed Dia de treino eliminado', () => {
+  it('names a session started blank Treino livre, and one whose day was removed by the day name it saved', () => {
     expect(sessionTitle(session('s1', '2026-12-11', []), plans)).toBe('Treino livre')
-    expect(sessionTitle({ ...session('s2', '2026-12-11', [], 'gone'), dayName: 'Push' }, plans)).toBe('Dia de treino eliminado')
+    expect(sessionTitle({ ...session('s2', '2026-12-11', [], 'gone'), dayName: 'Push' }, plans)).toBe('Push')
+  })
+
+  it('names a session whose day was removed and that saved no day name Dia de treino eliminado', () => {
+    expect(sessionTitle(session('s2', '2026-12-11', [], 'gone'), plans)).toBe('Dia de treino eliminado')
   })
 })
 

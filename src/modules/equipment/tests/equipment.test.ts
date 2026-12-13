@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { equipmentLabel, freshEquipment, isChanged, isKnownEquipment, missingAt, needsOf, readyFirst } from '../equipment.ts'
 import { CATALOG } from '../../../domain/catalogEntries.ts'
+import { catalogById } from '../../../domain/exerciseCatalog.ts'
+import { SPLITS } from '../../../domain/splits.ts'
 import { CASA_FITTED, GINASIO } from './equipmentFixtures.ts'
 import { CASA, ELASTICOS, equipmentAfter, material } from '../testing.ts'
 
@@ -51,6 +53,13 @@ describe('what the active Gym lacks', () => {
     const names = ['Flat Barbell Bench Press', 'Flat Dumbbell Bench Press', 'Barbell Squats', 'Push-Ups']
     expect(readyFirst(CASA_FITTED(), names, (n) => n)).toEqual(['Flat Dumbbell Bench Press', 'Push-Ups', 'Flat Barbell Bench Press', 'Barbell Squats'])
     expect(readyFirst(freshEquipment(), names, (n) => n)).toEqual(names)
+  })
+
+  it('finds nothing missing for the 4-day template at a home with both benches and no machines', () => {
+    const home = (['barbell', 'adjustable-bench', 'rack', 'cable', 'pull-up-bar', 'box'] as const).map((equipmentId) => ({ type: 'toggleHas', gymId: CASA, equipmentId }) as const)
+    const state = CASA_FITTED(...home)
+    const names = SPLITS.ul.days.flatMap((d) => d.slots.map((slot) => catalogById(slot.exercise).name))
+    expect(names.filter((name) => missingAt(state, name).length > 0)).toEqual([])
   })
 })
 

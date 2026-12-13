@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { blockMuscles } from '../../../domain/muscles.ts'
+import type { ExerciseId } from '../../../domain/types.ts'
+import { volumeNotes } from '../../../domain/volume.ts'
 import { B, P, TODAY, ids } from '../../../domain/workoutFixtures.ts'
 import { created } from './planFixtures.ts'
 import { NO_PLANS, plansAfter } from '../plansAfter.ts'
@@ -31,5 +34,90 @@ describe('a new plan’s block comes from its split’s template', () => {
     expect(block.days[2].exercises[0].exerciseId).toBe('mine')
     expect(s.exercises.filter((e) => e.name === 'Bent Over Barbell Rows')).toHaveLength(1)
     expect(new Set(s.exercises.map((e) => e.id)).size).toBe(s.exercises.length)
+  })
+})
+
+describe('the 4-day template', () => {
+  const s = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Casa', split: 'ul', today: TODAY }], NO_PLANS)
+  const [block] = s.plans[0].blocks
+  const nameOf = (id: ExerciseId) => s.exercises.find((e) => e.id === id)?.name ?? '?'
+
+  it('plans the home gym’s days, every Exercise at 3 sets', () => {
+    expect(block.days.map((d) => [d.name, d.exercises.map((p) => `${nameOf(p.exerciseId)} (${p.role})`)])).toEqual([
+      [
+        'Upper A',
+        [
+          'Flat Barbell Bench Press (main)',
+          'Bent Over Barbell Rows (main)',
+          'Pull-Ups (secondary)',
+          'Standing Overhead Barbell Press (secondary)',
+          'Standing Barbell Curls (isolation)',
+          'Cable Press-Downs (isolation)',
+          'Flat Dumbbell Flyes (isolation)',
+          'Dumbbell Lateral Raises (isolation)',
+        ],
+      ],
+      [
+        'Lower A',
+        [
+          'Barbell Squats (main)',
+          'Barbell Romanian Deadlifts (main)',
+          'Single-Leg Dumbbell Romanian Deadlifts (secondary)',
+          'Dumbbell Step-Ups (secondary)',
+          'Dumbbell Lunges (isolation)',
+          'Standing Dumbbell Calf Raises (isolation)',
+          'Cable Pull-Throughs (isolation)',
+          'Cable Crunches (abs)',
+        ],
+      ],
+      [
+        'Upper B',
+        [
+          'Standing Overhead Barbell Press (main)',
+          'Pull-Ups (main)',
+          'Seated Cable Rows (secondary)',
+          'Incline Dumbbell Bench Press (secondary)',
+          'Dumbbell Lateral Raises (isolation)',
+          'Hammer Curls (isolation)',
+          'Overhead Cable Triceps Extensions (isolation)',
+          'Dumbbell Rear Delt Flyes (isolation)',
+        ],
+      ],
+      [
+        'Lower B',
+        [
+          'Barbell Romanian Deadlifts (main)',
+          'Barbell Squats (main)',
+          'Dumbbell Split Squats (secondary)',
+          'Single-Leg Dumbbell Romanian Deadlifts (secondary)',
+          'Dumbbell Goblet Squats (isolation)',
+          'Standing Dumbbell Calf Raises (isolation)',
+          'Hanging Leg Raises (abs)',
+        ],
+      ],
+    ])
+    expect(block.days.every((d) => d.exercises.every((p) => p.sets === 3))).toBe(true)
+  })
+
+  it('balances the week: no uneven pair and nothing above the Reference Range', () => {
+    const { muscles } = blockMuscles(block.days, nameOf)
+    expect(Object.fromEntries(muscles.map((m) => [m.muscle, m.sets]))).toEqual({
+      chest: 9,
+      back: 12,
+      shoulders: 15,
+      quadriceps: 18,
+      hamstrings: 15,
+      biceps: 6,
+      triceps: 6,
+      forearms: 0,
+      abs: 6,
+      glutes: 15,
+      calves: 6,
+    })
+    const notes = volumeNotes(muscles).map((n) => (n.kind === 'uneven' ? [n.kind, n.more.muscle, n.less.muscle] : [n.kind, ...n.muscles.map((m) => m.muscle)]))
+    expect(notes).toEqual([
+      ['untrained', 'forearms'],
+      ['below', 'chest', 'biceps', 'triceps', 'abs', 'calves'],
+    ])
   })
 })

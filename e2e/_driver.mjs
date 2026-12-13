@@ -6,6 +6,7 @@ import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from 
 import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
 import { assertTestServer } from '../scripts/testServerIdentity.mjs'
 import { watchDialogs } from './_dialogs.mjs'
+import { e2eEnv } from './_env.mjs'
 
 export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
 export { EXERCISES_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
@@ -18,18 +19,25 @@ export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, mi
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
 
-const { APP_URL, WORKOUT_DB } = process.env
+const { APP_URL, WORKOUT_DB, SHOTS } = e2eEnv(process.env)
 let testServer = null
 
-export function appUrl() {
+function testServerEnv() {
   if (!APP_URL || !WORKOUT_DB) throw new Error('set APP_URL and WORKOUT_DB to a test server and its database: run the script with npm run e2e -- <name>')
-  testServer ??= assertTestServer(APP_URL, WORKOUT_DB).then(() => APP_URL)
+  return { url: APP_URL, db: WORKOUT_DB }
+}
+
+export function appUrl() {
+  const { url, db } = testServerEnv()
+  testServer ??= assertTestServer(url, db).then(() => url)
   return testServer
 }
 
+export const testDb = () => testServerEnv().db
+
 export const assert = (ok, msg) => { if (!ok) throw new Error('FAIL: ' + msg); console.log('ok:', msg) }
 
-export const SHOTS = process.env.SHOTS ?? 'e2e/shots'
+export { SHOTS }
 export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 export const DESKTOP = { viewport: { width: 1280, height: 900 } }
 

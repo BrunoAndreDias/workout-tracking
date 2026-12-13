@@ -11,7 +11,7 @@ const card = (name) => blocks.locator('.block-card', { has: page.locator('.block
 const startCard = () => page.getByRole('region', { name: /^(Sem treino registado|Registar as séries)$/ })
 const startButtons = () => startCard().locator('.day-start button').allTextContents()
 const names = (day) => day.locator('.planned-name').allTextContents().then((t) => t.join('|'))
-const UPPER_A = 'Flat Barbell Bench Press|Bent Over Barbell Rows|Pull-Ups|Standing Overhead Barbell Press|Standing Barbell Curls|Cable Press-Downs|Cable Crunches|Hanging Leg Raises'
+const UPPER_A = 'Flat Barbell Bench Press|Bent Over Barbell Rows|Pull-Ups|Standing Overhead Barbell Press|Standing Barbell Curls|Cable Press-Downs|Flat Dumbbell Flyes|Dumbbell Lateral Raises'
 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { days: 4, name: null })
@@ -32,7 +32,7 @@ const upperB = await workoutDay(page, 'Upper A')
 assert(await names(upperB) === UPPER_A, 'and its days, with the same exercises')
 await upperB.getByRole('button', { name: 'Remover Standing Barbell Curls de Upper A' }).click()
 await addExercise(upperB, 'Cable Curls')
-assert((await names(upperB)).endsWith('Hanging Leg Raises|Cable Curls · novo'), 'an exercise not in the block before is marked novo')
+assert((await names(upperB)).endsWith('Dumbbell Lateral Raises|Cable Curls · novo'), 'an exercise not in the block before is marked novo')
 assert(await upperB.locator('.planned-new').count() === 1, 'and only that one')
 await light().check()
 assert(await light().isChecked(), 'Semana leve makes Bloco B a light block')

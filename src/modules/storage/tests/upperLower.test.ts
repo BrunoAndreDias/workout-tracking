@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
+import type { BrowserStorage } from '../storageText.ts'
 import { openOn } from './pages.ts'
+import { fullStorage } from '../testing.ts'
 import { parsed } from './backupFixtures.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
 import { PUSH_PULL_EXERCISES, pushPullPlans } from '../../workout-plan/testing.ts'
@@ -21,7 +23,7 @@ const copies = (data: Record<string, string>, key: string) =>
 
 const stored = () => memoryStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STORE_ADDRESS.workoutPlans]: PLANS_V6, [STORE_ADDRESS.workoutSessions]: SESSIONS })
 
-function openAndSave(storage: ReturnType<typeof memoryStorage>) {
+function openAndSave(storage: BrowserStorage) {
   const page = openOn(storage)
   const opened = page.openAll()
   page.saveMigrated(opened)
@@ -69,6 +71,16 @@ describe('opening Push and Pull plans stored before version 7', () => {
     expect(again.data.exercises).toEqual(first.data.exercises)
     expect(again.data.workoutPlans.plans).toEqual(first.data.workoutPlans.plans)
     expect(copies(storage.data, STORE_ADDRESS.workoutPlans).toSorted()).toEqual([PLANS_V6, olderDevice].toSorted())
+  })
+
+  it('leaves the version 6 plans in place when the storage refuses the Exercises they add, so no plan names a missing Exercise', () => {
+    const storage = fullStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STORE_ADDRESS.workoutPlans]: PLANS_V6 })
+    storage.refuse = (key) => key === STORE_ADDRESS.exercises
+    openAndSave(storage)
+    expect(storage.data[STORE_ADDRESS.exercises]).toBe(EXERCISES)
+    expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_V6)
+    storage.refuse = () => false
+    expect(openAndSave(storage).data.workoutPlans.plans[0].blocks[0].days[0].name).toBe('Upper')
   })
 
   it('rewrites no Exercise when the plans hold no 3-day plan', () => {

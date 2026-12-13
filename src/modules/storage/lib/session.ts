@@ -141,7 +141,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     loadAll,
     saveStore,
     saveMigrated({ data, migrated }) {
-      for (const name of STORE_NAMES) if (migrated.includes(name)) saveStore(name, data[name])
+      STORE_NAMES.filter((name) => migrated.includes(name)).every((name) => saveStore(name, data[name]))
     },
     saveDeviceValue: (address, text) => saveItem(warning, storage, address, text, address),
     storeLabel: (address) => LABELS.get(address) ?? address,

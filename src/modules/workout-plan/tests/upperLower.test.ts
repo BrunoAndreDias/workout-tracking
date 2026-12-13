@@ -6,6 +6,7 @@ import type { Exercise, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { parseWorkoutPlans, upperLowerPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../plansDocument.ts'
 import { PUSH_PULL_EXERCISES, pushPullPlans } from '../testing.ts'
 
+const V5_PLANS = 5
 const V6_PLANS = 6
 const EXERCISES: readonly Exercise[] = PUSH_PULL_EXERCISES.map((e) => ({ id: ids.exercise(e.id), name: e.name }))
 
@@ -100,7 +101,7 @@ describe('a 3-day plan stored as Push, Pull and Full body', () => {
   })
 
   it('converts a version 5 document too', () => {
-    expect(converted(pushPullPlans(5)).plans[0].blocks[0].days.map((d) => d.name)).toEqual(['Upper', 'Lower', 'Full body'])
+    expect(converted(pushPullPlans(V5_PLANS)).plans[0].blocks[0].days.map((d) => d.name)).toEqual(['Upper', 'Lower', 'Full body'])
   })
 })
 

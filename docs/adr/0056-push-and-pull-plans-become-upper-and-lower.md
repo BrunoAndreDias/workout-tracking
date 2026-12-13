@@ -12,7 +12,7 @@ An Exercise the user already has under the template's name, ignoring case, is us
 
 ## Consequences
 
-- Opening the app saves the converted plans at version 7, and the Exercises Store when Exercises were added, keeping each old text under `:migrated:` first. The Exercises Store is saved before the plans, so a plan never names an Exercise its Store lacks.
+- Opening the app saves the converted plans at version 7, and the Exercises Store when Exercises were added, keeping each old text under `:migrated:` first. The Exercises Store is saved before the plans, and when the storage refuses it the plans are not saved either, so a stored plan never names an Exercise its Store lacks. The next start converts again.
 - Exercise Runs follow the new days, as after a swap. An Exercise the block already planned, such as the bench press of Full body, keeps its run. An Exercise new to the block starts a run at its Role's length, counted from 2026-12-13, the day this shipped. Runs of the Exercises dropped from the block end.
 - A logged session keeps the day name it saved, such as "Push". A session saved before sessions kept a day name reads the plan as it stands, so it now reads "Upper".
 - A Backup with version 5 or 6 plans is converted the same way before it is applied.

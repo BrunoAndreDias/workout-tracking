@@ -9,7 +9,7 @@ import type { RestRecord } from '../../rest-timer/restRecord.ts'
 import { changeSettings } from '../../settings/settings.ts'
 import type { Settings, SettingsChange } from '../../settings/settings.ts'
 import { createStorageSession } from '../../storage/session.ts'
-import type { AppData, ApplyMode, Exported, StorageSession } from '../../storage/session.ts'
+import type { AppData, ApplyMode, Exported, StorageSession, StoreName } from '../../storage/session.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import type { StorageWarningReporter } from '../../storage/warning.ts'
 import type { StoreAccess } from '../../sync/sync.ts'
@@ -89,10 +89,11 @@ const SWITCHES_IN_READ_ONLY: ReadonlySet<string> = new Set<WorkoutAction['type']
 
 export async function openPageData(browser: Browser, warning: StorageWarningReporter): Promise<PageData> {
   let unsaved = false
+  let unsavedStores: ReadonlySet<StoreName> = new Set()
   const saveNow = () => {
     if (!unsaved) return
     unsaved = false
-    saveChanged(saved, view)
+    unsavedStores = saveChanged(saved, view, unsavedStores)
     saved = view
   }
   browser.window.addEventListener('pagehide', saveNow)
@@ -104,19 +105,26 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
   const { exercises, workoutPlans, workoutSessions, equipment, settings } = opened.data
   let view: PageView = { workouts: { exercises, ...workoutPlans, sessions: workoutSessions }, equipment, settings }
   let saved = view
-  session.saveMigrated(opened)
+  unsavedStores = new Set(session.saveMigrated(opened))
   const rules = rulesFor(access)
   const allows: Allows = { change: rules.change, export: rules.exporting.ok, import: rules.import }
   const listeners = new Set<() => void>()
 
-  function saveChanged(from: PageView, to: PageView): void {
+  function saveChanged(from: PageView, to: PageView, retry: ReadonlySet<StoreName>): ReadonlySet<StoreName> {
     const was = from.workouts
     const { workouts } = to
-    if (workouts.exercises !== was.exercises) session.saveStore('exercises', workouts.exercises)
-    if (workouts.plans !== was.plans || workouts.activePlanId !== was.activePlanId) session.saveStore('workoutPlans', { plans: workouts.plans, activePlanId: workouts.activePlanId })
-    if (workouts.sessions !== was.sessions) session.saveStore('workoutSessions', workouts.sessions)
-    if (to.equipment !== from.equipment) session.saveStore('equipment', to.equipment)
-    if (to.settings !== from.settings) session.saveStore('settings', to.settings)
+    const left = new Set<StoreName>()
+    const save = <N extends StoreName>(name: N, changed: boolean, value: AppData[N], mayWrite: boolean) => {
+      if (!changed && !retry.has(name)) return
+      if (!mayWrite || !session.saveStore(name, value)) left.add(name)
+    }
+    save('exercises', workouts.exercises !== was.exercises, workouts.exercises, true)
+    const exercisesStored = !left.has('exercises')
+    save('workoutPlans', workouts.plans !== was.plans || workouts.activePlanId !== was.activePlanId, { plans: workouts.plans, activePlanId: workouts.activePlanId }, exercisesStored)
+    save('workoutSessions', workouts.sessions !== was.sessions, workouts.sessions, exercisesStored)
+    save('equipment', to.equipment !== from.equipment, to.equipment, true)
+    save('settings', to.settings !== from.settings, to.settings, true)
+    return left
   }
 
   const mayApply = (action: { readonly type: string }) => allows.change || SWITCHES_IN_READ_ONLY.has(action.type)

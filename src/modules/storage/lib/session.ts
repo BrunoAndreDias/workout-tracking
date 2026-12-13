@@ -13,7 +13,7 @@ export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'un
   readonly openAll: () => OpenedStores
   readonly loadAll: () => AppData
   readonly saveStore: <N extends StoreName>(name: N, value: AppData[N]) => boolean
-  readonly saveMigrated: (opened: OpenedStores) => void
+  readonly saveMigrated: (opened: OpenedStores) => readonly StoreName[]
   readonly saveDeviceValue: (address: DeviceAddress, text: string) => boolean
   readonly storeLabel: (address: StoreAddress) => string
   readonly exportBackup: (now: Date) => Exported
@@ -141,7 +141,9 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     loadAll,
     saveStore,
     saveMigrated({ data, migrated }) {
-      STORE_NAMES.filter((name) => migrated.includes(name)).every((name) => saveStore(name, data[name]))
+      const inOrder = STORE_NAMES.filter((name) => migrated.includes(name))
+      const refused = inOrder.findIndex((name) => !saveStore(name, data[name]))
+      return refused === -1 ? [] : inOrder.slice(refused)
     },
     saveDeviceValue: (address, text) => saveItem(warning, storage, address, text, address),
     storeLabel: (address) => LABELS.get(address) ?? address,

@@ -17,7 +17,7 @@ Preconditions:
 - Fresh context. Build the plan through the UI with `createWorkoutPlan(page, { name, days })` and `workoutDay(page, name)` from `e2e/_driver.mjs`, as in [Workouts](./workouts.md).
 
 - **Day aside.** On a 3-day plan, select `Upper`: `Músculos de Upper` lists Peito 3, Costas 6, Ombros 6, Bíceps 3, Tríceps 3, Abdominais 3.
-- **Week.** The 3-day template's `Grupos musculares, do que tem mais séries ao que tem menos` starts with Costas 12 and Ombros 12, and `Grupos sem séries` holds Antebraços. A tap on a row selects its group in the list and the body (`aria-pressed`, `data-selected`).
+- **Week.** The 3-day template's `Grupos musculares, do que tem mais séries ao que tem menos` starts with Costas 12 and Quadríceps 12, and `Grupos sem séries` holds Antebraços. A tap on a row selects its group in the list and the body (`aria-pressed`, `data-selected`).
 - **Follows edits.** Set `Séries de Flat Barbell Bench Press` to 5: Peito reads `8 séries` a week and `Peito 5 séries` on Upper.
 
 ## Gotchas

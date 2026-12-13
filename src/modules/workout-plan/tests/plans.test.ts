@@ -3,18 +3,18 @@ import { findDay } from '../../../domain/workouts.ts'
 import { changePlans } from '../planChange.ts'
 import type { PlanChange } from '../planChange.ts'
 import { date, P, B, TODAY, ids } from '../../../domain/workoutFixtures.ts'
-import { BENCH, PUSH, created, day } from './planFixtures.ts'
+import { BENCH, UPPER, created, day } from './planFixtures.ts'
 import { plansAfter } from '../plansAfter.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 
 describe('Workout Plans', () => {
   it('a new plan is its split’s template in one Bloco A, and becomes the active plan', () => {
     const plan = created.plans[0]
-    expect(plan).toMatchObject({ id: 'p1', name: 'Força', split: 'ppf', start: null })
+    expect(plan).toMatchObject({ id: 'p1', name: 'Força', split: 'ulf', start: null })
     expect(plan.blocks.map((b) => [b.id, b.name, b.weeks])).toEqual([['b1', 'Bloco A', 8]])
     expect(plan.blocks[0].days.map((d) => [d.id, d.name])).toEqual([
-      ['b1-d1', 'Push'],
-      ['b1-d2', 'Pull'],
+      ['b1-d1', 'Upper'],
+      ['b1-d2', 'Lower'],
       ['b1-d3', 'Full body'],
     ])
     expect(created.exercises.find((e) => e.id === BENCH)?.name).toBe('Flat Barbell Bench Press')
@@ -49,12 +49,12 @@ describe('Workout Plans', () => {
   it('adds an Exercise with its starting role’s rep range, reusing one named the same ignoring case', () => {
     const s = plansAfter(
       [
-        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: ' Supino ', newExerciseId: ids.exercise('e1'), today: TODAY },
+        { type: 'addPlannedExercise', planId: P, blockId: B, dayId: UPPER.id, name: ' Supino ', newExerciseId: ids.exercise('e1'), today: TODAY },
         { type: 'addPlannedExercise', planId: P, blockId: B, dayId: day(created, 1).id, name: 'supino', newExerciseId: ids.exercise('e2'), today: TODAY },
       ],
       created,
     )
-    expect(day(s).exercises.slice(PUSH.exercises.length)).toEqual([{ exerciseId: 'e1', role: 'isolation', sets: 3, reps: { min: 10, max: 15 } }])
+    expect(day(s).exercises.slice(UPPER.exercises.length)).toEqual([{ exerciseId: 'e1', role: 'isolation', sets: 3, reps: { min: 10, max: 15 } }])
     expect(s.exercises.at(-1)).toEqual({ id: 'e1', name: 'Supino' })
     expect(day(s, 1).exercises.at(-1)?.exerciseId).toBe('e1')
   })
@@ -62,10 +62,10 @@ describe('Workout Plans', () => {
   it('picks an added Exercise’s starting role from its name: Abs for core work, Secundário for a catalog compound, Isolamento otherwise', () => {
     const names = ['Planks', 'Leg Press', 'Hammer Curls', 'Remo do Bruno']
     const s = plansAfter(
-      names.map((name, i): PlanChange => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name, newExerciseId: ids.exercise(`n${i}`), today: TODAY })),
+      names.map((name, i): PlanChange => ({ type: 'addPlannedExercise', planId: P, blockId: B, dayId: UPPER.id, name, newExerciseId: ids.exercise(`n${i}`), today: TODAY })),
       created,
     )
-    expect(day(s).exercises.slice(PUSH.exercises.length).map((p) => [p.role, p.reps])).toEqual([
+    expect(day(s).exercises.slice(UPPER.exercises.length).map((p) => [p.role, p.reps])).toEqual([
       ['abs', { min: 10, max: 15 }],
       ['secondary', { min: 8, max: 10 }],
       ['isolation', { min: 10, max: 15 }],
@@ -74,12 +74,12 @@ describe('Workout Plans', () => {
   })
 
   it('swapping keeps the role, sets, reps and place, and is refused when the new Exercise is already in the day', () => {
-    const edited = plansAfter([{ type: 'setPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, planned: { ...PUSH.exercises[0], sets: 5 } }], created)
-    const swapped = plansAfter([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: 'Flat Dumbbell Bench Press', newExerciseId: ids.exercise('db'), today: TODAY }], edited)
+    const edited = plansAfter([{ type: 'setPlannedExercise', planId: P, blockId: B, dayId: UPPER.id, planned: { ...UPPER.exercises[0], sets: 5 } }], created)
+    const swapped = plansAfter([{ type: 'swapPlannedExercise', planId: P, blockId: B, dayId: UPPER.id, exerciseId: BENCH, name: 'Flat Dumbbell Bench Press', newExerciseId: ids.exercise('db'), today: TODAY }], edited)
     expect(day(swapped).exercises[0]).toEqual({ exerciseId: 'db', role: 'main', sets: 5, reps: { min: 6, max: 8 } })
-    expect(day(swapped).exercises.slice(1)).toEqual(PUSH.exercises.slice(1))
-    const into = PUSH.exercises[1].exerciseId
-    const same = changePlans(created, { type: 'swapPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, exerciseId: BENCH, name: expectPresent(created.exercises.find((e) => e.id === into)).name, newExerciseId: ids.exercise('x'), today: TODAY })
+    expect(day(swapped).exercises.slice(1)).toEqual(UPPER.exercises.slice(1))
+    const into = UPPER.exercises[1].exerciseId
+    const same = changePlans(created, { type: 'swapPlannedExercise', planId: P, blockId: B, dayId: UPPER.id, exerciseId: BENCH, name: expectPresent(created.exercises.find((e) => e.id === into)).name, newExerciseId: ids.exercise('x'), today: TODAY })
     expect(same.kind).toBe('refused')
   })
 
@@ -110,7 +110,7 @@ describe('Workout Plans', () => {
     expect(c.light).toBe(true)
     expect(c.days.map((d) => d.id)).toEqual(['b2-d1', 'b2-d2', 'b2-d3'])
     expect(c.days.map((d) => d.exercises)).toEqual(a.days.map((d) => d.exercises))
-    expect(findDay(s.plans, ids.day('b2-d1'))?.name).toBe('Push')
+    expect(findDay(s.plans, ids.day('b2-d1'))?.name).toBe('Upper')
   })
 
   it('a new plan’s block is not light; Semana leve turns it light and back, and its weeks change nothing else', () => {

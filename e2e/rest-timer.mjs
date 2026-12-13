@@ -46,14 +46,14 @@ await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
 await openWorkoutTab(page, 'Registo')
 
-async function startPush() {
-  await page.getByRole('button', { name: 'Começar Push' }).click()
-  const bench = page.getByRole('region', { name: 'Push', exact: true }).getByRole('group', { name: BENCH })
+async function startUpper() {
+  await page.getByRole('button', { name: 'Começar Upper' }).click()
+  const bench = page.getByRole('region', { name: 'Upper', exact: true }).getByRole('group', { name: BENCH })
   for (const n of [1, 2, 3]) await bench.getByLabel(`Repetições da série ${n} de ${BENCH}`).fill('8')
   return (n) => bench.getByRole('button', { name: `Série ${n} de ${BENCH} feita` })
 }
 
-const set = await startPush()
+const set = await startUpper()
 await page.clock.pauseAt(new Date(noon.getTime() + 60 * 60_000))
 await shows(null, 'no rest bar before a set is ticked')
 
@@ -241,7 +241,7 @@ await shows(null, 'removing the Exercise the rest times from the session takes t
 assert((await restValue())?.rest === null, 'and clears the device value')
 
 await page.getByRole('button', { name: 'Dia anterior' }).click()
-const pastSet = await startPush()
+const pastSet = await startUpper()
 await pastSet(1).click()
 await shows(null, 'ticking a set in a session of an earlier date starts no rest')
 

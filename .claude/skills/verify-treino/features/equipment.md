@@ -23,7 +23,7 @@ Preconditions: a fresh `openApp`. Material sits under `Treino`; nothing else is 
 
 - **Open.** `openWorkoutTab(page, 'Material')` from `e2e/_driver.mjs`.
 - **Add a Local.** `addGym(page, 'Casa', ['Halteres', 'Banco plano'])` from `e2e/_driver.mjs`: the group `Local ativo` has `Casa` pressed, and `getByRole('list', { name: 'Material em Casa' }).getByRole('checkbox', { checked: true })` counts 2.
-- **Picker flags.** On `Plano de treino`, `Push` → `Exercício`, search `curl`: `Standing Dumbbell Curls` lists before `Standing Barbell Curls`, which is `.is-missing` with `Falta: Barra`. On Push's card (not in the picker, where it reads `Já adicionado` with no flag), the Planned Exercise `Flat Barbell Bench Press` shows `Falta: Barra, Suporte de barra (rack)`.
+- **Picker flags.** On `Plano de treino`, `Lower` → `Exercício`, search `curl`: `Standing Dumbbell Curls` lists before `Standing Barbell Curls`, which is `.is-missing` with `Falta: Barra`. On Upper's card (not in the picker, where it reads `Já adicionado` with no flag), the Planned Exercise `Flat Barbell Bench Press` shows `Falta: Barra, Suporte de barra (rack)`.
 - **Correct.** In `Exercícios`, search the Exercise, click `Tirar Barra de Standing Barbell Curls`, then `selectOption({ label: 'Halteres' })` on `Juntar material a Standing Barbell Curls`: `Alterado` shows, and the picker no longer flags it. `app.stored().equipment.needs` is `{ 'standing barbell curls': ['dumbbells'] }`.
 - **Reset.** `Repor o material de Standing Barbell Curls`: `Alterado` is gone and the flag is back.
 - **Switch.** A second Local with `Marcar tudo`, then in the picker the group `Local` → `Casa` flags again.

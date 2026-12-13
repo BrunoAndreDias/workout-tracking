@@ -9,7 +9,9 @@ import { parseList } from '../../../domain/workoutStorage.ts'
 import type { BlockOf, CycleStart, ExerciseRun, PlannedCardio, PlannedExercise, PlanOf, RepRange, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { brokenPlanRule } from './check.ts'
 
-const PLAN_VERSIONS = [5, 6] as const
+const PLAN_VERSIONS = [5, 6, 7] as const
+
+export const UPPER_LOWER_SINCE = 7
 
 export const WORKOUT_PLANS_SCHEMA_VERSION = latestVersion(PLAN_VERSIONS)
 
@@ -81,12 +83,19 @@ function parseStart(raw: unknown): CycleStart | null | undefined {
   return since && { blockId: raw.blockId, since }
 }
 
+function parseSplit(raw: unknown, version: PlanVersion): Split | null {
+  if (version >= UPPER_LOWER_SINCE) return isSplit(raw) ? raw : null
+  if (raw === 'ppf') return 'ulf'
+  return raw === 'ul' ? raw : null
+}
+
 function parsePlan(raw: unknown, version: PlanVersion): ReadPlan | null {
-  if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string' || !isSplit(raw.split)) return null
+  if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string') return null
+  const split = parseSplit(raw.split, version)
   const blocks = parseList(raw.blocks, (r) => parseBlock(r, version))
-  if (!blocks) return null
+  if (!split || !blocks) return null
   const start = parseStart(raw.start)
-  return start === null ? null : { id: raw.id, name: raw.name, split: raw.split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null }
+  return start === null ? null : { id: raw.id, name: raw.name, split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null }
 }
 
 function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {

@@ -4,7 +4,7 @@ import type { AppData } from '../modules/storage/session.ts'
 import { B, date, P, session, trained, at, TODAY } from '../domain/workoutFixtures.ts'
 import { CASA, material } from '../modules/equipment/testing.ts'
 import { NO_PLANS, plansAfter } from '../modules/workout-plan/plansAfter.ts'
-import { describeBackup, formatAfterDay, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay } from './format.ts'
+import { describeBackup, formatAfterDay, sessionTitle, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay } from './format.ts'
 import { freshSettings } from '../modules/settings/settings.ts'
 
 describe('pt-PT formatting', () => {
@@ -29,6 +29,21 @@ describe('pt-PT formatting', () => {
   it('writes how a session felt at the end, or nothing without a feel', () => {
     expect(formatEndFeel({ ...session('s1', '2026-11-26', []), feel: 4 })).toBe('no fim: Bem')
     expect(formatEndFeel(session('s2', '2026-11-26', []))).toBeNull()
+  })
+})
+
+describe('session titles', () => {
+  const plans = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }], NO_PLANS).plans
+  const upper = plans[0].blocks[0].days[0]
+
+  it('names a session by the day name it saved, such as Push before its day became Upper, and by the plan day when it saved none', () => {
+    expect(sessionTitle({ ...session('s1', '2026-12-11', [], upper.id), dayName: 'Push' }, plans)).toBe('Push')
+    expect(sessionTitle(session('s2', '2026-05-01', [], upper.id), plans)).toBe('Upper')
+  })
+
+  it('names a session started blank Treino livre, and one whose day was removed Dia de treino eliminado', () => {
+    expect(sessionTitle(session('s1', '2026-12-11', []), plans)).toBe('Treino livre')
+    expect(sessionTitle({ ...session('s2', '2026-12-11', [], 'gone'), dayName: 'Push' }, plans)).toBe('Dia de treino eliminado')
   })
 })
 
@@ -62,7 +77,7 @@ describe('Backup summary', () => {
   const empty: AppData = { exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment(), settings: freshSettings() }
 
   it('counts one of each in the singular', () => {
-    const data: AppData = { ...empty, workoutPlans: plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], NO_PLANS), workoutSessions: [trained('2026-05-01')], equipment: material({ type: 'addGym', gymId: CASA, name: 'Casa' }) }
+    const data: AppData = { ...empty, workoutPlans: plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }], NO_PLANS), workoutSessions: [trained('2026-05-01')], equipment: material({ type: 'addGym', gymId: CASA, name: 'Casa' }) }
     expect(describeBackup(data)).toBe('1 plano de treino, 1 treino, 1 local de treino')
   })
 

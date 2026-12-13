@@ -5,7 +5,7 @@ import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 import { exportBackupFrom, restoreBackup } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import { mapStores, readStoreFrom, serializeStore, storeDef, STORES, exerciseMisses, withoutStores } from './stores.ts'
+import { mapStores, migratedAcrossStores, readStoreFrom, serializeStore, storeDef, STORE_NAMES, STORES, exerciseMisses, withoutStores } from './stores.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
 
@@ -13,7 +13,7 @@ export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'un
   readonly openAll: () => OpenedStores
   readonly loadAll: () => AppData
   readonly saveStore: <N extends StoreName>(name: N, value: AppData[N]) => boolean
-  readonly saveMigrated: (opened: OpenedStores) => void
+  readonly saveMigrated: (opened: OpenedStores) => readonly StoreName[]
   readonly saveDeviceValue: (address: DeviceAddress, text: string) => boolean
   readonly storeLabel: (address: StoreAddress) => string
   readonly exportBackup: (now: Date) => Exported
@@ -36,27 +36,28 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     readonly migrated: boolean
     readonly failed: boolean
     readonly text: string | null
+    readonly doc: unknown
   }
 
   function readStore<T>(def: StoreDef<T>): Opened<T> {
     const read: StoreRead<T> = readStoreFrom(storage, def)
     if (read.kind === 'failed') {
       warning.reportUnread(def.address)
-      return { value: def.fresh(), migrated: false, failed: true, text: null }
+      return { value: def.fresh(), migrated: false, failed: true, text: null, doc: undefined }
     }
     uncopied.delete(def.address)
     switch (read.kind) {
       case 'absent':
-        return { value: read.value, migrated: false, failed: false, text: null }
+        return { value: read.value, migrated: false, failed: false, text: null, doc: undefined }
       case 'retired':
       case 'unreadable':
         keepCopy(def.address, read.text, 'unreadable')
-        return { value: def.fresh(), migrated: false, failed: false, text: null }
+        return { value: def.fresh(), migrated: false, failed: false, text: null, doc: undefined }
       case 'read': {
         if (read.migrated) keepCopy(def.address, read.text, 'migrated')
         else if (read.repaired) keepCopy(def.address, read.text, 'repaired')
         else if (typeof read.value === 'object' && read.value !== null) readFrom.set(read.value, read.text)
-        return { value: read.value, migrated: read.migrated, failed: false, text: read.text }
+        return { value: read.value, migrated: read.migrated, failed: false, text: read.text, doc: read.doc }
       }
     }
   }
@@ -99,12 +100,14 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
   function openAll(): OpenedStores {
     const migrated = new Set<StoreName>()
     const texts = new Map<StoreName, string>()
+    let plansDoc: unknown
     let exercisesFailed = false
     const read = mapStores((name, def) => {
       const opened = readStore(def)
       if (opened.migrated) migrated.add(name)
       if (opened.text !== null) texts.set(name, opened.text)
       if (name === 'exercises') exercisesFailed = opened.failed
+      if (name === 'workoutPlans') plansDoc = opened.doc
       return opened.value
     })
     const misses = exerciseMisses(read)
@@ -117,7 +120,15 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
       console.error(`Unknown Exercise in the stored ${store}`, id)
       keepCopy(STORES[store].address, expectPresent(texts.get(store)), 'unreadable')
     }
-    return { data: withoutStores(read, misses), migrated: [...migrated] }
+    const data = withoutStores(read, misses)
+    const across = migratedAcrossStores(data, plansDoc)
+    if (across === null) return { data, migrated: [...migrated] }
+    if (across.exercises !== data.exercises) {
+      const exercisesText = texts.get('exercises')
+      if (exercisesText !== undefined) keepCopy(STORES.exercises.address, exercisesText, 'migrated')
+      migrated.add('exercises')
+    }
+    return { data: across, migrated: [...migrated] }
   }
 
   const loadAll = (): AppData => openAll().data
@@ -130,7 +141,9 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     loadAll,
     saveStore,
     saveMigrated({ data, migrated }) {
-      for (const name of migrated) saveStore(name, data[name])
+      const inOrder = STORE_NAMES.filter((name) => migrated.includes(name))
+      const refused = inOrder.findIndex((name) => !saveStore(name, data[name]))
+      return refused === -1 ? [] : inOrder.slice(refused)
     },
     saveDeviceValue: (address, text) => saveItem(warning, storage, address, text, address),
     storeLabel: (address) => LABELS.get(address) ?? address,

@@ -5,15 +5,15 @@ import type { PlanChange } from '../planChange.ts'
 import { P, B, TODAY, ids } from '../../../domain/workoutFixtures.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 import { withPlan } from '../../../domain/splits.ts'
-import { BENCH, PUSH, created } from './planFixtures.ts'
+import { BENCH, UPPER, created } from './planFixtures.ts'
 import { plansAfter } from '../plansAfter.ts'
 import type { PlansAndExercises } from '../planChange.ts'
 
 const second: PlanChange = { type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', today: TODAY }
 const two = plansAfter([second], created)
-const OTHER = PUSH.exercises[1].exerciseId
+const OTHER = UPPER.exercises[1].exerciseId
 const BENCH_NAME = expectPresent(created.exercises.find((e) => e.id === BENCH)).name
-const where = { planId: P, blockId: B, dayId: PUSH.id }
+const where = { planId: P, blockId: B, dayId: UPPER.id }
 
 function expectRefused(state: PlansAndExercises, change: PlanChange, rule: string) {
   expect(changePlans(state, change)).toEqual({ kind: 'refused', reason: { change: change.type, rule } })
@@ -27,7 +27,7 @@ describe('a plan change refuses a new id already taken, and says why', () => {
 
   it('a plan whose template would mint an Exercise id already taken', () => {
     const planted: PlansAndExercises = { plans: [], activePlanId: null, exercises: [{ id: BENCH, name: 'Outro nome' }] }
-    expectRefused(planted, { type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }, 'a new Exercise id is not taken')
+    expectRefused(planted, { type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }, 'a new Exercise id is not taken')
   })
 
   it('a block whose id any plan holds', () => {
@@ -44,7 +44,7 @@ describe('a plan change refuses a new id already taken, and says why', () => {
 })
 
 describe('a plan change whose plans would not read is refused with the rule it broke', () => {
-  const plan = (edit: Partial<PlannedExercise>): PlanChange => ({ type: 'setPlannedExercise', ...where, planned: { ...PUSH.exercises[0], ...edit } })
+  const plan = (edit: Partial<PlannedExercise>): PlanChange => ({ type: 'setPlannedExercise', ...where, planned: { ...UPPER.exercises[0], ...edit } })
 
   it('a Planned Exercise’s sets below 1, above 9999 or not whole', () => {
     for (const sets of [0, 10000, 2.5]) expectRefused(created, plan({ sets }), 'sets are whole, 1 to 9999')

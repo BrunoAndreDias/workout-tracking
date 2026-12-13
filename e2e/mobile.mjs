@@ -10,11 +10,11 @@ const fits = async (where) => assert(await noHorizontalScroll(page, []), `no hor
 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: null, days: 3 })
-const push = await workoutDay(page, 'Push')
+const upper = await workoutDay(page, 'Upper')
 await page.screenshot({ path: `${SHOTS}/mobile-390-plan.png`, fullPage: true })
 await fits('plan')
 
-await openPicker(push)
+await openPicker(upper)
 const box = await dialog.boundingBox()
 assert(box.width === W && box.x === 0, 'the exercise picker is full width')
 await page.screenshot({ path: `${SHOTS}/mobile-390-picker.png` })
@@ -22,7 +22,7 @@ await fits('exercise picker')
 await closePicker(page)
 
 await openWorkoutTab(page, 'Registo')
-await page.getByRole('button', { name: 'Começar Push' }).click()
+await page.getByRole('button', { name: 'Começar Upper' }).click()
 await page.screenshot({ path: `${SHOTS}/mobile-390-session.png`, fullPage: true })
 await fits('session')
 const feel = page.getByRole('group', { name: 'No fim do treino' }).getByRole('button')

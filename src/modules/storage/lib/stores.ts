@@ -6,7 +6,7 @@ import { isRecord } from '../../../domain/records.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises } from '../../../domain/workoutStorage.ts'
-import { isRetiredPlans, parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { isRetiredPlans, parseWorkoutPlans, plansToDoc, upperLowerPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { planExerciseIds, sessionExerciseIds, unknownExerciseId } from '../../../domain/workouts.ts'
 import { readWorkoutSessions, sessionsToDoc, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
@@ -162,6 +162,13 @@ export function exerciseMisses(data: Pick<AppData, 'exercises' | ReferringStore>
 
 export const withoutStores = (data: AppData, misses: readonly ExerciseMiss[]): AppData =>
   misses.reduce<AppData>((d, { store }) => ({ ...d, [store]: STORES[store].fresh() }), data)
+
+type PlansAndExercises = Pick<AppData, 'exercises' | 'workoutPlans'>
+
+export function migratedAcrossStores<D extends PlansAndExercises>(data: D, plansDoc: unknown): D | null {
+  const next = upperLowerPlans(plansDoc, data.workoutPlans, data.exercises)
+  return next && { ...data, exercises: next.exercises, workoutPlans: { plans: next.plans, activePlanId: next.activePlanId } }
+}
 
 type DocumentRead<T> =
   | { readonly kind: 'absent'; readonly value: T }

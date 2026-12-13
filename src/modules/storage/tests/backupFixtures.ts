@@ -18,7 +18,7 @@ export const restDay = (id: string) => ({ id: ids.day(id), name: id, exercises: 
 export const PEITO = {
   id: ids.plan('wp-1'),
   name: 'Força',
-  split: 'ppf',
+  split: 'ulf',
   blocks: [{ id: ids.block('wb-1'), name: 'Bloco A', weeks: 1, light: false, days: [PEITO_DAY, restDay('wd-1b'), restDay('wd-1c')], runs: [{ exerciseId: SUPINO, weeks: null, since: date('2026-05-04') }] }],
   start: { blockId: ids.block('wb-1'), since: date('2026-05-04') },
 } satisfies WorkoutPlan

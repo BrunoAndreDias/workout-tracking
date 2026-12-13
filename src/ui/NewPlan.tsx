@@ -14,7 +14,7 @@ export function NewPlan({ count, today, onCreate, onCancel }: { count: number; t
   const titleId = useId()
   const defaultName = defaultPlanName(count)
   const [name, setName] = useState(defaultName)
-  const [split, setSplit] = useState<Split>('ppf')
+  const [split, setSplit] = useState<Split>('ulf')
   const readOnly = useReadOnly()
   const create = () => onCreate({ type: 'createPlan', planId: newId(isWorkoutPlanId), blockId: newId(isWorkoutBlockId), name: name.trim() || defaultName, split, today })
   return (

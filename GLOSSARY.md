@@ -28,14 +28,15 @@ _Avoid_: Voice note (that would be a stored recording; none is kept), voice inpu
 A named training program of one Training Split, made of Training Blocks.
 It starts from the split's template, every day filled with catalog Exercises, and the user swaps, adds and removes them.
 The user may keep several and one is active: the days of its current block are the ones a Workout Session can start from, and the day after the last one trained, by its place in the block, comes first.
-Plans saved in an older version are put aside with their stored text, not converted ([ADR-0037](docs/adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
+Plans saved before version 5 are put aside with their stored text, not converted ([ADR-0037](docs/adr/0037-older-workout-plans-are-put-aside-not-converted.md)); later versions are read forward.
 A plan or block name is trimmed and never blank. A blank one stored by an older build reads as its default name, such as "Plano de treino 2" or "Bloco B" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
 A blank Exercise, Material or Local name reads as "Exercício 1", "Material 1" or "Local 1", and an Exercise or Material named like an earlier one, ignoring case, reads as "Supino (2)" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
 One module, Workout Plan, holds the plan rules, and one check refuses both a plan change and a stored document whose plans would not read.
 _Avoid_: Program, routine
 
 **Training Split** (Divisão):
-How a Workout Plan spreads the body over its days, one of two: 3 days, Push, Pull and Full body, or 4 days, Upper A, Lower A, Upper B and Lower B. Every block of a plan has its split's days, so days are never added, removed or renamed.
+How a Workout Plan spreads the body over its days, one of two: 3 days, Upper, Lower and Full body, or 4 days, Upper A, Lower A, Upper B and Lower B. Every block of a plan has its split's days, so days are never added, removed or renamed.
+The 3-day split was Push, Pull and Full body until Workout Plans version 7. A plan stored before then reads with its Push and Pull days as Upper and Lower, filled from the template, so swaps made on those two days are lost; Full body, each day's id and Cardio stay ([ADR-0056](docs/adr/0056-push-and-pull-plans-become-upper-and-lower.md)). Sessions keep the day name they saved, such as "Push".
 _Avoid_: Program, template (that is how a split's days start)
 
 **Training Block** (Bloco):
@@ -63,7 +64,7 @@ _Avoid_: Cycle position, plan status; state alone (the app's stored workout stat
 _Avoid_: Target, goal, minimum (nothing is required)
 
 **Workout Day** (Dia de treino):
-One day of a Training Block, named by its Training Split, such as "Push", holding its Planned Exercises in order.
+One day of a Training Block, named by its Training Split, such as "Upper", holding its Planned Exercises in order.
 Beside them the plan shows each muscle group its catalog Exercises train, with that day's planned sets, counting every set for each primary muscle.
 An Exercise appears at most once in a day.
 A day can also plan one Cardio, a row among its Planned Exercises that stays where it was added: "Adicionar" offers "Exercício" and "Cardio", and the Cardio choice is gone while the day has one. A new plan's days have none, and copying a block copies each day's Cardio. A planned Cardio adds nothing to the day's muscle groups or sets.
@@ -120,7 +121,8 @@ Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
 It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it. A start from any other day is refused.
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
-The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's "Plano 3 × 8–12" line and the chart database read those, so editing or removing the day never changes them. A session saved before it kept them, and an Exercise added by hand, read the plan as it stands now.
+The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's title and "Plano 3 × 8–12" line, the calendar and the chart database read those, so editing the day never changes them.
+A session whose day was removed reads "Dia de treino eliminado". A session saved before it kept them, and an Exercise added by hand, read the plan as it stands now.
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
 Removing logged data asks first: an Exercise with a set, note or After-effect, a set done or with a value, a Cardio with minutes.

@@ -64,7 +64,7 @@ export const exerciseRun = (exerciseId: ExerciseId, weeks: number | null, since:
 
 const RUNS_SINCE = '2026-01-05'
 
-export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): BlockOf<'ppf'> => ({
+export const block = (id: string, weeks: number, days: BlockOf<'ulf'>['days']): BlockOf<'ulf'> => ({
   id: ids.block(id),
   name: `Bloco ${id}`,
   weeks,
@@ -73,10 +73,10 @@ export const block = (id: string, weeks: number, days: BlockOf<'ppf'>['days']): 
   runs: blockExercises({ days }).map((exerciseId) => exerciseRun(exerciseId, null, RUNS_SINCE)),
 })
 
-export const cycle = (startOn: string | null, blocks: PlanOf<'ppf'>['blocks'], blockId: string): WorkoutPlan => ({
+export const cycle = (startOn: string | null, blocks: PlanOf<'ulf'>['blocks'], blockId: string): WorkoutPlan => ({
   id: ids.plan('p'),
   name: 'Força',
-  split: 'ppf',
+  split: 'ulf',
   blocks,
   start: startOn === null ? null : { blockId: ids.block(blockId), since: date(startOn) },
 })

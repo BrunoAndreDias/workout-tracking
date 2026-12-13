@@ -7,7 +7,7 @@ const RUN = { exerciseId: 'e1', weeks: 10, since: '2026-09-28' }
 const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises })
 const DAYS = [day('d1', [ROW]), day('d2'), day('d3')]
 const BLOCK = { id: 'b1', name: 'Bloco A', weeks: 2, light: true, days: DAYS, runs: [RUN] }
-const PLAN = { id: 'p1', name: 'Força', split: 'ppf', blocks: [BLOCK], start: { blockId: 'b1', since: '2026-10-05' } }
+const PLAN = { id: 'p1', name: 'Força', split: 'ulf', blocks: [BLOCK], start: { blockId: 'b1', since: '2026-10-05' } }
 const plans = (...list: unknown[]) => storedPlans(list, 'p1')
 const withBlock = (block: object) => plans({ ...PLAN, blocks: [{ ...BLOCK, ...block }] })
 const withStart = (start: unknown) => storedPlans([start === undefined ? { ...PLAN, start: undefined } : { ...PLAN, start }], 'p1')
@@ -72,7 +72,7 @@ describe('the plans document', () => {
     ['a light that is not true or false', withBlock({ light: 'sim' })],
     ['a start on a block not in the plan', plans({ ...PLAN, start: { blockId: 'b9', since: '2026-10-05' } })],
     ['a start on a bad date', plans({ ...PLAN, start: { blockId: 'b1', since: '2026-02-30' } })],
-    ['no start key', plans({ id: 'p1', name: 'Força', split: 'ppf', blocks: [BLOCK] })],
+    ['no start key', plans({ id: 'p1', name: 'Força', split: 'ulf', blocks: [BLOCK] })],
     ['a version 1 plan in a version 5 document', plans({ id: 'p1', name: 'Força', days: DAYS })],
   ])('rejects plans with %s', (_, raw) => {
     expect(parseWorkoutPlans(raw)).toBe(null)

@@ -31,7 +31,9 @@ export const describeBackup = ({ workoutPlans, workoutSessions, equipment }: App
 
 export function sessionTitle(session: WorkoutSession, plans: readonly WorkoutPlan[]): string {
   if (session.workoutDayId === null) return 'Treino livre'
-  return findDay(plans, session.workoutDayId)?.name ?? 'Dia de treino eliminado'
+  const day = findDay(plans, session.workoutDayId)
+  if (!day) return 'Dia de treino eliminado'
+  return session.dayName ?? day.name
 }
 
 export const formatEndFeel = (session: WorkoutSession): string | null =>

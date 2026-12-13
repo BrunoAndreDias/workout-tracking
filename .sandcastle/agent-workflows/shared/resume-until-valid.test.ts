@@ -16,9 +16,9 @@ describe('retrying until the output passes its check', () => {
 
   it('sends each failed check back and stops once it passes', async () => {
     const retries: Retry[] = []
-    expect(await retryUntilValid({ check: checks(['no Evidence'], ['no Door'], []), retry: async (attempt) => void retries.push(attempt) })).toEqual([])
+    expect(await retryUntilValid({ check: checks(['no Verified'], ['no Door'], []), retry: async (attempt) => void retries.push(attempt) })).toEqual([])
     expect(retries).toEqual([
-      { problems: ['no Evidence'], retry: 1, maxRetries: 2 },
+      { problems: ['no Verified'], retry: 1, maxRetries: 2 },
       { problems: ['no Door'], retry: 2, maxRetries: 2 },
     ])
   })

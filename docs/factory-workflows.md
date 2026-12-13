@@ -72,7 +72,9 @@ Then `npm run check` runs, always and without reading the stamp, since this tree
 
 ## What the agents must show
 
-The implementer builds test-first, takes a BEFORE and an AFTER screenshot with verify-treino, and writes the pull request body in Matt Pocock's `pr` template. The reviewer runs his `code-review` skill and drives the change in the browser.
+The implementer builds test-first, takes a BEFORE and an AFTER screenshot with verify-treino, and writes the pull request body with the `pr-body` skill: `## Summary`, `## Verified`, `## Decisions` and `## Merge Danger`, whose `Callers outside the diff:` line lists what the change can break beyond its own files. The reviewer runs Matt Pocock's `code-review` skill and drives the change in the browser.
+
+`pr-body` is Matt Pocock's `pr` template with a Verified section in place of Evidence, a Decisions section, and the callers line. It is the factory's own, so the sync writes it to `.claude/skills/pr-body` like `/delete-comment`; its source is `factory/template/.claude/skills/pr-body` in home-repo, which home-repo's `.agents/skills/pr-body` links to.
 
 ### Matt Pocock's skills are installed on the runner, not committed
 

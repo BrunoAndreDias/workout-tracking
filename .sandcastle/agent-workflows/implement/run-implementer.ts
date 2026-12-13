@@ -29,7 +29,7 @@ export async function runImplementer({ name, promptFile, promptArgs, diffBase }:
     ...options,
     produced,
     check: bodyProblems,
-    file: { path: PR_BODY, noun: 'pull request body', format: "the `pr` skill's template" },
+    file: { path: PR_BODY, noun: 'pull request body', format: "the `pr-body` skill's template" },
     stopped: 'The implementer agent stopped while fixing the pull request body',
     maxRetries: MAX_RETRIES,
   })

@@ -47,9 +47,9 @@ export const withScreenshotTable = (body: string, table: string): string => {
   if (!table) return body
   const block = `### Screenshots\n\n${table}\n`
   const lines = body.split('\n')
-  const evidence = lines.findIndex((line) => line.trimEnd() === '## Evidence')
-  if (evidence === -1) return `${body.trimEnd()}\n\n${block}`
-  const next = lines.findIndex((line, index) => index > evidence && line.startsWith('## '))
+  const verified = lines.findIndex((line) => line.trimEnd() === '## Verified')
+  if (verified === -1) return `${body.trimEnd()}\n\n${block}`
+  const next = lines.findIndex((line, index) => index > verified && line.startsWith('## '))
   if (next === -1) return `${body.trimEnd()}\n\n${block}`
   return `${lines.slice(0, next).join('\n').trimEnd()}\n\n${block}\n${lines.slice(next).join('\n')}`
 }

@@ -48,7 +48,7 @@ code, change nothing for it and say why in your reply.
 - Never use port 5180 and never open the user's database. Run browser checks
   with `npm run e2e -- <name>`.
 - You hold no GitHub token, and you cannot edit the pull request body: its
-  Summary, Evidence and Merge Danger stay as they are. Where a rule or skill
+  Summary, Verified, Decisions and Merge Danger stay as they are. Where a rule or skill
   says to file an issue, put it in your summary under Follow-ups.
 - `npm run check` must pass before your last commit.
 

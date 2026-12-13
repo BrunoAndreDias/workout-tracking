@@ -10,7 +10,11 @@ export function runEnv(env) {
 }
 
 export async function openApp({ feature, mobile = false, fresh = true, init, mic = false, expectErrors = [], url, runDir } = {}) {
-  if (!url || !runDir) ({ url, runDir } = runEnv(process.env))
+  if (!url || !runDir) {
+    const fromEnv = runEnv(process.env)
+    url ||= fromEnv.url
+    runDir ||= fromEnv.runDir
+  }
   if (!feature) throw new Error('pass the feature id, e.g. { feature: "workouts" }')
   const dir = `${runDir}/${feature}`
   mkdirSync(dir, { recursive: true })

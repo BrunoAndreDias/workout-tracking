@@ -6,7 +6,6 @@ This directory is the maintained source for verifying what a user can do in Trei
 
 - Start an instance with `scripts/launch.sh`, and export the `RUN_DIR` and `APP_URL` it prints.
 - `scripts/doctor.sh "$RUN_DIR"` prints `doctor: ok`.
-- A scenario reads `APP_URL` and `RUN_DIR` once at its start with `const run = runEnv(process.env)` and passes `{ ...run }` to every `openApp`. The `openApp({ feature })` calls in these recipes are short for `openApp({ ...run, feature })`.
 - Every drive opens a fresh browser context through `openApp({ feature })`, on `Treino` (`#treino`, also what a bare URL opens), on its `Registo` tab for today. The app then has no Workout Plan, no session, and no Local.
 - Never drive port 5180. It is the user's dev server, and its database holds the user's real data.
 

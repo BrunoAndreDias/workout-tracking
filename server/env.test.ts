@@ -16,6 +16,6 @@ describe('serveHost', () => {
     expect(serveHost(envOf({ HOST: '0.0.0.0' }))).toBe('0.0.0.0')
   })
   it('refuses a host with spaces', () => {
-    expect(() => serveHost({ HOST: ' ' })).toThrow('HOST needs')
+    expect(() => serveHost(envOf({ HOST: ' ' }))).toThrow('HOST needs')
   })
 })

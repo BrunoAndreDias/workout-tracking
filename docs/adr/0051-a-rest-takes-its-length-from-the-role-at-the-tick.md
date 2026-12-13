@@ -1,5 +1,7 @@
 # A Rest takes its length from the Role at the tick, and is timed from its end instant
 
+The Role part of this decision is superseded by [ADR-0057](0057-a-session-answers-for-its-role-and-day-name.md): a Rest now takes the Role the session Exercise kept at its start. The timing and the device value below still hold.
+
 Ticking a set done starts a Rest, and each Role rests for a different length: Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00 (issue #393). A Workout Session keeps the Exercises it holds and their sets, but not the Role each Exercise had in the plan. So the Rest has to find the Role somewhere.
 
 The Rest Timer module (`src/modules/rest-timer/`) works the Role out when the set is ticked. When the session started from a Workout Day that still exists and plans the Exercise, the Role is that Planned Exercise's. Otherwise, for a deleted day, an Exercise swapped out of the plan or one added by hand, it is the Role the Workout Plan module gives a new Exercise from its name: Abs for catalog core, Secundário for a catalog compound, Isolamento otherwise. Nothing new is stored on the session, so the Workout Sessions Store and its version stay as they are.

@@ -9,8 +9,18 @@ const restOf = (exerciseId: ExerciseId, dayId: string | null, withPlan = true) =
   return seconds(restAfter(tick(exerciseId, 0), contextFor(s, { workouts: workouts(s, withPlan) })))
 }
 
+const keptRestOf = (exerciseId: ExerciseId, dayId: string | null, withPlan = true) => {
+  const s = onDay([{ ...threeSets(exerciseId), planned: { role: 'abs', sets: 3, reps: { min: 10, max: 15 } } }], dayId)
+  return seconds(restAfter(tick(exerciseId, 0), contextFor(s, { workouts: workouts(s, withPlan) })))
+}
+
 describe('the rest length comes from the Exercise’s Role', () => {
-  it('a session started from a plan day rests by its Planned Exercise’s Role, over the starting Role', () => {
+  it('rests by the Role the session Exercise kept at its start, though the plan day now gives it another or is gone', () => {
+    expect(keptRestOf(SUPINO, DAY.id)).toBe(60)
+    expect(keptRestOf(SUPINO, DAY.id, false)).toBe(60)
+  })
+
+  it('a session saved before it kept a Role rests by its Planned Exercise’s Role as the plan stands, over the starting Role', () => {
     expect(restOf(SUPINO, DAY.id)).toBe(180)
     expect(restOf(RAISE, DAY.id)).toBe(120)
   })

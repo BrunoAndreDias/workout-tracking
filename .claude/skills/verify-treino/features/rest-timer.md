@@ -7,7 +7,7 @@ Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the 
 - `rest-start` ticking a set starts a Rest for that set; ticking another set while one runs starts a new one.
 - `rest-cancel` un-ticking the set that started the Rest hides the bar; un-ticking any other set leaves it running.
 - `rest-none` no bar after the session's last pending set (Cardio does not count), for Cardio, in a session of an earlier date, or read-only.
-- `rest-role` the length comes from the Planned Exercise's Role when the session started from a Workout Day that still exists and plans the Exercise, otherwise from the starting Role (Abs for catalog core, Secundário for a catalog compound, Isolamento otherwise).
+- `rest-role` the length comes from the Role the session Exercise kept at its start (its `planned.role`, the Role the card shows), so changing the Planned Exercise's Role or deleting the day mid-session leaves this session's Rest as it was (ADR-0057). A session saved before version 7 (no `planned`) takes the Planned Exercise's Role when its Workout Day still exists and plans the Exercise. Otherwise, as for an Exercise added by hand, it takes the starting Role (Abs for catalog core, Secundário for a catalog compound, Isolamento otherwise).
 - `rest-nudge` `+15` and `−15` move the end of this Rest only; `−15` with 15 s or less left ends it; `Saltar` dismisses it.
 - `rest-end` at zero, `Vai!` on the accent colour, then gone after 4 s. The Rest goes at that time on any tab: on `Plano de treino` or `Material` the wake lock is let go and the device value cleared then, not on the way back to `Registo`.
 - `rest-gone-set` removing the session, or the Exercise the Rest times from it, takes the Rest away, here or on another device. A Rest restored after a reload whose session or Exercise is no longer there does not open.
@@ -25,7 +25,7 @@ Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the 
 Preconditions:
 
 - Install Playwright's clock before the first load: `openApp` fixes the date, so call `app.page.clock.install({ time })` and then `app.page.clock.pauseAt(...)` once the session is set up. Every assertion on the time needs `page.clock.runFor(20)` first, so a frame is drawn.
-- A Workout Plan through `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `Começar Upper` in `Registo`. Flat Barbell Bench Press is Principal on Upper, though its starting Role is Secundário, so 3:00 proves the plan's Role was used.
+- A Workout Plan through `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `Começar Upper` in `Registo`. Flat Barbell Bench Press is Principal on Upper, though its starting Role is Secundário, so 3:00 proves the plan's Role was used. To see the kept Role win, change Bench's Role on Upper in `Plano de treino` after `Começar Upper`: the next tick still rests 3:00.
 
 - **Start.** Fill `Repetições da série 1 de Flat Barbell Bench Press`, click `Série 1 de Flat Barbell Bench Press feita`. `page.getByRole('region', { name: 'Descanso' }).locator('.rest-time')` reads `3:00`, and `.rest-name` reads `Descanso · Flat Barbell Bench Press` (the `Descanso · ` part is screen-reader only).
 - **Count.** `page.clock.runFor(15_000)`: `2:45`.

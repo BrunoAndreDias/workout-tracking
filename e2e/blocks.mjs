@@ -123,7 +123,7 @@ await page.getByRole('button', { name: 'Remover bloco' }).click()
 assert((await blocks.locator('.block-card-name').allTextContents()).join('|') === 'Bloco A', 'Remover bloco removes the selected block')
 assert(await page.getByRole('button', { name: 'Remover bloco' }).count() === 0, 'and the last one stays')
 await openWorkoutTab(page, 'Registo')
-assert((await page.getByRole('region', { name: 'Dia de treino eliminado' }).locator('.lift-note').textContent()).endsWith('Semana leve: alvo RIR 3–5. Faz 11 com 20 kg.'), 'a started session keeps its reason after the block it came from is removed')
+assert((await page.getByRole('region', { name: 'Upper A', exact: true }).locator('.lift-note').textContent()).endsWith('Semana leve: alvo RIR 3–5. Faz 11 com 20 kg.'), 'a started session keeps its day name and its reason after the block it came from is removed')
 
 await synced(page)
 await page.close()

@@ -1,6 +1,7 @@
 import type { IsoDate, WorkoutSessionId, ExerciseId } from '../../../domain/types.ts'
 import { findDay, knownNames } from '../../../domain/workouts.ts'
-import type { Role, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
+import type { Role, SessionExercise, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
+import { plannedOf } from '../../workout-session/keptPlan.ts'
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
 import { startingRole } from '../../workout-plan/startingRole.ts'
 import { canTickSet } from '../../workout-session/setTick.ts'
@@ -26,10 +27,9 @@ export interface RestContext {
   readonly now: number
 }
 
-function roleOf(session: WorkoutSession, exerciseId: ExerciseId, workouts: WorkoutState): Role {
+function roleOf(session: WorkoutSession, exercise: SessionExercise, workouts: WorkoutState): Role {
   const day = session.workoutDayId === null ? undefined : findDay(workouts.plans, session.workoutDayId)
-  const planned = day?.exercises.find((p) => p.exerciseId === exerciseId)
-  return planned?.role ?? startingRole(knownNames(workouts.exercises)(exerciseId))
+  return plannedOf(exercise, day)?.role ?? startingRole(knownNames(workouts.exercises)(exercise.exerciseId))
 }
 
 const isRestOf = (rest: Rest | null, change: SetDone): boolean =>
@@ -45,10 +45,11 @@ export function restAfter(change: SessionChange, context: RestContext): RestAfte
   if (change.type !== 'setSetDone') return KEEP
   if (!change.done) return isRestOf(context.running, change) ? { kind: 'cancel' } : KEEP
   const session = context.workouts.sessions.find((s) => s.id === change.sessionId)
-  const set = session?.exercises.find((e) => e.exerciseId === change.exerciseId)?.sets[change.index]
-  if (!session || !set || set.done || !canTickSet(set)) return KEEP
+  const exercise = session?.exercises.find((e) => e.exerciseId === change.exerciseId)
+  const set = exercise?.sets[change.index]
+  if (!session || !exercise || !set || set.done || !canTickSet(set)) return KEEP
   if (context.readOnly || session.date < context.today || pendingSets(session) === 1) return KEEP
-  const ms = context.lengths[roleOf(session, change.exerciseId, context.workouts)] * 1000
+  const ms = context.lengths[roleOf(session, exercise, context.workouts)] * 1000
   const rest = { sessionId: session.id, exerciseId: change.exerciseId, setIndex: change.index, startedAt: context.now, endsAt: context.now + ms, total: ms }
   return { kind: 'start', rest }
 }

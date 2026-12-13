@@ -49,7 +49,7 @@ Each training week since that week moves the cycle on one week, into the next bl
 The week of a date is the training week after those before it, whether or not it holds a session yet.
 On a block's first week the app switches to its days by itself and says which Exercises come in and which go, compared with the block before.
 A new block starts as a copy of the selected one, light or not; a deload is a short light block.
-Removing a block keeps the sessions logged from its days, with the day name they saved.
+Removing a block keeps the sessions logged from its days, with the day name they saved (none before version 7: "Dia de treino eliminado").
 The plan shows the selected block's planned sets a week for each muscle group, counting each day once and every set for each primary muscle of its catalog Exercise: on a body shaded by sets, beside the groups ranked most sets first, with the days that train each; an untrained group shows as a gap, and the user's own Exercises, which have no muscle group, are listed apart.
 Each group is placed against the Reference Range, and notes point at untrained groups, groups outside it and uneven pairs (chest and back, quads and hamstrings, biceps and triceps), for information only.
 _Avoid_: Mesocycle, phase, cycle (that is the order of the blocks), program

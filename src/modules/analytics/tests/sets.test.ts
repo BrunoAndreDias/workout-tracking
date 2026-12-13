@@ -37,8 +37,8 @@ describe('chartRows: one row per done Logged Set', () => {
   it('takes the Workout Day name and the Role from the plan, and leaves both out for an Exercise added by hand or a blank session', () => {
     const { sets } = rowsOf([session('s1', '2026-10-06', [benchSet(8, 60), { exerciseId: PLANK, sets: [done(12, 10)] }], 'a1'), session('s2', '2026-10-08', [benchSet(8, 60)])])
     expect(sets.map((s) => [s.day, s.role])).toEqual([
-      ['Push', 'main'],
-      ['Push', null],
+      ['Upper', 'main'],
+      ['Upper', null],
       [null, null],
     ])
   })

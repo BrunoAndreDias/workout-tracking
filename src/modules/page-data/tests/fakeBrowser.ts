@@ -32,8 +32,8 @@ export const P2 = ids.plan('p2')
 export const GINASIO = ids.gym('gym-ginasio')
 
 const twoPlans = plansAfter([
-  { type: 'createPlan', planId: P1, blockId: B, name: 'Força', split: 'ppf', today: TODAY },
-  { type: 'createPlan', planId: P2, blockId: ids.block('b2'), name: 'Volume', split: 'ppf', today: TODAY },
+  { type: 'createPlan', planId: P1, blockId: B, name: 'Força', split: 'ulf', today: TODAY },
+  { type: 'createPlan', planId: P2, blockId: ids.block('b2'), name: 'Volume', split: 'ulf', today: TODAY },
   { type: 'activatePlan', planId: P1 },
 ], NO_PLANS)
 
@@ -46,14 +46,14 @@ export const EQUIPMENT_DOC = JSON.stringify({
 
 export const SETTINGS_DOC = JSON.stringify({ version: SETTINGS_SCHEMA_VERSION, ...settingsToDoc(settingsAfter({ type: 'setRestLength', role: 'main', seconds: 240 })) })
 
-export const PUSH = twoPlans.plans[0].blocks[0].days[0]
-export const BENCH = PUSH.exercises[0].exerciseId
+export const UPPER = twoPlans.plans[0].blocks[0].days[0]
+export const BENCH = UPPER.exercises[0].exerciseId
 export const EARLIER = ids.session('s-earlier')
 export const LATER = ids.session('s-later')
 export const SESSIONS_DOC = JSON.stringify(
   storedSessions([
-    session(EARLIER, '2026-10-01', [{ exerciseId: BENCH, sets: [done(7, 60, 2)] }], PUSH.id),
-    session(LATER, '2026-10-03', [{ exerciseId: BENCH, sets: [pending(8, 60)] }], PUSH.id),
+    session(EARLIER, '2026-10-01', [{ exerciseId: BENCH, sets: [done(7, 60, 2)] }], UPPER.id),
+    session(LATER, '2026-10-03', [{ exerciseId: BENCH, sets: [pending(8, 60)] }], UPPER.id),
   ]),
 )
 

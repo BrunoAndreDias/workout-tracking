@@ -7,18 +7,18 @@ await openFresh(page, URL)
 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
-const push = await workoutDay(page, 'Push')
-const sets = push.getByLabel('Séries de Flat Barbell Bench Press')
-const weeks = push.getByLabel('Semanas de Flat Barbell Bench Press')
+const upper = await workoutDay(page, 'Upper')
+const sets = upper.getByLabel('Séries de Flat Barbell Bench Press')
+const weeks = upper.getByLabel('Semanas de Flat Barbell Bench Press')
 const blockWeeks = page.getByLabel('Semanas de Bloco A')
-const pushMuscles = page.getByRole('complementary', { name: 'Músculos de Push' })
+const upperMuscles = page.getByRole('complementary', { name: 'Músculos de Upper' })
 
 await sets.fill('5')
-await pushMuscles.getByText('5 séries').first().waitFor()
+await upperMuscles.getByText('5 séries').first().waitFor()
 assert(await sets.inputValue() === '5', 'a number saves while typing')
 await page.keyboard.press('Escape')
 assert(await sets.inputValue() === '3', 'Escape puts back the sets the field had when it took focus')
-await pushMuscles.getByText('5 séries').waitFor({ state: 'detached' })
+await upperMuscles.getByText('5 séries').waitFor({ state: 'detached' })
 
 await sets.fill('4')
 await page.getByRole('heading', { name: 'Blocos' }).click()
@@ -44,10 +44,10 @@ await page.keyboard.press('Escape')
 await synced(page)
 await reloadApp(page)
 await openWorkoutTab(page, 'Plano de treino')
-const pushAgain = await workoutDay(page, 'Push')
+const upperAgain = await workoutDay(page, 'Upper')
 assert(
-  await pushAgain.getByLabel('Séries de Flat Barbell Bench Press').inputValue() === '4' &&
-    await pushAgain.getByLabel('Semanas de Flat Barbell Bench Press').inputValue() === '' &&
+  await upperAgain.getByLabel('Séries de Flat Barbell Bench Press').inputValue() === '4' &&
+    await upperAgain.getByLabel('Semanas de Flat Barbell Bench Press').inputValue() === '' &&
     await page.getByLabel('Semanas de Bloco A').inputValue() === '8',
   'the values Escape put back are the ones stored',
 )

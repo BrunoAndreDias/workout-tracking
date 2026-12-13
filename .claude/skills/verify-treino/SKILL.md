@@ -45,7 +45,7 @@ import { openApp } from '<repo>/.claude/skills/verify-treino/scripts/session.mjs
 const app = await openApp({ feature: 'workouts' })            // { mobile: true } for a 390 px phone
 await app.workoutTab('Plano de treino')
 await createWorkoutPlan(app.page, { name: 'Força', days: 3 })
-app.check(await app.region('Push').count() === 1, 'the plan opens on its Push day')
+app.check(await app.region('Upper').count() === 1, 'the plan opens on its Upper day')
 await app.shot('plan')
 await app.close()                                              // fails on any console error
 ```
@@ -58,7 +58,7 @@ APP_URL=$APP_URL RUN_DIR=$RUN_DIR node "$RUN_DIR/workouts.mjs"
 
 Handles. Use accessible names, not CSS position:
 
-- A Workout Day card or a session card: `page.getByRole('region', { name: 'Push', exact: true })`.
+- A Workout Day card or a session card: `page.getByRole('region', { name: 'Upper', exact: true })`.
 - An Exercise in a session: `getByRole('group', { name: '<exercise>' })`, its fields `Kg da série <n>` and `Repetições da série <n>`, and its tick `Série <n> de <exercise> feita`.
 - Panels (exercise picker, backup import): `page.getByRole('dialog')`. Close one with `Fechar` or Escape.
 - The exercise search box: `getByLabel('Pesquisar exercício')`. Result rows are `.result` buttons.

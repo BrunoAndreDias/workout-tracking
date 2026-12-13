@@ -29,7 +29,7 @@ const RUN = { exerciseId: 'e1', weeks: 10, since: '2026-09-28' }
 const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises })
 const DAYS = [day('d1', [ROW]), day('d2'), day('d3')]
 const BLOCK = { id: 'b1', name: 'Bloco A', weeks: 2, light: true, days: DAYS, runs: [RUN] }
-const PLAN = { id: 'p1', name: 'Força', split: 'ppf', blocks: [BLOCK], start: { blockId: 'b1', since: '2026-10-05' } }
+const PLAN = { id: 'p1', name: 'Força', split: 'ulf', blocks: [BLOCK], start: { blockId: 'b1', since: '2026-10-05' } }
 const plans = (...list: unknown[]) => ({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: list, activePlanId: 'p1' })
 
 describe('workout storage', () => {

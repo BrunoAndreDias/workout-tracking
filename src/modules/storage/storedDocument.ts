@@ -1,1 +1,1 @@
-export { exerciseMisses, readStoredDocument } from './lib/stores.ts'
+export { exerciseMisses, migratedAcrossStores, readStoredDocument } from './lib/stores.ts'

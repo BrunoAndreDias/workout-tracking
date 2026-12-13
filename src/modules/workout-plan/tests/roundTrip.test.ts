@@ -4,7 +4,7 @@ import { B, P, TODAY, date, ids } from '../../../domain/workoutFixtures.ts'
 import { changePlans } from '../planChange.ts'
 import type { PlanChange } from '../planChange.ts'
 import { parseWorkoutPlans, plansToDoc } from '../plansDocument.ts'
-import { BENCH, PUSH, created, storedPlans } from './planFixtures.ts'
+import { BENCH, UPPER, created, storedPlans } from './planFixtures.ts'
 import { plansAfter } from '../plansAfter.ts'
 import type { PlansAndExercises } from '../planChange.ts'
 
@@ -18,8 +18,8 @@ const onlyPlans = ({ plans, activePlanId }: WorkoutPlanState): WorkoutPlanState 
 const P2 = ids.plan('p2')
 const B2 = ids.block('b2')
 const B3 = ids.block('b3')
-const where = { planId: P, blockId: B, dayId: PUSH.id }
-const OTHER = PUSH.exercises[1].exerciseId
+const where = { planId: P, blockId: B, dayId: UPPER.id }
+const OTHER = UPPER.exercises[1].exerciseId
 
 const rich = plansAfter(
   [
@@ -34,7 +34,7 @@ const rich = plansAfter(
 
 const changes = {
   createPlan: [
-    { type: 'createPlan', planId: ids.plan('p7'), blockId: ids.block('b7'), name: ' Nova ', split: 'ppf', today: TODAY },
+    { type: 'createPlan', planId: ids.plan('p7'), blockId: ids.block('b7'), name: ' Nova ', split: 'ulf', today: TODAY },
     { type: 'createPlan', planId: P, blockId: ids.block('b7'), name: 'Nova', split: 'ul', today: TODAY },
     { type: 'createPlan', planId: ids.plan('p7'), blockId: B, name: 'Nova', split: 'ul', today: TODAY },
     { type: 'createPlan', planId: ids.plan('p7'), blockId: ids.block('b7'), name: ' ', split: 'ul', today: TODAY },
@@ -75,7 +75,7 @@ const changes = {
   ],
   addPlannedExercise: [
     { type: 'addPlannedExercise', ...where, name: 'Remo novo', newExerciseId: ids.exercise('e-remo'), today: TODAY },
-    { type: 'addPlannedExercise', planId: P, blockId: B, dayId: PUSH.id, name: 'Flat Barbell Bench Press', newExerciseId: ids.exercise('e-x'), today: TODAY },
+    { type: 'addPlannedExercise', planId: P, blockId: B, dayId: UPPER.id, name: 'Flat Barbell Bench Press', newExerciseId: ids.exercise('e-x'), today: TODAY },
     { type: 'addPlannedExercise', ...where, name: 'Remo novo', newExerciseId: BENCH, today: TODAY },
   ],
   swapPlannedExercise: [
@@ -83,8 +83,8 @@ const changes = {
     { type: 'swapPlannedExercise', ...where, exerciseId: OTHER, name: 'Flat Barbell Bench Press', newExerciseId: ids.exercise('e-x'), today: TODAY },
   ],
   setPlannedExercise: [
-    { type: 'setPlannedExercise', ...where, planned: { ...PUSH.exercises[0], sets: 9999, reps: { min: 1, max: 9999 } } },
-    { type: 'setPlannedExercise', ...where, planned: { ...PUSH.exercises[0], sets: 0 } },
+    { type: 'setPlannedExercise', ...where, planned: { ...UPPER.exercises[0], sets: 9999, reps: { min: 1, max: 9999 } } },
+    { type: 'setPlannedExercise', ...where, planned: { ...UPPER.exercises[0], sets: 0 } },
   ],
   setExerciseRunWeeks: [
     { type: 'setExerciseRunWeeks', planId: P, blockId: B, exerciseId: BENCH, weeks: null },

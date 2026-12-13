@@ -20,7 +20,7 @@ A ⚙ icon button named `Definições`, beside the theme toggle at the end of th
 
 Preconditions:
 
-- For `settings-next-rest`, the Rest bar preconditions in [rest-timer.md](rest-timer.md): Playwright's clock, a plan and `Começar Push`.
+- For `settings-next-rest`, the Rest bar preconditions in [rest-timer.md](rest-timer.md): Playwright's clock, a plan and `Começar Upper`.
 
 - **Open.** `page.getByRole('button', { name: 'Definições' }).click()`, then `const panel = page.getByRole('dialog', { name: 'Definições' })`. The row `.settings-rest` with `Principal` reads `3:00` in `.settings-length` and `6–8 reps`.
 - **Step.** Click `Mais 15 segundos de Principal`: `3:15`, and the row shows `Alterado`. Click `Menos 15 segundos de Abs` three times: `0:15`, and that button is disabled.

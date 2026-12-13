@@ -25,7 +25,7 @@ Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the 
 Preconditions:
 
 - Install Playwright's clock before the first load: `openApp` fixes the date, so call `app.page.clock.install({ time })` and then `app.page.clock.pauseAt(...)` once the session is set up. Every assertion on the time needs `page.clock.runFor(20)` first, so a frame is drawn.
-- A Workout Plan through `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `Começar Push` in `Registo`. Flat Barbell Bench Press is Principal on Push, though its starting Role is Secundário, so 3:00 proves the plan's Role was used.
+- A Workout Plan through `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `Começar Upper` in `Registo`. Flat Barbell Bench Press is Principal on Upper, though its starting Role is Secundário, so 3:00 proves the plan's Role was used.
 
 - **Start.** Fill `Repetições da série 1 de Flat Barbell Bench Press`, click `Série 1 de Flat Barbell Bench Press feita`. `page.getByRole('region', { name: 'Descanso' }).locator('.rest-time')` reads `3:00`, and `.rest-name` reads `Descanso · Flat Barbell Bench Press` (the `Descanso · ` part is screen-reader only).
 - **Count.** `page.clock.runFor(15_000)`: `2:45`.

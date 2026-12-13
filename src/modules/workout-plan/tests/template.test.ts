@@ -13,7 +13,10 @@ describe('a new plan’s block comes from its split’s template', () => {
     expect(block.days[0].exercises[0]).toEqual({ exerciseId: 'b1-flat-barbell-bench-press', role: 'main', sets: 3, reps: { min: 6, max: 8 } })
     expect(block.days[0].exercises.map((p) => [p.role, block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks])).toEqual([
       ['main', null],
+      ['main', null],
       ['secondary', 8],
+      ['secondary', 8],
+      ['isolation', 8],
       ['isolation', 8],
       ['isolation', 8],
       ['abs', 8],
@@ -25,7 +28,7 @@ describe('a new plan’s block comes from its split’s template', () => {
 
   it('uses an Exercise the user already has under that name, and adds each new one once across days', () => {
     const mine = { id: ids.exercise('mine'), name: 'flat barbell bench press' }
-    const s = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], { ...NO_PLANS, exercises: [mine] })
+    const s = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }], { ...NO_PLANS, exercises: [mine] })
     const [block] = s.plans[0].blocks
     expect(block.days[0].exercises[0].exerciseId).toBe('mine')
     expect(block.days[2].exercises[0].exerciseId).toBe('mine')

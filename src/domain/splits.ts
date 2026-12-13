@@ -17,14 +17,31 @@ const secondary = (exercise: CatalogId): SlotSpec => ({ role: 'secondary', exerc
 const isolation = (exercise: CatalogId): SlotSpec => ({ role: 'isolation', exercise })
 const abs = (exercise: CatalogId): SlotSpec => ({ role: 'abs', exercise })
 
-const PPF_DAYS = [
+const ULF_DAYS = [
   {
-    name: 'Push',
-    slots: [main('flat-barbell-bench-press'), secondary('standing-overhead-barbell-press'), isolation('dumbbell-lateral-raises'), isolation('cable-press-downs'), abs('cable-crunches')],
+    name: 'Upper',
+    slots: [
+      main('flat-barbell-bench-press'),
+      main('bent-over-barbell-rows'),
+      secondary('standing-overhead-barbell-press'),
+      secondary('pull-ups'),
+      isolation('dumbbell-lateral-raises'),
+      isolation('standing-barbell-curls'),
+      isolation('cable-press-downs'),
+      abs('cable-crunches'),
+    ],
   },
   {
-    name: 'Pull',
-    slots: [main('bent-over-barbell-rows'), secondary('pull-ups'), isolation('dumbbell-rear-delt-flyes'), isolation('standing-barbell-curls'), abs('hanging-leg-raises')],
+    name: 'Lower',
+    slots: [
+      main('barbell-squats'),
+      main('barbell-romanian-deadlifts'),
+      secondary('leg-press'),
+      secondary('leg-curls'),
+      isolation('leg-extensions'),
+      isolation('standing-calf-raises'),
+      abs('hanging-leg-raises'),
+    ],
   },
   {
     name: 'Full body',
@@ -97,7 +114,7 @@ const UL_DAYS = [
 ] as const satisfies readonly DaySpec[]
 
 export const SPLITS = {
-  ppf: { label: '3 dias', days: PPF_DAYS },
+  ulf: { label: '3 dias', days: ULF_DAYS },
   ul: { label: '4 dias', days: UL_DAYS },
 } as const satisfies { readonly [S in Split]: { readonly label: string; readonly days: readonly DaySpec[] } }
 
@@ -150,8 +167,8 @@ export const blocksOf = (plan: WorkoutPlan): readonly WorkoutBlock[] => plan.blo
 
 export function forSplit<R>(split: Split, make: <S extends Split>(split: S) => R): R {
   switch (split) {
-    case 'ppf':
-      return make('ppf')
+    case 'ulf':
+      return make('ulf')
     case 'ul':
       return make('ul')
   }
@@ -159,7 +176,7 @@ export function forSplit<R>(split: Split, make: <S extends Split>(split: S) => R
 
 export function withPlan(plan: WorkoutPlan, fn: <S extends Split>(plan: PlanOf<S>) => PlanOf<S>): WorkoutPlan {
   switch (plan.split) {
-    case 'ppf':
+    case 'ulf':
       return fn(plan)
     case 'ul':
       return fn(plan)

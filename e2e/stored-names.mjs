@@ -12,7 +12,7 @@ const exercises = { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', n
 const equipment = { version: EQUIPMENT_SCHEMA_VERSION, custom: [{ id: 'mat:x', name: ' ' }, { id: 'mat:y', name: 'barra' }], gyms: [{ id: 'g1', name: ' Casa ', has: ['mat:x'] }, { id: 'g2', name: '', has: [] }], activeGymId: 'g1', needs: {} }
 await seedStored(page, URL, {
   exercises,
-  workoutPlans: { version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [{ id: 'p1', name: 'Força', split: 'ppf', blocks: [{ id: 'b1', name: 'Bloco A', weeks: 4, light: false, days, runs }], start: null }], activePlanId: 'p1' },
+  workoutPlans: { version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [{ id: 'p1', name: 'Força', split: 'ulf', blocks: [{ id: 'b1', name: 'Bloco A', weeks: 4, light: false, days, runs }], start: null }], activePlanId: 'p1' },
   equipment,
 })
 await reloadApp(page)

@@ -118,10 +118,11 @@ await clickAndReload(page, replaceAllButton())
 const kept = await copies()
 assert(Object.values(STORE_ADDRESS).every((key, i) => before[i] === null || kept.some(([k, text]) => k === key && text === before[i])), 'a replace keeps the text of every store it replaced under <key>:replaced:<time>')
 
-await page.evaluate(([key, doc]) => {
+await page.evaluate(([key, version]) => {
   for (const day of ['01', '02', '03']) localStorage.setItem(`${key}:replaced:2020-01-${day}T00:00:00.000Z`, `old ${day}`)
-  localStorage.setItem(key, doc)
-}, [STORE_ADDRESS.exercises, JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'ex-supino', name: 'Supino' }, { id: 'ex-remada', name: 'Remada' }] })])
+  const { exercises } = JSON.parse(localStorage.getItem(key))
+  localStorage.setItem(key, JSON.stringify({ version, exercises: [...exercises, { id: 'ex-remada', name: 'Remada' }] }))
+}, [STORE_ADDRESS.exercises, EXERCISES_SCHEMA_VERSION])
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 await panel.locator('.backup-summary').waitFor()
 await clickAndReload(page, replaceAllButton())
@@ -129,7 +130,7 @@ const exerciseCopies = (await copies()).filter(([k]) => k === STORE_ADDRESS.exer
 assert(exerciseCopies.length === 2 && !exerciseCopies.some((text) => text.startsWith('old ')), `a replace keeps only the two newest copies of each store (got ${JSON.stringify(exerciseCopies)})`)
 
 await loadApp(page, `${URL}#treino/2026-05-01`)
-assert(await page.getByRole('heading', { name: 'Push' }).count() > 0, 'a dated hash opens the imported session')
+assert(await page.getByRole('heading', { name: 'Upper' }).count() > 0, 'a dated hash opens the imported session')
 await page.screenshot({ path: `${SHOTS}/backup-import-session.png`, fullPage: true })
 
 await loadApp(page, URL)

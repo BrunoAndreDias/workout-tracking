@@ -14,6 +14,7 @@ A browser's localStorage is its working copy, refreshed from the server each tim
 The app writes a Store only after the user changes it, or once as it opens to rewrite a document of an older version at the current one, so a fresh browser holds none and sends none, and its first change is sent like any other ([ADR-0014](adr/0014-a-store-default-is-never-written.md)).
 Every stored document carries a version, and the app reads each older version forward instead of refusing it, keeping the old text under `:migrated:` first.
 Workout Plans are the exception. A plans document older than version 5, from before one Exercise Run per Exercise per Training Block, is refused and kept under `:unreadable:`, and the app starts with no plan. The document stays in place until the user saves a plan ([ADR-0037](adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
+A plans document of version 5 or 6 is read forward, and its Push and Pull days become Upper and Lower. That conversion can add Exercises, so it runs once every Store is read, and the Exercises Store's old text is kept under `:migrated:` too ([ADR-0056](adr/0056-push-and-pull-plans-become-upper-and-lower.md)).
 A Workout Plan that does not fit its split refuses the whole document.
 A stored document is read whole or not at all: one item the app cannot read, or two items sharing an id, refuses it.
 A Workout Plans or Workout Sessions document that names an Exercise the Exercises Store lacks is refused the same way, as the app opens, and so is a Backup that does ([ADR-0054](adr/0054-a-reference-to-a-missing-exercise-makes-its-store-unreadable.md)).
@@ -48,6 +49,7 @@ Restoring a Backup is one action of the Storage Session. It takes the file's dat
 The Apple Watch values and workouts of a Backup from an older version of this app are ignored.
 A Backup from the meal-planning app is rejected like any other file that is not this app's.
 A file whose Workout Plans are older than version 5 is rejected like any other invalid file ([ADR-0037](adr/0037-older-workout-plans-are-put-aside-not-converted.md)).
+A file whose Workout Plans are version 5 or 6 is converted as the app converts its own before it is applied.
 A merge adds the Exercises, Workout Plans and Workout Sessions the user does not already have, by id (a session brings its end feel and After-effects with it).
 Locais and the user's own Material are added by id, and a Material correction only for an Exercise the user has not corrected; the active Local stays, or becomes the file's when the user has none.
 A merge keeps the user's Settings and a replace takes the file's. A file from before Settings is valid: a merge leaves them as they are, and a replace reads them as the defaults. The chart database ignores them.

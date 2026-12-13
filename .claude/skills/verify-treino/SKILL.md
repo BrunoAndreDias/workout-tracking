@@ -41,8 +41,9 @@ Write a scenario script with Playwright through the session helper, then run it 
 ```js
 // $RUN_DIR/workouts.mjs
 import { createWorkoutPlan } from '<repo>/e2e/_driver.mjs'
-import { openApp } from '<repo>/.claude/skills/verify-treino/scripts/session.mjs'
-const app = await openApp({ feature: 'workouts' })            // { mobile: true } for a 390 px phone
+import { openApp, runEnv } from '<repo>/.claude/skills/verify-treino/scripts/session.mjs'
+const run = runEnv(process.env)                               // APP_URL and RUN_DIR, read once at the start
+const app = await openApp({ ...run, feature: 'workouts' })          // { mobile: true } for a 390 px phone
 await app.workoutTab('Plano de treino')
 await createWorkoutPlan(app.page, { name: 'Força', days: 3 })
 app.check(await app.region('Push').count() === 1, 'the plan opens on its Push day')

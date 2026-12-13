@@ -1,17 +1,21 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
+import { envOf } from '../server/env.ts'
 import { cliArgs, failUsage, optionalPort, positiveInteger } from './cliArgs.ts'
 import { prebundleTestDeps, START_TIMEOUT_MS, startTestServer } from './testServer.mjs'
+import { shotsDir } from './shotsDir.mjs'
 import { assertTestServer } from './testServerIdentity.mjs'
 
 const USAGE = 'node scripts/e2e.mjs [name ...]   (APP_URL and WORKOUT_DB run every script on that server instead of starting one; SHOTS sets the screenshot folder; E2E_VERBOSE=1 prints the output of scripts that pass too)'
 const { positionals: names } = cliArgs(USAGE, { options: {}, allowPositionals: true })
-const { APP_URL, WORKOUT_DB, SHOTS = 'e2e/shots', E2E_PORT, E2E_JOBS, E2E_VERBOSE } = process.env
+const env = envOf(process.env)
+const { APP_URL, WORKOUT_DB, E2E_PORT, E2E_JOBS, E2E_VERBOSE } = env
+const SHOTS = shotsDir(env)
 if (APP_URL && !WORKOUT_DB) failUsage(USAGE, 'APP_URL needs WORKOUT_DB, the database of the server it names')
 if (APP_URL && E2E_PORT) failUsage(USAGE, 'APP_URL names a running server, so E2E_PORT has nothing to start')
 if (APP_URL) await assertTestServer(APP_URL, WORKOUT_DB).catch((e) => failUsage(USAGE, e.message))
-const portAsked = optionalPort(USAGE, 'E2E_PORT', E2E_PORT || undefined)
+const portAsked = optionalPort(USAGE, 'E2E_PORT', E2E_PORT)
 const jobsAsked = E2E_JOBS ? positiveInteger(USAGE, 'E2E_JOBS', E2E_JOBS) : undefined
 const scripts = readdirSync('e2e')
   .filter((f) => f.endsWith('.mjs') && !f.startsWith('_'))
@@ -33,7 +37,7 @@ process.on('exit', stopServers)
 if (!APP_URL) prebundleTestDeps(process.cwd())
 const startServer = async (i) => {
   const server = APP_URL
-    ? { url: APP_URL, env: { ...process.env, WORKOUT_TEST: '1' }, stop: () => {} }
+    ? { url: APP_URL, env: { ...env, WORKOUT_TEST: '1' }, stop: () => {} }
     : await startTestServer({ cwd: process.cwd(), port: i === 0 ? portAsked : null, mode: 'vite', dir: null, detach: false, fakeGh: false, timeoutMs: START_TIMEOUT_MS })
   servers.push(server)
   return server

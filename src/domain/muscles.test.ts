@@ -6,9 +6,9 @@ import type { ExerciseId } from './types.ts'
 import type { Exercise, LoggedSet, WorkoutDay, WorkoutSession } from './workouts.ts'
 import { date, ids, planned } from './workoutFixtures.ts'
 
-const ppf = () => {
-  const slots = SPLITS.ppf.days.flatMap((d) => d.slots)
-  const days = SPLITS.ppf.days.map((spec, i): WorkoutDay => ({ id: ids.day(`d${i + 1}`), name: spec.name, exercises: spec.slots.map((slot) => planned(ids.exercise(`x-${slot.exercise}`), slot.role, 3, ROLE_REPS[slot.role])) }))
+const ulf = () => {
+  const slots = SPLITS.ulf.days.flatMap((d) => d.slots)
+  const days = SPLITS.ulf.days.map((spec, i): WorkoutDay => ({ id: ids.day(`d${i + 1}`), name: spec.name, exercises: spec.slots.map((slot) => planned(ids.exercise(`x-${slot.exercise}`), slot.role, 3, ROLE_REPS[slot.role])) }))
   const exercises: Exercise[] = slots.map((slot) => ({ id: ids.exercise(`x-${slot.exercise}`), name: catalogById(slot.exercise).name }))
   return { block: { days }, exercises }
 }
@@ -16,32 +16,37 @@ const namer = (exercises: readonly Exercise[]) => (id: ExerciseId) => exercises.
 
 describe('muscle groups of a Training Block', () => {
   it('the 3-day template trains each group a week by its sets, on the days that train it', () => {
-    const { block, exercises } = ppf()
+    const { block, exercises } = ulf()
     const rows = blockMuscles(block.days, namer(exercises)).muscles.map((m) => [m.muscle, m.sets, m.days.join(' · ')])
     expect(rows).toEqual([
-      ['chest', 6, 'Push · Full body'],
-      ['back', 12, 'Pull · Full body'],
-      ['shoulders', 12, 'Push · Pull · Full body'],
-      ['quadriceps', 3, 'Full body'],
-      ['hamstrings', 3, 'Full body'],
-      ['biceps', 6, 'Pull · Full body'],
-      ['triceps', 6, 'Push · Full body'],
+      ['chest', 6, 'Upper · Full body'],
+      ['back', 12, 'Upper · Full body'],
+      ['shoulders', 9, 'Upper · Full body'],
+      ['quadriceps', 12, 'Lower · Full body'],
+      ['hamstrings', 9, 'Lower · Full body'],
+      ['biceps', 6, 'Upper · Full body'],
+      ['triceps', 6, 'Upper · Full body'],
       ['forearms', 0, ''],
-      ['abs', 6, 'Push · Pull'],
-      ['glutes', 3, 'Full body'],
-      ['calves', 3, 'Full body'],
+      ['abs', 6, 'Upper · Lower'],
+      ['glutes', 6, 'Lower · Full body'],
+      ['calves', 6, 'Lower · Full body'],
     ])
   })
 
   const daySets = (day: WorkoutDay, exercises: readonly Exercise[]) => dayMuscleSets(day, namer(exercises)).map((m) => [m.muscle, m.sets])
 
-  it('Push trains chest 3, shoulders 6, triceps 3 and abs 3 sets', () => {
-    const { block, exercises } = ppf()
-    expect(daySets(block.days[0], exercises)).toEqual([['chest', 3], ['shoulders', 6], ['triceps', 3], ['abs', 3]])
+  it('Upper trains chest 3, back 6, shoulders 6, biceps 3, triceps 3 and abs 3 sets', () => {
+    const { block, exercises } = ulf()
+    expect(daySets(block.days[0], exercises)).toEqual([['chest', 3], ['back', 6], ['shoulders', 6], ['biceps', 3], ['triceps', 3], ['abs', 3]])
+  })
+
+  it('Lower trains quadriceps 9, hamstrings 6, abs 3, glutes 3 and calves 3 sets', () => {
+    const { block, exercises } = ulf()
+    expect(daySets(block.days[1], exercises)).toEqual([['quadriceps', 9], ['hamstrings', 6], ['abs', 3], ['glutes', 3], ['calves', 3]])
   })
 
   it('Full body trains nine groups, back twice over', () => {
-    const { block, exercises } = ppf()
+    const { block, exercises } = ulf()
     expect(daySets(block.days[2], exercises)).toEqual([
       ['chest', 3],
       ['back', 6],
@@ -70,10 +75,10 @@ describe('muscle groups of a Training Block', () => {
   })
 
   it('a planned Cardio leaves the day’s and the block’s sets as they were', () => {
-    const { block, exercises } = ppf()
-    const push: WorkoutDay = { ...block.days[0], cardio: { minutes: 30, at: 0 } }
-    expect(daySets(push, exercises)).toEqual([['chest', 3], ['shoulders', 6], ['triceps', 3], ['abs', 3]])
-    const days = [push, block.days[1], block.days[2]]
+    const { block, exercises } = ulf()
+    const upper: WorkoutDay = { ...block.days[0], cardio: { minutes: 30, at: 0 } }
+    expect(daySets(upper, exercises)).toEqual(daySets(block.days[0], exercises))
+    const days = [upper, block.days[1], block.days[2]]
     expect(blockMuscles(days, namer(exercises))).toEqual(blockMuscles(block.days, namer(exercises)))
   })
 })

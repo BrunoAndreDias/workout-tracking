@@ -62,7 +62,7 @@ describe('Backup summary', () => {
   const empty: AppData = { exercises: [], workoutPlans: { plans: [], activePlanId: null }, workoutSessions: [], equipment: freshEquipment(), settings: freshSettings() }
 
   it('counts one of each in the singular', () => {
-    const data: AppData = { ...empty, workoutPlans: plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], NO_PLANS), workoutSessions: [trained('2026-05-01')], equipment: material({ type: 'addGym', gymId: CASA, name: 'Casa' }) }
+    const data: AppData = { ...empty, workoutPlans: plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }], NO_PLANS), workoutSessions: [trained('2026-05-01')], equipment: material({ type: 'addGym', gymId: CASA, name: 'Casa' }) }
     expect(describeBackup(data)).toBe('1 plano de treino, 1 treino, 1 local de treino')
   })
 

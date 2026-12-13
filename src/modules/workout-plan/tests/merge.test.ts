@@ -3,7 +3,7 @@ import { block, cycle, ids, P, PEITO, REMO, SUPINO } from '../../../domain/worko
 import type { ExerciseId } from '../../../domain/types.ts'
 import type { WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { mergePlans } from '../plansMerge.ts'
-import { BENCH, created, PUSH } from './planFixtures.ts'
+import { BENCH, created, UPPER } from './planFixtures.ts'
 
 const mine: WorkoutPlanState = { plans: created.plans, activePlanId: created.activePlanId }
 const rest = (id: string): WorkoutDay => ({ id: ids.day(id), name: id, exercises: [] })
@@ -34,6 +34,6 @@ describe('merging a file’s Workout Plans', () => {
   })
 
   it('refuses a file plan whose day id the user already has', () => {
-    expect(mergePlans(mine, [filePlan('p-file', 'b-file', { ...PEITO, id: PUSH.id })], asIs)).toEqual({ kind: 'refused', rule: 'day ids are unique across every plan' })
+    expect(mergePlans(mine, [filePlan('p-file', 'b-file', { ...PEITO, id: UPPER.id })], asIs)).toEqual({ kind: 'refused', rule: 'day ids are unique across every plan' })
   })
 })

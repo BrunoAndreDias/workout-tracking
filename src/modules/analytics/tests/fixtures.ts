@@ -17,22 +17,22 @@ const EXERCISES = [
   { id: PLANK, name: 'Prancha com peso' },
 ]
 
-const daysA: BlockOf<'ppf'>['days'] = [
-  { id: ids.day('a1'), name: 'Push', exercises: [planned(BENCH, 'main', 4), planned(RDL, 'secondary', 3)] },
-  { id: ids.day('a2'), name: 'Pull', exercises: [planned(PULL, 'isolation', 2)] },
+const daysA: BlockOf<'ulf'>['days'] = [
+  { id: ids.day('a1'), name: 'Upper', exercises: [planned(BENCH, 'main', 4), planned(RDL, 'secondary', 3)] },
+  { id: ids.day('a2'), name: 'Lower', exercises: [planned(PULL, 'isolation', 2)] },
   { id: ids.day('a3'), name: 'Full body', exercises: [] },
 ]
 
-const daysB: BlockOf<'ppf'>['days'] = [
-  { id: ids.day('b1'), name: 'Push leve', exercises: [planned(BENCH, 'main', 2)] },
-  { id: ids.day('b2'), name: 'Pull leve', exercises: [] },
+const daysB: BlockOf<'ulf'>['days'] = [
+  { id: ids.day('b1'), name: 'Upper leve', exercises: [planned(BENCH, 'main', 2)] },
+  { id: ids.day('b2'), name: 'Lower leve', exercises: [] },
   { id: ids.day('b3'), name: 'Full body leve', exercises: [] },
 ]
 
-const PLAN: PlanOf<'ppf'> = {
+const PLAN: PlanOf<'ulf'> = {
   id: ids.plan('p'),
   name: 'Força',
-  split: 'ppf',
+  split: 'ulf',
   blocks: [block('A', 2, daysA), { ...block('B', 1, daysB), light: true }],
   start: { blockId: ids.block('A'), since: date('2026-10-05') },
 }

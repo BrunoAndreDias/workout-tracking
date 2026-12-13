@@ -7,6 +7,7 @@ import { dbPath, openStores } from '../server/storeApi.ts'
 import { block, date, done, ids, planned, session } from '../src/domain/workoutFixtures.ts'
 import type { PlanOf } from '../src/domain/workouts.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
 import { fakeHome } from '../server/tests/fakeHome.ts'
 import { exportCharts } from './analytics-export.ts'
 
@@ -34,14 +35,14 @@ const BENCH = ids.exercise('ex-bench')
 const ROW = ids.exercise('ex-row')
 const CURL = ids.exercise('ex-curl')
 const NAMED_LIKE_MAIN = ids.exercise('principais')
-const PLAN: PlanOf<'ppf'> = {
+const PLAN: PlanOf<'ulf'> = {
   id: ids.plan('p'),
   name: 'Força',
-  split: 'ppf',
+  split: 'ulf',
   blocks: [
     block('A', 8, [
-      { id: ids.day('a1'), name: 'Push', exercises: [planned(CURL, 'isolation'), planned(BENCH, 'main'), planned(ROW, 'secondary')] },
-      { id: ids.day('a2'), name: 'Pull', exercises: [] },
+      { id: ids.day('a1'), name: 'Upper', exercises: [planned(CURL, 'isolation'), planned(BENCH, 'main'), planned(ROW, 'secondary')] },
+      { id: ids.day('a2'), name: 'Lower', exercises: [] },
       { id: ids.day('a3'), name: 'Full body', exercises: [] },
     ]),
   ],
@@ -53,7 +54,7 @@ function withPlan() {
   const stores = openStores(request.from, () => new Date())
   const exercises = [{ id: BENCH, name: 'Supino' }, { id: ROW, name: 'Remada' }, { id: CURL, name: 'Curl' }, { id: NAMED_LIKE_MAIN, name: 'Principais' }]
   stores.put(STORE_ADDRESS.exercises, JSON.stringify({ version: 1, exercises }), 1)
-  stores.put(STORE_ADDRESS.workoutPlans, JSON.stringify({ version: 6, plans: [PLAN], activePlanId: PLAN.id }), null)
+  stores.put(STORE_ADDRESS.workoutPlans, JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [PLAN], activePlanId: PLAN.id }), null)
   const sets = [CURL, BENCH, ROW].map((exerciseId) => ({ exerciseId, sets: [done(8, 50, 2)] }))
   stores.put(STORE_ADDRESS.workoutSessions, JSON.stringify({ version: 6, sessions: [session('s1', '2026-10-06', sets, 'a1')] }), 1)
   stores.close()

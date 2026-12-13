@@ -12,10 +12,10 @@ import { memoryStoreServer } from '../../store-server/testing.ts'
 const PLANS = STORE_ADDRESS.workoutPlans
 const V4_PLANS = JSON.stringify({
   version: 4,
-  plans: [{ id: 'p4', name: 'Antigo', split: 'ppf', blocks: [{ id: 'b4', name: 'Bloco A', weeks: 6, light: false, days: ['d1', 'd2', 'd3'].map((id) => ({ id, name: id, exercises: [] })) }], start: null }],
+  plans: [{ id: 'p4', name: 'Antigo', split: 'ulf', blocks: [{ id: 'b4', name: 'Bloco A', weeks: 6, light: false, days: ['d1', 'd2', 'd3'].map((id) => ({ id, name: id, exercises: [] })) }], start: null }],
   activePlanId: 'p4',
 })
-const V5 = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ppf', today: TODAY }], NO_PLANS)
+const V5 = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }], NO_PLANS)
 const V5_STATE = plansToDoc(V5)
 const asideAs = (storage: { data: Record<string, string> }, kind: 'unreadable' | 'unsynced') =>
   Object.entries(storage.data)

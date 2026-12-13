@@ -20,16 +20,16 @@ describe('Training Splits', () => {
     }
   })
 
-  it('3 days a block is Push · Pull · Full body, 4 is Upper and Lower twice, and other counts have no split', () => {
-    expect(splitForDayCount(3)).toBe('ppf')
+  it('3 days a block is Upper · Lower · Full body, 4 is Upper and Lower twice, and other counts have no split', () => {
+    expect(splitForDayCount(3)).toBe('ulf')
     expect(splitForDayCount(4)).toBe('ul')
     expect([1, 2, 5].map(splitForDayCount)).toEqual([null, null, null])
-    expect(SPLITS.ppf.days.map((d) => d.name)).toEqual(['Push', 'Pull', 'Full body'])
+    expect(SPLITS.ulf.days.map((d) => d.name)).toEqual(['Upper', 'Lower', 'Full body'])
     expect(SPLITS.ul.days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B'])
   })
 
   it.each([
-    ['ppf', ['0', '1', '2']],
+    ['ulf', ['0', '1', '2']],
     ['ul', ['0', '1', '2', '3']],
   ] as const)('mapDays keeps every day of a %s block, in order', (split, names) => {
     const block = emptyBlock(split)
@@ -39,10 +39,10 @@ describe('Training Splits', () => {
   })
 
   it('a block has its split’s days only with the split’s day count', () => {
-    const block = emptyBlock('ppf')
-    expect(hasSplitDays('ppf', block.days)).toBe(true)
+    const block = emptyBlock('ulf')
+    expect(hasSplitDays('ulf', block.days)).toBe(true)
     expect(hasSplitDays('ul', block.days)).toBe(false)
-    expect(hasSplitDays('ppf', block.days.slice(0, 2))).toBe(false)
+    expect(hasSplitDays('ulf', block.days.slice(0, 2))).toBe(false)
   })
 
   it('hands every split to the maker as it is, so no split is built as another', () => {

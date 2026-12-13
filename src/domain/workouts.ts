@@ -34,7 +34,7 @@ export interface RepRange {
   readonly max: number
 }
 
-export const SPLIT_IDS = ['ppf', 'ul'] as const
+export const SPLIT_IDS = ['ulf', 'ul'] as const
 
 export type Split = (typeof SPLIT_IDS)[number]
 
@@ -102,7 +102,7 @@ export interface PlanOf<S extends Split> {
   readonly start: CycleStart | null
 }
 
-export type WorkoutPlan = PlanOf<'ppf'> | PlanOf<'ul'>
+export type WorkoutPlan = PlanOf<'ulf'> | PlanOf<'ul'>
 export type WorkoutBlock = WorkoutPlan['blocks'][number]
 
 export type PendingSet = { readonly done: false; readonly kg: number | null; readonly reps: number | null; readonly rir: number | null }

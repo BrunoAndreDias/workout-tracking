@@ -3,7 +3,7 @@ import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { B, date, ids, pending } from '../../../domain/workoutFixtures.ts'
 import type { PageData } from '../pageData.ts'
-import { BENCH, EARLIER, LATER, openPage, P1, PUSH, serverWithSessions, SESSIONS_DOC } from './fakeBrowser.ts'
+import { BENCH, EARLIER, LATER, openPage, P1, UPPER, serverWithSessions, SESSIONS_DOC } from './fakeBrowser.ts'
 
 const NEW = ids.session('s-new')
 const REASON = 'Última: 60 kg × 7 · RIR 2, alvo 2. Faz 8 com 60 kg.'
@@ -13,7 +13,7 @@ const sessionOf = (page: PageData, id: typeof NEW) => sessionsOf(page).find((s) 
 async function startedPage() {
   const storage = memoryStorage({})
   const page = await openPage(storage, serverWithSessions())
-  page.changeWorkouts({ type: 'startSession', sessionId: NEW, date: date('2026-10-06'), dayId: PUSH.id })
+  page.changeWorkouts({ type: 'startSession', sessionId: NEW, date: date('2026-10-06'), dayId: UPPER.id })
   return { page, storage }
 }
 
@@ -21,9 +21,9 @@ describe('the sessions on a page', () => {
   it('starting from a day adds a session filled at each Suggested Target, and saves it', async () => {
     const { page, storage } = await startedPage()
     expect(sessionsOf(page).map((s) => s.id)).toEqual([EARLIER, LATER, NEW])
-    expect(sessionOf(page, NEW)?.exercises[0]).toEqual({ exerciseId: BENCH, sets: Array(PUSH.exercises[0].sets).fill(pending(8, 60)), target: { kg: 60, reps: 8, rir: 2 }, reason: REASON, planned: { role: PUSH.exercises[0].role, sets: PUSH.exercises[0].sets, reps: PUSH.exercises[0].reps } })
-    expect(sessionOf(page, NEW)?.dayName).toBe(PUSH.name)
-    expect(sessionOf(page, NEW)?.exercises).toHaveLength(PUSH.exercises.length)
+    expect(sessionOf(page, NEW)?.exercises[0]).toEqual({ exerciseId: BENCH, sets: Array(UPPER.exercises[0].sets).fill(pending(8, 60)), target: { kg: 60, reps: 8, rir: 2 }, reason: REASON, planned: { role: UPPER.exercises[0].role, sets: UPPER.exercises[0].sets, reps: UPPER.exercises[0].reps } })
+    expect(sessionOf(page, NEW)?.dayName).toBe(UPPER.name)
+    expect(sessionOf(page, NEW)?.exercises).toHaveLength(UPPER.exercises.length)
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).sessions).toHaveLength(3)
   })
 
@@ -69,13 +69,13 @@ describe('the sessions on a page', () => {
 
   it('the saved targets, reasons and logged Cardio stay put when an earlier session or the plan changes, or the plan is deleted', async () => {
     const { page } = await startedPage()
-    const day = { planId: P1, blockId: B, dayId: PUSH.id }
+    const day = { planId: P1, blockId: B, dayId: UPPER.id }
     page.changeWorkouts({ type: 'addSessionCardio', sessionId: NEW })
     page.changeWorkouts({ type: 'setSessionCardio', sessionId: NEW, minutes: 40 })
     const logged = sessionOf(page, NEW)
     page.changeWorkouts({ type: 'setSetKg', sessionId: EARLIER, exerciseId: BENCH, index: 0, kg: 100 })
     page.changeWorkouts({ type: 'tapSetRir', sessionId: EARLIER, exerciseId: BENCH, index: 0, rir: 4 })
-    page.changeWorkouts({ type: 'setPlannedExercise', ...day, planned: { ...PUSH.exercises[0], reps: { min: 3, max: 5 } } })
+    page.changeWorkouts({ type: 'setPlannedExercise', ...day, planned: { ...UPPER.exercises[0], reps: { min: 3, max: 5 } } })
     page.changeWorkouts({ type: 'addPlannedCardio', ...day })
     page.changeWorkouts({ type: 'setPlannedCardio', ...day, minutes: 50 })
     page.changeWorkouts({ type: 'deletePlan', planId: P1 })
@@ -90,7 +90,7 @@ describe('the sessions on a read-only page', () => {
     const server = serverWithSessions()
     const page = await openPage(null, server)
     const before = page.current()
-    page.changeWorkouts({ type: 'startSession', sessionId: NEW, date: date('2026-10-06'), dayId: PUSH.id })
+    page.changeWorkouts({ type: 'startSession', sessionId: NEW, date: date('2026-10-06'), dayId: UPPER.id })
     page.changeWorkouts({ type: 'setSetDone', sessionId: LATER, exerciseId: BENCH, index: 0, done: true })
     page.changeWorkouts({ type: 'addSessionCardio', sessionId: LATER })
     page.changeWorkouts({ type: 'deleteSession', sessionId: EARLIER })

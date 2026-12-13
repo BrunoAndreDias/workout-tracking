@@ -4,6 +4,7 @@ import { promisify } from 'node:util'
 import { fail, succeed } from '../src/domain/outcome.ts'
 import type { Outcome } from '../src/domain/outcome.ts'
 import { isRecord } from '../src/domain/records.ts'
+import { envOf } from './env.ts'
 import { endpoint, readBody, send } from './json.ts'
 import type { Endpoint } from './json.ts'
 
@@ -24,7 +25,8 @@ const execFileAsync = promisify(execFile)
 const runCommand: RunCommand = async (command, args) => (await execFileAsync(command, [...args])).stdout
 
 export function feedbackDeps(env: NodeJS.ProcessEnv): FeedbackDeps {
-  const gh = env.WORKOUT_TEST === '1' ? env.WORKOUT_FAKE_GH || null : 'gh'
+  const read = envOf(env)
+  const gh = read.text('WORKOUT_TEST') === '1' ? read.text('WORKOUT_FAKE_GH') ?? null : 'gh'
   if (gh === null) return { enabled: false, run: runCommand }
   return { enabled: true, run: (command, args) => runCommand(command === 'gh' ? gh : command, args) }
 }

@@ -42,7 +42,8 @@ Write a scenario script with Playwright through the session helper, then run it 
 // $RUN_DIR/workouts.mjs
 import { createWorkoutPlan } from '<repo>/e2e/_driver.mjs'
 import { openApp } from '<repo>/.claude/skills/verify-treino/scripts/session.mjs'
-const app = await openApp({ feature: 'workouts' })            // { mobile: true } for a 390 px phone
+const { APP_URL: url, RUN_DIR: runDir } = process.env          // read once at the start; openApp has no default for them
+const app = await openApp({ url, runDir, feature: 'workouts' })  // { mobile: true } for a 390 px phone
 await app.workoutTab('Plano de treino')
 await createWorkoutPlan(app.page, { name: 'Força', days: 3 })
 app.check(await app.region('Push').count() === 1, 'the plan opens on its Push day')
@@ -54,7 +55,7 @@ await app.close()                                              // fails on any c
 APP_URL=$APP_URL RUN_DIR=$RUN_DIR node "$RUN_DIR/workouts.mjs"
 ```
 
-`openApp`'s options and the helpers it returns are in `scripts/session.mjs`; it accepts every `window.confirm` and records it in `confirms`. `expectErrors` lists the console errors an injected fault should log: any other error fails `close()`, and so does an expected one that never appeared. The shared flows, seeds and fault injections are the exports of `e2e/_driver.mjs`: import them, never copy them.
+`openApp` needs `url` and `runDir` in every call (the feature files write `openApp({ feature })` for short: add them). `openApp`'s options and the helpers it returns are in `scripts/session.mjs`; it accepts every `window.confirm` and records it in `confirms`. `expectErrors` lists the console errors an injected fault should log: any other error fails `close()`, and so does an expected one that never appeared. The shared flows, seeds and fault injections are the exports of `e2e/_driver.mjs`: import them, never copy them.
 
 Handles. Use accessible names, not CSS position:
 

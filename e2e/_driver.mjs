@@ -4,6 +4,7 @@ import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.
 import { readWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/modules/workout-session/sessionsDocument.ts'
 import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
 import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
+import { e2eEnv } from '../scripts/e2eEnv.ts'
 import { assertTestServer } from '../scripts/testServerIdentity.mjs'
 import { watchDialogs } from './_dialogs.mjs'
 
@@ -18,7 +19,7 @@ export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, mi
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
 
-const { APP_URL, WORKOUT_DB } = process.env
+const { appUrl: APP_URL, workoutDb: WORKOUT_DB, shots } = e2eEnv(process.env)
 let testServer = null
 
 export function appUrl() {
@@ -29,7 +30,7 @@ export function appUrl() {
 
 export const assert = (ok, msg) => { if (!ok) throw new Error('FAIL: ' + msg); console.log('ok:', msg) }
 
-export const SHOTS = process.env.SHOTS ?? 'e2e/shots'
+export const SHOTS = shots
 export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 export const DESKTOP = { viewport: { width: 1280, height: 900 } }
 

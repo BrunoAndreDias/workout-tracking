@@ -2,8 +2,8 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { acceptEveryConfirm, FAKE_MIC_ARGS, fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored } from '../../../../e2e/_driver.mjs'
 
-export async function openApp({ feature, mobile = false, fresh = true, init, mic = false, expectErrors = [], url = process.env.APP_URL, runDir = process.env.RUN_DIR } = {}) {
-  if (!url || !runDir) throw new Error('set APP_URL and RUN_DIR from launch.sh output')
+export async function openApp({ feature, mobile = false, fresh = true, init, mic = false, expectErrors = [], url, runDir } = {}) {
+  if (!url || !runDir) throw new Error('pass url and runDir: the APP_URL and RUN_DIR that launch.sh printed, read by the scenario at its start')
   if (!feature) throw new Error('pass the feature id, e.g. { feature: "workouts" }')
   const dir = `${runDir}/${feature}`
   mkdirSync(dir, { recursive: true })

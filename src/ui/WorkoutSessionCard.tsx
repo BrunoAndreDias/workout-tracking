@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
-import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
+import { MUSCLE_GROUP_LABEL } from '../domain/anatomy.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
-import { MAX_TYPED } from '../domain/numbers.ts'
+import { decimalText, MAX_TYPED } from '../domain/numbers.ts'
 import type { WorkoutSessionId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
@@ -64,7 +64,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
               </p>
             )}
             {cardioMinutes > 0 && <p className="sets-done session-cardio">Cardio feito: {cardioMinutes} min</p>}
-            {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_LABEL[m.muscle]} ${m.sets}`).join(' · ')}</p>}
+            {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_GROUP_LABEL[m.muscle]} ${decimalText(m.sets)}`).join(' · ')}</p>}
           </div>
         )}
         <AddChoice

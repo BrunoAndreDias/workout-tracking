@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { activationByName, mainSide, REGIONS, workedOn, workedRegions } from './anatomy.ts'
+import { activationByName, catalogMuscle, mainSide, MUSCLE_GROUP_LABEL, REGIONS, workedOn, workedRegions } from './anatomy.ts'
 import { CATALOG } from './catalogEntries.ts'
-import { MUSCLE_LABEL } from './exerciseCatalog.ts'
 import { expectPresent } from './expectPresent.ts'
 
 describe('what each catalog Exercise works', () => {
   it('targets a region of every primary muscle group, and never lists a region as both target and assist', () => {
     for (const entry of CATALOG) {
       const { target, assist } = expectPresent(activationByName(entry.name))
-      const groups = new Set(target.map((r) => REGIONS[r].group))
+      const groups = new Set(target.flatMap((r) => REGIONS[r].group ?? []).map(catalogMuscle))
       for (const m of entry.primary) expect(groups.has(m), `${entry.name} targets ${m}`).toBe(true)
       expect(target.filter((r) => assist.includes(r)), entry.name).toEqual([])
     }
@@ -40,10 +39,15 @@ describe('what each catalog Exercise works', () => {
 })
 
 describe('the body map’s names', () => {
-  it.each(['chest', 'biceps', 'triceps', 'forearms', 'abs', 'glutes', 'quads', 'hamstrings', 'calves'] as const)('calls the %s region by its muscle group’s name in the Exercise catalog', (region) => {
+  it.each(['delt-front', 'delt-side', 'delt-rear', 'chest', 'biceps', 'triceps', 'forearms', 'abs', 'glutes', 'quads', 'hamstrings', 'calves'] as const)('calls the %s region by the name of the muscle group it counts for', (region) => {
     const { group, label } = REGIONS[region]
     expect(group).not.toBeNull()
-    expect(label).toBe(group && MUSCLE_LABEL[group])
+    expect(label).toBe(group && MUSCLE_GROUP_LABEL[group])
+  })
+
+  it('counts each delt head as a muscle group of its own, and the lower back and adductors as none', () => {
+    expect([REGIONS['delt-front'].group, REGIONS['delt-side'].group, REGIONS['delt-rear'].group]).toEqual(['delt-front', 'delt-side', 'delt-rear'])
+    expect([REGIONS['lower-back'].group, REGIONS.adductors.group]).toEqual([null, null])
   })
 
   it('calls the hamstrings Posteriores on the body map, as in the Exercise catalog', () => {

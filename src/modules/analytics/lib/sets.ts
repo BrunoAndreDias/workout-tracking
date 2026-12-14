@@ -1,5 +1,5 @@
 import { mondayOf } from '../../../domain/dates.ts'
-import { primaryMuscles } from '../../../domain/muscles.ts'
+import { setShares } from '../../../domain/muscles.ts'
 import { estimatedOneRepMax } from '../../../domain/oneRepMax.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
@@ -25,13 +25,13 @@ export function loggedRows(sessions: readonly WorkoutSession[], plans: WorkoutPl
     if (doneSets > 0 || cardioMinutes > 0) out.sessions.push({ sessionId: s.id, date: s.date, week, day: dayName, doneSets, cardioMinutes })
     for (const e of s.exercises) {
       const exercise = nameOf(e.exerciseId)
-      const muscles = primaryMuscles(exercise)
+      const shares = setShares(exercise)
       const role = plannedOf(e, day)?.role ?? null
       const rirTarget = e.target ? aimedAt(e.target) : null
       for (const set of e.sets.filter(isDone)) {
         const oneRepMax = set.kg === null ? null : estimatedOneRepMax(set.kg, set.reps + (set.rir ?? 0))
-        out.sets.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, exercise, catalog: muscles !== null, day: dayName, role, kg: set.kg, reps: set.reps, rir: set.rir, rirTarget, oneRepMax })
-        for (const muscle of muscles ?? []) out.muscles.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, muscle })
+        out.sets.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, exercise, catalog: shares !== null, day: dayName, role, kg: set.kg, reps: set.reps, rir: set.rir, rirTarget, oneRepMax })
+        for (const { muscle, sets } of shares ?? []) out.muscles.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, muscle, sets })
       }
     }
   }

@@ -75,7 +75,11 @@ describe('exportCharts', () => {
     const request = seeded()
     expect(exportCharts(request)).toBe('written')
     expect(query(request.to, 'SELECT exercise, week, kg, reps, rir, e1rm FROM sets')).toEqual([{ exercise: 'Flat Barbell Bench Press', week: '2026-10-05', kg: 100, reps: 5, rir: 1, e1rm: 120 }])
-    expect(query(request.to, 'SELECT muscle, muscle_label FROM set_muscles')).toEqual([{ muscle: 'chest', muscle_label: 'Peito' }])
+    expect(query(request.to, 'SELECT muscle, muscle_label, sets FROM set_muscles')).toEqual([
+      { muscle: 'chest', muscle_label: 'Peito', sets: 1 },
+      { muscle: 'delt-front', muscle_label: 'Ombro (frente)', sets: 0.5 },
+      { muscle: 'triceps', muscle_label: 'Tríceps', sets: 0.5 },
+    ])
   })
 
   it('leaves the chart database alone when no store changed, and rebuilds it when one did', () => {

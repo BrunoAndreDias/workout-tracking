@@ -12,7 +12,9 @@ The exercise picker shows them on a body map, front and back; an Exercise of the
 The user picks an Exercise from the catalog, or types a name of their own, such as "Supino".
 Picking or typing a name the user already has, ignoring case, is that Exercise; any other name creates one.
 An Exercise may need Material, and then it needs every piece listed.
-_Avoid_: Movement, lift; primary muscle for Alvo (a primary muscle is the muscle group a set counts for)
+_Avoid_: Movement, lift; primary muscle for Alvo (a primary muscle is the muscle group a set counts for in full)
+
+**Muscle Group** and **Reference Range**: see [docs/glossary-volume.md](docs/glossary-volume.md), the terms for how training volume is counted.
 
 **Material** and **Local**: see [docs/glossary-material.md](docs/glossary-material.md), the terms for what each Exercise is done with and where the user trains.
 
@@ -50,7 +52,7 @@ The week of a date is the training week after those before it, whether or not it
 On a block's first week the app switches to its days by itself and says which Exercises come in and which go, compared with the block before.
 A new block starts as a copy of the selected one, light or not; a deload is a short light block.
 Removing a block keeps the sessions logged from its days, with the day name they saved (none before version 7: "Dia de treino eliminado").
-The plan shows the selected block's planned sets a week for each muscle group, counting each day once and every set for each primary muscle of its catalog Exercise: on a body shaded by sets, beside the groups ranked most sets first, with the days that train each; an untrained group shows as a gap, and the user's own Exercises, which have no muscle group, are listed apart.
+The plan shows the selected block's planned sets a week for each Muscle Group, counting each day once: on a body shaded by sets, beside the groups ranked most sets first, with the days that train each; an untrained group shows as a gap, and the user's own Exercises, which have no muscle group, are listed apart.
 Each group is placed against the Reference Range, and notes point at untrained groups, groups outside it and uneven pairs (chest and back, quads and hamstrings, biceps and triceps), for information only.
 _Avoid_: Mesocycle, phase, cycle (that is the order of the blocks), program
 
@@ -59,13 +61,9 @@ Where a Workout Plan stands on a date: its current Training Block and week of it
 It is worked out from the plan and the Workout Sessions each time, never stored, and every screen that shows any of it reads it from here, so they cannot disagree.
 _Avoid_: Cycle position, plan status; state alone (the app's stored workout state is something else)
 
-**Reference Range** (Intervalo de referência):
-10 to 20 sets a week for a muscle group, a common range for growth. The plan shows each group's weekly sets against it as below, within or above, and never holds the user to it: it only informs.
-_Avoid_: Target, goal, minimum (nothing is required)
-
 **Workout Day** (Dia de treino):
 One day of a Training Block, named by its Training Split, such as "Upper", holding its Planned Exercises in order.
-Beside them the plan shows each muscle group its catalog Exercises train, with that day's planned sets, counting every set for each primary muscle.
+Beside them the plan shows each Muscle Group its catalog Exercises train, with that day's planned sets.
 An Exercise appears at most once in a day.
 A day can also plan one Cardio, a row among its Planned Exercises that stays where it was added: "Adicionar" offers "Exercício" and "Cardio", and the Cardio choice is gone while the day has one. A new plan's days have none, and copying a block copies each day's Cardio. A planned Cardio adds nothing to the day's muscle groups or sets.
 Each day's id is unique across every block of every plan, so a session always finds the day it started from.
@@ -113,7 +111,7 @@ Removing logged data asks first: an Exercise with a set, note or After-effect, a
 A session can also hold one Cardio, a row among its Exercises: starting from a day with a Cardio gives it pending at the planned minutes, and "Adicionar" offers "Exercício" and "Cardio" (gone while the session has one), adding it with no minutes. Its minutes are whole, 0 allowed, and one tap marks it done; logging it never changes the plan.
 It counts only when done at 1 minute or more, and then only for the calendar.
 A session also has free-text notes: one Timed Note about the workout as a whole, and an Exercise Note for each of its Exercises.
-The session names the muscle groups its done sets trained, with their sets.
+The session names the Muscle Groups its done sets trained, with their sets.
 At its end the user may rate how it felt ("No fim do treino") on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects.
 A date may hold more than one session.
 One module, Workout Session, holds the rules for logging a session and what its card shows, and one check refuses both a session change and a stored session that breaks them.

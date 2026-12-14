@@ -64,9 +64,10 @@ describe('chartRows: one row per done Logged Set', () => {
 })
 
 describe('chartRows: muscle rows', () => {
-  it('counts every done set once for each primary muscle of its catalog Exercise, and leaves own Exercises out', () => {
+  it('gives every done set a row for each group its catalog Exercise works, in full for a primary muscle and half for another, and leaves own Exercises out', () => {
     const { muscles, sets } = rowsOf([session('s1', '2026-10-06', [{ exerciseId: RDL, sets: [done(8, 80), done(8, 80)] }, { exerciseId: PLANK, sets: [done(12, 10)] }])])
-    expect(muscles.map((m) => m.muscle)).toEqual(['hamstrings', 'glutes', 'hamstrings', 'glutes'])
+    const rdlSet = [['hamstrings', 1], ['forearms', 0.5], ['glutes', 1]]
+    expect(muscles.map((m) => [m.muscle, m.sets])).toEqual([...rdlSet, ...rdlSet])
     expect(sets.find((s) => s.exerciseId === PLANK)?.catalog).toBe(false)
   })
 })

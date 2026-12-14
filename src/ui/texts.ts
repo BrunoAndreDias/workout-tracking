@@ -1,3 +1,5 @@
+import { decimalText } from '../domain/numbers.ts'
+
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 export const quoted = (name: string) => `“${name}”`
 export const midSentence = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
@@ -15,7 +17,7 @@ export const EXERCISE = 'Exercício'
 export const NO_EQUIPMENT = 'Sem material'
 export const NAME_TAKEN = 'Esse nome já existe.'
 export const NO_SETS = 'sem séries'
-export const setCount = (n: number) => plural(n, 'série', 'séries')
+export const setCount = (n: number) => `${decimalText(n)} ${n === 1 ? 'série' : 'séries'}`
 export const weeksDone = (n: number) => plural(n, 'semana feita', 'semanas feitas')
 export const noteOf = (name: string) => `Nota de ${name}`
 export const swapOf = (name: string) => `Trocar ${name}`

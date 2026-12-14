@@ -1,5 +1,5 @@
 import { cardioRows } from '../../../domain/cardioRows.ts'
-import { MUSCLES } from '../../../domain/catalogEntries.ts'
+import { MUSCLE_GROUPS } from '../../../domain/anatomy.ts'
 import { doneMuscleSets } from '../../../domain/muscles.ts'
 import type { DayMuscle } from '../../../domain/muscles.ts'
 import type { TimedNote } from '../../../domain/notes.ts'
@@ -92,7 +92,7 @@ function tally(session: WorkoutSession, nameOf: (id: ExerciseId) => string): Tal
     done: loggedCounts(session).sets,
     total: session.exercises.reduce((n, e) => n + e.sets.length, 0),
     cardioMinutes: countedCardioMinutes(session),
-    muscles: MUSCLES.flatMap((muscle) => {
+    muscles: MUSCLE_GROUPS.flatMap((muscle) => {
       const sets = trained.get(muscle) ?? 0
       return sets > 0 ? [{ muscle, sets }] : []
     }),

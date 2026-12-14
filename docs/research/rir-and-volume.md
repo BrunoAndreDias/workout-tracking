@@ -158,7 +158,7 @@ Source: "In Defense of Set Increases Within the Hypertrophy Mesocycle", RP Stren
 - **Implicitly.** His volume numbers assume "hard" sets: in 2023 he says most sets should end with no more than 2–3 RIR, and in 2024, 0–3 RIR.
 - His 2024 volume article itself does not define a qualifying set. There is no effort condition on that page.
 - **Low volume is paired with high effort:** Min-Max uses 1–2 sets often to failure, and his 100-day low-volume experiment took almost every set to failure [secondary].
-- **App implication:** count a set toward the 10–20 range only if it ended at about 3 RIR or closer. Count indirect sets as 0.5, following Pelland 2025.
+- **App implication:** count a set toward the 10–20 range only if it ended at about 3 RIR or closer. Count indirect sets as 0.5, following Pelland 2025. The app does the second: a set counts 1 for its primary muscle and 0.5 for each other Muscle Group its Exercise works (`GLOSSARY.md`). It does not yet look at RIR.
 
 ## Not confirmed / gaps
 - The exact per-week Early Set and Last Set RPE tables in the official Pure Bodybuilding, Fundamentals and Min-Max guides (paywalled; store pages rate-limited).

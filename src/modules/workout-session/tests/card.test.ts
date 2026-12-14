@@ -132,7 +132,16 @@ describe('ticking reads the same rule as the card', () => {
 
 describe('the tally of the session card', () => {
   it('counts the sets done out of all, and the muscle groups the done sets trained', () => {
-    expect(card(mid).tally).toEqual({ done: 3, total: 6, cardioMinutes: 0, muscles: [{ muscle: 'chest', sets: 2 }, { muscle: 'back', sets: 1 }] })
+    expect(card(mid).tally).toEqual({ done: 3, total: 6, cardioMinutes: 0, muscles: [
+        { muscle: 'chest', sets: 2 },
+        { muscle: 'back', sets: 1 },
+        { muscle: 'delt-front', sets: 1 },
+        { muscle: 'delt-rear', sets: 0.5 },
+        { muscle: 'biceps', sets: 0.5 },
+        { muscle: 'triceps', sets: 1 },
+        { muscle: 'forearms', sets: 0.5 },
+      ],
+    })
   })
 
   it('counts the Cardio minutes only when it is done at 1 minute or more', () => {

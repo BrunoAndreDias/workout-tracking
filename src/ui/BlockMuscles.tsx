@@ -1,11 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { REGIONS } from '../domain/anatomy.ts'
-import type { Side } from '../domain/anatomy.ts'
-import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
-import type { Muscle } from '../domain/catalogEntries.ts'
+import { MUSCLE_GROUP_LABEL, REGIONS } from '../domain/anatomy.ts'
+import type { MuscleGroup, Side } from '../domain/anatomy.ts'
 import { blockMuscles } from '../domain/muscles.ts'
 import type { MuscleVolume } from '../domain/muscles.ts'
-import { ratioText } from '../domain/numbers.ts'
+import { decimalText, ratioText } from '../domain/numbers.ts'
 import { rankedVolumes, REFERENCE_RANGE, volumeNotes, volumeZone } from '../domain/volume.ts'
 import type { VolumeNote, VolumeZone } from '../domain/volume.ts'
 import { knownNames } from '../domain/workouts.ts'
@@ -25,18 +23,18 @@ const percent = (n: number, of: number) => `${Math.round((n / of) * 100)}%`
 const VOLUME_FLOOR = 22
 
 interface Selection {
-  selected: Muscle | null
-  onSelect: (muscle: Muscle | null) => void
+  selected: MuscleGroup | null
+  onSelect: (muscle: MuscleGroup | null) => void
 }
 
-function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selection & { side: Side; sets: ReadonlyMap<Muscle, number>; most: number }) {
+function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selection & { side: Side; sets: ReadonlyMap<MuscleGroup, number>; most: number }) {
   const regions = regionsOf(side)
   const half = (transform: string | null) => (
     <g transform={transform ?? undefined}>
       <path className="bm-base" d={HALVES[side].outline} />
       {regions.map(([region, d]) => {
         const group = REGIONS[region].group
-        if (!group) return <path key={region} className="bm-region" d={d} />
+        if (!group) return <path key={region} className="bm-region volume-uncounted" d={d} />
         const n = setsOf.get(group) ?? 0
         const style = n > 0 ? { '--volume': `${Math.round(VOLUME_FLOOR + (n / most) * (100 - VOLUME_FLOOR))}%` } : undefined
         return (
@@ -86,7 +84,7 @@ function VolumeRow({ volume, top, total, scale, selected, onSelect }: Selection 
         data-dim={(selected !== null && !picked) || undefined}
         onClick={() => onSelect(picked ? null : volume.muscle)}
       >
-        <span className="muscle-name">{MUSCLE_LABEL[volume.muscle]}</span>
+        <span className="muscle-name">{MUSCLE_GROUP_LABEL[volume.muscle]}</span>
         <span className="volume-track" aria-hidden="true" style={{ '--low': at(REFERENCE_RANGE.low), '--high': at(REFERENCE_RANGE.high) }}>
           <span className="volume-bar" style={{ width: at(volume.sets) }} />
         </span>
@@ -102,7 +100,7 @@ function VolumeRow({ volume, top, total, scale, selected, onSelect }: Selection 
   )
 }
 
-const list = (ms: readonly MuscleVolume[], withSets: boolean) => ms.map((m) => (withSets ? `${MUSCLE_LABEL[m.muscle]} (${m.sets})` : MUSCLE_LABEL[m.muscle])).join(', ')
+const list = (ms: readonly MuscleVolume[], withSets: boolean) => ms.map((m) => (withSets ? `${MUSCLE_GROUP_LABEL[m.muscle]} (${decimalText(m.sets)})` : MUSCLE_GROUP_LABEL[m.muscle])).join(', ')
 
 function noteText(note: VolumeNote): string {
   const { low, high } = REFERENCE_RANGE
@@ -114,13 +112,13 @@ function noteText(note: VolumeNote): string {
     case 'above':
       return `Acima de ${high} séries por semana: ${list(note.muscles, true)}.`
     case 'uneven':
-      return `${MUSCLE_LABEL[note.more.muscle]} tem ${ratioText(note.ratio)}× as séries de ${MUSCLE_LABEL[note.less.muscle]}.`
+      return `${MUSCLE_GROUP_LABEL[note.more.muscle]} tem ${ratioText(note.ratio)}× as séries de ${MUSCLE_GROUP_LABEL[note.less.muscle]}.`
   }
 }
 
 export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[]; exercises: WorkoutState['exercises'] }) {
   const titleId = useId()
-  const [selected, setSelected] = useState<Muscle | null>(null)
+  const [selected, setSelected] = useState<MuscleGroup | null>(null)
   const { muscles, ungrouped } = blockMuscles(days, knownNames(exercises))
   const ranked = rankedVolumes(muscles)
   const untrained = muscles.filter((m) => m.sets === 0)

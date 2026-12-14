@@ -1,4 +1,4 @@
-import type { Muscle } from '../../../domain/catalogEntries.ts'
+import type { MuscleGroup } from '../../../domain/anatomy.ts'
 import type { ExerciseId, IsoDate, WorkoutSessionId } from '../../../domain/types.ts'
 import type { RirTarget, Role } from '../../../domain/workouts.ts'
 
@@ -29,7 +29,8 @@ export interface MuscleRow {
   readonly date: IsoDate
   readonly week: IsoDate
   readonly exerciseId: ExerciseId
-  readonly muscle: Muscle
+  readonly muscle: MuscleGroup
+  readonly sets: number
 }
 
 export interface PlannedRow {

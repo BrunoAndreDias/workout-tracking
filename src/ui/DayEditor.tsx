@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { missingAt } from '../modules/equipment/equipment.ts'
-import { MUSCLE_LABEL } from '../domain/exerciseCatalog.ts'
+import { MUSCLE_GROUP_LABEL } from '../domain/anatomy.ts'
 import { dayMuscleSets } from '../domain/muscles.ts'
 import type { DayMuscle } from '../domain/muscles.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
@@ -33,7 +33,7 @@ function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle
       <ul className="day-muscle-rows">
         {muscles.map((m) => (
           <li key={m.muscle} className="day-muscle">
-            <span className="muscle-name">{MUSCLE_LABEL[m.muscle]}</span>
+            <span className="muscle-name">{MUSCLE_GROUP_LABEL[m.muscle]}</span>
             <span className="muscle-sets">{setCount(m.sets)}</span>
             <span className="track muscle-track" aria-hidden="true">
               <span style={{ width: `${(m.sets / most) * 100}%` }} />

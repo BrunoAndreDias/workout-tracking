@@ -67,16 +67,19 @@ export function progress(input: ProgressionInput): Suggestion | null {
   const summary = `Última: ${loadText(load)} × ${atLoad.map((s) => s.reps).join('/')} · ${logged}alvo ${rangeText(previous)}.${effortChange(previous, next)}`
 
   const direction = reps > range.max ? 1 : reps < range.min ? -1 : 0
-  const kg = load === null || direction === 0 ? null : loadStep(load, direction)
-  if (load === null || kg === null) {
+  const kg = direction === 0 || (load === null && direction < 0) ? null : loadStep(load ?? 0, direction)
+  if (kg === null) {
     const kept = clamp(reps, range)
     const repsUnchanged = atLoad.every((s) => s.reps === kept)
     const advice = repsUnchanged ? `mantém ${loadText(load)} × ${kept}.` : `faz ${kept} com ${loadText(load)}.`
     return { kg: load, reps: kept, note: `${summary} ${sentence(CAUSE[hardest.effort], advice)}` }
   }
   const capacity = hardest.set.reps + (hardest.set.rir ?? previous.min)
-  const oneRepMax = estimatedOneRepMax(load, capacity)
+  const oneRepMax = estimatedOneRepMax(load ?? 0, capacity)
   const nextReps = clamp(Math.floor(EPLEY_REPS * (oneRepMax / kg - 1) - next.min + 1e-6), range)
-  const move = direction > 0 ? `Sobram repetições acima de ${rangeText(range)}, por isso sobe para` : `Com este esforço ficarias abaixo de ${rangeText(range)}, por isso desce para`
-  return { kg, reps: nextReps, note: `${summary} ${move} ${kgText(kg)} e faz ${nextReps}.` }
+  const move =
+    direction < 0 ? `Com este esforço ficarias abaixo de ${rangeText(range)}, por isso desce para ${kgText(kg)}`
+    : load === null ? `Sobram repetições acima de ${rangeText(range)}, por isso junta ${kgText(kg)} ao peso corporal`
+    : `Sobram repetições acima de ${rangeText(range)}, por isso sobe para ${kgText(kg)}`
+  return { kg, reps: nextReps, note: `${summary} ${move} e faz ${nextReps}.` }
 }

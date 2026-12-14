@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-14T17:39:29.117Z",
-  "commit": "f2e1e59",
-  "label": "baseline",
+  "at": "2026-12-14T17:51:08.421Z",
+  "commit": "019f7ea",
+  "label": "stores read together",
   "cpuSlowdown": 4,
   "work": {
     "sessions": 208,
@@ -11,54 +11,54 @@
   "runs": 7,
   "metrics": {
     "coldLoadMs": {
-      "median": 132.5,
-      "min": 132,
-      "max": 136.7
+      "median": 132.3,
+      "min": 128.9,
+      "max": 140.9
     },
     "warmLoadMs": {
-      "median": 46.8,
-      "min": 45.9,
-      "max": 50.1
+      "median": 47.1,
+      "min": 46.4,
+      "max": 51.8
     },
     "fcpMs": {
-      "median": 137.3,
-      "min": 137,
-      "max": 145.6
+      "median": 136.9,
+      "min": 134.4,
+      "max": 145.4
     },
     "lcpMs": {
-      "median": 137.3,
-      "min": 137,
-      "max": 145.6
+      "median": 136.9,
+      "min": 134.4,
+      "max": 145.4
     },
     "startSessionMs": {
-      "median": 28.1,
-      "min": 27.6,
-      "max": 31
+      "median": 27.2,
+      "min": 26.1,
+      "max": 28.1
     },
     "tickMs": {
-      "median": 5.8,
-      "min": 4.2,
-      "max": 7.8
+      "median": 6.1,
+      "min": 4,
+      "max": 6.6
     },
     "typeKgMs": {
-      "median": 2.1,
+      "median": 2.2,
       "min": 1.8,
       "max": 2.6
     },
     "planTabMs": {
-      "median": 29.9,
-      "min": 24.7,
-      "max": 34
+      "median": 25.5,
+      "min": 24.6,
+      "max": 26.1
     },
     "registoTabMs": {
-      "median": 14.5,
-      "min": 12.4,
-      "max": 17.6
+      "median": 15.6,
+      "min": 13.4,
+      "max": 18.4
     },
     "jsKB": {
-      "median": 125.8,
-      "min": 125.8,
-      "max": 125.8
+      "median": 126.1,
+      "min": 126.1,
+      "max": 126.1
     },
     "cssKB": {
       "median": 9.4,

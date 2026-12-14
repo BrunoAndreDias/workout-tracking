@@ -4,8 +4,10 @@ import type { BrowserStorage, StorageLike } from './persistence.ts'
 import type { SaveReport, StorageWarningReporter } from './warning.ts'
 import { STORE_ADDRESSES } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
-import { mapStores, migratedAcrossStores, readStoreFrom, storeDef, STORE_NAMES, STORES, exerciseMisses } from './stores.ts'
+import { readStoreFrom, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreName } from './stores.ts'
+import { readStoresTogether } from './readTogether.ts'
+import type { StoreResult } from './readTogether.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { mergeEquipment } from '../../equipment/equipmentMerge.ts'
 import { findExercise } from '../../../domain/names.ts'
@@ -63,19 +65,13 @@ export function parseBackup(raw: unknown): Outcome<AppData> {
   if (raw.version !== BACKUP_VERSION) return fail(UNKNOWN_VERSION)
   if (!isRecord(raw.stores)) return fail(NO_STORES)
   const stores = raw.stores
-  let invalidLabel: string | undefined
-  const data = mapStores((name, { label, parse, fresh }) => {
-    const doc = stores[name]
-    const value = doc === undefined ? fresh() : parse(doc)
-    if (value !== null) return value
-    invalidLabel ??= label
-    return fresh()
-  })
-  if (invalidLabel !== undefined) return fail(invalidStore(invalidLabel))
-  const [miss] = exerciseMisses(data)
-  if (miss !== undefined) return fail(invalidStore(STORES[miss.store].label))
-  return succeed(migratedAcrossStores(data, stores.workoutPlans) ?? data)
+  const text = (name: StoreName): string | null => (stores[name] === undefined ? null : JSON.stringify(stores[name]))
+  const read = readStoresTogether({ exercises: text('exercises'), workoutPlans: text('workoutPlans'), workoutSessions: text('workoutSessions'), equipment: text('equipment'), settings: text('settings') })
+  const invalid = STORE_NAMES.find((name) => isInvalid(read.results[name])) ?? STORE_NAMES.find((name) => read.results[name].kind === 'unknownExercise')
+  return invalid === undefined ? succeed(read.data) : fail(invalidStore(STORES[invalid].label))
 }
+
+const isInvalid = ({ kind }: StoreResult): boolean => kind === 'unreadable' || kind === 'retired'
 
 function mergeWorkouts(current: AppData, incoming: AppData): Outcome<Pick<AppData, 'exercises' | 'workoutPlans' | 'workoutSessions'>> {
   const exercises = [...current.exercises]

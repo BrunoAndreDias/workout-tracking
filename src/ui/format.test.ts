@@ -4,7 +4,8 @@ import type { AppData } from '../modules/storage/session.ts'
 import { B, date, P, session, trained, at, TODAY } from '../domain/workoutFixtures.ts'
 import { CASA, material } from '../modules/equipment/testing.ts'
 import { NO_PLANS, plansAfter } from '../modules/workout-plan/plansAfter.ts'
-import { describeBackup, formatAfterDay, sessionTitle, formatDaysAgo, formatEndFeel, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay } from './format.ts'
+import { addDays, fromIsoDate } from '../domain/dates.ts'
+import { describeBackup, formatAfterDay, sessionTitle, formatDaysAgo, formatEndFeel, formatLongDate, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay } from './format.ts'
 import { freshSettings } from '../modules/settings/settings.ts'
 
 describe('pt-PT formatting', () => {
@@ -18,6 +19,21 @@ describe('pt-PT formatting', () => {
     expect(formatMonthName(date('2026-11-01'))).toBe('novembro')
     expect(formatWeekdayDay(date('2026-11-26'))).toBe('qui, 26')
     expect(formatWeekdayDay(date('2026-11-01'))).toBe('dom, 1')
+  })
+
+  it('writes a date with its weekday and month in full', () => {
+    expect(formatLongDate(date('2026-12-14'))).toBe('segunda-feira, 14 de dezembro')
+    expect(formatLongDate(date('2026-03-01'))).toBe('domingo, 1 de março')
+  })
+
+  it('writes every date and month as Intl does for pt-PT', () => {
+    const long = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })
+    const monthYear = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' })
+    for (let day = date('2025-12-29'); day < date('2028-01-03'); day = addDays(day, 1)) {
+      const text = monthYear.format(fromIsoDate(day))
+      expect(formatLongDate(day)).toBe(long.format(fromIsoDate(day)))
+      expect(formatMonthYear(day)).toBe(text.charAt(0).toUpperCase() + text.slice(1))
+    }
   })
 
   it('counts the sets done against the total, singular for one', () => {

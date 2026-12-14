@@ -14,11 +14,11 @@ const blockWeeks = page.getByLabel('Semanas de Bloco A')
 const upperMuscles = page.getByRole('complementary', { name: 'Músculos de Upper' })
 
 await sets.fill('5')
-await upperMuscles.getByText('5 séries').first().waitFor()
+await upperMuscles.getByText('6,5 séries').first().waitFor()
 assert(await sets.inputValue() === '5', 'a number saves while typing')
 await page.keyboard.press('Escape')
 assert(await sets.inputValue() === '3', 'Escape puts back the sets the field had when it took focus')
-await upperMuscles.getByText('5 séries').waitFor({ state: 'detached' })
+await upperMuscles.getByText('6,5 séries').waitFor({ state: 'detached' })
 
 await sets.fill('4')
 await page.getByRole('heading', { name: 'Blocos' }).click()

@@ -99,25 +99,28 @@ describe('the 4-day template', () => {
     expect(block.days.every((d) => d.exercises.every((p) => p.sets === 3))).toBe(true)
   })
 
-  it('balances the week: no uneven pair and nothing above the Reference Range', () => {
+  it('plans each group’s week with indirect sets at half, the glutes above the Reference Range and the back 1.5 times the chest', () => {
     const { muscles } = blockMuscles(block.days, nameOf)
     expect(Object.fromEntries(muscles.map((m) => [m.muscle, m.sets]))).toEqual({
-      chest: 9,
-      back: 12,
-      shoulders: 15,
+      chest: 12,
+      back: 18,
+      'delt-front': 10.5,
+      'delt-side': 9,
+      'delt-rear': 9,
       quadriceps: 18,
-      hamstrings: 15,
-      biceps: 6,
-      triceps: 6,
-      forearms: 0,
-      abs: 6,
-      glutes: 15,
+      hamstrings: 19.5,
+      biceps: 12,
+      triceps: 12,
+      forearms: 19.5,
+      abs: 10.5,
+      glutes: 24,
       calves: 6,
     })
     const notes = volumeNotes(muscles).map((n) => (n.kind === 'uneven' ? [n.kind, n.more.muscle, n.less.muscle] : [n.kind, ...n.muscles.map((m) => m.muscle)]))
     expect(notes).toEqual([
-      ['untrained', 'forearms'],
-      ['below', 'chest', 'biceps', 'triceps', 'abs', 'calves'],
+      ['below', 'delt-side', 'delt-rear', 'calves'],
+      ['above', 'glutes'],
+      ['uneven', 'back', 'chest'],
     ])
   })
 })

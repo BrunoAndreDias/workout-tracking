@@ -1,3 +1,4 @@
+import { MUSCLES } from './catalogEntries.ts'
 import type { Muscle } from './catalogEntries.ts'
 import { CATALOG_MUSCLES, REGION_IDS } from './catalogMuscles.ts'
 import type { Activation, Region } from './catalogMuscles.ts'
@@ -5,17 +6,41 @@ import { catalogEntry, MUSCLE_LABEL } from './exerciseCatalog.ts'
 
 export type Side = 'front' | 'back'
 
+const DELT_HEADS = ['delt-front', 'delt-side', 'delt-rear'] as const
+
+export type MuscleGroup = Exclude<Muscle, 'shoulders'> | (typeof DELT_HEADS)[number]
+
+export const MUSCLE_GROUPS: readonly MuscleGroup[] = MUSCLES.flatMap((m): MuscleGroup[] => (m === 'shoulders' ? [...DELT_HEADS] : [m]))
+
+export const MUSCLE_GROUP_LABEL: Readonly<Record<MuscleGroup, string>> = {
+  chest: MUSCLE_LABEL.chest,
+  back: MUSCLE_LABEL.back,
+  'delt-front': 'Ombro (frente)',
+  'delt-side': 'Ombro (lado)',
+  'delt-rear': 'Ombro (trás)',
+  quadriceps: MUSCLE_LABEL.quadriceps,
+  hamstrings: MUSCLE_LABEL.hamstrings,
+  biceps: MUSCLE_LABEL.biceps,
+  triceps: MUSCLE_LABEL.triceps,
+  forearms: MUSCLE_LABEL.forearms,
+  abs: MUSCLE_LABEL.abs,
+  glutes: MUSCLE_LABEL.glutes,
+  calves: MUSCLE_LABEL.calves,
+}
+
+export const catalogMuscle = (group: MuscleGroup): Muscle => (group === 'delt-front' || group === 'delt-side' || group === 'delt-rear' ? 'shoulders' : group)
+
 interface RegionInfo {
   readonly label: string
-  readonly group: Muscle | null
+  readonly group: MuscleGroup | null
   readonly sides: readonly Side[]
 }
 
 export const REGIONS: Readonly<Record<Region, RegionInfo>> = {
   traps: { label: 'Trapézio', group: 'back', sides: ['front', 'back'] },
-  'delt-front': { label: 'Ombro (frente)', group: 'shoulders', sides: ['front'] },
-  'delt-side': { label: 'Ombro (lado)', group: 'shoulders', sides: ['front', 'back'] },
-  'delt-rear': { label: 'Ombro (trás)', group: 'shoulders', sides: ['back'] },
+  'delt-front': { label: MUSCLE_GROUP_LABEL['delt-front'], group: 'delt-front', sides: ['front'] },
+  'delt-side': { label: MUSCLE_GROUP_LABEL['delt-side'], group: 'delt-side', sides: ['front', 'back'] },
+  'delt-rear': { label: MUSCLE_GROUP_LABEL['delt-rear'], group: 'delt-rear', sides: ['back'] },
   'chest-upper': { label: `${MUSCLE_LABEL.chest} (parte de cima)`, group: 'chest', sides: ['front'] },
   chest: { label: MUSCLE_LABEL.chest, group: 'chest', sides: ['front'] },
   'upper-back': { label: 'Meio das costas', group: 'back', sides: ['back'] },
@@ -25,7 +50,7 @@ export const REGIONS: Readonly<Record<Region, RegionInfo>> = {
   forearms: { label: MUSCLE_LABEL.forearms, group: 'forearms', sides: ['front', 'back'] },
   abs: { label: MUSCLE_LABEL.abs, group: 'abs', sides: ['front'] },
   obliques: { label: 'Oblíquos', group: 'abs', sides: ['front'] },
-  'lower-back': { label: 'Lombar', group: 'back', sides: ['back'] },
+  'lower-back': { label: 'Lombar', group: null, sides: ['back'] },
   glutes: { label: MUSCLE_LABEL.glutes, group: 'glutes', sides: ['back'] },
   quads: { label: MUSCLE_LABEL.quadriceps, group: 'quadriceps', sides: ['front'] },
   adductors: { label: 'Adutores', group: null, sides: ['front'] },

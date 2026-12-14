@@ -1,4 +1,4 @@
-import { primaryMuscles } from '../../../domain/muscles.ts'
+import { catalogEntry } from '../../../domain/exerciseCatalog.ts'
 import type { IsoDate } from '../../../domain/types.ts'
 import { knownNames } from '../../../domain/workouts.ts'
 import { plannedRows } from './planned.ts'
@@ -14,6 +14,6 @@ export function chartRows(docs: StoredDocuments, today: IsoDate): ChartRows {
   return {
     ...logged,
     planned: plannedRows(plans, sessions, today, nameOf),
-    exercises: exercises.map((e) => ({ id: e.id, name: e.name, catalog: primaryMuscles(e.name) !== null, principal: principal.has(e.id) })),
+    exercises: exercises.map((e) => ({ id: e.id, name: e.name, catalog: catalogEntry(e.name) !== undefined, principal: principal.has(e.id) })),
   }
 }

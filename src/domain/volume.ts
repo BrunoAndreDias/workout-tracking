@@ -1,4 +1,4 @@
-import type { Muscle } from './catalogEntries.ts'
+import type { MuscleGroup } from './anatomy.ts'
 import type { MuscleVolume } from './muscles.ts'
 
 export const REFERENCE_RANGE = { low: 10, high: 20 } as const
@@ -13,7 +13,7 @@ export function volumeZone(sets: number): VolumeZone | null {
 
 export const rankedVolumes = (muscles: readonly MuscleVolume[]): MuscleVolume[] => muscles.filter((m) => m.sets > 0).toSorted((a, b) => b.sets - a.sets)
 
-const PAIRS: readonly (readonly [Muscle, Muscle])[] = [
+const PAIRS: readonly (readonly [MuscleGroup, MuscleGroup])[] = [
   ['chest', 'back'],
   ['quadriceps', 'hamstrings'],
   ['biceps', 'triceps'],

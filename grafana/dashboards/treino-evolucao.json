@@ -297,14 +297,14 @@
       "uid": "treino-analytics"
      },
      "queryType": "time series",
-     "rawQueryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, muscle_label AS grupo, COUNT(*) AS series FROM set_muscles WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, muscle ORDER BY time",
-     "queryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, muscle_label AS grupo, COUNT(*) AS series FROM set_muscles WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, muscle ORDER BY time",
+     "rawQueryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, muscle_label AS grupo, SUM(sets) AS series FROM set_muscles WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, muscle ORDER BY time",
+     "queryText": "SELECT CAST(strftime('%s', week) AS INTEGER) AS time, muscle_label AS grupo, SUM(sets) AS series FROM set_muscles WHERE CAST(strftime('%s', week) AS INTEGER) BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY week, muscle ORDER BY time",
      "timeColumns": [
       "time"
      ]
     }
    ],
-   "description": "Cada série feita conta para cada músculo principal do exercício do catálogo. Intervalo de referência: 10 a 20 séries por semana. Exercícios próprios ficam de fora.",
+   "description": "Cada série feita conta 1 série para os músculos principais do exercício do catálogo e meia série para cada outro grupo que trabalha. O ombro divide-se em frente, lado e trás. Intervalo de referência: 10 a 20 séries por semana. Exercícios próprios ficam de fora.",
    "options": {
     "legend": {
      "displayMode": "list",

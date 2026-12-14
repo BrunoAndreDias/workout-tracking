@@ -71,11 +71,23 @@ describe('the Suggested Target follows the RIR table', () => {
     expect(next('main', MAIN, [done(6, 25, 0), done(5, 25, 0)], { ...TWO, kg: 25 })).toEqual({ kg: 22.5, reps: 6 })
     expect(next('main', MAIN, [done(6, 80, 0), done(5, 80, 0)], TWO)).toEqual({ kg: 77.5, reps: 6 })
   })
-  it('moves only the reps of a bodyweight Exercise, within the range', () => {
+  it('moves only the reps of a bodyweight Exercise within the range, and stays at bodyweight below it', () => {
     const bodyweight = { ...TWO, kg: null }
     expect(next('main', MAIN, [done(6, null, 2), done(6, null, 2)], bodyweight)).toEqual({ kg: null, reps: 7 })
-    expect(next('main', MAIN, [done(8, null, 3)], bodyweight)).toEqual({ kg: null, reps: 8 })
+    expect(next('main', MAIN, [done(7, null, 1)], bodyweight)).toEqual({ kg: null, reps: 7 })
+    expect(next('main', MAIN, [done(6, null, 4)], bodyweight)).toEqual({ kg: null, reps: 8 })
     expect(next('main', MAIN, [done(5, null, 0)], bodyweight)).toEqual({ kg: null, reps: 6 })
+  })
+
+  it('adds 1 kg to a bodyweight Exercise past the top of the range, at the bottom of the range', () => {
+    const bodyweight = { ...TWO, kg: null }
+    expect(next('main', MAIN, [done(8, null, 2), done(8, null, 2), done(8, null, 2)], bodyweight)).toEqual({ kg: 1, reps: 6 })
+    expect(next('main', MAIN, [done(8, null, 5)], bodyweight)).toEqual({ kg: 1, reps: 6 })
+    expect(next('isolation', ISOLATION, [done(15, null, 2)], { ...ONE_TO_THREE, kg: null })).toEqual({ kg: 1, reps: 10 })
+  })
+
+  it('steps an added load past the top of the range like any load', () => {
+    expect(next('main', MAIN, [done(8, 1, 2), done(8, 1, 2), done(8, 1, 2)], { ...TWO, kg: 1 })).toEqual({ kg: 2, reps: 6 })
   })
 
   it('reads only the sets at the last set’s load', () => {

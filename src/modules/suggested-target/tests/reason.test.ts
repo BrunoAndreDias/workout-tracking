@@ -36,7 +36,11 @@ describe('the Suggested Target’s reason line', () => {
 
   it('names only the target when the deciding set has no RIR logged, and names a bodyweight load', () => {
     expect(note(sets(62.5, [7], null), TWO, MAIN)).toBe('Última: 62,5 kg × 7 · alvo 2. Faz 8 com 62,5 kg.')
-    expect(note(sets(null, [8], 2), TWO, MAIN)).toBe('Última: peso corporal × 8 · RIR 2, alvo 2. Mantém peso corporal × 8.')
+    expect(note(sets(null, [7], 1), TWO, MAIN)).toBe('Última: peso corporal × 7 · RIR 1, alvo 2. Mais duro do que o alvo: mantém peso corporal × 7.')
+  })
+
+  it('says when a bodyweight Exercise takes its first added load', () => {
+    expect(note(sets(null, [8, 8, 8], 2), TWO, MAIN)).toBe('Última: peso corporal × 8/8/8 · RIR 2, alvo 2. Sobram repetições acima de 6–8, por isso junta 1 kg ao peso corporal e faz 6.')
   })
 
   it('says when the load comes down', () => {

@@ -1,4 +1,4 @@
-import { daysBetween, fromIsoDate, weekdayOf } from '../domain/dates.ts'
+import { daysBetween, weekdayOf } from '../domain/dates.ts'
 import { ratingWord } from '../domain/rating.ts'
 import { equipmentLabel } from '../modules/equipment/equipment.ts'
 import { dayNameOf } from '../modules/workout-session/keptPlan.ts'
@@ -12,9 +12,11 @@ import type { Split, WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { templateDayNames } from '../domain/splits.ts'
 import { NO_EQUIPMENT, plural } from './texts.ts'
 
-const longDate = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })
+const WEEKDAYS = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'] as const
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'] as const
+const monthOf = (date: IsoDate) => MONTHS[Number(date.slice(5, 7)) - 1]
 
-export const formatLongDate = (date: IsoDate) => longDate.format(fromIsoDate(date))
+export const formatLongDate = (date: IsoDate) => `${WEEKDAYS[weekdayOf(date)]}, ${dayOfMonth(date)} de ${monthOf(date)}`
 
 export const formatPlanned = ({ sets, reps }: { sets: number; reps: { min: number; max: number } }) => `${sets} × ${rangeText(reps)}`
 
@@ -37,16 +39,14 @@ export function sessionTitle(session: WorkoutSession, plans: readonly WorkoutPla
 export const formatEndFeel = (session: WorkoutSession): string | null =>
   session.feel === undefined ? null : `no fim: ${ratingWord(session.feel)}`
 
-const monthYear = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' })
-const monthOnly = new Intl.DateTimeFormat('pt-PT', { month: 'long' })
 export const WEEKDAYS_SHORT = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'] as const
 const dayOfMonth = (date: IsoDate) => Number(date.slice(8, 10))
 
 export const formatMonthYear = (month: IsoDate) => {
-  const text = monthYear.format(fromIsoDate(month))
+  const text = `${monthOf(month)} de ${Number(month.slice(0, 4))}`
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
-export const formatMonthName = (month: IsoDate) => monthOnly.format(fromIsoDate(month))
+export const formatMonthName = (month: IsoDate) => monthOf(month)
 export const formatDayNumber = (date: IsoDate) => String(dayOfMonth(date))
 export const formatWeekdayDay = (date: IsoDate) => `${WEEKDAYS_SHORT[weekdayOf(date)]}, ${dayOfMonth(date)}`
 

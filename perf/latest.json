@@ -1,64 +1,64 @@
 {
-  "at": "2026-12-12T13:11:00.137Z",
-  "commit": "2786c0c+dirty",
-  "label": "",
+  "at": "2026-12-14T07:50:48.587Z",
+  "commit": "f841f24+dirty",
+  "label": "pt-PT numbers and dates without Intl",
   "cpuSlowdown": 4,
   "work": {
     "sessions": 208,
-    "sets": 4992
+    "sets": 4836
   },
   "errors": [],
   "runs": 7,
   "metrics": {
     "coldLoadMs": {
-      "median": 152.4,
-      "min": 151.3,
-      "max": 157
+      "median": 136.6,
+      "min": 132.9,
+      "max": 138.1
     },
     "warmLoadMs": {
-      "median": 46.5,
-      "min": 45.7,
-      "max": 49.9
+      "median": 48.3,
+      "min": 47.4,
+      "max": 52.7
     },
     "fcpMs": {
-      "median": 156.5,
-      "min": 155.2,
-      "max": 160.5
+      "median": 141.6,
+      "min": 137.3,
+      "max": 146.7
     },
     "lcpMs": {
-      "median": 156.5,
-      "min": 155.2,
-      "max": 160.5
+      "median": 141.6,
+      "min": 137.3,
+      "max": 146.7
     },
     "startSessionMs": {
-      "median": 31.8,
-      "min": 28.7,
-      "max": 32.5
+      "median": 29.1,
+      "min": 28.1,
+      "max": 29.4
     },
     "tickMs": {
-      "median": 5.8,
-      "min": 4.8,
-      "max": 9.2
+      "median": 5.7,
+      "min": 5.1,
+      "max": 6.5
     },
     "typeKgMs": {
-      "median": 2.3,
-      "min": 1.9,
-      "max": 3.3
+      "median": 2.2,
+      "min": 2,
+      "max": 2.3
     },
     "planTabMs": {
-      "median": 27,
-      "min": 26.4,
-      "max": 37.7
+      "median": 27.3,
+      "min": 25.4,
+      "max": 28.7
     },
     "registoTabMs": {
-      "median": 14.7,
-      "min": 12.9,
-      "max": 18.8
+      "median": 16.5,
+      "min": 14.3,
+      "max": 19.8
     },
     "jsKB": {
-      "median": 123.9,
-      "min": 123.9,
-      "max": 123.9
+      "median": 125.3,
+      "min": 125.3,
+      "max": 125.3
     },
     "cssKB": {
       "median": 9.4,
@@ -71,9 +71,9 @@
       "max": 96.9
     },
     "apiKB": {
-      "median": 17.6,
-      "min": 17.6,
-      "max": 17.6
+      "median": 21.2,
+      "min": 21.2,
+      "max": 21.2
     }
   }
 }

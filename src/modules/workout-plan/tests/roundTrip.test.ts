@@ -119,14 +119,14 @@ describe('a plan change and the plans document', () => {
     ['one plan', created],
     ['two plans, two blocks, a Cardio and an added Exercise', rich],
   ])('every kind of change to %s is either refused or reads back as it is', (_, state: PlansAndExercises) => {
-    let accepted = 0
+    let notRefused = 0
     for (const change of everyChange) {
       const result = changePlans(state, change)
+      if (result.kind !== 'refused') notRefused++
       if (result.kind !== 'accepted') continue
-      accepted++
       expect(readBack(result.state), change.type).toEqual(onlyPlans(result.state))
     }
-    expect(accepted).toBeGreaterThan(everyChange.length / 2)
+    expect(notRefused).toBeGreaterThan(everyChange.length / 2)
   })
 
   it('reads back a run of changes as it is after each one', () => {

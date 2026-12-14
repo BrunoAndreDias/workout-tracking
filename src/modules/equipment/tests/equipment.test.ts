@@ -98,4 +98,21 @@ describe('the user’s own material', () => {
     expect(needsOf(state, 'Face Pulls')).toEqual([])
     expect(() => equipmentLabel(state, ELASTICOS)).toThrow(`Unknown Material ${ELASTICOS}`)
   })
+
+  it('removed, keeps each Gym that did not have it as the same object', () => {
+    const before = material(
+      { type: 'addGym', gymId: CASA, name: 'Casa' },
+      { type: 'toggleHas', gymId: CASA, equipmentId: 'bench' },
+      { type: 'addGym', gymId: GINASIO, name: 'Ginásio' },
+      { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' },
+      { type: 'toggleHas', gymId: GINASIO, equipmentId: ELASTICOS },
+      { type: 'setNeeds', name: 'Supino', needs: ['bench'] },
+    )
+    const after = equipmentAfter(before, { type: 'removeCustom', id: ELASTICOS })
+    expect(after.gyms[0]).toBe(before.gyms[0])
+    expect(after.gyms[1]).not.toBe(before.gyms[1])
+    expect(after.needs).toBe(before.needs)
+    const bareCustom = material({ type: 'addGym', gymId: CASA, name: 'Casa' }, { type: 'addCustom', id: ELASTICOS, name: 'Elásticos' })
+    expect(equipmentAfter(bareCustom, { type: 'removeCustom', id: ELASTICOS }).gyms).toBe(bareCustom.gyms)
+  })
 })

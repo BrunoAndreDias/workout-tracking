@@ -1,4 +1,5 @@
 import type { CatalogId } from './catalogEntries.ts'
+import { mapSame } from './mapSame.ts'
 import { SPLIT_IDS } from './workouts.ts'
 import type { BlockOf, DaysOf, PlanOf, RepRange, Role, Split, WorkoutBlock, WorkoutDay, WorkoutPlan } from './workouts.ts'
 
@@ -156,7 +157,7 @@ export const splitForDayCount = (n: number): Split | null => SPLIT_IDS.find((s) 
 const sameDayCount = <S extends Split>(days: readonly WorkoutDay[], like: DaysOf<S>): days is DaysOf<S> => days.length === like.length
 
 export function mapDays<S extends Split>(block: BlockOf<S>, fn: (day: WorkoutDay, index: number) => WorkoutDay): DaysOf<S> {
-  const days = block.days.map(fn)
+  const days = mapSame(block.days, fn)
   if (!sameDayCount(days, block.days)) throw new Error('Mapping the days of a block changed their count')
   return days
 }

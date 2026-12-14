@@ -76,6 +76,17 @@ describe('logging sets', () => {
     for (const change of changes) expect(refusal(start, change)).toBe('the Exercise is in the session')
   })
 
+  it('setting the kg or reps a set already has changes nothing, whether the set is done or pending', () => {
+    const ticked = log(start, [tick(0)])
+    for (const from of [start, ticked]) {
+      for (const change of [kg(0, 60), kg(0, 60.001), reps(0, 8)]) expect(log(from, [change])).toBe(from)
+    }
+    const noKg = log(start, [kg(0, null)])
+    expect(log(noKg, [kg(0, null)])).toBe(noKg)
+    const noReps = log(start, [reps(0, null)])
+    expect(log(noReps, [reps(0, null)])).toBe(noReps)
+  })
+
   it('a tick that cannot land, or a mark the set already has, changes nothing', () => {
     const noReps = log(start, [reps(0, null)])
     for (const change of [tick(0), tick(1, false)]) expect(log(noReps, [change])).toBe(noReps)

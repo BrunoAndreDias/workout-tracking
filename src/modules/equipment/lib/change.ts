@@ -1,5 +1,6 @@
 import { nameKey } from '../../../domain/names.ts'
 import { hasId } from '../../../domain/ids.ts'
+import { mapSame } from '../../../domain/mapSame.ts'
 import type { GymId } from '../../../domain/types.ts'
 import { brokenEquipmentRule, EQUIPMENT_RULES } from './check.ts'
 import type { EquipmentRule } from './check.ts'
@@ -84,12 +85,16 @@ function applyChange(state: EquipmentState, action: EquipmentAction): Applied {
     }
     case 'removeCustom': {
       if (!isOwn(action.id)) return refusedBy(EQUIPMENT_RULES.knownCustom)
-      const drop = (ids: readonly EquipmentId[]) => ids.filter((id) => id !== action.id)
+      const drop = (ids: readonly EquipmentId[]) => (ids.includes(action.id) ? ids.filter((id) => id !== action.id) : ids)
+      const dropped = Object.entries(state.needs).map(([key, ids]) => [key, drop(ids)] as const)
       return applied({
         ...state,
         custom: state.custom.filter((c) => c.id !== action.id),
-        gyms: state.gyms.map((g) => ({ ...g, has: drop(g.has) })),
-        needs: Object.fromEntries(Object.entries(state.needs).map(([key, ids]) => [key, drop(ids)])),
+        gyms: mapSame(state.gyms, (g) => {
+          const has = drop(g.has)
+          return has === g.has ? g : { ...g, has }
+        }),
+        needs: dropped.some(([key, ids]) => ids !== state.needs[key]) ? Object.fromEntries(dropped) : state.needs,
       })
     }
     case 'setNeeds': {

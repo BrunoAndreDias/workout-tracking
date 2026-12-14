@@ -153,6 +153,7 @@
 .volume-figure { margin: 0; display: grid; justify-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
 .volume-figure .bm { height: 320px; width: auto; }
 .volume-region { cursor: pointer; fill: color-mix(in srgb, var(--accent) var(--volume), var(--bm-idle)); }
+.volume-uncounted { fill: var(--bm-idle); pointer-events: none; }
 .volume-region[data-untrained] { fill: var(--bm-idle); stroke: var(--under); stroke-dasharray: 2 1.5; stroke-width: 1.2; }
 .bm[data-picked] .bm-region:not([data-selected]) { opacity: 0.25; }
 .volume-region[data-selected] { stroke: var(--ink); stroke-width: 1.4; }

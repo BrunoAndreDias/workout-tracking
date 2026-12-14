@@ -40,6 +40,9 @@ assert(await text(rowOf('Costas'), '.volume-zone') === 'na zona' && await text(r
 assert(await gaps.count() === 0, 'the template trains every group, at least through half sets')
 assert((await back.locator('[data-group="back"]').first().getAttribute('style')).includes('--volume: 100%') && (await front.locator('[data-group="chest"]').first().getAttribute('style')).includes('--volume: 74%'), 'the body shades each group by its sets over the most')
 assert((await front.locator('[data-group="delt-side"]').first().getAttribute('style')).includes('--volume: 57%') && (await back.locator('[data-group="delt-rear"]').first().getAttribute('style')).includes('--volume: 57%'), 'and each delt head by its own sets')
+const fills = (loc) => loc.evaluateAll((els) => els.map((el) => getComputedStyle(el).fill))
+const uncounted = [...(await fills(front.locator('path.bm-region:not([data-group])'))), ...(await fills(back.locator('path.bm-region:not([data-group])')))]
+assert(uncounted.length >= 2 && uncounted.every((f) => f !== 'rgb(0, 0, 0)'), `the adductors and lower back, which count for no group, are painted plain, not black (got ${uncounted.join(', ')})`)
 
 await rowOf('Costas').click()
 assert(await pressed() === 'Costas' && await text(rowOf('Costas'), '.volume-detail') === '10% das séries da semana · Upper · Full body', 'a row picks its group and says its share and days')

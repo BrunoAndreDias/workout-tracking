@@ -34,7 +34,7 @@ function VolumeFigure({ side, sets: setsOf, most, selected, onSelect }: Selectio
       <path className="bm-base" d={HALVES[side].outline} />
       {regions.map(([region, d]) => {
         const group = REGIONS[region].group
-        if (!group) return <path key={region} className="bm-region" d={d} />
+        if (!group) return <path key={region} className="bm-region volume-uncounted" d={d} />
         const n = setsOf.get(group) ?? 0
         const style = n > 0 ? { '--volume': `${Math.round(VOLUME_FLOOR + (n / most) * (100 - VOLUME_FLOOR))}%` } : undefined
         return (

@@ -3,6 +3,7 @@ import { extname, join, normalize } from 'node:path'
 import { endCompressed } from './compress.ts'
 import { decodePath, listener, requestUrl } from './json.ts'
 import type { Endpoint, Listener } from './json.ts'
+import { htmlPolicy, isTrustedHost, SECURITY_HEADERS } from './securityHeaders.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -22,6 +23,11 @@ const isMissing = (e: unknown) => e instanceof Error && 'code' in e && typeof e.
 
 export function staticHandler(distDir: string, api: Endpoint): Listener {
   return listener(async (req, res) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value)
+    if (!isTrustedHost(req.headers.host)) {
+      res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' }).end('O Treino não responde a este nome de servidor.')
+      return
+    }
     const url = requestUrl(req)
     const pathname = url && decodePath(url.pathname)
     if (!url || pathname === null) {
@@ -38,6 +44,7 @@ export function staticHandler(distDir: string, api: Endpoint): Listener {
       const body = await readFile(path)
       const headers: Record<string, string> = { ...CROSS_ORIGIN_ISOLATION, 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }
       if (pathname.startsWith('/assets/')) headers['cache-control'] = 'public, max-age=31536000, immutable'
+      if (extname(path) === '.html') headers['content-security-policy'] = htmlPolicy(body.toString('utf8'))
       endCompressed(req, res, 200, headers, body)
     } catch (e) {
       if (isMissing(e)) {

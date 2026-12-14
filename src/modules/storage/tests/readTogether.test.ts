@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { needsOf } from '../../equipment/equipment.ts'
+import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
 import { readStoresTogether, REFUSED_READ } from '../readTogether.ts'
 import type { StoreTexts } from '../readTogether.ts'
 import { PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
@@ -20,6 +22,8 @@ const SESSIONS_ON_REMO = sessionsText(WORKOUT_SESSIONS_SCHEMA_VERSION, workout('
 const PLAN_ON_REMO: unknown = JSON.parse(JSON.stringify(PEITO).replaceAll(SUPINO, REMO))
 const PLANS_ON_REMO = JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [PLAN_ON_REMO], activePlanId: PEITO.id })
 const NO_PLAN = { plans: [], activePlanId: null }
+
+afterEach(() => void vi.restoreAllMocks())
 
 describe('reading one Store', () => {
   it.each([null, ''])('reads %j as absent and fresh, with nothing to put aside or save', (text) => {
@@ -58,14 +62,34 @@ describe('reading one Store', () => {
     expect(read).toMatchObject({ putAside: [], toSave: [] })
   })
 
-  it('puts a document with two Exercises of one name aside as repaired, gives no read text and saves nothing yet', () => {
+  it.each([
+    ['unreadable for a newer version', sessionsText(newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), { id: 'a' })],
+    ['unreadable for a session that breaks a rule', sessionsText(WORKOUT_SESSIONS_SCHEMA_VERSION, { ...workout('ws-1', SUPINO), exercises: [{ exerciseId: SUPINO, sets: [{ done: true, kg: 10000, reps: 8, rir: null }] }] })],
+  ])('reads sessions as %s: no sessions, put aside and never saved', (_label, text) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const read = readWith({ workoutSessions: text })
+    expect(read.results.workoutSessions).toEqual({ kind: 'unreadable' })
+    expect(read.data.workoutSessions).toEqual([])
+    expect(read).toMatchObject({ putAside: [{ store: 'workoutSessions', text, reason: 'unreadable' }], toSave: [] })
+  })
+
+  it('repairs a blank Exercise name and one named like an earlier one, puts the text aside as repaired, gives no read text and saves nothing yet', () => {
     const text = exercisesText([
-      { id: 'ex-0', name: 'Agachamento' },
-      { id: 'ex-1', name: 'Agachamento' },
+      { id: 'e1', name: ' ' },
+      { id: 'e2', name: 'Supino' },
+      { id: 'e3', name: 'supino' },
     ])
     const read = readWith({ exercises: text })
-    expect(read.data.exercises.map((e) => e.name)).toEqual(['Agachamento', 'Agachamento (2)'])
+    expect(read.data.exercises.map((e) => e.name)).toEqual(['Exercício 1', 'Supino', 'supino (2)'])
     expect(read).toMatchObject({ putAside: [{ store: 'exercises', text, reason: 'repaired' }], toSave: [] })
+    expect(read.readFrom.size).toBe(0)
+  })
+
+  it('reads a Material correction stored under a cased name, as repaired', () => {
+    const text = JSON.stringify({ version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [], activeGymId: null, needs: { 'Supino Reto': ['bench'] } })
+    const read = readWith({ equipment: text })
+    expect(needsOf(read.data.equipment, 'supino reto')).toEqual(['bench'])
+    expect(read).toMatchObject({ putAside: [{ store: 'equipment', text, reason: 'repaired' }], toSave: [] })
     expect(read.readFrom.size).toBe(0)
   })
 

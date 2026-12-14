@@ -4,7 +4,6 @@ import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
-import { needsOf } from '../../equipment/equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
@@ -16,14 +15,14 @@ const BLANK = JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ 
 const REMO = { id: ids.exercise('e4'), name: 'Remo' }
 
 describe('a stored document whose names the app repairs as it reads them', () => {
-  it('reads the repaired names and keeps the stored text aside before saving over it', () => {
+  it('keeps the stored text aside before saving the repaired names over it', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.exercises]: BLANK })
     const page = openOn(storage)
     const read = page.loadAll().exercises
-    expect(read.map((e) => e.name)).toEqual(['Exercício 1', 'Supino', 'supino (2)'])
+    expect(storage.data[STORE_ADDRESS.exercises]).toBe(BLANK)
     expect(page.saveStore('exercises', [...read, REMO])).toBe(true)
     expect(copies(storage.data, STORE_ADDRESS.exercises)).toEqual([BLANK])
-    expect(JSON.parse(storage.data[STORE_ADDRESS.exercises]).exercises.map((e: { name: string }) => e.name)).toEqual(['Exercício 1', 'Supino', 'supino (2)', 'Remo'])
+    expect(JSON.parse(storage.data[STORE_ADDRESS.exercises]).exercises).toEqual([...read, REMO])
   })
 
   it('keeps both texts when an older device writes blank names again after this build repaired them', () => {
@@ -44,12 +43,11 @@ describe('a stored document whose names the app repairs as it reads them', () =>
     expect(Object.keys(storage.data)).toEqual([STORE_ADDRESS.exercises])
   })
 
-  it('reads a correction stored under a cased name without saving the store, and keeps that text aside before the next save', () => {
+  it('leaves a correction stored under a cased name in place as it opens, and keeps that text aside before the next save', () => {
     const cased = JSON.stringify({ version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [], activeGymId: null, needs: { 'Supino Reto': ['bench'] } })
     const storage = memoryStorage({ [STORE_ADDRESS.equipment]: cased })
     const page = openOn(storage)
     const read = page.loadAll().equipment
-    expect(needsOf(read, 'supino reto')).toEqual(['bench'])
     expect(storage.data[STORE_ADDRESS.equipment]).toBe(cased)
     expect(page.saveStore('equipment', { ...read, needs: { ...read.needs, planks: [] } })).toBe(true)
     expect(copies(storage.data, STORE_ADDRESS.equipment)).toEqual([cased])

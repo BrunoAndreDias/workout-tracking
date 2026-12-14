@@ -16,23 +16,21 @@ const copies = (data: Record<string, string>, key: string) => Object.entries(dat
 afterEach(() => void vi.restoreAllMocks())
 
 describe('a stored reference to an Exercise the exercises store does not hold', () => {
-  it('loads the sessions as unreadable: none shown, the text kept aside and left in place, and the miss logged', () => {
+  it('keeps the sessions text aside and in place, and logs the miss', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const storage = memoryStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STORE_ADDRESS.workoutSessions]: SESSIONS })
-    const data = openOn(storage).loadAll()
-    expect(data.workoutSessions).toEqual([])
-    expect(data.exercises).toEqual([SUPINO_EXERCISE])
+    openOn(storage).loadAll()
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([SESSIONS])
     expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(SESSIONS)
     expect(log).toHaveBeenCalledWith('Unknown Exercise in the stored workoutSessions', REMO)
   })
 
-  it('leaves the sessions unread, not copied, when the exercises could not be read', () => {
+  it('names the sessions unread, copies nothing and never saves them, when the exercises could not be read', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const storage = failingStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STORE_ADDRESS.workoutSessions]: SESSIONS })
     storage.failRead(STORE_ADDRESS.exercises, 'always')
     const page = openOn(storage)
-    expect(page.loadAll().workoutSessions).toEqual([])
+    page.loadAll()
     expect(page.unreadStores()).toEqual([STORE_ADDRESS.exercises, STORE_ADDRESS.workoutSessions])
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([])
     expect(page.saveStore('workoutSessions', [])).toBe(false)

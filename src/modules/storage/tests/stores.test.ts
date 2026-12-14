@@ -114,20 +114,13 @@ describe('opening the stores as the app starts', () => {
   const SESSIONS_V3 = JSON.stringify({ version: 3, sessions: [] })
   const EXERCISES_TEXT = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":"x1","name":"Supino"}]}`
 
-  it('reports the stores read from an older version, and only those', () => {
+  it('writes each migrated store at the current version and leaves every other store as it was, an unreadable one included', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V3, [STORE_ADDRESS.exercises]: EXERCISES_TEXT, [STORE_ADDRESS.equipment]: '{' })
-    const page = openOn(storage)
-    const opened = page.openAll()
-    expect(opened.toSave).toEqual(['workoutSessions'])
-    expect(opened.data).toEqual({ ...openOn(memoryStorage({})).loadAll(), exercises: [{ id: 'x1', name: 'Supino' }], equipment: freshEquipment() })
-  })
-
-  it('writes each migrated store at the current version and leaves every other store as it was', () => {
-    const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V3, [STORE_ADDRESS.exercises]: EXERCISES_TEXT })
     const page = openOn(storage)
     saveOpened(page)
     expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [] }))
     expect(storage.data[STORE_ADDRESS.exercises]).toBe(EXERCISES_TEXT)
+    expect(storage.data[STORE_ADDRESS.equipment]).toBe('{')
     expect(Object.keys(storage.data).filter((key) => key.includes(':migrated:'))).toHaveLength(1)
   })
 

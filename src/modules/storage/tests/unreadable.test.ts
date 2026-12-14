@@ -29,19 +29,11 @@ describe('an unreadable stored document', () => {
     expect(storage.data[key]).toBe(raw)
   })
 
-  it('a newer sessions document loads as no sessions and its raw text survives', () => {
-    const raw = JSON.stringify({ version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [{ id: 'a' }] })
-    const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: raw })
-    const page = openOn(storage)
-    expect(page.loadAll().workoutSessions).toEqual([])
-    expect(copies(storage.data, STORE_ADDRESS.workoutSessions).map(([, v]) => v)).toEqual([raw])
-  })
-
   it('a sessions document with a session that breaks a rule logs the rule once as it loads', () => {
     const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [{ exerciseId: 'e1', sets: [{ done: true, kg: 10000, reps: 8, rir: null }] }] }
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] }) })
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(openOn(storage).loadAll().workoutSessions).toEqual([])
+    openOn(storage).loadAll()
     expect(log.mock.calls).toEqual([['Storage refused the stored Workout Sessions', 'kg are 0 to 9999, or none']])
   })
 

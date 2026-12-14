@@ -7,8 +7,8 @@ import { fullStorage } from '../testing.ts'
 import { parsed } from './backupFixtures.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
 import { PUSH_PULL_EXERCISES, pushPullPlans } from '../../workout-plan/testing.ts'
-import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
+import type { AppData, StoreName } from '../session.ts'
 
 const V6_PLANS = 6
 const PLANS_V6 = JSON.stringify(pushPullPlans(V6_PLANS))
@@ -25,14 +25,18 @@ const stored = () => memoryStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STOR
 
 const openAndSave = (storage: BrowserStorage) => saveOpened(openOn(storage))
 
+function serialized<N extends StoreName>(name: N, data: AppData): string {
+  const fresh = memoryStorage({})
+  openOn(fresh).saveStore(name, data[name])
+  return fresh.data[STORE_ADDRESS[name]]
+}
+
 describe('opening Push and Pull plans stored before version 7', () => {
   it('saves the plans as Upper and Lower and the Exercises they add, keeping both old texts aside first, and leaves the sessions as they were', () => {
     const storage = stored()
     const { data } = openAndSave(storage)
-    const plans = JSON.parse(storage.data[STORE_ADDRESS.workoutPlans])
-    expect(plans.version).toBe(WORKOUT_PLANS_SCHEMA_VERSION)
-    expect(plans.plans[0].blocks[0].days.map((d: { name: string }) => d.name)).toEqual(['Upper', 'Lower', 'Full body'])
-    expect(JSON.parse(storage.data[STORE_ADDRESS.exercises]).exercises).toEqual(data.exercises)
+    expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(serialized('workoutPlans', data))
+    expect(storage.data[STORE_ADDRESS.exercises]).toBe(serialized('exercises', data))
     expect(copies(storage.data, STORE_ADDRESS.workoutPlans)).toEqual([PLANS_V6])
     expect(copies(storage.data, STORE_ADDRESS.exercises)).toEqual([EXERCISES])
     expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(SESSIONS)
@@ -47,14 +51,15 @@ describe('opening Push and Pull plans stored before version 7', () => {
     expect(copies(storage.data, STORE_ADDRESS.exercises)).toEqual([EXERCISES])
   })
 
-  it('converts again when a device on an older build writes its version 6 plans after this build converted them, adding no Exercise twice', () => {
+  it('converts again when a device on an older build writes its version 6 plans after this build converted them, keeping both plans texts and the saved Exercises', () => {
     const storage = stored()
-    const first = openAndSave(storage)
+    openAndSave(storage)
+    const savedExercises = storage.data[STORE_ADDRESS.exercises]
     const olderDevice = JSON.stringify({ ...pushPullPlans(V6_PLANS), activePlanId: 'quatro' })
     storage.data[STORE_ADDRESS.workoutPlans] = olderDevice
     const again = openAndSave(storage)
-    expect(again.data.exercises).toEqual(first.data.exercises)
-    expect(again.data.workoutPlans.plans).toEqual(first.data.workoutPlans.plans)
+    expect(storage.data[STORE_ADDRESS.exercises]).toBe(savedExercises)
+    expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(serialized('workoutPlans', again.data))
     expect(copies(storage.data, STORE_ADDRESS.workoutPlans).toSorted()).toEqual([PLANS_V6, olderDevice].toSorted())
   })
 
@@ -65,7 +70,9 @@ describe('opening Push and Pull plans stored before version 7', () => {
     expect(storage.data[STORE_ADDRESS.exercises]).toBe(EXERCISES)
     expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_V6)
     storage.refuse = () => false
-    expect(openAndSave(storage).data.workoutPlans.plans[0].blocks[0].days[0].name).toBe('Upper')
+    const { data } = openAndSave(storage)
+    expect(storage.data[STORE_ADDRESS.exercises]).toBe(serialized('exercises', data))
+    expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(serialized('workoutPlans', data))
   })
 
   it('converts a Backup whose plans are version 6 the same way, before it is applied', () => {

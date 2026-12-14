@@ -25,9 +25,9 @@ async function serve() {
   const server = createServer(staticHandler(dist, async (_req, res) => void res.writeHead(204).end()))
   const { port } = await listenOnFreePort(server)
   close = () => server.close()
-  return (path: string) =>
+  return (path: string, headers: Record<string, string> = {}) =>
     new Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: string }>((resolve, reject) => {
-      request({ host: '127.0.0.1', port, path }, (res) => {
+      request({ host: '127.0.0.1', port, path, headers }, (res) => {
         let body = ''
         res.setEncoding('utf8')
         res.on('data', (chunk: string) => (body += chunk))
@@ -77,5 +77,21 @@ describe('static files', () => {
     for (const path of ['/', '/assets/index-abc123.js']) {
       expect((await get(path)).headers).toMatchObject({ 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' })
     }
+  })
+
+  it('sends the security headers on pages, assets and API replies', async () => {
+    const get = await serve()
+    for (const path of ['/', '/assets/index-abc123.js', '/api/stores', '/nope.js']) {
+      const { headers } = await get(path)
+      expect(headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+      expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
+    }
+  })
+
+  it('refuses a request named for another site, as a DNS-rebinding page would send', async () => {
+    const get = await serve()
+    expect((await get('/', { host: 'evil.example:4173' })).status).toBe(403)
+    expect((await get('/api/stores', { host: 'evil.example' })).status).toBe(403)
+    expect((await get('/', { host: 'goku.tailf7cd1f.ts.net' })).status).toBe(200)
   })
 })

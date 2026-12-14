@@ -35,7 +35,7 @@ deploy() {
   }
 
   SNAP=$BACKUPS/treino-predeploy-$(date +%Y%m%d-%H%M%S).sqlite
-  node --no-warnings -e 'new (require("node:sqlite").DatabaseSync)(process.argv[1]).exec(`VACUUM INTO '"'"'${process.argv[2]}'"'"'`)' "$DB" "$SNAP"
+  (umask 077 && node --no-warnings -e 'new (require("node:sqlite").DatabaseSync)(process.argv[1]).prepare("VACUUM INTO ?").run(process.argv[2])' "$DB" "$SNAP")
   ls -1t "$BACKUPS"/treino-predeploy-*.sqlite | tail -n +6 | xargs rm -f
 
   rm -rf "$APP.old"

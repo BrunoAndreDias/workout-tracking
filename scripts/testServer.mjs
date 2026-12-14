@@ -87,7 +87,7 @@ async function launch({ cwd, chosen, mode, env, dbDir, detach, timeoutMs }) {
   const url = `http://127.0.0.1:${chosen}/`
   const [command, args] = serve
     ? ['node', ['server/serve.ts']]
-    : [viteBin(cwd), [...TEST_CONFIG, '--port', chosen, '--strictPort', '--host', '127.0.0.1']]
+    : [viteBin(cwd), [...TEST_CONFIG, '--port', chosen, '--strictPort', '--host', '127.0.0.1', '--bypass-lock']]
   const output = detach ? logFile(join(dbDir, `${mode}.log`)) : piped()
   const server = spawn(command, args, { cwd, stdio: ['ignore', ...output.stdio], detached: true, env: serve ? { ...env, PORT: chosen, HOST: '127.0.0.1', NODE_NO_WARNINGS: '1' } : env })
   output.attach(server)

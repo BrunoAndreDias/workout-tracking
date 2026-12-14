@@ -1,4 +1,4 @@
-import { exerciseMisses, migratedAcrossStores, readStoredDocument } from '../../storage/storedDocument.ts'
+import { readStoresTogether } from '../../storage/readTogether.ts'
 import type { Exercise, WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 import type { StoredDocuments } from './rows.ts'
 
@@ -10,24 +10,12 @@ interface ReadStores {
 
 const LABEL = { exercises: 'Exercises', workoutPlans: 'Workout Plans', workoutSessions: 'Workout Sessions' } as const
 
-function read<N extends keyof typeof LABEL>(name: N, text: string | null) {
-  const stored = readStoredDocument(name, text)
-  switch (stored.kind) {
-    case 'absent':
-    case 'retired':
-      return { value: stored.value, doc: undefined }
-    case 'read':
-      return { value: stored.value, doc: stored.doc }
-    case 'unreadable':
-      throw new Error(`the stored ${LABEL[name]} could not be read`)
-  }
-}
-
 export function readStores(docs: StoredDocuments): ReadStores {
-  const plans = read('workoutPlans', docs.workoutPlans)
-  const stores = { exercises: read('exercises', docs.exercises).value, workoutPlans: plans.value, workoutSessions: read('workoutSessions', docs.workoutSessions).value }
-  const [miss] = exerciseMisses(stores)
-  if (miss !== undefined) throw new Error(`the stored ${LABEL[miss.store]} name an unknown Exercise: ${miss.id}`)
-  const { exercises, workoutPlans, workoutSessions } = migratedAcrossStores(stores, plans.doc) ?? stores
-  return { exercises, plans: workoutPlans, sessions: workoutSessions }
+  const { data, results } = readStoresTogether({ ...docs, equipment: null, settings: null })
+  for (const name of ['workoutPlans', 'exercises', 'workoutSessions'] as const) if (results[name].kind === 'unreadable') throw new Error(`the stored ${LABEL[name]} could not be read`)
+  for (const name of ['workoutPlans', 'workoutSessions'] as const) {
+    const result = results[name]
+    if (result.kind === 'unknownExercise') throw new Error(`the stored ${LABEL[name]} name an unknown Exercise: ${result.id}`)
+  }
+  return { exercises: data.exercises, plans: data.workoutPlans, sessions: data.workoutSessions }
 }

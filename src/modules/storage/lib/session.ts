@@ -5,15 +5,21 @@ import type { DeviceAddress, StoreAddress } from '../addresses.ts'
 import { exportBackupFrom, restoreBackup } from './backup.ts'
 import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import { mapStores, migratedAcrossStores, readStoreFrom, serializeStore, storeDef, STORE_NAMES, STORES, exerciseMisses, withoutStores } from './stores.ts'
-import { expectPresent } from '../../../domain/expectPresent.ts'
-import type { AppData, OpenedStores, StoreDef, StoreName, StoreRead } from './stores.ts'
+import { serializeStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import type { AppData, StoreDef, StoreName } from './stores.ts'
+import { readStoresTogether, REFUSED_READ } from './readTogether.ts'
+import type { StoredText } from './readTogether.ts'
+
+interface OpenedStores {
+  readonly data: AppData
+  readonly toSave: readonly StoreName[]
+}
 
 export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'unreadStores' | 'subscribe'> {
   readonly openAll: () => OpenedStores
   readonly loadAll: () => AppData
   readonly saveStore: <N extends StoreName>(name: N, value: AppData[N]) => boolean
-  readonly saveMigrated: (opened: OpenedStores) => readonly StoreName[]
+  readonly saveStores: (data: AppData, names: Iterable<StoreName>) => readonly StoreName[]
   readonly saveDeviceValue: (address: DeviceAddress, text: string) => boolean
   readonly storeLabel: (address: StoreAddress) => string
   readonly exportBackup: (now: Date) => Exported
@@ -31,35 +37,17 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     else uncopied.set(address, { text, reason })
   }
 
-  interface Opened<T> {
-    readonly value: T
-    readonly migrated: boolean
-    readonly failed: boolean
-    readonly text: string | null
-    readonly doc: unknown
-  }
-
-  function readStore<T>(def: StoreDef<T>): Opened<T> {
-    const read: StoreRead<T> = readStoreFrom(storage, def)
-    if (read.kind === 'failed') {
-      warning.reportUnread(def.address)
-      return { value: def.fresh(), migrated: false, failed: true, text: null, doc: undefined }
+  function readText(address: StoreAddress): StoredText {
+    let text: string | null
+    try {
+      text = storage.getItem(address)
+    } catch (error) {
+      refusedByStorage(error)
+      warning.reportUnread(address)
+      return REFUSED_READ
     }
-    uncopied.delete(def.address)
-    switch (read.kind) {
-      case 'absent':
-        return { value: read.value, migrated: false, failed: false, text: null, doc: undefined }
-      case 'retired':
-      case 'unreadable':
-        keepCopy(def.address, read.text, 'unreadable')
-        return { value: def.fresh(), migrated: false, failed: false, text: null, doc: undefined }
-      case 'read': {
-        if (read.migrated) keepCopy(def.address, read.text, 'migrated')
-        else if (read.repaired) keepCopy(def.address, read.text, 'repaired')
-        else if (typeof read.value === 'object' && read.value !== null) readFrom.set(read.value, read.text)
-        return { value: read.value, migrated: read.migrated, failed: false, text: read.text, doc: read.doc }
-      }
-    }
+    uncopied.delete(address)
+    return text
   }
 
   function keepCopyAndRead(address: StoreAddress): { text: string | null } | null {
@@ -98,37 +86,36 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
   const saveStore = <N extends StoreName>(name: N, value: AppData[N]): boolean => save(storeDef(name), value)
 
   function openAll(): OpenedStores {
-    const migrated = new Set<StoreName>()
-    const texts = new Map<StoreName, string>()
-    let plansDoc: unknown
-    let exercisesFailed = false
-    const read = mapStores((name, def) => {
-      const opened = readStore(def)
-      if (opened.migrated) migrated.add(name)
-      if (opened.text !== null) texts.set(name, opened.text)
-      if (name === 'exercises') exercisesFailed = opened.failed
-      if (name === 'workoutPlans') plansDoc = opened.doc
-      return opened.value
+    const read = readStoresTogether({
+      exercises: readText(STORES.exercises.address),
+      workoutPlans: readText(STORES.workoutPlans.address),
+      workoutSessions: readText(STORES.workoutSessions.address),
+      equipment: readText(STORES.equipment.address),
+      settings: readText(STORES.settings.address),
     })
-    const misses = exerciseMisses(read)
-    for (const { store, id } of misses) {
-      migrated.delete(store)
-      if (exercisesFailed) {
-        warning.reportUnread(STORES[store].address)
-        continue
-      }
-      console.error(`Unknown Exercise in the stored ${store}`, id)
-      keepCopy(STORES[store].address, expectPresent(texts.get(store)), 'unreadable')
+    for (const name of STORE_NAMES) {
+      const result = read.results[name]
+      if (result.kind === 'unread') warning.reportUnread(STORES[name].address)
+      if (result.kind === 'unknownExercise') console.error(`Unknown Exercise in the stored ${name}`, result.id)
     }
-    const data = withoutStores(read, misses)
-    const across = migratedAcrossStores(data, plansDoc)
-    if (across === null) return { data, migrated: [...migrated] }
-    if (across.exercises !== data.exercises) {
-      const exercisesText = texts.get('exercises')
-      if (exercisesText !== undefined) keepCopy(STORES.exercises.address, exercisesText, 'migrated')
-      migrated.add('exercises')
+    for (const { store, text, reason } of read.putAside) keepCopy(STORES[store].address, text, reason)
+    for (const [name, text] of read.readFrom) {
+      const value = read.data[name]
+      if (typeof value === 'object' && value !== null) readFrom.set(value, text)
     }
-    return { data: across, migrated: [...migrated] }
+    return { data: read.data, toSave: read.toSave }
+  }
+
+  function saveStores(data: AppData, names: Iterable<StoreName>): readonly StoreName[] {
+    const wanted = new Set(names)
+    const unsaved: StoreName[] = []
+    const saveOne = <N extends StoreName>(name: N): void => {
+      if (!wanted.has(name)) return
+      const waitsForExercises = unsaved.includes('exercises') && (name === 'workoutPlans' || name === 'workoutSessions')
+      if (waitsForExercises || !saveStore(name, data[name])) unsaved.push(name)
+    }
+    STORE_NAMES.forEach(saveOne)
+    return unsaved
   }
 
   const loadAll = (): AppData => openAll().data
@@ -140,11 +127,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     openAll,
     loadAll,
     saveStore,
-    saveMigrated({ data, migrated }) {
-      const inOrder = STORE_NAMES.filter((name) => migrated.includes(name))
-      const refused = inOrder.findIndex((name) => !saveStore(name, data[name]))
-      return refused === -1 ? [] : inOrder.slice(refused)
-    },
+    saveStores,
     saveDeviceValue: (address, text) => saveItem(warning, storage, address, text, address),
     storeLabel: (address) => LABELS.get(address) ?? address,
     exportBackup: (now) => exportBackupFrom(storage, now),

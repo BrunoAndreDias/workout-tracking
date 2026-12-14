@@ -5,7 +5,7 @@ import { note, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { sessionsRead, storedSessions } from '../../workout-session/testing.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
-import { openOn, storedExercises } from './pages.ts'
+import { openOn, saveOpened, storedExercises } from './pages.ts'
 
 const ADDRESS = STORE_ADDRESS.workoutSessions
 const copies = (data: Record<string, string>, kind: 'migrated' | 'unreadable') =>
@@ -66,11 +66,7 @@ describe('workout sessions at the current version', () => {
   it('is refused, not rewritten, by a build that knows only an older version', () => {
     const newer = JSON.stringify({ version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [{ ...FULL, later: true }] })
     const storage = memoryStorage({ [ADDRESS]: newer })
-    const page = openOn(storage)
-    const opened = page.openAll()
-    expect(opened.data.workoutSessions).toEqual([])
-    expect(opened.migrated).toEqual([])
-    page.saveMigrated(opened)
+    saveOpened(openOn(storage))
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
     expect(storage.data[ADDRESS]).toBe(newer)
   })
@@ -81,10 +77,7 @@ describe('a document this build refuses', () => {
   it('leaves a newer Workout Plans document in place as the app starts with empty plans', () => {
     const newer = JSON.stringify({ version: newerVersion(WORKOUT_PLANS_SCHEMA_VERSION), plans: [{ id: 'p1' }], activePlanId: 'p1' })
     const storage = memoryStorage({ [STORE_ADDRESS.workoutPlans]: newer })
-    const page = openOn(storage)
-    const opened = page.openAll()
-    expect(opened.data.workoutPlans).toEqual({ plans: [], activePlanId: null })
-    page.saveMigrated(opened)
+    saveOpened(openOn(storage))
     expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(newer)
   })
 

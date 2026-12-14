@@ -66,6 +66,16 @@ describe('exporting and parsing a Backup', () => {
       'A cópia de segurança está danificada: os dados de planos de treino não são válidos. Não foi alterado nada.',
     ],
     [
+      'Workout Plans older than version 5',
+      { app: 'workout-tracking', version: 1, stores: { workoutPlans: { version: 4, plans: [], activePlanId: null } } },
+      'A cópia de segurança está danificada: os dados de planos de treino não são válidos. Não foi alterado nada.',
+    ],
+    [
+      'an invalid store before one that names an Exercise it lacks',
+      { app: 'workout-tracking', version: 1, stores: { workoutPlans: { version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [PEITO], activePlanId: PEITO.id }, settings: { version: SETTINGS_SCHEMA_VERSION, rest: {}, sound: true } } },
+      'A cópia de segurança está danificada: os dados de definições não são válidos. Não foi alterado nada.',
+    ],
+    [
       'a rest length off the 15 s step',
       { app: 'workout-tracking', version: 1, stores: { settings: { version: SETTINGS_SCHEMA_VERSION, rest: { main: 100, secondary: 120, isolation: 90, abs: 60 }, sound: true } } },
       'A cópia de segurança está danificada: os dados de definições não são válidos. Não foi alterado nada.',

@@ -5,6 +5,7 @@ import { defaultBlockName, resolveExercise } from '../../../domain/names.ts'
 import { DEFAULT_SETS, forSplit, mapDays, ROLE_REPS, ROLE_WEEKS, withPlan } from '../../../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../../../domain/types.ts'
 import type { BlockOf, Exercise, ExerciseRun, PlannedExercise, PlanOf, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
+import { mapSame } from '../../../domain/mapSame.ts'
 import { addCardio, removeCardio, setCardioMinutes } from './cardio.ts'
 import { mapBlocks } from './blocks.ts'
 import { brokenPlanRule, PLAN_RULES } from './check.ts'
@@ -105,18 +106,27 @@ function newPlan(change: Extract<PlanChange, { type: 'createPlan' }>, name: stri
 }
 
 function updatePlan(state: PlansAndExercises, planId: WorkoutPlanId, fn: PlanFn): PlansAndExercises {
-  return { ...state, plans: state.plans.map((p) => (p.id === planId ? withPlan(p, fn) : p)) }
+  const plans = mapSame(state.plans, (p) => (p.id === planId ? withPlan(p, fn) : p))
+  return plans === state.plans ? state : { ...state, plans }
 }
 
 function updateBlock(state: PlansAndExercises, planId: WorkoutPlanId, blockId: WorkoutBlockId, fn: BlockFn): PlansAndExercises {
-  return updatePlan(state, planId, (p) => ({ ...p, blocks: mapBlocks(p.blocks, (b) => (b.id === blockId ? fn(b) : b)) }))
+  return updatePlan(state, planId, (p) => {
+    const blocks = mapBlocks(p.blocks, (b) => (b.id === blockId ? fn(b) : b))
+    return blocks === p.blocks ? p : { ...p, blocks }
+  })
 }
 
 type DayFn = (day: WorkoutDay) => WorkoutDay
 type FreshRuns = (runs: readonly ExerciseRun[]) => readonly ExerciseRun[]
 
+function withDays<S extends Split>(block: BlockOf<S>, fn: DayFn): BlockOf<S> {
+  const days = mapDays(block, fn)
+  return days === block.days ? block : { ...block, days }
+}
+
 function updateBlockDays(state: PlansAndExercises, planId: WorkoutPlanId, blockId: WorkoutBlockId, fn: DayFn, fresh: FreshRuns): PlansAndExercises {
-  return updateBlock(state, planId, blockId, (b) => syncRuns({ ...b, days: mapDays(b, fn) }, fresh(b.runs)))
+  return updateBlock(state, planId, blockId, (b) => syncRuns(withDays(b, fn), fresh(b.runs)))
 }
 
 const onDay =
@@ -125,7 +135,7 @@ const onDay =
     d.id === dayId ? fn(d) : d
 
 const updateDay = (state: PlansAndExercises, { planId, blockId, dayId }: DayAddress, fn: DayFn): PlansAndExercises =>
-  updateBlock(state, planId, blockId, (b) => ({ ...b, days: mapDays(b, onDay(dayId, fn)) }))
+  updateBlock(state, planId, blockId, (b) => withDays(b, onDay(dayId, fn)))
 
 interface ExerciseIn {
   readonly planId: WorkoutPlanId
@@ -146,7 +156,28 @@ function bringIn(state: PlansAndExercises, change: ExerciseIn, days: (id: Exerci
   }
 }
 
-const swapIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) => ({ ...day, exercises: day.exercises.map((p) => (p.exerciseId === exerciseId ? { ...p, exerciseId: newId } : p)) })
+const swapIn =
+  (exerciseId: ExerciseId, newId: ExerciseId): DayFn =>
+  (day) => {
+    const exercises = mapSame(day.exercises, (p) => (p.exerciseId === exerciseId && p.exerciseId !== newId ? { ...p, exerciseId: newId } : p))
+    return exercises === day.exercises ? day : { ...day, exercises }
+  }
+
+const samePlanned = (a: PlannedExercise, b: PlannedExercise): boolean => a.exerciseId === b.exerciseId && a.role === b.role && a.sets === b.sets && a.reps.min === b.reps.min && a.reps.max === b.reps.max
+
+const settingPlanned =
+  (planned: PlannedExercise): DayFn =>
+  (day) => {
+    const exercises = mapSame(day.exercises, (p) => (p.exerciseId === planned.exerciseId && !samePlanned(p, planned) ? planned : p))
+    return exercises === day.exercises ? day : { ...day, exercises }
+  }
+
+const settingRun =
+  (exerciseId: ExerciseId, fn: (run: ExerciseRun) => ExerciseRun) =>
+  <S extends Split>(block: BlockOf<S>): BlockOf<S> => {
+    const runs = mapSame(block.runs, (r) => (r.exerciseId === exerciseId ? fn(r) : r))
+    return runs === block.runs ? block : { ...block, runs }
+  }
 
 const replaceIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
   day.exercises.some((p) => p.exerciseId === newId) ? withoutExercise(day, exerciseId) : swapIn(exerciseId, newId)(day)
@@ -174,28 +205,32 @@ function applyChange(state: PlansAndExercises, change: PlanChange): Applied {
       const made = newPlan(change, change.name.trim(), state.exercises)
       return made ? applied({ ...state, exercises: made.exercises, plans: [...state.plans, made.plan], activePlanId: change.planId }) : refusedBy(EXERCISE_ID_TAKEN)
     }
-    case 'renamePlan':
-      return applied(updatePlan(state, change.planId, (p) => ({ ...p, name: change.name.trim() })))
+    case 'renamePlan': {
+      const name = change.name.trim()
+      return applied(updatePlan(state, change.planId, (p) => (p.name === name ? p : { ...p, name })))
+    }
     case 'deletePlan': {
       const plans = state.plans.filter((p) => p.id !== change.planId)
       const activePlanId = state.activePlanId === change.planId ? (plans[0]?.id ?? null) : state.activePlanId
       return applied({ ...state, plans, activePlanId })
     }
     case 'activatePlan':
-      return applied({ ...state, activePlanId: change.planId })
+      return applied(state.activePlanId === change.planId ? state : { ...state, activePlanId: change.planId })
     case 'addBlock':
       return applied(updatePlan(state, change.planId, addBlock(change.blockId, change.copyOf)))
-    case 'renameBlock':
-      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, name: change.name.trim() })))
+    case 'renameBlock': {
+      const name = change.name.trim()
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => (b.name === name ? b : { ...b, name })))
+    }
     case 'setBlockWeeks':
-      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, weeks: change.weeks })))
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => (b.weeks === change.weeks ? b : { ...b, weeks: change.weeks })))
     case 'setBlockLight':
-      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, light: change.light })))
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => (b.light === change.light ? b : { ...b, light: change.light })))
     case 'removeBlock':
       if (onlyBlock(state, change.planId, change.blockId)) return refusedBy(PLAN_RULES.aBlock)
       return applied(updatePlan(state, change.planId, removeBlock(change.blockId)))
     case 'setCycleStart':
-      return applied(updatePlan(state, change.planId, (p) => ({ ...p, start: { blockId: change.blockId, since: change.since } })))
+      return applied(updatePlan(state, change.planId, (p) => (p.start?.blockId === change.blockId && p.start.since === change.since ? p : { ...p, start: { blockId: change.blockId, since: change.since } })))
     case 'addPlannedExercise':
       return bringIn(
         state,
@@ -208,15 +243,16 @@ function applyChange(state: PlansAndExercises, change: PlanChange): Applied {
     case 'swapExerciseRun':
       return bringIn(state, change, (id) => replaceIn(change.exerciseId, id), swappedRun(change.exerciseId, change.today))
     case 'setExerciseRunWeeks':
-      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, runs: b.runs.map((r) => (r.exerciseId === change.exerciseId ? { ...r, weeks: change.weeks } : r)) })))
+      return applied(updateBlock(state, change.planId, change.blockId, settingRun(change.exerciseId, (r) => (r.weeks === change.weeks ? r : { ...r, weeks: change.weeks }))))
     case 'extendExerciseRun': {
-      const extend = (r: ExerciseRun): ExerciseRun => ({ ...r, weeks: change.weeks, since: change.restart ? change.today : r.since })
-      return applied(updateBlock(state, change.planId, change.blockId, (b) => ({ ...b, runs: b.runs.map((r) => (r.exerciseId === change.exerciseId ? extend(r) : r)) })))
+      const extend = (r: ExerciseRun): ExerciseRun => {
+        const since = change.restart ? change.today : r.since
+        return r.weeks === change.weeks && r.since === since ? r : { ...r, weeks: change.weeks, since }
+      }
+      return applied(updateBlock(state, change.planId, change.blockId, settingRun(change.exerciseId, extend)))
     }
-    case 'setPlannedExercise': {
-      const set = onDay(change.dayId, (d) => ({ ...d, exercises: d.exercises.map((p) => (p.exerciseId === change.planned.exerciseId ? change.planned : p)) }))
-      return applied(updateBlockDays(state, change.planId, change.blockId, set, noFreshRuns))
-    }
+    case 'setPlannedExercise':
+      return applied(updateBlockDays(state, change.planId, change.blockId, onDay(change.dayId, settingPlanned(change.planned)), noFreshRuns))
     case 'removePlannedExercise':
       return applied(updateBlockDays(state, change.planId, change.blockId, onDay(change.dayId, (d) => withoutExercise(d, change.exerciseId)), noFreshRuns))
     case 'addPlannedCardio':

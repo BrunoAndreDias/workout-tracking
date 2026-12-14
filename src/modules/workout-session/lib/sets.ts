@@ -15,11 +15,17 @@ function changeAt(sets: Sets, index: number, fn: (set: LoggedSet) => LoggedSet):
 }
 
 export function setKg(sets: Sets, index: number, kg: number | null): Edited<Sets> {
-  return changeAt(sets, index, (s) => ({ ...s, kg: kg === null ? null : roundKg(kg) }))
+  return changeAt(sets, index, (s) => {
+    const rounded = kg === null ? null : roundKg(kg)
+    return s.kg === rounded ? s : { ...s, kg: rounded }
+  })
 }
 
 export function setReps(sets: Sets, index: number, reps: number | null): Edited<Sets> {
-  return changeAt(sets, index, (s): LoggedSet => (s.done && reps !== null ? { ...s, reps } : { ...s, done: false, reps }))
+  return changeAt(sets, index, (s): LoggedSet => {
+    if (s.done && reps !== null) return s.reps === reps ? s : { ...s, reps }
+    return !s.done && s.reps === reps ? s : { ...s, done: false, reps }
+  })
 }
 
 export function tapRir(sets: Sets, index: number, rir: number): Edited<Sets> {

@@ -130,7 +130,7 @@ _Avoid_: Rep set, entry; "filled" for done; superset (not a stored concept: Exer
 **Exercise RIR** (RIR do exercício):
 One optional RIR, 0 to 5 or more, that a session Exercise holds for every set of it with none of its own, done sets included, and that counts as logged for the Suggested Target ([ADR-0062](docs/adr/0062-an-exercise-rir-counts-as-logged.md)).
 Every Exercise of the session that is open, any with a pending set and the one whose last set was just ticked, shows it on a round button by its name; that one stays open until a set of another Exercise is ticked.
-Pressing the button grows it into a dial: 0 to 5+ clockwise from bottom-left to bottom-right, with "— nenhum" at the bottom centre, which clears it; the direction of the drag picks, letting go saves, and a press with no movement changes nothing.
+Pressing the button grows it into a dial: 0 to 5+ clockwise from bottom-left to bottom-right, with "— nenhum" at the bottom centre, which clears it; the direction of the drag picks, letting go saves, and a press with no movement or a quick flick, as when scrolling past it, changes nothing.
 Values inside the RIR Target are green.
 Clearing it leaves every set's own RIR in place.
 _Avoid_: Session RIR (there is none)

@@ -23,6 +23,20 @@ export function dialChoice(dx: number, dy: number, rirs: readonly number[]): Dia
   return gap('clear') < gap(nearest) ? 'clear' : rirs[nearest]
 }
 
+const MIN_HOLD_MS = 200
+const FLICK_PX_PER_MS = 1
+const STILL_BEFORE_RELEASE_MS = 80
+
+export interface Motion {
+  readonly pressedAt: number
+  readonly fastAt: number | null
+}
+
+export const isFast = (distance: number, ms: number): boolean => distance / Math.max(ms, 1) > FLICK_PX_PER_MS
+
+export const isFlick = (motion: Motion, releasedAt: number): boolean =>
+  releasedAt - motion.pressedAt < MIN_HOLD_MS || (motion.fastAt !== null && releasedAt - motion.fastAt < STILL_BEFORE_RELEASE_MS)
+
 const clamp = (n: number, low: number, high: number) => (high < low ? (low + high) / 2 : Math.min(Math.max(n, low), high))
 
 export const dialCentre = (x: number, y: number, width: number, height: number): { readonly x: number; readonly y: number } => ({

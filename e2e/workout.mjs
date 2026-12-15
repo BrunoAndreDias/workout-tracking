@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, pressRir, readStored, reloadApp, rollRir, SHOTS, toIsoDate, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, flickRir, openWorkoutTab, pressRir, readStored, reloadApp, rollRir, SHOTS, toIsoDate, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: false, expectErrors: [] })
@@ -151,6 +151,13 @@ assert(JSON.stringify(await circles(supino)) === '["1:exercise","1:exercise","1:
 await rollRir(page, supino.getByRole('button', { name: 'RIR da série 2 de Supino' }), 0, null)
 await rollRir(page, supino.getByRole('button', { name: 'RIR da série 3 de Supino' }), 'clear', null)
 assert(JSON.stringify(await circles(supino)) === '["1:exercise","0:own","1:exercise","1:exercise"]', `a set’s own RIR wins, and = exercício on a set with none changes nothing (got ${JSON.stringify(await circles(supino))})`)
+const storedRirs = async () => JSON.stringify((await readStored(page)).workoutSessions)
+const beforeFlicks = await storedRirs()
+await flickRir(page, supino.getByRole('button', { name: 'RIR da série 2 de Supino' }), 'clear')
+await flickRir(page, supino.getByRole('button', { name: 'RIR da série 3 de Supino' }), 2)
+await flickRir(page, supino.getByRole('button', { name: 'RIR de Supino' }), 'clear')
+await flickRir(page, ohpRir, 2)
+assert(await storedRirs() === beforeFlicks && JSON.stringify(await circles(supino)) === '["1:exercise","0:own","1:exercise","1:exercise"]' && await ohpRir.textContent() === '3', 'a fast flick that starts on a circle or an Exercise RIR button, up or down, changes nothing stored')
 await rollRir(page, supino.getByRole('button', { name: 'RIR da série 2 de Supino' }), 'clear', null)
 await rollRir(page, ohpRir, 'clear', null)
 assert(JSON.stringify(await circles(supino)) === '["1:exercise","1:exercise","1:exercise","1:exercise"]' && await ohpRir.textContent() === 'RIR', '= exercício drops a set’s own RIR, and — nenhum clears the Exercise RIR')

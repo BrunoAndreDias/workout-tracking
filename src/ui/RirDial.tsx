@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { DIAL_RADIUS, dialAngle, dialCentre, dialChoice } from './rirDial.ts'
-import type { DialChoice } from './rirDial.ts'
+import { DIAL_RADIUS, dialAngle, dialCentre, dialChoice, isFast, isFlick } from './rirDial.ts'
+import type { DialChoice, Motion } from './rirDial.ts'
 
 interface DialRir {
   readonly rir: number
@@ -21,12 +21,13 @@ interface Props {
   onPick: (rir: number | null) => void
 }
 
-interface Pressed {
+interface Pressed extends Motion {
   readonly pointerId: number
   readonly x: number
   readonly y: number
   readonly centre: { readonly x: number; readonly y: number }
   readonly choice: DialChoice | null
+  readonly last: { readonly t: number; readonly x: number; readonly y: number }
 }
 
 const rirText = (rir: number, top: number) => (rir >= top ? `${top}+` : String(rir))
@@ -38,27 +39,30 @@ export function RirDialButton({ className, label, text, value, start, dial, clea
   const top = rirs[rirs.length - 1]
   const shown: DialChoice = pressed?.choice ?? Math.min(value ?? start, top)
   const hold = (next: Pressed | null) => {
+    const shownChanged = next?.choice !== held.current?.choice || (next === null) !== (held.current === null)
     held.current = next
-    setPressed(next)
+    if (shownChanged) setPressed(next)
   }
 
   const press = (e: PointerEvent<HTMLButtonElement>) => {
     if (disabled || held.current) return
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
-    hold({ pointerId: e.pointerId, x: e.clientX, y: e.clientY, centre: dialCentre(e.clientX, e.clientY, window.innerWidth, window.innerHeight), choice: null })
+    const at = { t: e.timeStamp, x: e.clientX, y: e.clientY }
+    hold({ pointerId: e.pointerId, x: at.x, y: at.y, centre: dialCentre(at.x, at.y, window.innerWidth, window.innerHeight), choice: null, last: at, pressedAt: at.t, fastAt: null })
   }
   const roll = (e: PointerEvent<HTMLButtonElement>) => {
     const now = held.current
     if (now?.pointerId !== e.pointerId) return
-    const choice = dialChoice(e.clientX - now.x, e.clientY - now.y, rirs)
-    if (choice !== now.choice) hold({ ...now, choice })
+    const at = { t: e.timeStamp, x: e.clientX, y: e.clientY }
+    const fast = isFast(Math.hypot(at.x - now.last.x, at.y - now.last.y), at.t - now.last.t)
+    hold({ ...now, choice: dialChoice(at.x - now.x, at.y - now.y, rirs), last: at, fastAt: fast ? at.t : now.fastAt })
   }
   const release = (e: PointerEvent<HTMLButtonElement>) => {
     const now = held.current
     if (now?.pointerId !== e.pointerId) return
     hold(null)
-    if (now.choice !== null) onPick(now.choice === 'clear' ? null : now.choice)
+    if (now.choice !== null && !isFlick(now, e.timeStamp)) onPick(now.choice === 'clear' ? null : now.choice)
   }
   const step = (e: KeyboardEvent<HTMLButtonElement>) => {
     const next = keyed(e.key, value ?? start, top)

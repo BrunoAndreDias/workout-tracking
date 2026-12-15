@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { fullStorage } from '../testing.ts'
+import { fullStorage, saveStore } from '../testing.ts'
 import type { WorkoutSession } from '../../../domain/workouts.ts'
 import { ids, date, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
@@ -29,10 +29,10 @@ describe.each([
     const page = openOn(storage)
     const loaded = page.loadAll().workoutSessions
     expect(page.storageFull()).toBe(false)
-    expect(page.saveStore('workoutSessions', loaded)).toBe(false)
+    expect(saveStore(page, 'workoutSessions', loaded)).toBe(false)
     expect(page.storageFull()).toBe(true)
     expect(page.unreadStores()).toEqual([])
-    expect(page.saveStore('workoutSessions', [...loaded, logged])).toBe(false)
+    expect(saveStore(page, 'workoutSessions', [...loaded, logged])).toBe(false)
     expect(storage.data).toEqual({ [ADDRESS]: original })
   })
 
@@ -40,9 +40,9 @@ describe.each([
     const storage = refusingCopies()
     const page = openOn(storage)
     const loaded = page.loadAll().workoutSessions
-    page.saveStore('workoutSessions', loaded)
+    saveStore(page, 'workoutSessions', loaded)
     storage.refuse = () => false
-    expect(page.saveStore('workoutSessions', [...loaded, logged])).toBe(true)
+    expect(saveStore(page, 'workoutSessions', [...loaded, logged])).toBe(true)
     expect(page.storageFull()).toBe(false)
     expect(copies(storage.data, reason).map((k) => storage.data[k])).toEqual([original])
     expect(JSON.parse(storage.data[ADDRESS]).sessions.map((s: { id: string }) => s.id)).toContain('s2')
@@ -51,11 +51,11 @@ describe.each([
   it('is kept aside when the browser starts full and then starts again with room', () => {
     const storage = refusingCopies()
     const page = openOn(storage)
-    page.saveStore('workoutSessions', page.loadAll().workoutSessions)
+    saveStore(page, 'workoutSessions', page.loadAll().workoutSessions)
     expect(storage.data[ADDRESS]).toBe(original)
     storage.refuse = () => false
     const again = page.loadAll().workoutSessions
-    expect(page.saveStore('workoutSessions', [...again, logged])).toBe(true)
+    expect(saveStore(page, 'workoutSessions', [...again, logged])).toBe(true)
     expect(copies(storage.data, reason).map((k) => storage.data[k])).toEqual([original])
   })
 })
@@ -67,6 +67,6 @@ describe('a store whose uncopied original another write replaced', () => {
     storage.refuse = (key) => key.startsWith(`${ADDRESS}:`)
     const loaded = page.loadAll().workoutSessions
     storage.data[ADDRESS] = JSON.stringify(storedSessions([]))
-    expect(page.saveStore('workoutSessions', [...loaded, logged])).toBe(true)
+    expect(saveStore(page, 'workoutSessions', [...loaded, logged])).toBe(true)
   })
 })

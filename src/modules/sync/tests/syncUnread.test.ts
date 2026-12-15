@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { failingStorage } from '../../storage/testing.ts'
+import { failingStorage, saveStore } from '../../storage/testing.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { createStorageSession } from '../../storage/session.ts'
@@ -34,7 +34,7 @@ describe('a store read that throws as sync starts', () => {
     expect(sync.status()).toBe('connected')
     expect(storage.data[PLANS]).toBe('"local"')
     expect(storage.data[EXERCISES]).toBe('"e"')
-    expect(page.saveStore('workoutPlans', { plans: [], activePlanId: null })).toBe(false)
+    expect(saveStore(page, 'workoutPlans', { plans: [], activePlanId: null })).toBe(false)
     await sync.flush()
     expect(storage.data[PLANS]).toBe('"local"')
     expect(server.stores.get(PLANS)).toEqual({ doc: '"server"', rev: 2 })

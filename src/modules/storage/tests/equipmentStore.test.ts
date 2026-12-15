@@ -5,6 +5,7 @@ import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
 import { CASA, ELASTICOS, material } from '../../equipment/testing.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn } from './pages.ts'
+import { saveStore } from '../testing.ts'
 
 const casa = (...actions: EquipmentAction[]) =>
   material(
@@ -19,7 +20,7 @@ describe('the material store', () => {
     const storage = memoryStorage({})
     const page = openOn(storage)
     const state = casa({ type: 'addCustom', id: ELASTICOS, name: 'Elásticos' }, { type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] })
-    page.saveStore('equipment', state)
+    saveStore(page, 'equipment', state)
     expect(JSON.parse(storage.data[STORE_ADDRESS.equipment])).toEqual({
       version: EQUIPMENT_SCHEMA_VERSION,
       custom: [{ id: ELASTICOS, name: 'Elásticos' }],

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import type { BrowserStorage } from '../storageText.ts'
-import { openOn, saveOpened } from './pages.ts'
-import { fullStorage } from '../testing.ts'
+import { openOn } from './pages.ts'
+import { fullStorage, recordWrites, saveStore } from '../testing.ts'
 import { parsed } from './backupFixtures.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
 import { PUSH_PULL_EXERCISES, pushPullPlans } from '../../workout-plan/testing.ts'
@@ -23,11 +23,11 @@ const copies = (data: Record<string, string>, key: string) =>
 
 const stored = () => memoryStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STORE_ADDRESS.workoutPlans]: PLANS_V6, [STORE_ADDRESS.workoutSessions]: SESSIONS })
 
-const openAndSave = (storage: BrowserStorage) => saveOpened(openOn(storage))
+const openAndSave = (storage: BrowserStorage) => openOn(storage).openAll()
 
 function serialized<N extends StoreName>(name: N, data: AppData): string {
   const fresh = memoryStorage({})
-  openOn(fresh).saveStore(name, data[name])
+  saveStore(openOn(fresh), name, data[name])
   return fresh.data[STORE_ADDRESS[name]]
 }
 
@@ -45,8 +45,9 @@ describe('opening Push and Pull plans stored before version 7', () => {
   it('reads the saved plans back as they were saved, and converts nothing more on the next start', () => {
     const storage = stored()
     const first = openAndSave(storage)
+    const writes = recordWrites(storage)
     const again = openAndSave(storage)
-    expect(again.toSave).toEqual([])
+    expect(writes).toEqual([])
     expect(again.data).toEqual(first.data)
     expect(copies(storage.data, STORE_ADDRESS.exercises)).toEqual([EXERCISES])
   })
@@ -66,7 +67,7 @@ describe('opening Push and Pull plans stored before version 7', () => {
   it('leaves the version 6 plans in place when the storage refuses the Exercises they add, so no plan names a missing Exercise', () => {
     const storage = fullStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STORE_ADDRESS.workoutPlans]: PLANS_V6 })
     storage.refuse = (key) => key === STORE_ADDRESS.exercises
-    openAndSave(storage)
+    expect(openAndSave(storage).unsaved).toEqual(['exercises', 'workoutPlans'])
     expect(storage.data[STORE_ADDRESS.exercises]).toBe(EXERCISES)
     expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_V6)
     storage.refuse = () => false

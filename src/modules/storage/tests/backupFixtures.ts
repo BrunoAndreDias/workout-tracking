@@ -11,6 +11,7 @@ import type { BrowserStorage } from '../storageText.ts'
 import { parseBackup } from '../session.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'
+import { saveStore } from '../testing.ts'
 
 export const SUPINO_EXERCISE = { id: SUPINO, name: 'Supino' }
 export const PEITO_DAY = { id: ids.day('wd-1'), name: 'Peito', exercises: [{ exerciseId: SUPINO, role: 'main' as const, sets: 3, reps: { min: 8, max: 12 } }] }
@@ -35,11 +36,11 @@ export const EMPTY: AppData = { exercises: [], workoutPlans: { plans: [], active
 export function filled() {
   const storage = memoryStorage({})
   const page = openOn(storage)
-  page.saveStore('exercises', [SUPINO_EXERCISE])
-  page.saveStore('workoutPlans', { plans: [PEITO], activePlanId: PEITO.id })
-  page.saveStore('workoutSessions', [workout('ws-1', SUPINO)])
-  page.saveStore('equipment', casaWith({ type: 'toggleHas', gymId: CASA, equipmentId: ELASTICOS }))
-  page.saveStore('settings', MY_SETTINGS)
+  saveStore(page, 'exercises', [SUPINO_EXERCISE])
+  saveStore(page, 'workoutPlans', { plans: [PEITO], activePlanId: PEITO.id })
+  saveStore(page, 'workoutSessions', [workout('ws-1', SUPINO)])
+  saveStore(page, 'equipment', casaWith({ type: 'toggleHas', gymId: CASA, equipmentId: ELASTICOS }))
+  saveStore(page, 'settings', MY_SETTINGS)
   return storage
 }
 

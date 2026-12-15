@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
-import { failingStorage } from '../testing.ts'
+import { failingStorage, saveStore } from '../testing.ts'
 import { session, ids } from '../../../domain/workoutFixtures.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
@@ -21,15 +21,15 @@ describe('a store whose read throws', () => {
     storage.readWorks(ADDRESS)
     expect(page.loadAll().exercises).toEqual(bench)
     expect(page.unreadStores()).toEqual([ADDRESS])
-    expect(page.saveStore('exercises', [])).toBe(false)
-    expect(page.saveStore('exercises', row)).toBe(false)
+    expect(saveStore(page, 'exercises', [])).toBe(false)
+    expect(saveStore(page, 'exercises', row)).toBe(false)
     expect(storage.data[ADDRESS]).toBe(SAVED)
     expect(page.storageFull()).toBe(false)
 
     const next = openOn(storage)
     expect(next.loadAll().exercises).toEqual(bench)
     expect(next.unreadStores()).toEqual([])
-    expect(next.saveStore('exercises', [...bench, ...row])).toBe(true)
+    expect(saveStore(next, 'exercises', [...bench, ...row])).toBe(true)
     expect(JSON.parse(storage.data[ADDRESS]).exercises).toHaveLength(2)
   })
 
@@ -42,7 +42,7 @@ describe('a store whose read throws', () => {
     storage.failRead(SESSIONS, 'always')
     page.loadAll()
     storage.readWorks(SESSIONS)
-    expect(page.saveStore('workoutSessions', loaded)).toBe(false)
+    expect(saveStore(page, 'workoutSessions', loaded)).toBe(false)
     expect(storage.data).toEqual({ [SESSIONS]: original })
   })
 
@@ -53,7 +53,7 @@ describe('a store whose read throws', () => {
     page.loadAll()
     expect(page.loadAll().workoutSessions).toEqual([])
     const logged = session('s1', '2026-10-05', [])
-    expect(page.saveStore('workoutSessions', [logged])).toBe(true)
+    expect(saveStore(page, 'workoutSessions', [logged])).toBe(true)
     expect(storage.data[SESSIONS]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [logged] }))
   })
 
@@ -75,8 +75,8 @@ describe('a store whose read throws', () => {
     const page = openOn(storage)
     page.loadAll()
     const error = storage.failRead(ADDRESS, 'always')
-    expect(page.saveStore('exercises', row)).toBe(false)
-    expect(page.saveStore('exercises', bench)).toBe(false)
+    expect(saveStore(page, 'exercises', row)).toBe(false)
+    expect(saveStore(page, 'exercises', bench)).toBe(false)
     expect(page.unreadStores()).toEqual([ADDRESS])
     expect(page.storageFull()).toBe(false)
     expect(storage.data[ADDRESS]).toBe(SAVED)
@@ -90,7 +90,7 @@ describe('a store whose read throws', () => {
     storage.failRead(ADDRESS, 'always')
     const page = openOn(storage)
     page.loadAll()
-    page.saveStore('exercises', row)
+    saveStore(page, 'exercises', row)
     expect(logged).toHaveBeenCalledTimes(1)
     logged.mockRestore()
   })

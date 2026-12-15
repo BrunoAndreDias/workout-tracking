@@ -8,6 +8,7 @@ import { NO_PLANS, plansAfter } from '../../workout-plan/plansAfter.ts'
 import { plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
 import { memoryStoreServer } from '../../store-server/testing.ts'
+import { saveStore } from '../../storage/testing.ts'
 
 const PLANS = STORE_ADDRESS.workoutPlans
 const V4_PLANS = JSON.stringify({
@@ -43,7 +44,7 @@ describe('Workout Plans at version 5 and a copy still on version 4', () => {
     expect(asideAs(storage, 'unreadable')).toEqual([V4_PLANS])
     await sync.flush()
     expect(server.stores.get(PLANS)).toEqual({ doc: V4_PLANS, rev: 3 })
-    page.saveStore('workoutPlans', V5_STATE)
+    saveStore(page, 'workoutPlans', V5_STATE)
     await sync.flush()
     expect(JSON.parse(server.stores.get(PLANS)?.doc ?? 'null')).toMatchObject({ version: WORKOUT_PLANS_SCHEMA_VERSION })
     expect(sync.status()).toBe('connected')
@@ -55,8 +56,8 @@ describe('Workout Plans at version 5 and a copy still on version 4', () => {
     const firstWarning = createStorageWarning()
     const firstSync = await startSync({ storage: first, warning: firstWarning, server, ...SYNC_TIMINGS, debounceMs: 10 })
     const firstPage = createStorageSession(firstSync.storage, firstWarning)
-    firstPage.saveStore('exercises', V5.exercises)
-    firstPage.saveStore('workoutPlans', V5_STATE)
+    saveStore(firstPage, 'exercises', V5.exercises)
+    saveStore(firstPage, 'workoutPlans', V5_STATE)
     await firstSync.flush()
     const later = memoryStorage({ [PLANS]: V4_PLANS })
     const warning = createStorageWarning()

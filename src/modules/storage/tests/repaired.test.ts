@@ -7,6 +7,7 @@ import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 import { SETTINGS_SCHEMA_VERSION } from '../../settings/settings.ts'
+import { saveStore } from '../testing.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
   Object.entries(data)
@@ -22,7 +23,7 @@ describe('a stored document whose names the app repairs as it reads them', () =>
     const page = openOn(storage)
     const read = page.loadAll().exercises
     expect(storage.data[STORE_ADDRESS.exercises]).toBe(BLANK)
-    expect(page.saveStore('exercises', [...read, REMO])).toBe(true)
+    expect(saveStore(page, 'exercises', [...read, REMO])).toBe(true)
     expect(copies(storage.data, STORE_ADDRESS.exercises)).toEqual([BLANK])
     expect(JSON.parse(storage.data[STORE_ADDRESS.exercises]).exercises).toEqual([...read, REMO])
   })
@@ -30,10 +31,10 @@ describe('a stored document whose names the app repairs as it reads them', () =>
   it('keeps both texts when an older device writes blank names again after this build repaired them', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.exercises]: BLANK })
     const page = openOn(storage)
-    page.saveStore('exercises', page.loadAll().exercises)
+    saveStore(page, 'exercises', page.loadAll().exercises)
     const olderDevice = JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', name: '' }] })
     storage.data[STORE_ADDRESS.exercises] = olderDevice
-    page.saveStore('exercises', page.loadAll().exercises)
+    saveStore(page, 'exercises', page.loadAll().exercises)
     expect(copies(storage.data, STORE_ADDRESS.exercises).sort()).toEqual([BLANK, olderDevice].sort())
   })
 
@@ -41,7 +42,7 @@ describe('a stored document whose names the app repairs as it reads them', () =>
     const text = JSON.stringify({ exercises: [{ name: 'Supino', id: 'e1' }], version: EXERCISES_SCHEMA_VERSION })
     const storage = memoryStorage({ [STORE_ADDRESS.exercises]: text })
     const page = openOn(storage)
-    page.saveStore('exercises', [...page.loadAll().exercises, REMO])
+    saveStore(page, 'exercises', [...page.loadAll().exercises, REMO])
     expect(Object.keys(storage.data)).toEqual([STORE_ADDRESS.exercises])
   })
 
@@ -51,7 +52,7 @@ describe('a stored document whose names the app repairs as it reads them', () =>
     const page = openOn(storage)
     const read = page.loadAll().equipment
     expect(storage.data[STORE_ADDRESS.equipment]).toBe(cased)
-    expect(page.saveStore('equipment', { ...read, needs: { ...read.needs, planks: [] } })).toBe(true)
+    expect(saveStore(page, 'equipment', { ...read, needs: { ...read.needs, planks: [] } })).toBe(true)
     expect(copies(storage.data, STORE_ADDRESS.equipment)).toEqual([cased])
     expect(JSON.parse(storage.data[STORE_ADDRESS.equipment]).needs).toEqual({ 'supino reto': ['bench'], planks: [] })
   })
@@ -97,21 +98,21 @@ describe('a stored document of a Store that has no names to repair', () => {
     const text = fullSessions('')
     const { storage, page, read } = sessionsOn(text)
     expect(read[0].exercises[0]).not.toHaveProperty('reason')
-    expect(page.saveStore('workoutSessions', read)).toBe(true)
+    expect(saveStore(page, 'workoutSessions', read)).toBe(true)
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([text])
   })
 
   it('keeps nothing aside for sessions with every optional field present', () => {
     const { storage, page, read } = sessionsOn(fullSessions('Dor no ombro'))
     expect(read[0].exercises[0].reason).toBe('Dor no ombro')
-    page.saveStore('workoutSessions', read)
+    saveStore(page, 'workoutSessions', read)
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([])
   })
 
   it('keeps nothing aside for sessions with no optional field', () => {
     const text = JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [{ id: 's1', date: '2026-05-01', workoutDayId: null, exercises: [{ exerciseId: 'e1', sets: [] }] }] })
     const { storage, page, read } = sessionsOn(text)
-    page.saveStore('workoutSessions', read)
+    saveStore(page, 'workoutSessions', read)
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([])
   })
 
@@ -121,7 +122,7 @@ describe('a stored document of a Store that has no names to repair', () => {
     const page = openOn(storage)
     const read = page.loadAll().settings
     expect(read.sound).toBe(false)
-    page.saveStore('settings', { ...read, sound: true })
+    saveStore(page, 'settings', { ...read, sound: true })
     expect(copies(storage.data, STORE_ADDRESS.settings)).toEqual([])
   })
 })

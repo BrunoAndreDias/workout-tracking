@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { fullStorage } from '../testing.ts'
+import { fullStorage, saveStore } from '../testing.ts'
 import { browserStorageOf, preserveCopy, refusedByStorage, saveItem } from '../storageText.ts'
 import type { BrowserStorage } from '../storageText.ts'
 import { createStorageWarning } from '../warning.ts'
@@ -49,7 +49,7 @@ describe('a throw that is not the browser refusing', () => {
     const page = openOn(storage)
     const data = page.loadAll()
     storage.getItem = bug
-    expect(() => page.saveStore('exercises', data.exercises)).toThrow('bug')
+    expect(() => saveStore(page, 'exercises', data.exercises)).toThrow('bug')
     expect(page.storageFull()).toBe(false)
   })
 
@@ -60,7 +60,7 @@ describe('a throw that is not the browser refusing', () => {
     const loaded = page.loadAll().workoutSessions
     storage.refuse = () => false
     storage.key = bug
-    expect(() => page.saveStore('workoutSessions', loaded)).toThrow('bug')
+    expect(() => saveStore(page, 'workoutSessions', loaded)).toThrow('bug')
     expect(page.storageFull()).toBe(false)
   })
 

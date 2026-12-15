@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { failingStorage } from '../testing.ts'
+import { failingStorage, saveStore } from '../testing.ts'
 import { exportBackupFrom, parseBackup } from '../session.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { filled, PEITO, PEITO_DAY, parsed, restDay, SUPINO_EXERCISE } from './backupFixtures.ts'
@@ -84,8 +84,8 @@ describe('a Workout Day’s planned Cardio in a Backup', () => {
     const cardio = { minutes: 20, at: 1 }
     const plan: WorkoutPlan = { ...PEITO, blocks: [{ ...PEITO.blocks[0], days: [{ ...PEITO_DAY, cardio }, restDay('wd-1b'), restDay('wd-1c')] }] }
     const storage = memoryStorage({})
-    openOn(storage).saveStore('exercises', [SUPINO_EXERCISE])
-    openOn(storage).saveStore('workoutPlans', { plans: [plan], activePlanId: PEITO.id })
+    saveStore(openOn(storage), 'exercises', [SUPINO_EXERCISE])
+    saveStore(openOn(storage), 'workoutPlans', { plans: [plan], activePlanId: PEITO.id })
     const { file } = exportBackupFrom(storage, new Date('2026-06-01T10:00:00Z'))
     const target = memoryStorage({})
     expect(openOn(target).restore(parsed(JSON.parse(JSON.stringify(file))), 'replace')).toEqual({ ok: true })

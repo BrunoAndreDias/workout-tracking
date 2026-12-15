@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { SUPINO } from '../../../domain/workoutFixtures.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
-import { failingStorage, fullStorage } from '../testing.ts'
+import { failingStorage, fullStorage, saveStore } from '../testing.ts'
 import type { AppData } from '../session.ts'
 import { openOn } from './pages.ts'
 import { EMPTY, filled, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
@@ -74,7 +74,7 @@ describe('applying a Backup is all or nothing', () => {
     let applyFailed = false
     storage.refuse = (key) => (key === STORE_ADDRESS.workoutSessions ? !applyFailed && (applyFailed = true) : key === STORE_ADDRESS.workoutPlans && applyFailed)
     expect(page.restore(incoming(), 'merge')).toEqual({ ok: false, error: 'Não foi possível guardar os dados e também não foi possível repor os anteriores. Exporta uma cópia antes de recarregar.' })
-    expect(page.saveStore('workoutSessions', [])).toBe(true)
+    expect(saveStore(page, 'workoutSessions', [])).toBe(true)
     expect(page.storageFull()).toBe(true)
   })
 

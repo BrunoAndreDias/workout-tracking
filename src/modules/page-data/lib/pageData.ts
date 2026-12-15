@@ -105,7 +105,7 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
   const { exercises, workoutPlans, workoutSessions, equipment, settings } = opened.data
   let view: PageView = { workouts: { exercises, ...workoutPlans, sessions: workoutSessions }, equipment, settings }
   let saved = view
-  unsavedStores = new Set(session.saveStores(opened.data, opened.toSave))
+  unsavedStores = new Set(opened.unsaved)
   const rules = rulesFor(access)
   const allows: Allows = { change: rules.change, export: rules.exporting.ok, import: rules.import }
   const listeners = new Set<() => void>()

@@ -3,7 +3,7 @@ import type { EquipmentState } from '../../equipment/equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, equipmentToDoc, parseEquipment } from '../../equipment/equipmentDocument.ts'
 import { STORED_RULES } from '../../../domain/storedRead.ts'
 import type { StoredRead } from '../../../domain/storedRead.ts'
-import { presentText, refusedByStorage, storedText } from './persistence.ts'
+import { presentText } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
@@ -157,17 +157,4 @@ export function parseStoredText<T>(def: StoreDef<T>, stored: string | null): Doc
   const { value } = parse
   const migrated = isRecord(doc) && doc.version !== def.version
   return { kind: 'read', doc, value, text, migrated, repaired: !migrated && isRepaired(def, doc, value) }
-}
-
-type StoreRead<T> = { readonly kind: 'failed'; readonly error: unknown } | DocumentRead<T>
-
-export function readStoreFrom<T>(storage: Pick<Storage, 'getItem'>, def: StoreDef<T>): StoreRead<T> {
-  let text: string | null
-  try {
-    text = storedText(storage, def.address)
-  } catch (error) {
-    refusedByStorage(error)
-    return { kind: 'failed', error }
-  }
-  return parseStoredText(def, text)
 }

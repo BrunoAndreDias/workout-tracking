@@ -12,6 +12,14 @@ export type StoredText = string | null | typeof REFUSED_READ
 
 export type StoreTexts = { readonly [N in StoreName]: StoredText }
 
+export const storeTexts = (textOf: (name: StoreName) => StoredText): StoreTexts => ({
+  exercises: textOf('exercises'),
+  workoutPlans: textOf('workoutPlans'),
+  workoutSessions: textOf('workoutSessions'),
+  equipment: textOf('equipment'),
+  settings: textOf('settings'),
+})
+
 export type StoreResult = { readonly kind: 'read' | 'absent' | 'retired' | 'unread' } | { readonly kind: 'unreadable'; readonly rule: string } | { readonly kind: 'unknownExercise'; readonly id: ExerciseId }
 
 interface PutAside {
@@ -20,7 +28,7 @@ interface PutAside {
   readonly reason: CopyReason
 }
 
-interface StoresRead {
+export interface StoresRead {
   readonly data: AppData
   readonly results: { readonly [N in StoreName]: StoreResult }
   readonly readFrom: ReadonlyMap<StoreName, string>

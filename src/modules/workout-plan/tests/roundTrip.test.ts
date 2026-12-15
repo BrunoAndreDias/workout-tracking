@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkoutPlanState } from '../../../domain/workouts.ts'
-import { B, P, TODAY, date, ids } from '../../../domain/workoutFixtures.ts'
+import { B, P, TODAY, date, ids, readValue } from '../../../domain/workoutFixtures.ts'
 import { changePlans } from '../planChange.ts'
 import type { PlanChange } from '../planChange.ts'
 import { parseWorkoutPlans, plansToDoc } from '../plansDocument.ts'
@@ -10,7 +10,7 @@ import type { PlansAndExercises } from '../planChange.ts'
 
 const readBack = (state: WorkoutPlanState) => {
   const { plans, activePlanId } = plansToDoc(state)
-  return parseWorkoutPlans(JSON.parse(JSON.stringify(storedPlans(plans, activePlanId))))
+  return readValue(parseWorkoutPlans(JSON.parse(JSON.stringify(storedPlans(plans, activePlanId)))))
 }
 
 const onlyPlans = ({ plans, activePlanId }: WorkoutPlanState): WorkoutPlanState => ({ plans, activePlanId })

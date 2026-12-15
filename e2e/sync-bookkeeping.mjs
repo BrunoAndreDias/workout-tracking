@@ -4,7 +4,7 @@ import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, fail
 const URL = await appUrl()
 
 const browser = await chromium.launch()
-const a = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD], today: null })
+const a = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD, new RegExp(`Storage refused the stored ${DEVICE_ADDRESS.sync}`)], today: null })
 const page = a.page
 await refuseWritesOnNextLoad(page, { keys: [STORE_ADDRESS.equipment], prefixes: [], times: null, thenKeys: [] })
 await openFresh(page, URL + '#treino')

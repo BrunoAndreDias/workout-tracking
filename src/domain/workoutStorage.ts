@@ -1,6 +1,8 @@
 import { isExerciseId } from './ids.ts'
 import { isRecord } from './records.ts'
 import { acceptedVersion, latestVersion } from './schemaVersions.ts'
+import { readIfShaped, refusedBy, STORED_RULES } from './storedRead.ts'
+import type { StoredRead } from './storedRead.ts'
 import { defaultExerciseName, withDistinctNames } from './names.ts'
 import type { Exercise } from './workouts.ts'
 
@@ -29,8 +31,9 @@ function parseExercise(raw: unknown): Exercise | null {
   return { id: raw.id, name: raw.name }
 }
 
-export function parseExercises(raw: unknown): Exercise[] | null {
-  if (!isRecord(raw) || acceptedVersion(raw, EXERCISE_VERSIONS) === undefined) return null
+export function parseExercises(raw: unknown): StoredRead<Exercise[]> {
+  if (!isRecord(raw)) return refusedBy(STORED_RULES.notDocument)
+  if (acceptedVersion(raw, EXERCISE_VERSIONS) === undefined) return refusedBy(STORED_RULES.unknownVersion)
   const exercises = parseUniqueList(raw.exercises, parseExercise, (e) => e.id)
-  return exercises && withDistinctNames(exercises, defaultExerciseName, [])
+  return readIfShaped(exercises && withDistinctNames(exercises, defaultExerciseName, []))
 }

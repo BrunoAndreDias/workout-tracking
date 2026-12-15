@@ -1,6 +1,8 @@
 import { freshEquipment } from '../../equipment/equipment.ts'
 import type { EquipmentState } from '../../equipment/equipment.ts'
 import { EQUIPMENT_SCHEMA_VERSION, equipmentToDoc, parseEquipment } from '../../equipment/equipmentDocument.ts'
+import { STORED_RULES } from '../../../domain/storedRead.ts'
+import type { StoredRead } from '../../../domain/storedRead.ts'
 import { presentText, refusedByStorage, storedText } from './persistence.ts'
 import { isRecord } from '../../../domain/records.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
@@ -16,7 +18,7 @@ export interface StoreDef<T> {
   readonly address: StoreAddress
   readonly label: string
   readonly version: number
-  parse(raw: unknown): T | null
+  parse(raw: unknown): StoredRead<T>
   toDoc(value: T): object
   fresh(): T
   isRetired(raw: unknown): boolean
@@ -27,13 +29,6 @@ export interface StoreDef<T> {
 const store = <T>(def: StoreDef<T>): StoreDef<T> => def
 
 const neverRetired = (): boolean => false
-
-function parseWorkoutSessions(raw: unknown): readonly WorkoutSession[] | null {
-  const read = readWorkoutSessions(raw)
-  if (read.kind === 'read') return read.sessions
-  console.error('Storage refused the stored Workout Sessions', read.rule)
-  return null
-}
 
 export const STORE_NAMES = ['exercises', 'workoutPlans', 'workoutSessions', 'equipment', 'settings'] as const
 
@@ -66,7 +61,7 @@ export const STORES = {
     address: STORE_ADDRESS.workoutSessions,
     label: 'treinos',
     version: WORKOUT_SESSIONS_SCHEMA_VERSION,
-    parse: parseWorkoutSessions,
+    parse: readWorkoutSessions,
     toDoc: sessionsToDoc,
     fresh: () => [],
     isRetired: neverRetired,
@@ -146,7 +141,7 @@ export function mapStores(fn: <N extends StoreName>(name: N, def: StoreDef<AppDa
 export type DocumentRead<T> =
   | { readonly kind: 'absent'; readonly value: T }
   | { readonly kind: 'retired'; readonly value: T; readonly text: string }
-  | { readonly kind: 'unreadable'; readonly text: string }
+  | { readonly kind: 'unreadable'; readonly text: string; readonly rule: string }
   | { readonly kind: 'read'; readonly doc: unknown; readonly value: T; readonly text: string; readonly migrated: boolean; readonly repaired: boolean }
 
 function parsedJson(text: string): { readonly doc: unknown } | null {
@@ -161,11 +156,12 @@ export function parseStoredText<T>(def: StoreDef<T>, stored: string | null): Doc
   const text = presentText(stored)
   if (text === null) return { kind: 'absent', value: def.fresh() }
   const parsed = parsedJson(text)
-  if (parsed === null) return { kind: 'unreadable', text }
+  if (parsed === null) return { kind: 'unreadable', text, rule: STORED_RULES.notJson }
   const { doc } = parsed
   if (def.isRetired(doc)) return { kind: 'retired', value: def.fresh(), text }
-  const value = def.parse(doc)
-  if (value === null) return { kind: 'unreadable', text }
+  const parse = def.parse(doc)
+  if (parse.kind === 'refused') return { kind: 'unreadable', text, rule: parse.rule }
+  const { value } = parse
   const migrated = isRecord(doc) && doc.version !== def.version
   return { kind: 'read', doc, value, text, migrated, repaired: !migrated && isRepaired(def, doc, value) }
 }

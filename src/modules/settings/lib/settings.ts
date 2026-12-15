@@ -1,5 +1,7 @@
 import { isRecord } from '../../../domain/records.ts'
 import { acceptedVersion, latestVersion } from '../../../domain/schemaVersions.ts'
+import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
+import type { StoredRead } from '../../../domain/storedRead.ts'
 import { ROLES } from '../../../domain/workouts.ts'
 import type { Role } from '../../../domain/workouts.ts'
 
@@ -34,12 +36,13 @@ const parseRest = (raw: Record<string, unknown>): RestLengths | null =>
     return lengths && isRestLength(seconds) ? { ...lengths, [role]: seconds } : null
   }, DEFAULT_REST)
 
-export function parseSettings(raw: unknown): Settings | null {
-  if (!isRecord(raw) || acceptedVersion(raw, SETTINGS_VERSIONS) === undefined) return null
+export function parseSettings(raw: unknown): StoredRead<Settings> {
+  if (!isRecord(raw)) return refusedBy(STORED_RULES.notDocument)
+  if (acceptedVersion(raw, SETTINGS_VERSIONS) === undefined) return refusedBy(STORED_RULES.unknownVersion)
   const { rest, sound } = raw
-  if (!isRecord(rest) || typeof sound !== 'boolean') return null
+  if (!isRecord(rest) || typeof sound !== 'boolean') return refusedBy(STORED_RULES.shape)
   const lengths = parseRest(rest)
-  return lengths && { rest: lengths, sound }
+  return lengths ? readOf({ rest: lengths, sound }) : refusedBy(SETTINGS_RULES.restLength)
 }
 
 export const settingsToDoc = ({ rest, sound }: Settings): object => ({ rest, sound })

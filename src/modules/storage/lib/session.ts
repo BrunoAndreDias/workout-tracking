@@ -96,6 +96,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     for (const name of STORE_NAMES) {
       const result = read.results[name]
       if (result.kind === 'unread') warning.reportUnread(STORES[name].address)
+      if (result.kind === 'unreadable') console.error(`Storage refused the stored ${name}`, result.rule)
       if (result.kind === 'unknownExercise') console.error(`Unknown Exercise in the stored ${name}`, result.id)
     }
     for (const { store, text, reason } of read.putAside) keepCopy(STORES[store].address, text, reason)

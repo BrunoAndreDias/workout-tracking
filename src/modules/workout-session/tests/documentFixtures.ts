@@ -2,9 +2,9 @@ import { note } from '../../../domain/workoutFixtures.ts'
 import { readWorkoutSessions } from '../sessionsDocument.ts'
 import { storedSessions } from '../testing.ts'
 
-export function readSessions(raw: unknown) {
+export function refusalOf(raw: unknown) {
   const read = readWorkoutSessions(raw)
-  return read.kind === 'read' ? read.sessions : null
+  return read.kind === 'refused' ? read.rule : null
 }
 
 export const SET = { done: true, kg: 62.5, reps: 8, rir: 2 }

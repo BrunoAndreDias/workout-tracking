@@ -6,6 +6,7 @@ import { isLocalDateTime } from './notes.ts'
 import type { TimedNote } from './notes.ts'
 import { blockExercises } from './exerciseRuns.ts'
 import type { BlockOf, ExerciseRun, LoggedSet, PlanOf, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession } from './workouts.ts'
+import type { StoredRead } from './storedRead.ts'
 
 export const date = (s: string) => {
   const parsed = parseIsoDate(s)
@@ -84,3 +85,8 @@ export const cycle = (startOn: string | null, blocks: PlanOf<'ulf'>['blocks'], b
 export const trained = (on: string, dayId: string | null = null) => session(`s-${on}`, on, [{ exerciseId: SQUAT, sets: [done(5, 100)] }], dayId)
 
 export const newerVersion = (current: number) => current + 1
+
+export function readValue<T>(read: StoredRead<T>): T {
+  if (read.kind === 'refused') throw new Error(`The stored document was refused: ${read.rule}`)
+  return read.value
+}

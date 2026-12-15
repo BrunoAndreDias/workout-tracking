@@ -6,8 +6,9 @@ import type { EquipmentAction } from '../equipmentChange.ts'
 import { EQUIPMENT_SCHEMA_VERSION, equipmentToDoc, parseEquipment } from '../equipmentDocument.ts'
 import { CASA, ELASTICOS, materialId } from '../testing.ts'
 import { CASA_FITTED, GINASIO } from './equipmentFixtures.ts'
+import { readValue } from '../../../domain/workoutFixtures.ts'
 
-const readBack = (state: EquipmentState) => parseEquipment(JSON.parse(JSON.stringify({ version: EQUIPMENT_SCHEMA_VERSION, ...equipmentToDoc(state) })))
+const readBack = (state: EquipmentState) => readValue(parseEquipment(JSON.parse(JSON.stringify({ version: EQUIPMENT_SCHEMA_VERSION, ...equipmentToDoc(state) }))))
 
 const BANDAS = materialId('mat:bandas')
 const UNKNOWN = materialId('mat:nada')

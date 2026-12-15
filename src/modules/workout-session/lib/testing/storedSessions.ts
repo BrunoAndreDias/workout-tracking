@@ -6,5 +6,5 @@ export const storedSessions = (sessions: readonly unknown[]) => ({ version: WORK
 export function sessionsRead(raw: unknown): WorkoutSession[] {
   const read = readWorkoutSessions(raw)
   if (read.kind === 'refused') throw new Error(`The stored sessions were refused: ${read.rule}`)
-  return read.sessions
+  return read.value
 }

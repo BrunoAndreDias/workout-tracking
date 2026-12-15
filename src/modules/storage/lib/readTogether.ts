@@ -12,7 +12,7 @@ export type StoredText = string | null | typeof REFUSED_READ
 
 export type StoreTexts = { readonly [N in StoreName]: StoredText }
 
-export type StoreResult = { readonly kind: 'read' | 'absent' | 'retired' | 'unreadable' | 'unread' } | { readonly kind: 'unknownExercise'; readonly id: ExerciseId }
+export type StoreResult = { readonly kind: 'read' | 'absent' | 'retired' | 'unread' } | { readonly kind: 'unreadable'; readonly rule: string } | { readonly kind: 'unknownExercise'; readonly id: ExerciseId }
 
 interface PutAside {
   readonly store: StoreName
@@ -35,7 +35,10 @@ type Reads = { readonly [N in StoreName]: Read<AppData[N]> }
 const readOne = <N extends StoreName>(name: N, text: StoredText): Read<AppData[N]> =>
   typeof text === 'string' || text === null ? parseStoredText(storeDef(name), text) : { kind: 'refused' }
 
-const resultOf = (read: Read<unknown>): StoreResult => ({ kind: read.kind === 'refused' ? 'unread' : read.kind })
+function resultOf(read: Read<unknown>): StoreResult {
+  if (read.kind === 'refused') return { kind: 'unread' }
+  return read.kind === 'unreadable' ? { kind: 'unreadable', rule: read.rule } : { kind: read.kind }
+}
 
 function valueOf<T>(def: StoreDef<T>, read: Read<T>): T {
   switch (read.kind) {

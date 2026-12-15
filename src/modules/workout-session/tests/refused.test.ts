@@ -96,6 +96,6 @@ describe('a stored document refused for what no single session change can do', (
   })
 
   it('reads a good document', () => {
-    expect(readWorkoutSessions(stored(one))).toEqual({ kind: 'read', sessions: [one] })
+    expect(readWorkoutSessions(stored(one))).toEqual({ kind: 'read', value: [one] })
   })
 })

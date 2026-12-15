@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { SPLITS } from '../../../domain/splits.ts'
 import { blockExercises } from '../../../domain/exerciseRuns.ts'
-import { ids } from '../../../domain/workoutFixtures.ts'
+import { ids, readValue } from '../../../domain/workoutFixtures.ts'
 import type { Exercise, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { parseWorkoutPlans, upperLowerPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../plansDocument.ts'
 import { PUSH_PULL_EXERCISES, pushPullPlans } from '../testing.ts'
+import { STORED_RULES } from '../../../domain/storedRead.ts'
 
 const V5_PLANS = 5
 const V6_PLANS = 6
 const EXERCISES: readonly Exercise[] = PUSH_PULL_EXERCISES.map((e) => ({ id: ids.exercise(e.id), name: e.name }))
 
 function read(doc: unknown): WorkoutPlanState {
-  const state = parseWorkoutPlans(doc)
-  if (!state) throw new Error('The plans did not read')
-  return state
+  return readValue(parseWorkoutPlans(doc))
 }
 
 function converted(doc = pushPullPlans(V6_PLANS)) {
@@ -110,7 +109,7 @@ describe('plans that need no conversion', () => {
     const current = converted()
     const doc = JSON.parse(JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: current.plans, activePlanId: current.activePlanId }))
     expect(upperLowerPlans(doc, read(doc), current.exercises)).toBeNull()
-    expect(parseWorkoutPlans({ ...doc, plans: [{ ...doc.plans[0], split: 'ppf' }] })).toBeNull()
+    expect(parseWorkoutPlans({ ...doc, plans: [{ ...doc.plans[0], split: 'ppf' }] })).toEqual({ kind: 'refused', rule: STORED_RULES.shape })
   })
 
   it('an older document with no 3-day plan is left alone', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cardioRows } from '../../../domain/cardioRows.ts'
 import type { PlanChange } from '../planChange.ts'
-import { B, P, TODAY, ids } from '../../../domain/workoutFixtures.ts'
+import { B, P, TODAY, ids, readValue } from '../../../domain/workoutFixtures.ts'
 import { UPPER, created, day } from './planFixtures.ts'
 import { plansAfter } from '../plansAfter.ts'
 import { changePlans } from '../planChange.ts'
@@ -80,13 +80,13 @@ describe('a Workout Day’s planned Cardio in the plans document', () => {
 
   it('is written at the current version, which carries Cardio, and reads back', () => {
     expect(WORKOUT_PLANS_SCHEMA_VERSION).toBeGreaterThanOrEqual(CARDIO_SINCE)
-    expect(parseWorkoutPlans(stored(WORKOUT_PLANS_SCHEMA_VERSION))).toEqual({ plans: withCardio.plans, activePlanId: P })
+    expect(parseWorkoutPlans(stored(WORKOUT_PLANS_SCHEMA_VERSION))).toEqual({ kind: 'read', value: { plans: withCardio.plans, activePlanId: P } })
   })
 
   it('a version 5 plan loads unchanged, with no Cardio, ignoring a cardio key', () => {
     const v5 = stored(5)
     v5.plans[0].split = 'ppf'
-    const read = parseWorkoutPlans(v5)
+    const read = readValue(parseWorkoutPlans(v5))
     expect(read).toEqual({ plans: created.plans, activePlanId: P })
     expect(read?.plans[0].blocks[0].days[0]).not.toHaveProperty('cardio')
   })
@@ -100,6 +100,6 @@ describe('a Workout Day’s planned Cardio in the plans document', () => {
     ['no place', { minutes: 20 }],
     ['null', null],
   ])('refuses the document for a Cardio with %s', (_, cardio) => {
-    expect(parseWorkoutPlans(dayWith(cardio))).toBeNull()
+    expect(parseWorkoutPlans(dayWith(cardio))).toMatchObject({ kind: 'refused', rule: expect.any(String) })
   })
 })

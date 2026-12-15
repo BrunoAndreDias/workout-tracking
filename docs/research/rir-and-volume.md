@@ -1,6 +1,8 @@
 # RIR, effort and volume: what Nippard and the studies he cites say
 
-Research date: 2026-11-22. Confidence labels: **[primary]** = read the source itself (Nippard's own site, PubMed or Crossref abstract). **[secondary]** = read only through press coverage, search snippets or unofficial program copies. **[unconfirmed]** = could not verify.
+Researched 2026-11-22.
+
+Confidence labels: **[primary]** = read the source itself (Nippard's own site, PubMed or Crossref abstract). **[secondary]** = read only through press coverage, search snippets or unofficial program copies. **[unconfirmed]** = could not verify.
 
 Access limits: jeffnippard.com product pages returned HTTP 429 throughout, and the paid program PDFs (Pure Bodybuilding, Min-Max, Fundamentals) are behind a paywall. I did not use the pirated copies on Scribd or Studocu as sources. Nippard's YouTube uploads in 2026 (checked through the channel RSS feed) are mostly about nutrition and lifestyle. His newest material on proximity to failure is from 2024–2025.
 

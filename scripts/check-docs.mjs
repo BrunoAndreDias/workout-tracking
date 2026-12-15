@@ -9,6 +9,9 @@ const GLOSSARIES = [
     .map((file) => `docs/${file}`),
 ]
 const MAX_GLOSSARY_LINE = 400
+const RESEARCH_DIR = 'docs/research'
+const RESEARCH_DATE_LINES = 5
+const RESEARCHED = /^Researched \d{4}-\d{2}-\d{2}\b/
 
 const problems = []
 
@@ -33,6 +36,14 @@ for (const glossary of GLOSSARIES) {
   Put each sentence on its own line, so two branches editing different sentences merge without a conflict.`)
       }
     })
+}
+
+for (const file of readdirSync(RESEARCH_DIR).filter((name) => name.endsWith('.md'))) {
+  const head = readFileSync(`${RESEARCH_DIR}/${file}`, 'utf8').split('\n').slice(0, RESEARCH_DATE_LINES)
+  if (!head.some((line) => RESEARCHED.test(line))) {
+    problems.push(`${RESEARCH_DIR}/${file} has no research date.
+  Put "Researched YYYY-MM-DD." in its first ${RESEARCH_DATE_LINES} lines, the day the sources were read, so a reader can tell how old it is.`)
+  }
 }
 
 problems.push(

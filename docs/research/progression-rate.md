@@ -1,5 +1,7 @@
 # Rate of progression: research notes
 
+Researched 2026-11-22.
+
 Part B of [block-length-and-progression.md](./block-length-and-progression.md), which has the bottom line for both parts and how the sources were read.
 
 ## B. Rate of progression

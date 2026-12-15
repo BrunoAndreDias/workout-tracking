@@ -5,13 +5,13 @@ The `GLOSSARY.md` terms for the effort a set aims at and the Suggested Target th
 ## Language
 
 **RIR Target** (alvo de RIR):
-How many reps in reserve a set aims to finish with, about 80% of the reps it could do: 2 for Principal and Secundário, 1 to 3 for Isolamento and Abs (`docs/research/rir-and-volume.md`), each 2 more in a light Training Block.
+How many reps in reserve a set aims to finish with, about 80% of the reps it could do: 2 for Principal and Secundário, 0 to 3 for Isolamento, whose last set may go to failure, and 1 to 3 for Abs (`docs/research/rir-and-volume.md`, [ADR-0060](adr/0060-isolamento-aims-at-rir-0-to-3.md)), each 2 more in a light Training Block.
 A recommendation the session shows on its RIR chips, never a limit: any RIR can be logged.
 _Avoid_: Effort target, RPE
 
 **Suggested Target** (alvo sugerido):
 The kg and reps a Workout Session started from a day fills into each set of an Exercise, by double progression from the done sets of the latest earlier session that has any, at its last set's load.
-Each such set's logged RIR is read against the RIR Target it aimed at (a session that kept none, from before RIR Targets, against its Role's, never a light one): inside it, or none logged, gives one more rep; above it (easy) two more; below it but short of failure the same reps; failure (RIR 0) one fewer, all at the same load.
+Each such set's logged RIR is read against the RIR Target it aimed at (a session that kept none, from before RIR Targets, against its Role's, never a light one): inside it, or none logged, gives one more rep; above it (easy) two more; below it but short of failure the same reps; failure (RIR 0) below it one fewer, all at the same load. For Isolamento, RIR 0 is inside its normal target, so a set to failure gives one more rep.
 The hardest set, the one giving the fewest reps, decides, and every set gets the same kg × reps; the number of sets is always the plan's.
 When the next RIR Target differs from the one the sets aimed at, such as into or out of a light Training Block, the reps shift by the difference between their lower ends, and they never rise more than 2 over the lowest done reps.
 Past the top of the rep range the load goes up one step, never more than one step a session: 1 kg under 25 kg and 2,5 kg from 25 kg, within ACSM's 2–10% (`docs/research/progression-rate.md`).

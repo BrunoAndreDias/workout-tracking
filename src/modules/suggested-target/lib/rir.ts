@@ -4,7 +4,7 @@ import type { RirRange, RirTarget, Role } from '../../../domain/workouts.ts'
 const ROLE_RIR: { readonly [R in Role]: RirRange } = {
   main: { min: 2, max: 2 },
   secondary: { min: 2, max: 2 },
-  isolation: { min: 1, max: 3 },
+  isolation: { min: 0, max: 3 },
   abs: { min: 1, max: 3 },
 }
 

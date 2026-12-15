@@ -14,6 +14,7 @@ function next(role: PlannedExercise['role'], range: RepRange, sets: LoggedSet[],
 
 const TWO: SetTarget = { kg: 60, reps: 7, rir: 2 }
 const ONE_TO_THREE: SetTarget = { kg: 10, reps: 12, rir: 1, rirMax: 3 }
+const ZERO_TO_THREE: SetTarget = { kg: 10, reps: 12, rir: 0, rirMax: 3 }
 
 describe('the Suggested Target follows the RIR table', () => {
   it('is unchanged by a Cardio, done alone in a later session or beside the sets', () => {
@@ -25,7 +26,7 @@ describe('the Suggested Target follows the RIR table', () => {
   })
 
   it('adds one rep at the same load for a set anywhere inside its RIR Target', () => {
-    for (const rir of [1, 2, 3]) expect(next('isolation', ISOLATION, [done(12, 10, rir)], ONE_TO_THREE)).toEqual({ kg: 10, reps: 13 })
+    for (const rir of [0, 1, 2, 3]) expect(next('isolation', ISOLATION, [done(12, 10, rir)], ZERO_TO_THREE)).toEqual({ kg: 10, reps: 13 })
     expect(next('main', MAIN, [done(6, 60, 2), done(6, 60, 2)], TWO)).toEqual({ kg: 60, reps: 7 })
   })
 
@@ -36,7 +37,7 @@ describe('the Suggested Target follows the RIR table', () => {
 
   it('adds two reps at the same load when the sets were easier than the target', () => {
     expect(next('main', MAIN, [done(6, 60, 4), done(6, 60, 4)], TWO)).toEqual({ kg: 60, reps: 8 })
-    expect(next('isolation', ISOLATION, [done(11, 10, 5)], ONE_TO_THREE)).toEqual({ kg: 10, reps: 13 })
+    expect(next('isolation', ISOLATION, [done(11, 10, 5)], ZERO_TO_THREE)).toEqual({ kg: 10, reps: 13 })
   })
 
   it('keeps the same kg × reps when a set was harder than the target but short of failure', () => {
@@ -45,7 +46,15 @@ describe('the Suggested Target follows the RIR table', () => {
 
   it('backs off one rep at the same load after a set to failure', () => {
     expect(next('main', MAIN, [done(8, 60, 0)], TWO)).toEqual({ kg: 60, reps: 7 })
-    expect(next('isolation', ISOLATION, [done(12, 10, 0)], ONE_TO_THREE)).toEqual({ kg: 10, reps: 11 })
+    expect(next('abs', ISOLATION, [done(12, 10, 0)], ONE_TO_THREE)).toEqual({ kg: 10, reps: 11 })
+  })
+
+  it('counts a set to failure as on target for Isolamento, whose RIR Target 0–3 lets the last set go to failure', () => {
+    expect(next('isolation', ISOLATION, [done(12, 10, 2), done(12, 10, 0)], ZERO_TO_THREE)).toEqual({ kg: 10, reps: 13 })
+  })
+
+  it('adds one more rep to Isolamento the first time after a session that aimed at the old 1–3', () => {
+    expect(next('isolation', ISOLATION, [done(12, 10, 1)], ONE_TO_THREE)).toEqual({ kg: 10, reps: 14 })
   })
 
   it('lets the hardest set decide, so every set gets its kg × reps', () => {
@@ -56,7 +65,7 @@ describe('the Suggested Target follows the RIR table', () => {
     expect(next('main', MAIN, [done(7, 60, 0)], { kg: 60, reps: 7, rir: 0 })).toEqual({ kg: 60, reps: 6 })
   })
   it('goes up one load step past the top of the range: 1 kg under 25 kg, 2,5 kg from 25 kg', () => {
-    const up = (kg: number) => next('isolation', ISOLATION, [done(15, kg, 2)], { ...ONE_TO_THREE, kg }).kg
+    const up = (kg: number) => next('isolation', ISOLATION, [done(15, kg, 2)], { ...ZERO_TO_THREE, kg }).kg
     expect([up(10), up(24), up(25)]).toEqual([11, 25, 27.5])
   })
 
@@ -79,7 +88,7 @@ describe('the Suggested Target follows the RIR table', () => {
     const bodyweight = { ...TWO, kg: null }
     expect(next('main', MAIN, [done(8, null, 2), done(8, null, 2), done(8, null, 2)], bodyweight)).toEqual({ kg: 1, reps: 6 })
     expect(next('main', MAIN, [done(8, null, 5)], bodyweight)).toEqual({ kg: 1, reps: 6 })
-    expect(next('isolation', ISOLATION, [done(15, null, 2)], { ...ONE_TO_THREE, kg: null })).toEqual({ kg: 1, reps: 10 })
+    expect(next('isolation', ISOLATION, [done(15, null, 2)], { ...ZERO_TO_THREE, kg: null })).toEqual({ kg: 1, reps: 10 })
   })
 
   it('steps an added load past the top of the range like any load', () => {
@@ -188,7 +197,16 @@ describe('the Suggested Target’s change of RIR Target', () => {
     const fresh = ids.exercise('ex-new')
     const last = [{ exerciseId: SUPINO, sets: [done(7, 60, 2)] }, { exerciseId: REMO, sets: [done(12, 10, 1)] }]
     const exercises = [planned(SUPINO, 'main', 3, MAIN), planned(REMO, 'isolation', 3, ISOLATION), planned(fresh, 'abs', 3, ISOLATION)]
-    expect(startAt('2026-10-06', exercises, [session('s0', '2026-10-01', last)]).map((s) => s.target)).toEqual([{ kg: 60, reps: 8, rir: 2 }, { kg: 10, reps: 13, rir: 1, rirMax: 3 }])
+    expect(startAt('2026-10-06', exercises, [session('s0', '2026-10-01', last)]).map((s) => s.target)).toEqual([{ kg: 60, reps: 8, rir: 2 }, { kg: 10, reps: 13, rir: 0, rirMax: 3 }])
+  })
+
+  it('aims Isolamento at RIR 2–5 in a light block', () => {
+    const last = session('s0', '2026-10-01', [{ exerciseId: REMO, sets: [done(12, 10, 0)], target: { kg: 10, reps: 12, rir: 0, rirMax: 3 } }])
+    expect(startAt('2026-10-06', [planned(REMO, 'isolation', 3, ISOLATION)], [last], true)[0]).toEqual({
+      exerciseId: REMO,
+      target: { kg: 10, reps: 11, rir: 2, rirMax: 5, light: true },
+      reason: 'Última: 10 kg × 12 · RIR 0, alvo 0–3. Semana leve: alvo RIR 2–5. Faz 11 com 10 kg.',
+    })
   })
 })
 

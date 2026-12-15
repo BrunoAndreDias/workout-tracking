@@ -67,10 +67,6 @@ describe('the Suggested Target follows the RIR table', () => {
     expect(reps).toBeLessThanOrEqual(MAIN.max)
   })
 
-  it('goes down one load step below the bottom of the range', () => {
-    expect(next('main', MAIN, [done(6, 25, 0), done(5, 25, 0)], { ...TWO, kg: 25 })).toEqual({ kg: 22.5, reps: 6 })
-    expect(next('main', MAIN, [done(6, 80, 0), done(5, 80, 0)], TWO)).toEqual({ kg: 77.5, reps: 6 })
-  })
   it('moves only the reps of a bodyweight Exercise within the range, and stays at bodyweight below it', () => {
     const bodyweight = { ...TWO, kg: null }
     expect(next('main', MAIN, [done(6, null, 2), done(6, null, 2)], bodyweight)).toEqual({ kg: null, reps: 7 })
@@ -92,6 +88,36 @@ describe('the Suggested Target follows the RIR table', () => {
 
   it('reads only the sets at the last set’s load', () => {
     expect(next('main', MAIN, [done(3, 60, 0), done(6, 80, 2), done(6, 80, 2)], { ...TWO, kg: 80 })).toEqual({ kg: 80, reps: 7 })
+  })
+})
+
+describe('the Suggested Target below the bottom of the range', () => {
+  const at = (on: string, sets: LoggedSet[]) => session(`s-${on}`, on, [{ exerciseId: SUPINO, sets, target: TWO }])
+  const below = (kg: number) => [done(6, kg, 0), done(5, kg, 0)]
+  const inRange = (kg: number) => [done(7, kg, 2), done(7, kg, 2)]
+
+  it('repeats the load at the bottom of the range after one session below it', () => {
+    expect(startFor('main', MAIN, [at('2026-10-01', below(80))])).toEqual({ kg: 80, reps: 6 })
+    expect(startFor('main', MAIN, [at('2026-09-28', inRange(80)), at('2026-10-01', below(80))])).toEqual({ kg: 80, reps: 6 })
+  })
+
+  it('goes down one load step after two sessions in a row below it: 1 kg under 25 kg, 2,5 kg from 25 kg', () => {
+    expect(startFor('main', MAIN, [at('2026-09-28', below(80)), at('2026-10-01', below(80))])).toEqual({ kg: 77.5, reps: 6 })
+    expect(startFor('main', MAIN, [at('2026-10-01', below(20)), at('2026-09-28', below(20))])).toEqual({ kg: 19, reps: 6 })
+  })
+
+  it('does not go down when a session in the range came between two below it', () => {
+    expect(startFor('main', MAIN, [at('2026-09-24', below(80)), at('2026-09-28', inRange(80)), at('2026-10-01', below(80))])).toEqual({ kg: 80, reps: 6 })
+  })
+
+  it('counts the session before only at the same load, so one session below a new load repeats it', () => {
+    expect(startFor('main', MAIN, [at('2026-09-24', below(80)), at('2026-09-28', below(80)), at('2026-10-01', below(77.5))])).toEqual({ kg: 77.5, reps: 6 })
+  })
+
+  it('takes the session before from the one logged before it on the same day', () => {
+    const first = session('s1', '2026-10-01', [{ exerciseId: SUPINO, sets: below(80), target: TWO }])
+    const second = session('s2', '2026-10-01', [{ exerciseId: SUPINO, sets: below(80), target: TWO }])
+    expect(startFor('main', MAIN, [first, second])).toEqual({ kg: 77.5, reps: 6 })
   })
 })
 

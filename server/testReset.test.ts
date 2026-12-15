@@ -25,7 +25,7 @@ async function start() {
   const file = join(dir, 'workout.sqlite')
   const clock = { now: new Date(2026, 9, 6, 9, 0) }
   const stores = openStores(file, () => clock.now)
-  const api = apiHandler({ WORKOUT_TEST: '1', WORKOUT_DB: file }, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback: { enabled: false, run: async () => '' } })
+  const api = apiHandler({ test: true, db: file }, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback: { enabled: false, run: async () => '' } })
   const server = createServer(asHandler(api))
   const url = await listenOnFreePort(server)
   close = () => {
@@ -87,18 +87,18 @@ describe('the test server reset', () => {
 
 describe('the database the reset empties', () => {
   it('is the WORKOUT_DB of a test server, never the real database', () => {
-    expect(resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: '/tmp/run/workout.sqlite' })).toBe('/tmp/run/workout.sqlite')
-    expect(() => resetDbPath({ WORKOUT_DB: '/tmp/run/workout.sqlite' })).toThrow('WORKOUT_TEST=1')
-    expect(() => resetDbPath({ WORKOUT_TEST: '1' })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
-    expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: dbPath({}) })).toThrow('real database')
-    expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: join(homedir(), '.workout-tracking', '..', '.workout-tracking', 'workout.sqlite') })).toThrow('real database')
+    expect(resetDbPath({ test: true, db: '/tmp/run/workout.sqlite' })).toBe('/tmp/run/workout.sqlite')
+    expect(() => resetDbPath({ test: false, db: '/tmp/run/workout.sqlite' })).toThrow('WORKOUT_TEST=1')
+    expect(() => resetDbPath({ test: true, db: undefined })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
+    expect(() => resetDbPath({ test: true, db: dbPath({ test: false, db: undefined }) })).toThrow('real database')
+    expect(() => resetDbPath({ test: true, db: join(homedir(), '.workout-tracking', '..', '.workout-tracking', 'workout.sqlite') })).toThrow('real database')
   })
 
   it('refuses a symlink to the real database', () => {
     const home = fakeHome()
     try {
-      expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: home.linkedDb })).toThrow('real database')
-      expect(() => resetDbPath({ WORKOUT_TEST: '1', WORKOUT_DB: home.linkedDir })).toThrow('real database')
+      expect(() => resetDbPath({ test: true, db: home.linkedDb })).toThrow('real database')
+      expect(() => resetDbPath({ test: true, db: home.linkedDir })).toThrow('real database')
     } finally {
       home.remove()
     }

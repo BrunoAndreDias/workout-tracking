@@ -107,8 +107,8 @@ describe('githubRepoFromRemote', () => {
 
 describe('feedbackDeps', () => {
   it('is off under WORKOUT_TEST=1 and on otherwise', () => {
-    expect(feedbackDeps({ WORKOUT_TEST: '1' }).enabled).toBe(false)
-    expect(feedbackDeps({}).enabled).toBe(true)
+    expect(feedbackDeps({ test: true, fakeGh: undefined }).enabled).toBe(false)
+    expect(feedbackDeps({ test: false, fakeGh: undefined }).enabled).toBe(true)
   })
 
   it('runs gh from PATH outside WORKOUT_TEST=1, even with WORKOUT_FAKE_GH set', async () => {
@@ -117,7 +117,7 @@ describe('feedbackDeps', () => {
       writeFileSync(join(dir, 'gh'), '#!/bin/sh\necho "path gh"\n', { mode: 0o755 })
       writeFileSync(join(dir, 'fake'), '#!/bin/sh\necho "fake gh"\n', { mode: 0o755 })
       vi.stubEnv('PATH', dir)
-      expect(await feedbackDeps({ WORKOUT_FAKE_GH: join(dir, 'fake') }).run('gh', [])).toBe('path gh\n')
+      expect(await feedbackDeps({ test: false, fakeGh: join(dir, 'fake') }).run('gh', [])).toBe('path gh\n')
     } finally {
       vi.unstubAllEnvs()
       rmSync(dir, { recursive: true, force: true })
@@ -129,7 +129,7 @@ describe('feedbackDeps', () => {
     try {
       const fakeGh = join(dir, 'gh')
       writeFileSync(fakeGh, '#!/bin/sh\necho "fake $1"\n', { mode: 0o755 })
-      const deps = feedbackDeps({ WORKOUT_TEST: '1', WORKOUT_FAKE_GH: fakeGh })
+      const deps = feedbackDeps({ test: true, fakeGh })
       expect(deps.enabled).toBe(true)
       expect(await deps.run('gh', ['issue'])).toBe('fake issue\n')
     } finally {

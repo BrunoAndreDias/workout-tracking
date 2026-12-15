@@ -5,6 +5,7 @@ import { openOn } from './pages.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
+import { saveStore } from '../testing.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
   Object.entries(data)
@@ -19,7 +20,7 @@ describe('a stored document of an older version', () => {
   it('keeps the version 1 sessions aside before the converted sessions are saved over them', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V1 })
     const page = openOn(storage)
-    page.saveStore('workoutSessions', page.loadAll().workoutSessions)
+    saveStore(page, 'workoutSessions', page.loadAll().workoutSessions)
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([SESSIONS_V1])
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions]).version).toBe(WORKOUT_SESSIONS_SCHEMA_VERSION)
   })
@@ -27,15 +28,15 @@ describe('a stored document of an older version', () => {
   it('keeps one copy when this build starts again after converting', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V1 })
     const page = openOn(storage)
-    page.saveStore('workoutSessions', page.loadAll().workoutSessions)
-    page.saveStore('workoutSessions', page.loadAll().workoutSessions)
+    saveStore(page, 'workoutSessions', page.loadAll().workoutSessions)
+    saveStore(page, 'workoutSessions', page.loadAll().workoutSessions)
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([SESSIONS_V1])
   })
 
   it('keeps both version 1 texts when an older device writes its sessions after this build converted them', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: SESSIONS_V1 })
     const page = openOn(storage)
-    page.saveStore('workoutSessions', page.loadAll().workoutSessions)
+    saveStore(page, 'workoutSessions', page.loadAll().workoutSessions)
     const olderDevice = JSON.stringify({ version: 1, sessions: [] })
     storage.data[STORE_ADDRESS.workoutSessions] = olderDevice
     page.loadAll()

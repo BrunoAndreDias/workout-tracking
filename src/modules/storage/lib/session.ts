@@ -7,18 +7,17 @@ import type { ApplyMode, Exported } from './backup.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
 import { serializeStore, storeDef, STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreDef, StoreName } from './stores.ts'
-import { readStoresTogether, REFUSED_READ } from './readTogether.ts'
-import type { StoredText } from './readTogether.ts'
+import { readStoresTogether, REFUSED_READ, storeTexts } from './readTogether.ts'
+import type { StoredText, StoresRead } from './readTogether.ts'
 
 interface OpenedStores {
   readonly data: AppData
-  readonly toSave: readonly StoreName[]
+  readonly unsaved: readonly StoreName[]
 }
 
 export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'unreadStores' | 'subscribe'> {
   readonly openAll: () => OpenedStores
   readonly loadAll: () => AppData
-  readonly saveStore: <N extends StoreName>(name: N, value: AppData[N]) => boolean
   readonly saveStores: (data: AppData, names: Iterable<StoreName>) => readonly StoreName[]
   readonly saveDeviceValue: (address: DeviceAddress, text: string) => boolean
   readonly storeLabel: (address: StoreAddress) => string
@@ -87,14 +86,8 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
 
   const saveStore = <N extends StoreName>(name: N, value: AppData[N]): boolean => save(storeDef(name), value)
 
-  function openAll(): OpenedStores {
-    const read = readStoresTogether({
-      exercises: readText(STORES.exercises.address),
-      workoutPlans: readText(STORES.workoutPlans.address),
-      workoutSessions: readText(STORES.workoutSessions.address),
-      equipment: readText(STORES.equipment.address),
-      settings: readText(STORES.settings.address),
-    })
+  function readAll(): StoresRead {
+    const read = readStoresTogether(storeTexts((name) => readText(STORES[name].address)))
     for (const name of STORE_NAMES) {
       const result = read.results[name]
       if (result.kind === 'unread') warning.markUnread(STORES[name].address)
@@ -106,7 +99,12 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
       const value = read.data[name]
       if (typeof value === 'object' && value !== null) readFrom.set(value, text)
     }
-    return { data: read.data, toSave: read.toSave }
+    return read
+  }
+
+  function openAll(): OpenedStores {
+    const { data, toSave } = readAll()
+    return { data, unsaved: saveStores(data, toSave) }
   }
 
   function saveStores(data: AppData, names: Iterable<StoreName>): readonly StoreName[] {
@@ -121,7 +119,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     return unsaved
   }
 
-  const loadAll = (): AppData => openAll().data
+  const loadAll = (): AppData => readAll().data
 
   return {
     storageFull: warning.storageFull,
@@ -129,7 +127,6 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     subscribe: warning.subscribe,
     openAll,
     loadAll,
-    saveStore,
     saveStores,
     saveDeviceValue: (address, text) => saveItem(warning, storage, address, text, address),
     storeLabel: (address) => LABELS.get(address) ?? address,

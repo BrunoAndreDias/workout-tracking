@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { failingStorage, fullStorage } from '../testing.ts'
+import { failingStorage, fullStorage, saveStore } from '../testing.ts'
 import { createStorageSession } from '../session.ts'
 import { createStorageWarning } from '../warning.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../addresses.ts'
@@ -23,7 +23,7 @@ describe('a storage session', () => {
     const storage = fullStorage({})
     storage.refuse = () => true
     const page = openOn(storage)
-    expect(page.saveStore('exercises', row)).toBe(false)
+    expect(saveStore(page, 'exercises', row)).toBe(false)
     expect(page.storageFull()).toBe(true)
     expect(openOn(storage).storageFull()).toBe(false)
   })
@@ -33,9 +33,9 @@ describe('a storage session', () => {
     const page = openOn(storage)
     const read = page.loadAll().exercises
     storage.refuse = () => true
-    expect(page.saveStore('exercises', row)).toBe(false)
+    expect(saveStore(page, 'exercises', row)).toBe(false)
     expect(page.storageFull()).toBe(true)
-    expect(page.saveStore('exercises', read)).toBe(true)
+    expect(saveStore(page, 'exercises', read)).toBe(true)
     expect(page.storageFull()).toBe(false)
     expect(storage.data).toEqual({ [ADDRESS]: SAVED })
   })
@@ -45,11 +45,11 @@ describe('a storage session', () => {
     storage.failRead(ADDRESS, 'next')
     const page = openOn(storage)
     page.loadAll()
-    expect(page.saveStore('exercises', row)).toBe(false)
+    expect(saveStore(page, 'exercises', row)).toBe(false)
     const next = openOn(storage)
     expect(next.loadAll().exercises).toEqual([{ id: 'x1', name: 'Supino' }])
     expect(next.unreadStores()).toEqual([])
-    expect(next.saveStore('exercises', row)).toBe(true)
+    expect(saveStore(next, 'exercises', row)).toBe(true)
   })
 
   it('tells only its own listeners about a change', () => {
@@ -61,7 +61,7 @@ describe('a storage session', () => {
     let otherChanges = 0
     page.subscribe(() => pageChanges++)
     const unsubscribe = other.subscribe(() => otherChanges++)
-    page.saveStore('exercises', row)
+    saveStore(page, 'exercises', row)
     expect([pageChanges, otherChanges]).toEqual([1, 0])
     unsubscribe()
   })

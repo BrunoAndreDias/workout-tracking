@@ -4,6 +4,7 @@ import { memoryStorage } from '../memoryStorage.ts'
 import { SETTINGS_SCHEMA_VERSION } from '../../settings/settings.ts'
 import { settingsAfter } from '../../settings/settingsAfter.ts'
 import { openOn } from './pages.ts'
+import { saveStore } from '../testing.ts'
 
 const unreadableCopies = (data: Record<string, string>) => Object.keys(data).filter((k) => k.startsWith(`${STORE_ADDRESS.settings}:unreadable:`))
 
@@ -20,7 +21,7 @@ describe('the settings store', () => {
     const storage = memoryStorage({})
     const page = openOn(storage)
     const settings = settingsAfter({ type: 'setRestLength', role: 'main', seconds: 225 }, { type: 'setRestLength', role: 'abs', seconds: 45 })
-    page.saveStore('settings', settings)
+    saveStore(page, 'settings', settings)
     expect(JSON.parse(storage.data[STORE_ADDRESS.settings])).toEqual({
       version: SETTINGS_SCHEMA_VERSION,
       rest: { main: 225, secondary: 120, isolation: 90, abs: 45 },

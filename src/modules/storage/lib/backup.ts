@@ -1,13 +1,13 @@
 import { isRecord } from '../../../domain/records.ts'
-import { preserveCopy, refusedByStorage, removeItem, saveItem } from './persistence.ts'
+import { preserveCopy, refusedByStorage, removeItem, saveItem, storedText } from './persistence.ts'
 import type { BrowserStorage, StorageLike } from './persistence.ts'
 import type { SaveReport, StorageWarningReporter } from './warning.ts'
 import { STORE_ADDRESSES } from '../addresses.ts'
 import type { StoreAddress } from '../addresses.ts'
-import { readStoreFrom, storeDef, STORE_NAMES, STORES } from './stores.ts'
+import { STORE_NAMES, STORES } from './stores.ts'
 import type { AppData, StoreName } from './stores.ts'
-import { readStoresTogether } from './readTogether.ts'
-import type { StoreResult } from './readTogether.ts'
+import { readStoresTogether, REFUSED_READ, storeTexts } from './readTogether.ts'
+import type { StoredText, StoreResult } from './readTogether.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { mergeEquipment } from '../../equipment/equipmentMerge.ts'
 import { findExercise } from '../../../domain/names.ts'
@@ -33,31 +33,27 @@ export interface Exported {
   readonly skipped: readonly string[]
 }
 
-type Exporting = { readonly kind: 'read'; readonly doc: unknown } | { readonly kind: 'absent' } | { readonly kind: 'leftOut' }
-
-function exportedDocument(storage: Pick<Storage, 'getItem'>, name: StoreName): Exporting {
-  const read = readStoreFrom(storage, storeDef(name))
-  switch (read.kind) {
-    case 'absent':
-      return { kind: 'absent' }
-    case 'failed':
-      console.error(`Reading ${STORES[name].address} failed`, read.error)
-      return { kind: 'leftOut' }
-    case 'retired':
-    case 'unreadable':
-      return { kind: 'leftOut' }
-    case 'read':
-      return { kind: 'read', doc: read.doc }
+function exportedText(storage: Pick<Storage, 'getItem'>, name: StoreName): StoredText {
+  const { address } = STORES[name]
+  try {
+    return storedText(storage, address)
+  } catch (error) {
+    refusedByStorage(error)
+    console.error(`Reading ${address} failed`, error)
+    return REFUSED_READ
   }
 }
 
 export function exportBackupFrom(storage: Pick<Storage, 'getItem'>, now: Date): Exported {
+  const texts = storeTexts((name) => exportedText(storage, name))
+  const { results } = readStoresTogether(texts)
   const stores: Record<string, unknown> = {}
   const skipped: string[] = []
   for (const name of STORE_NAMES) {
-    const read = exportedDocument(storage, name)
-    if (read.kind === 'leftOut') skipped.push(STORES[name].label)
-    else if (read.kind === 'read') stores[name] = read.doc
+    const { kind } = results[name]
+    const text = texts[name]
+    if (kind === 'read' && typeof text === 'string') stores[name] = JSON.parse(text)
+    else if (kind !== 'absent') skipped.push(STORES[name].label)
   }
   return { file: { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), stores }, skipped }
 }
@@ -67,8 +63,7 @@ export function parseBackup(raw: unknown): Outcome<AppData> {
   if (raw.version !== BACKUP_VERSION) return fail(UNKNOWN_VERSION)
   if (!isRecord(raw.stores)) return fail(NO_STORES)
   const stores = raw.stores
-  const text = (name: StoreName): string | null => (stores[name] === undefined ? null : JSON.stringify(stores[name]))
-  const read = readStoresTogether({ exercises: text('exercises'), workoutPlans: text('workoutPlans'), workoutSessions: text('workoutSessions'), equipment: text('equipment'), settings: text('settings') })
+  const read = readStoresTogether(storeTexts((name) => (stores[name] === undefined ? null : JSON.stringify(stores[name]))))
   const invalid = STORE_NAMES.find((name) => isInvalid(read.results[name])) ?? STORE_NAMES.find((name) => read.results[name].kind === 'unknownExercise')
   return invalid === undefined ? succeed(read.data) : fail(invalidStore(STORES[invalid].label))
 }

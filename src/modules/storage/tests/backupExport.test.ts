@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { failingStorage } from '../testing.ts'
-import { exportBackupFrom } from '../session.ts'
+import { failingStorage, saveStore } from '../testing.ts'
+import { exportBackupFrom, parseBackup } from '../session.ts'
+import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { filled, PEITO, PEITO_DAY, parsed, restDay, SUPINO_EXERCISE } from './backupFixtures.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
@@ -49,13 +50,42 @@ describe('exporting a Backup with no Storage Session, as the crash page does', (
   })
 })
 
+describe('exporting Workout Plans and Workout Sessions that name an Exercise the Backup would lack', () => {
+  const withExercises = (text: string) => ({ ...filled().data, [STORE_ADDRESS.exercises]: text })
+  const noExercises = JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [] })
+
+  it.each([
+    ['the Exercises Store lacks the Exercise', () => memoryStorage(withExercises(noExercises)), ['planos de treino', 'treinos'], ['exercises', 'equipment', 'settings']],
+    [
+      'the browser refuses to read the Exercises Store',
+      () => {
+        const storage = failingStorage(filled().data)
+        storage.failRead(STORE_ADDRESS.exercises, 'always')
+        return storage
+      },
+      ['exercícios', 'planos de treino', 'treinos'],
+      ['equipment', 'settings'],
+    ],
+    ['the Exercises Store holds corrupt JSON', () => memoryStorage(withExercises('{"version":')), ['exercícios', 'planos de treino', 'treinos'], ['equipment', 'settings']],
+  ])('when %s, leaves them out and names them, so the file imports', (_case, make, names, kept) => {
+    const storage = make()
+    const before = { ...storage.data }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { file, skipped } = exportBackupFrom(storage, new Date())
+    expect(skipped).toEqual(names)
+    expect(Object.keys(file.stores)).toEqual(kept)
+    expect(parseBackup(JSON.parse(JSON.stringify(file))).ok).toBe(true)
+    expect(storage.data).toEqual(before)
+  })
+})
+
 describe('a Workout Day’s planned Cardio in a Backup', () => {
   it('a Backup carries it, and restoring it brings it back', () => {
     const cardio = { minutes: 20, at: 1 }
     const plan: WorkoutPlan = { ...PEITO, blocks: [{ ...PEITO.blocks[0], days: [{ ...PEITO_DAY, cardio }, restDay('wd-1b'), restDay('wd-1c')] }] }
     const storage = memoryStorage({})
-    openOn(storage).saveStore('exercises', [SUPINO_EXERCISE])
-    openOn(storage).saveStore('workoutPlans', { plans: [plan], activePlanId: PEITO.id })
+    saveStore(openOn(storage), 'exercises', [SUPINO_EXERCISE])
+    saveStore(openOn(storage), 'workoutPlans', { plans: [plan], activePlanId: PEITO.id })
     const { file } = exportBackupFrom(storage, new Date('2026-06-01T10:00:00Z'))
     const target = memoryStorage({})
     expect(openOn(target).restore(parsed(JSON.parse(JSON.stringify(file))), 'replace')).toEqual({ ok: true })

@@ -5,6 +5,7 @@ import { memoryStorage } from '../memoryStorage.ts'
 import { ids, readValue } from '../../../domain/workoutFixtures.ts'
 import { sessionsRead, storedSessions } from '../../workout-session/testing.ts'
 import { openOn } from './pages.ts'
+import { saveStore } from '../testing.ts'
 
 const SET = { done: true, kg: 62.5, reps: 8, rir: 2 }
 const SESSION = {
@@ -35,9 +36,9 @@ describe('workout storage', () => {
   it('reads back what it saved', () => {
     const storage = memoryStorage({})
     const page = openOn(storage)
-    page.saveStore('exercises', [{ id: ids.exercise('e1'), name: 'Supino' }])
-    page.saveStore('workoutPlans', readValue(parseWorkoutPlans(plans(PLAN))))
-    page.saveStore('workoutSessions', sessionsRead(sessions(SESSION)))
+    saveStore(page, 'exercises', [{ id: ids.exercise('e1'), name: 'Supino' }])
+    saveStore(page, 'workoutPlans', readValue(parseWorkoutPlans(plans(PLAN))))
+    saveStore(page, 'workoutSessions', sessionsRead(sessions(SESSION)))
     const { exercises, workoutPlans, workoutSessions } = page.loadAll()
     expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [{ id: 'e1', name: 'Supino' }], workoutPlans: { plans: [PLAN], activePlanId: 'p1' }, workoutSessions: [SESSION] })
   })

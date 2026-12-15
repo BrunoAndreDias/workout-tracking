@@ -6,7 +6,7 @@ import { CASA, ELASTICOS, material, materialId } from '../../equipment/testing.t
 import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import type { AppData } from '../session.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
-import { failingStorage } from '../testing.ts'
+import { failingStorage, saveStore } from '../testing.ts'
 import { openOn } from './pages.ts'
 import { settingsAfter } from '../../settings/settingsAfter.ts'
 import { casaWith, EMPTY, filled, mergedInto, MY_SETTINGS, parsed, PEITO, PEITO_DAY, restDay, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
@@ -88,7 +88,7 @@ describe('merging a Backup', () => {
     const GINASIO = ids.gym('gym-ginasio')
     const withEquipment = (equipment: EquipmentState) => {
       const storage = filled()
-      openOn(storage).saveStore('equipment', equipment)
+      saveStore(openOn(storage), 'equipment', equipment)
       return storage
     }
     const storage = withEquipment(casaWith({ type: 'setNeeds', name: 'Planks', needs: [ELASTICOS] }))

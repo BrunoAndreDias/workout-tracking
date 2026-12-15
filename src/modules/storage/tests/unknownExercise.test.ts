@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { failingStorage } from '../testing.ts'
+import { failingStorage, saveStore } from '../testing.ts'
 import { parseBackup } from '../session.ts'
 import { openOn } from './pages.ts'
 import { SUPINO_EXERCISE, workout } from './backupFixtures.ts'
@@ -34,7 +34,7 @@ describe('a stored reference to an Exercise the exercises store does not hold', 
     expect(page.unreadStores()).toEqual([STORE_ADDRESS.exercises, STORE_ADDRESS.workoutSessions])
     expect(log.mock.calls).toEqual([[`Reading ${STORE_ADDRESS.exercises} failed`, error]])
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([])
-    expect(page.saveStore('workoutSessions', [])).toBe(false)
+    expect(saveStore(page, 'workoutSessions', [])).toBe(false)
     expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(SESSIONS)
   })
 

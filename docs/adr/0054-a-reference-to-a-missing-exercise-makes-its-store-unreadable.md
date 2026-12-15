@@ -8,6 +8,8 @@ The app now checks the references once, when it opens the Stores, after it has r
 
 A Backup is checked the same way: one whose plans or sessions name an Exercise it lacks is refused as damaged, naming that Store. The chart export (`scripts/analytics-export.ts`) stops with an error naming the Store and the id.
 
+An export applies the same check, since it reads the Stores through the same reader as the load. A Workout Plans or Workout Sessions Store that names an Exercise the file would lack, because the Exercises Store lacks it or is itself left out, is left out of the file and named with the other Stores left out. An exported Backup therefore always imports.
+
 Past the load, the lookups trust the check. `nameLookup` returns `undefined` for an unknown id, and `knownNames`, which the screens use, throws, so a reference broken in the app's own code reaches the crash page. `equipmentLabel` throws on an unknown Material, which the Material parser and reducer already rule out.
 
 The check refuses and keeps the copy; it never drops or rewrites the broken reference. That keeps the change two-way: a build without the check reads the same text as before.

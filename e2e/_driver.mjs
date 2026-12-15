@@ -132,7 +132,9 @@ export const synced = (page) =>
   page.waitForFunction((key) => (JSON.parse(localStorage.getItem(key) ?? 'null')?.pending ?? []).length === 0, DEVICE_ADDRESS.sync)
 
 function checkSeededPlans(name, doc) {
-  if (name === 'workoutPlans' && !isRetiredPlans(doc) && parseWorkoutPlans(doc) === null) throw new FlowError('the app refuses the seeded Workout Plans', 'build them in the shape parseWorkoutPlans reads at the current version, or seed a retired version to see them put aside')
+  if (name !== 'workoutPlans' || isRetiredPlans(doc)) return
+  const read = parseWorkoutPlans(doc)
+  if (read.kind === 'refused') throw new FlowError(`the app refuses the seeded Workout Plans: ${read.rule}`, 'build them in the shape parseWorkoutPlans reads at the current version, or seed a retired version to see them put aside')
 }
 
 export async function putStore(page, url, name, doc) {

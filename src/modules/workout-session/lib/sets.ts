@@ -28,13 +28,7 @@ export function setReps(sets: Sets, index: number, reps: number | null): Edited<
   })
 }
 
-export function tapRir(sets: Sets, index: number, rir: number): Edited<Sets> {
-  const old = sets[index]
-  if (!old) return refusedBy(SESSION_RULES.knownSet)
-  if (old.rir === rir) return changeAt(sets, index, (s) => ({ ...s, rir: null }))
-  const forward = sets.findIndex((s, i) => i > index && !s.done && s.rir === null)
-  return edited(sets.map((s, i) => (i === index || i === forward ? { ...s, rir } : s)))
-}
+export const setOwnRir = (sets: Sets, index: number, rir: number | null): Edited<Sets> => changeAt(sets, index, (s) => (s.rir === rir ? s : { ...s, rir }))
 
 export function setDone(sets: Sets, index: number, done: boolean): Edited<Sets> {
   return changeAt(sets, index, (s): LoggedSet => {
@@ -49,5 +43,5 @@ export const removeSet = (sets: Sets, index: number): Edited<Sets> =>
 
 export function addSet(sets: Sets): Edited<Sets> {
   const last = sets[sets.length - 1]
-  return edited([...sets, last ? { ...last, done: false } : EMPTY_SET])
+  return edited([...sets, last ? { ...last, done: false, rir: null } : EMPTY_SET])
 }

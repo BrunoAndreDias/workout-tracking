@@ -68,7 +68,8 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'addSet':
     case 'setSetKg':
     case 'setSetReps':
-    case 'tapSetRir':
+    case 'setSetRir':
+    case 'setExerciseRir':
     case 'setSetDone':
     case 'removeSet':
     case 'setExerciseNote':

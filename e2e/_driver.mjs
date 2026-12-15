@@ -5,6 +5,7 @@ import { readWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/mod
 import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
 import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
 import { assertTestServer } from '../scripts/testServerIdentity.mjs'
+import { dialAngle } from '../src/ui/rirDial.ts'
 import { watchDialogs } from './_dialogs.mjs'
 import { e2eEnv } from './_env.mjs'
 
@@ -384,3 +385,31 @@ export const failedLine = (page) => page.getByRole('alert').filter({ hasText: 'U
 export const readOnlyLine = (page) => page.getByRole('status').filter({ hasText: 'Só leitura: este navegador não deixa o Treino guardar dados. Vês o que está no servidor, mas não podes alterar nada.' })
 
 export const unreadLine = (page) => page.getByRole('alert').filter({ hasText: 'Não foi possível ler os dados deste navegador:' })
+
+const DIAL_PLACES = 6
+
+async function touchPath(page, points, whileHeld) {
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
+  const [first, ...rest] = points
+  await touch('touchStart', first)
+  for (const point of rest) await touch('touchMove', point)
+  if (whileHeld) await whileHeld()
+  await touch('touchEnd', null)
+  await cdp.detach()
+}
+
+const centreOf = async (button) => {
+  await button.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const box = await button.boundingBox()
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+export async function rollRir(page, button, choice, whileHeld) {
+  const from = await centreOf(button)
+  const rad = (dialAngle(choice, DIAL_PLACES) * Math.PI) / 180
+  const to = { x: from.x + Math.sin(rad) * 60, y: from.y - Math.cos(rad) * 60 }
+  await touchPath(page, [0, 0.25, 0.5, 0.75, 1].map((f) => ({ x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f })), whileHeld)
+}
+
+export const pressRir = async (page, button, whileHeld) => touchPath(page, [await centreOf(button)], whileHeld)

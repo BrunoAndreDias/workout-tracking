@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { aimedAt } from '../../../domain/workouts.ts'
 import type { DoneSet, RepRange, RirTarget, SessionExercise, SetTarget } from '../../../domain/workouts.ts'
 import { SUPINO, planned, session } from '../../../domain/workoutFixtures.ts'
-import { rirInTarget } from '../rirInTarget.ts'
+import { aimedRir, rirInTarget } from '../rirInTarget.ts'
 import { startAt } from './fixtures.ts'
 
 const MAIN = { min: 6, max: 8 }
@@ -70,6 +71,21 @@ describe('the Suggested Target’s reason line', () => {
     expect(reasonOf(sets(60, [7], 4), null, MAIN, { min: 4, max: 4, light: true })).toBe('Última: 60 kg × 7 · RIR 4, alvo 2. Semana leve: alvo RIR 4. Sobraram repetições: mantém 60 kg × 7.')
   })
 
+  it('reads an Exercise RIR as the RIR of every done set with none of its own, and a set’s own RIR wins', () => {
+    const logged = (sets: DoneSet[], rir: number) => {
+      const before = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets, target: targetOf(TWO), rir }])
+      return startAt('2026-10-06', [planned(SUPINO, 'main', 3, MAIN)], [before])[0]?.reason ?? null
+    }
+    expect(logged(sets(60, [7, 7], null), 0)).toBe('Última: 60 kg × 7/7 · RIR 0, alvo 2. Chegou à falha: faz 6 com 60 kg.')
+    expect(logged([done(7, 60, null), done(7, 60, 2)], 1)).toBe('Última: 60 kg × 7/7 · RIR 1, alvo 2. Mais duro do que o alvo: mantém 60 kg × 7.')
+    expect(logged(sets(60, [7, 7], 2), 0)).toBe('Última: 60 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 60 kg.')
+  })
+
+  it('re-estimates the reps at a new load from the Exercise RIR', () => {
+    const before = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(60, [8, 8, 8], null), target: targetOf(TWO), rir: 4 }])
+    expect(startAt('2026-10-06', [planned(SUPINO, 'main', 3, MAIN)], [before])[0]?.reason).toBe('Última: 60 kg × 8/8/8 · RIR 4, alvo 2. Sobram repetições acima de 6–8, por isso sobe para 62,5 kg e faz 8.')
+  })
+
   it('names kg with up to two decimals, trimmed', () => {
     expect(note(sets(61.25, [7], null), TWO, MAIN)).toBe('Última: 61,25 kg × 7 · alvo 2. Faz 8 com 61,25 kg.')
     expect(note(sets(61.25, [8, 8, 8], 2), TWO, MAIN)).toBe('Última: 61,25 kg × 8/8/8 · RIR 2, alvo 2. Sobram repetições acima de 6–8, por isso sobe para 63,75 kg e faz 6.')
@@ -83,8 +99,14 @@ describe('the Suggested Target’s reason line', () => {
 
 describe('the RIR inside the aimed target', () => {
   it('is inside a single RIR Target only at that RIR, and across a range between its ends', () => {
-    expect([0, 1, 2, 3].map((r) => rirInTarget(r, { kg: 60, reps: 8, rir: 2 }))).toEqual([false, false, true, false])
-    expect([0, 1, 2, 3, 4].map((r) => rirInTarget(r, { kg: 10, reps: 12, rir: 1, rirMax: 3 }))).toEqual([false, true, true, true, false])
-    expect([0, 1, 2, 3, 4].map((r) => rirInTarget(r, { kg: 10, reps: 12, rir: 0, rirMax: 3 }))).toEqual([true, true, true, true, false])
+    expect([0, 1, 2, 3].map((r) => rirInTarget(r, aimedAt({ kg: 60, reps: 8, rir: 2 })))).toEqual([false, false, true, false])
+    expect([0, 1, 2, 3, 4].map((r) => rirInTarget(r, aimedAt({ kg: 10, reps: 12, rir: 1, rirMax: 3 })))).toEqual([false, true, true, true, false])
+    expect([0, 1, 2, 3, 4].map((r) => rirInTarget(r, aimedAt({ kg: 10, reps: 12, rir: 0, rirMax: 3 })))).toEqual([true, true, true, true, false])
+  })
+
+  it('is the kept target, or the Role’s normal target when the session kept none', () => {
+    expect(aimedRir({ kg: 10, reps: 12, rir: 2, rirMax: 5, light: true }, 'isolation')).toEqual({ min: 2, max: 5, light: true })
+    expect(aimedRir(undefined, 'isolation')).toEqual({ min: 0, max: 3, light: false })
+    expect(aimedRir(undefined, null)).toBeNull()
   })
 })

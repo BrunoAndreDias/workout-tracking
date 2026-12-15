@@ -21,6 +21,11 @@ describe('chartRows: one row per done Logged Set', () => {
     expect(sets.map((s) => s.oneRepMax)).toEqual([120, 100 * (1 + 5 / 30)])
   })
 
+  it('reads each set’s resolved RIR, its own winning over its Exercise’s, for the row and the 1RM', () => {
+    const { sets } = rowsOf([session('s1', '2026-10-06', [{ exerciseId: BENCH, sets: [done(5, 100), done(5, 100, 0)], rir: 1 }])])
+    expect(sets.map((s) => [s.rir, s.oneRepMax])).toEqual([[1, 120], [0, 100 * (1 + 5 / 30)]])
+  })
+
   it('gives a bodyweight set no kg and no 1RM', () => {
     const { sets } = rowsOf([session('s1', '2026-10-06', [{ exerciseId: PULL, sets: [done(10, null, 2)] }])])
     expect(sets).toEqual([expect.objectContaining({ kg: null, reps: 10, oneRepMax: null })])

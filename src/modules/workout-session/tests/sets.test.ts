@@ -10,7 +10,8 @@ const at = { sessionId: S1, exerciseId: SUPINO }
 const tick = (index: number, isDone = true): SessionChange => ({ type: 'setSetDone', ...at, index, done: isDone })
 const kg = (index: number, value: number | null): SessionChange => ({ type: 'setSetKg', ...at, index, kg: value })
 const reps = (index: number, value: number | null): SessionChange => ({ type: 'setSetReps', ...at, index, reps: value })
-const chip = (index: number, rir: number): SessionChange => ({ type: 'tapSetRir', ...at, index, rir })
+const chip = (index: number, rir: number | null): SessionChange => ({ type: 'setSetRir', ...at, index, rir })
+const exerciseRir = (rir: number | null): SessionChange => ({ type: 'setExerciseRir', ...at, rir })
 
 describe('logging sets', () => {
   it('one tap marks a set done as shown, again is the same, and un-marking keeps its values', () => {
@@ -44,20 +45,33 @@ describe('logging sets', () => {
     expect(sets(log(start, [tick(1), reps(1, null)]))[1]).toEqual(pending(null, 60))
   })
 
-  it('a RIR chip sets that RIR, and tapping the chosen chip clears it', () => {
-    expect(sets(log(start, [chip(0, 2)]))[0]).toEqual(pending(8, 60, 2))
-    expect(sets(log(start, [chip(0, 2), chip(0, 3)]))[0]).toEqual(pending(8, 60, 3))
-    expect(sets(log(start, [chip(1, 2), chip(1, 2)]))).toEqual([pending(8, 60), pending(8, 60), pending(8, 60, 2)])
+  it('a set’s own RIR is set on that set only, done or pending, and dropping it leaves none of its own', () => {
+    expect(sets(log(start, [chip(0, 2)]))).toEqual([pending(8, 60, 2), pending(8, 60), pending(8, 60)])
+    expect(sets(log(start, [tick(1), chip(1, 0), chip(0, 3)]))).toEqual([pending(8, 60, 3), done(8, 60, 0), pending(8, 60)])
+    expect(sets(log(start, [chip(1, 2), chip(1, null)]))).toEqual(sets(start))
   })
 
-  it('a picked RIR fills the next pending set that has none', () => {
-    const s = log(start, [tick(0), chip(0, 2), chip(1, 1)])
-    expect(sets(s)).toEqual([done(8, 60, 2), pending(8, 60, 1), pending(8, 60, 1)])
-    expect(sets(log(start, [tick(1), chip(0, 3)]))).toEqual([pending(8, 60, 3), done(8, 60), pending(8, 60, 3)])
+  it('setting the RIR a set already has, or dropping one it lacks, changes nothing', () => {
+    const own = log(start, [chip(0, 2)])
+    expect(log(own, [chip(0, 2)])).toBe(own)
+    expect(log(start, [chip(0, null)])).toBe(start)
   })
 
-  it('a new set copies the last one, pending', () => {
-    expect(sets(log(start, [tick(2), { type: 'addSet', ...at }])).at(-1)).toEqual(pending(8, 60))
+  it('the Exercise RIR is held once on the Exercise, leaving every set’s own RIR alone', () => {
+    const s = log(start, [tick(0), chip(2, 0), exerciseRir(2)])
+    expect(s.exercises[0].rir).toBe(2)
+    expect(sets(s)).toEqual([done(8, 60), pending(8, 60), pending(8, 60, 0)])
+  })
+
+  it('clearing the Exercise RIR leaves it out and keeps each set’s own RIR', () => {
+    const s = log(start, [chip(2, 0), exerciseRir(2), exerciseRir(null)])
+    expect(s.exercises[0]).not.toHaveProperty('rir')
+    expect(sets(s)[2]).toEqual(pending(8, 60, 0))
+    expect(log(start, [exerciseRir(null)])).toBe(start)
+  })
+
+  it('a new set copies the last one’s kg and reps, pending, with no RIR of its own', () => {
+    expect(sets(log(start, [chip(2, 1), tick(2), { type: 'addSet', ...at }])).at(-1)).toEqual(pending(8, 60))
   })
 
   it('removing a set removes only that one', () => {
@@ -72,7 +86,7 @@ describe('logging sets', () => {
 
   it('refuses a set change to an Exercise the session does not have', () => {
     const elsewhere = { sessionId: S1, exerciseId: REMO }
-    const changes: SessionChange[] = [{ type: 'addSet', ...elsewhere }, { type: 'setSetKg', ...elsewhere, index: 0, kg: 60 }, { type: 'removeSet', ...elsewhere, index: 0 }]
+    const changes: SessionChange[] = [{ type: 'addSet', ...elsewhere }, { type: 'setSetKg', ...elsewhere, index: 0, kg: 60 }, { type: 'removeSet', ...elsewhere, index: 0 }, { type: 'setExerciseRir', ...elsewhere, rir: 2 }]
     for (const change of changes) expect(refusal(start, change)).toBe('the Exercise is in the session')
   })
 
@@ -115,8 +129,9 @@ describe('a set refuses what the store would not read', () => {
     for (const value of [-1, 10000, 7.5]) expect(refusal(one, reps(0, value))).toBe('reps are whole, 0 to 9999, or none')
   })
 
-  it('refuses a RIR below 0, above 10 or not whole', () => {
+  it('refuses a RIR below 0, above 10 or not whole, on a set or on the Exercise', () => {
     for (const rir of [-1, 11, 1.5]) expect(refusal(one, chip(0, rir))).toBe('RIR is whole, 0 to 10')
+    for (const rir of [-1, 11, 1.5]) expect(refusal(one, { type: 'setExerciseRir', sessionId: S1, exerciseId: SUPINO, rir })).toBe('RIR is whole, 0 to 10')
   })
 
   it('names the missing set before the bad value, for kg, reps and RIR alike', () => {

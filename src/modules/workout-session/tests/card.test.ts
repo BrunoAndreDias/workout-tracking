@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { date, done, note, PEITO, pending, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import type { SessionCardio, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
-import { describeSession } from '../sessionCard.ts'
+import { describeSession, finishedAfterTick } from '../sessionCard.ts'
 import type { CardRow, ExerciseRow } from '../sessionCard.ts'
 import { log, S1 } from './sessionFixtures.ts'
 
@@ -52,35 +52,42 @@ describe('the rows of the session card', () => {
     expect(lift(card(on([{ exerciseId: SUPINO, sets: [] }])).rows, SUPINO).complete).toBe(false)
   })
 
-  it('the current Exercise is the first with a pending set', () => {
-    const { rows } = card(mid)
-    expect([SUPINO, REMO, SQUAT].map((id) => lift(rows, id).current)).toEqual([false, true, false])
-    const finished = log(mid, [{ type: 'removeSessionExercise', sessionId: S1, exerciseId: REMO }, { type: 'removeSessionExercise', sessionId: S1, exerciseId: SQUAT }])
-    expect(lift(card(finished).rows, SUPINO).current).toBe(false)
-  })
-
-  it('the RIR chips apply to the current Exercise first pending set only', () => {
-    const { rows } = card(mid)
-    expect(lift(rows, REMO).chips?.index).toBe(1)
-    expect(lift(rows, SUPINO).chips).toBeNull()
-    expect(lift(rows, SQUAT).chips).toBeNull()
-  })
-
-  it('the chips run 0 to 5, mark the chosen RIR, and mark those inside the RIR Target', () => {
-    const chosen = log(mid, [{ type: 'tapSetRir', sessionId: S1, exerciseId: REMO, index: 1, rir: 3 }])
-    expect(lift(card(chosen).rows, REMO).chips?.chips).toEqual([
-      { rir: 0, chosen: false, inTarget: false },
-      { rir: 1, chosen: false, inTarget: true },
-      { rir: 2, chosen: false, inTarget: true },
-      { rir: 3, chosen: true, inTarget: false },
-      { rir: 4, chosen: false, inTarget: false },
-      { rir: 5, chosen: false, inTarget: false },
+  it('shows each set’s resolved RIR and where it comes from: its own, the Exercise’s, or none', () => {
+    expect(lift(card(mid).rows, REMO).sets.map((s) => [s.resolvedRir, s.rirFrom])).toEqual([[null, 'none'], [null, 'none'], [null, 'none']])
+    const logged = log(mid, [
+      { type: 'setExerciseRir', sessionId: S1, exerciseId: REMO, rir: 3 },
+      { type: 'setSetRir', sessionId: S1, exerciseId: REMO, index: 2, rir: 0 },
     ])
+    const remo = lift(card(logged).rows, REMO)
+    expect(remo.rir).toBe(3)
+    expect(remo.sets.map((s) => [s.resolvedRir, s.rirFrom])).toEqual([[3, 'exercise'], [3, 'exercise'], [0, 'own']])
+    expect(remo.sets.map((s) => s.rir)).toEqual([null, null, 0])
   })
 
-  it('no chip sits inside the target of an Exercise with none', () => {
-    const blank = on([{ exerciseId: SQUAT, sets: [pending(5, 100)] }])
-    expect(lift(card(blank).rows, SQUAT).chips?.chips.some((c) => c.inTarget)).toBe(false)
+  it('names the RIR Target the session kept, or the Role’s normal one, and none for an Exercise outside the plan', () => {
+    const { rows } = card(mid)
+    expect([REMO, SUPINO, SQUAT].map((id) => lift(rows, id).rirTarget)).toEqual([{ min: 1, max: 2, light: false }, { min: 2, max: 2, light: false }, null])
+  })
+
+  it('the dial runs 0 to 5, marks those inside the RIR Target, and starts at the top of the target', () => {
+    const remo = lift(card(mid).rows, REMO)
+    expect(remo.dial).toEqual([
+      { rir: 0, inTarget: false },
+      { rir: 1, inTarget: true },
+      { rir: 2, inTarget: true },
+      { rir: 3, inTarget: false },
+      { rir: 4, inTarget: false },
+      { rir: 5, inTarget: false },
+    ])
+    expect(remo.dialStart).toBe(2)
+    const light = on([{ exerciseId: REMO, sets: [pending(12, 20)], target: { kg: 20, reps: 12, rir: 2, rirMax: 5, light: true } }])
+    expect(lift(card(light).rows, REMO).dialStart).toBe(5)
+  })
+
+  it('no dial value sits inside the target of an Exercise with none', () => {
+    const squat = lift(card(mid).rows, SQUAT)
+    expect(squat.dial.some((d) => d.inTarget)).toBe(false)
+    expect(squat.dialStart).toBe(2)
   })
 
   it('carries the Planned Exercise, the saved reason and the Exercise Note', () => {
@@ -127,6 +134,28 @@ describe('ticking reads the same rule as the card', () => {
   it('a Cardio the card greys out refuses the tick', () => {
     const empty = withCardio(mid, { done: false, minutes: null, at: 3 })
     expect(log(empty, [{ type: 'setSessionCardioDone', sessionId: S1, done: true }])).toEqual(empty)
+  })
+})
+
+describe('the Exercise just finished', () => {
+  const two = on([
+    { exerciseId: SUPINO, sets: [done(8, 60), pending(8, 60)] },
+    { exerciseId: REMO, sets: [pending(10, 40), pending(null, 40)] },
+  ])
+  const rows = card(two).rows
+
+  it('is the one whose last pending set is ticked', () => {
+    expect(finishedAfterTick(null, lift(rows, SUPINO), 1)).toBe(SUPINO)
+  })
+
+  it('stays so until a set of another Exercise is ticked', () => {
+    expect(finishedAfterTick(SUPINO, lift(rows, REMO), 0)).toBeNull()
+    const ticked = card(log(two, [{ type: 'setSetDone', sessionId: S1, exerciseId: SUPINO, index: 1, done: true }])).rows
+    expect(finishedAfterTick(SUPINO, lift(ticked, SUPINO), 1)).toBe(SUPINO)
+  })
+
+  it('a tick that cannot land changes nothing', () => {
+    expect(finishedAfterTick(SUPINO, lift(rows, REMO), 1)).toBe(SUPINO)
   })
 })
 

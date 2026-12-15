@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, planTabs, pressRir, putSessions, putStore, readStored, reloadApp, seedStored, SHOTS, synced, todayIso, workoutDay, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -93,14 +93,19 @@ assert(await session.getByLabel('Repetições da série 1 de Flat Barbell Bench 
 const liftNote = (name) => session.getByRole('group', { name }).locator('.lift-note').textContent()
 assert((await liftNote('Flat Barbell Bench Press')).endsWith('Última: 60 kg × 7 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Faz 6 com 60 kg.'), `the reason line names the logged RIR, the target and the light week’s target (got ${await liftNote('Flat Barbell Bench Press')})`)
 assert((await liftNote('Cable Press-Downs')).endsWith('Última: 20 kg × 12 · RIR 1, alvo 0–3. Semana leve: alvo RIR 2–5. Faz 11 com 20 kg.'), `a session that kept no target is read against Isolamento’s 0–3, then two reps come off for the light week (got ${await liftNote('Cable Press-Downs')})`)
-const targetChips = (name) => session.getByRole('group', { name: `RIR da série 1 de ${name}` }).locator('.rir-target').allTextContents()
-assert((await targetChips('Flat Barbell Bench Press')).join(' ') === '4', 'the bench press’s RIR chips highlight its light target, RIR 4')
+const targetChips = async (name) => {
+  let green = []
+  await pressRir(page, session.getByRole('button', { name: `RIR de ${name}` }), async () => { green = await page.locator('.rir-dial .rir-target').allTextContents() })
+  return green
+}
+assert((await targetChips('Flat Barbell Bench Press')).join(' ') === '4', 'the bench press’s RIR dial marks its light target, RIR 4')
+assert((await session.getByRole('group', { name: 'Flat Barbell Bench Press' }).locator('.lift-target').textContent()).includes('· alvo RIR 4'), 'and its plan line names it')
 const started = (await readStored(page)).workoutSessions
 const pressDownsOnly = { ...started.sessions[1], exercises: started.sessions[1].exercises.filter((e) => e.exerciseId === pressDowns) }
 assert(JSON.stringify(pressDownsOnly.exercises[0].target) === '{"kg":20,"reps":11,"rir":2,"rirMax":5,"light":true}', `an Isolamento exercise keeps its light RIR Target 2–5, marked light (got ${JSON.stringify(pressDownsOnly.exercises[0].target)})`)
 await putStore(page, URL, 'workoutSessions', { ...started, sessions: [started.sessions[0], pressDownsOnly] })
 await reloadApp(page)
-assert((await targetChips('Cable Press-Downs')).join(' ') === '2 3 4 5+', 'its RIR chips highlight every RIR from 2 to 5 or more')
+assert((await targetChips('Cable Press-Downs')).join(' ') === '2 3 4 5+', 'its RIR dial marks every RIR from 2 to 5 or more')
 assert((await liftNote('Cable Press-Downs')).endsWith('Semana leve: alvo RIR 2–5. Faz 11 com 20 kg.'), 'the saved reason is still shown after a reload')
 const { reason: _saved, ...unreasoned } = pressDownsOnly.exercises[0]
 await putStore(page, URL, 'workoutSessions', { ...started, sessions: [started.sessions[0], { ...pressDownsOnly, exercises: [unreasoned] }] })

@@ -1,11 +1,11 @@
 import { useId, useState } from 'react'
 import { MUSCLE_GROUP_LABEL } from '../domain/anatomy.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
-import { decimalText, MAX_TYPED } from '../domain/numbers.ts'
-import type { WorkoutSessionId } from '../domain/types.ts'
+import { decimalText, MAX_TYPED, rangeText } from '../domain/numbers.ts'
+import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
-import { describeSession } from '../modules/workout-session/sessionCard.ts'
+import { describeSession, finishedAfterTick } from '../modules/workout-session/sessionCard.ts'
 import type { ExerciseRow } from '../modules/workout-session/sessionCard.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
@@ -14,6 +14,7 @@ import { ExercisePicker } from './ExercisePicker.tsx'
 import { formatPlanned, formatSetsDone } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
+import { RirDialButton } from './RirDial.tsx'
 import { confirmRemoval, removeExerciseQuestion, removeSetQuestion } from './removals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
@@ -30,6 +31,7 @@ interface Props {
 export function WorkoutSessionCard({ session, day, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
+  const [finished, setFinished] = useState<ExerciseId | null>(null)
   const readOnly = useReadOnly()
   const nameOf = knownNames(exercises)
   const { rows, tally } = describeSession(session, day, nameOf)
@@ -52,7 +54,7 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
       </header>
 
       {rows.map((row) =>
-        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} />,
+        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} justFinished={finished === row.exercise.exerciseId} onTick={(index) => setFinished(finishedAfterTick(finished, row.exercise, index))} onFold={() => setFinished(null)} />,
       )}
 
       <div className="session-foot">
@@ -109,17 +111,20 @@ export function WorkoutSessionCard({ session, day, title }: Props) {
 interface LiftProps {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
+  justFinished: boolean
+  onTick: (index: number) => void
+  onFold: () => void
 }
 
-function Lift({ sessionId, lift }: LiftProps) {
+function Lift({ sessionId, lift, justFinished, onTick, onFold }: LiftProps) {
   const { dispatch } = useWorkouts()
-  const { exerciseId, name, sets, done, complete, chips, planned: plan, reason: note } = lift
+  const { exerciseId, name, sets, done, complete, rir, rirTarget, dial, dialStart, planned: plan, reason: note } = lift
   const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
   const [reopened, setReopened] = useState(false)
   const readOnly = useReadOnly()
   const noteId = useId()
 
-  if (complete && !reopened) {
+  if (complete && !reopened && !justFinished) {
     return (
       <div className="lift lift-done" role="group" aria-label={name}>
         <button type="button" className="lift-summary" aria-expanded="false" onClick={() => setReopened(true)}>
@@ -134,11 +139,30 @@ function Lift({ sessionId, lift }: LiftProps) {
     <div className="lift" role="group" aria-label={name}>
       <div className="lift-head">
         <h3 className="lift-name">{name}</h3>
+        <RirDialButton
+          className="rir-lift"
+          label={`RIR de ${name}`}
+          text={rir === null ? 'RIR' : String(rir)}
+          value={rir}
+          start={dialStart}
+          dial={dial}
+          clearText="— nenhum"
+          disabled={readOnly}
+          onPick={(picked) => dispatch({ type: 'setExerciseRir', sessionId, exerciseId, rir: picked })}
+        />
         <span className="lift-count">
           {done}/{sets.length}
         </span>
         {complete && (
-          <button type="button" className="quiet-btn" aria-expanded="true" onClick={() => setReopened(false)}>
+          <button
+            type="button"
+            className="quiet-btn"
+            aria-expanded="true"
+            onClick={() => {
+              setReopened(false)
+              if (justFinished) onFold()
+            }}
+          >
             Fechar
           </button>
         )}
@@ -148,7 +172,7 @@ function Lift({ sessionId, lift }: LiftProps) {
       </div>
       {(plan || note) && (
         <p className="lift-note">
-          {plan && <span className="lift-target">Plano {formatPlanned(plan)}{note ? '. ' : ''}</span>}
+          {plan && <span className="lift-target">Plano {formatPlanned(plan)}{rirTarget && ` · alvo RIR ${rangeText(rirTarget)}`}{note ? '. ' : ''}</span>}
           {note}
         </p>
       )}
@@ -163,14 +187,27 @@ function Lift({ sessionId, lift }: LiftProps) {
             <label className="set-field">
               <CountField placeholder={null} value={set.reps} required={false} decimal={false} min={0} max={MAX_TYPED} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
             </label>
-            <span className="set-rir">{set.rir !== null && `RIR ${set.rir}`}</span>
+            <RirDialButton
+              className={`rir-set rir-from-${set.rirFrom}`}
+              label={`RIR da série ${index + 1} de ${name}`}
+              text={set.resolvedRir === null ? '' : String(set.resolvedRir)}
+              value={set.resolvedRir}
+              start={dialStart}
+              dial={dial}
+              clearText="= exercício"
+              disabled={readOnly}
+              onPick={(picked) => dispatch({ type: 'setSetRir', sessionId, exerciseId, index, rir: picked })}
+            />
             <button
               type="button"
               className="set-tick"
               aria-pressed={set.done}
               aria-label={`Série ${index + 1} de ${name} feita`}
               disabled={readOnly || !set.canTick}
-              onClick={() => dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })}
+              onClick={() => {
+                onTick(index)
+                dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })
+              }}
             >
               <CheckIcon inline={false} />
             </button>
@@ -180,27 +217,6 @@ function Lift({ sessionId, lift }: LiftProps) {
           </li>
         ))}
       </ol>
-      {chips && (
-        <div className="rir-chips" role="group" aria-label={`RIR da série ${chips.index + 1} de ${name}`}>
-          <span className="unit">RIR</span>
-          {chips.chips.map(({ rir, chosen, inTarget }, i) => {
-            const top = i === chips.chips.length - 1
-            return (
-              <button
-                key={rir}
-                type="button"
-                className={inTarget ? 'filter-chip rir-chip rir-target' : 'filter-chip rir-chip'}
-                aria-pressed={chosen}
-                disabled={readOnly}
-                aria-label={`RIR ${top ? `${rir} ou mais` : rir} na série ${chips.index + 1} de ${name}`}
-                onClick={() => dispatch({ type: 'tapSetRir', sessionId, exerciseId, index: chips.index, rir })}
-              >
-                {top ? `${rir}+` : rir}
-              </button>
-            )
-          })}
-        </div>
-      )}
       <div className="lift-actions">
         <button type="button" className="text-btn" aria-label={`Adicionar série a ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'addSet', sessionId, exerciseId })}>
           <PlusIcon size={16} />

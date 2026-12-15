@@ -64,7 +64,7 @@ A file that is invalid in any store the app keeps is rejected whole and changes 
 Replacing everything first keeps each Store's current text aside under `<key>:replaced:<time>`, and when the storage has no room for those copies it refuses the replace and changes no Store, keeping the copies already made.
 Applying a Backup writes every Store or none: when one write fails, every key goes back to its old value, and a key that did not exist is removed.
 After the writes the page reloads, so the app starts again from the imported data ([ADR-0019](adr/0019-applying-a-backup-reloads-the-page.md)).
-An export leaves out each Store whose saved document the app can no longer read, corrupt JSON included, or that the browser refuses to read, and names it.
+An export leaves out each Store whose saved document the app can no longer read, corrupt JSON included, or that the browser refuses to read, and names it. It also leaves out and names a Workout Plans or Workout Sessions Store that names an Exercise the export leaves out or the Exercises Store lacks, so an exported Backup always imports.
 A refused read is also logged, once per export and apart from the page's one line per Store, but the export does not name the Store unread.
 Loading and export read a Store the same way. A parser that throws is a bug, not an unreadable document: loading and the export in `Dados` let it reach the crash page, and the crash page's own export, the way out, logs it and says the export failed.
 A Store never saved is not left out.

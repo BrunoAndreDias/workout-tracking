@@ -6,7 +6,7 @@ const failing = [
   ['data-dir', "export const v = join(homedir(), '.workout-tracking', 'workout.sqlite')"],
 ]
 const passing = [
-  ['env', 'export const v = dbPath(process.env)'],
+  ['config', 'export const v = dbPath(config)'],
   ['check', "export const v = isRealDatabase('/tmp/x.sqlite')"],
 ]
 

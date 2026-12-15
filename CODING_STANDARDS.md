@@ -51,7 +51,7 @@ A panel is a `Panel`, a native `<dialog>` opened with `showModal()`, which traps
 
 ## Configuration
 
-Read every environment variable at the start of a run, not at the moment of use. A variable read in a rarely-run branch turns a missing value into a failure that shows up only when that branch first runs. Resolve config at the edge (the server's entry point, or a function that takes `env` as a parameter, as `dbPath` does), so a missing variable stops the process before any work starts. An empty variable is unset (`withoutEmpty` in `server/env.ts`), and a set value that is invalid stops the process too.
+Read every environment variable at the start of a run, not at the moment of use. A variable read in a rarely-run branch turns a missing value into a failure that shows up only when that branch first runs. Resolve config once at the edge, in each entry point, through one resolver such as `serverConfig` in `server/env.ts`, so a missing variable stops the process before any work starts. Code past the edge takes the resolved values, never `process.env`, as `dbPath` takes `{ test, db }`. An empty variable is unset (`withoutEmpty` in `server/env.ts`), and a set value that is invalid stops the process too.
 
 ## Filters stay in sync with the data
 

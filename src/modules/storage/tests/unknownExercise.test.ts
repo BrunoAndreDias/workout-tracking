@@ -26,12 +26,13 @@ describe('a stored reference to an Exercise the exercises store does not hold', 
   })
 
   it('names the sessions unread, copies nothing and never saves them, when the exercises could not be read', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const storage = failingStorage({ [STORE_ADDRESS.exercises]: EXERCISES, [STORE_ADDRESS.workoutSessions]: SESSIONS })
-    storage.failRead(STORE_ADDRESS.exercises, 'always')
+    const error = storage.failRead(STORE_ADDRESS.exercises, 'always')
     const page = openOn(storage)
     page.loadAll()
     expect(page.unreadStores()).toEqual([STORE_ADDRESS.exercises, STORE_ADDRESS.workoutSessions])
+    expect(log.mock.calls).toEqual([[`Reading ${STORE_ADDRESS.exercises} failed`, error]])
     expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([])
     expect(page.saveStore('workoutSessions', [])).toBe(false)
     expect(storage.data[STORE_ADDRESS.workoutSessions]).toBe(SESSIONS)

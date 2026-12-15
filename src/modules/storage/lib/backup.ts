@@ -166,7 +166,9 @@ function writeAll({ storage, warning, saveStore }: Restoring, data: AppData, mod
     throw bug
   }
   if (saved) return DONE
-  return fail(putBack(warning, storage, snapshot) ? APPLY_FAILED : RESTORE_FAILED)
+  const restored = putBack(warning, storage, snapshot)
+  if (!restored) return fail(RESTORE_FAILED)
+  return fail(warning.unreadStores().length > 0 ? UNREAD : APPLY_FAILED)
 }
 
 function putBack(warning: SaveReport, storage: StorageLike & Pick<Storage, 'removeItem'>, snapshot: Snapshot): boolean {

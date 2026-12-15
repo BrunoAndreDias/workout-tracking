@@ -31,7 +31,6 @@ const LABELS = new Map<StoreAddress, string>(Object.values(STORES).map((def) => 
 export function createStorageSession(storage: BrowserStorage, warning: StorageWarningReporter): StorageSession {
   const readFrom = new WeakMap<object, string>()
   const uncopied = new Map<StoreAddress, { text: string; reason: CopyReason }>()
-  const refusals = new Map<StoreAddress, unknown>()
 
   function keepCopy(address: StoreAddress, text: string, reason: CopyReason): void {
     if (preserveCopy(storage, address, text, reason)) uncopied.delete(address)
@@ -44,7 +43,6 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
       text = storage.getItem(address)
     } catch (error) {
       refusedByStorage(error)
-      refusals.set(address, error)
       warning.reportUnread(address, error)
       return REFUSED_READ
     }
@@ -99,7 +97,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     })
     for (const name of STORE_NAMES) {
       const result = read.results[name]
-      if (result.kind === 'unread') warning.reportUnread(STORES[name].address, refusals.get(STORES[name].address) ?? refusals.get(STORES.exercises.address))
+      if (result.kind === 'unread') warning.markUnread(STORES[name].address)
       if (result.kind === 'unknownExercise') console.error(`Unknown Exercise in the stored ${name}`, result.id)
     }
     for (const { store, text, reason } of read.putAside) keepCopy(STORES[store].address, text, reason)

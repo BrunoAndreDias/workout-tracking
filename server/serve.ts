@@ -8,9 +8,9 @@ import { phoneUrls } from './lanAddresses.ts'
 import { staticHandler } from './static.ts'
 import { MAX_BODY_BYTES, openStores } from './storeApi.ts'
 
-const { host, port, db, feedback, env } = envOf(process.env)
+const { host, port, test, db, feedback } = envOf(process.env)
 const stores = openStores(db, () => new Date())
-const api = apiHandler(env, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback })
+const api = apiHandler({ test, db }, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback })
 const server = createServer(staticHandler(fileURLToPath(new URL('../dist/', import.meta.url)), api))
 
 const localHostName = (): string | undefined => {

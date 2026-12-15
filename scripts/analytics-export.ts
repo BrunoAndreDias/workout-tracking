@@ -2,6 +2,7 @@ import { existsSync, renameSync, rmSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { readDiskStoreRows } from '../server/diskStores.ts'
+import { testMode } from '../server/env.ts'
 import { dbPath, isRealDatabase, sameFile } from '../server/storeApi.ts'
 import { mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { MUSCLE_GROUP_LABEL } from '../src/domain/anatomy.ts'
@@ -37,7 +38,7 @@ const SCHEMA = `
 interface ExportRequest {
   readonly from: string
   readonly to: string
-  readonly env: NodeJS.ProcessEnv
+  readonly test: boolean
   readonly today: IsoDate
 }
 
@@ -86,8 +87,8 @@ function writeRows(db: DatabaseSync, rows: ChartRows, stamp: string): void {
   for (const p of rows.planned) planned.run(p.week, p.exerciseId, p.exercise, p.role, ROLE_LABEL[p.role], p.sets, flag(p.light))
 }
 
-export function exportCharts({ from, to, env, today }: ExportRequest): 'written' | 'unchanged' {
-  const [input, output] = [dbPath({ ...env, WORKOUT_DB: resolve(from) }), resolve(to)]
+export function exportCharts({ from, to, test, today }: ExportRequest): 'written' | 'unchanged' {
+  const [input, output] = [dbPath({ test, db: resolve(from) }), resolve(to)]
   if (sameFile(input, output)) throw new Error('the chart database cannot be the Treino database')
   if (isRealDatabase(output)) throw new Error(`refusing to write over ${output}: it is the real database`)
 
@@ -119,7 +120,7 @@ if (import.meta.main) {
   const [from, to] = positionals
   if (positionals.length !== 2 || from === undefined || to === undefined) failUsage(usage, 'needs the Treino database and the chart database')
   try {
-    const result = exportCharts({ from, to, env: process.env, today: toIsoDate(new Date()) })
+    const result = exportCharts({ from, to, test: testMode(process.env), today: toIsoDate(new Date()) })
     console.log(`analytics-export: ${result} ${resolve(to)}`)
   } catch (e) {
     console.error('analytics-export failed:', e instanceof Error ? e.message : e)

@@ -17,9 +17,9 @@ afterEach(() => {
   close = () => {}
 })
 
-async function start(env: NodeJS.ProcessEnv, file: string) {
+async function start(config: { test: boolean; db: string }, file: string) {
   const stores = openStores(file, () => new Date())
-  const server = createServer(asHandler(apiHandler(env, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback: { enabled: false, run: async () => '' } })))
+  const server = createServer(asHandler(apiHandler(config, { stores: () => stores, maxBodyBytes: MAX_BODY_BYTES, feedback: { enabled: false, run: async () => '' } })))
   const url = await listenOnFreePort(server)
   close = () => {
     server.close()
@@ -41,7 +41,7 @@ function tempFile() {
 describe('apiHandler', () => {
   it('routes feedback and the stores, and has no reset outside a test server', async () => {
     const file = tempFile()
-    const base = await start({ WORKOUT_DB: file }, file)
+    const base = await start({ test: false, db: file }, file)
     await fetch(`${base}stores/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc: '"mon"', baseRev: null }) })
 
     expect(await (await fetch(`${base}feedback`)).json()).toEqual({ enabled: false })
@@ -52,7 +52,7 @@ describe('apiHandler', () => {
 
   it('empties the database on DELETE /api/stores under WORKOUT_TEST=1', async () => {
     const file = tempFile()
-    const base = await start({ WORKOUT_TEST: '1', WORKOUT_DB: file }, file)
+    const base = await start({ test: true, db: file }, file)
     await fetch(`${base}stores/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc: '"mon"', baseRev: null }) })
 
     expect(await (await fetch(`${base}test-server`)).json()).toEqual({ db: file })
@@ -65,7 +65,7 @@ describe('apiHandler', () => {
     const file = tempFile()
     const notADatabase = join(file, '..', 'not-a-database')
     mkdirSync(notADatabase)
-    const base = await start({ WORKOUT_TEST: '1', WORKOUT_DB: notADatabase }, file)
+    const base = await start({ test: true, db: notADatabase }, file)
 
     const reply = await fetch(`${base}stores`, { method: 'DELETE' })
 

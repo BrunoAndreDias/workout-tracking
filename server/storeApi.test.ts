@@ -240,9 +240,9 @@ describe('a database that does not exist yet', () => {
 
 describe('dbPath', () => {
   it('uses WORKOUT_DB, refuses the default under WORKOUT_TEST, else lives in the home directory', () => {
-    expect(dbPath({ WORKOUT_DB: '/tmp/x.sqlite', WORKOUT_TEST: '1' })).toBe('/tmp/x.sqlite')
-    expect(() => dbPath({ WORKOUT_TEST: '1' })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
-    expect(dbPath({}).endsWith('/.workout-tracking/workout.sqlite')).toBe(true)
+    expect(dbPath({ test: true, db: '/tmp/x.sqlite' })).toBe('/tmp/x.sqlite')
+    expect(() => dbPath({ test: true, db: undefined })).toThrow('WORKOUT_TEST=1 needs its own WORKOUT_DB')
+    expect(dbPath({ test: false, db: undefined }).endsWith('/.workout-tracking/workout.sqlite')).toBe(true)
   })
 })
 
@@ -278,8 +278,8 @@ describe('isRealDatabase', () => {
   it('makes dbPath refuse a WORKOUT_DB that links to the real database under WORKOUT_TEST', () => {
     const home = fakeHome()
     remove = home.remove
-    expect(() => dbPath({ WORKOUT_TEST: '1', WORKOUT_DB: home.linkedDb })).toThrow('real database')
-    expect(() => dbPath({ WORKOUT_TEST: '1', WORKOUT_DB: home.linkedDir })).toThrow('real database')
-    expect(dbPath({ WORKOUT_DB: home.linkedDb })).toBe(home.linkedDb)
+    expect(() => dbPath({ test: true, db: home.linkedDb })).toThrow('real database')
+    expect(() => dbPath({ test: true, db: home.linkedDir })).toThrow('real database')
+    expect(dbPath({ test: false, db: home.linkedDb })).toBe(home.linkedDb)
   })
 })

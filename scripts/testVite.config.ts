@@ -1,6 +1,7 @@
 import base from '../vite.config.ts'
+import { serverConfig } from '../server/env.ts'
 import { resetDbPath } from '../server/testReset.ts'
 
-resetDbPath(process.env)
+resetDbPath(serverConfig(process.env))
 
 export default base

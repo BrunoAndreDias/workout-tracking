@@ -2,18 +2,19 @@ import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import { apiHandler } from './server/api.ts'
-import { feedbackDeps } from './server/feedback.ts'
+import { serverConfig } from './server/env.ts'
+import type { ServerConfig } from './server/env.ts'
 import { fontPreloadHtml } from './server/fontPreloadHtml.ts'
 import { asHandler } from './server/json.ts'
 import { CROSS_ORIGIN_ISOLATION } from './server/static.ts'
-import { dbPath, MAX_BODY_BYTES, openStores } from './server/storeApi.ts'
+import { MAX_BODY_BYTES, openStores } from './server/storeApi.ts'
 import { themeKeyHtml } from './server/themeKeyHtml.ts'
 import type { Stores } from './server/storeApi.ts'
 import { USER_DEV_PORT } from './server/userDevPort.ts'
 
-function storeApi(env: NodeJS.ProcessEnv): Plugin {
+function storeApi({ test, db, feedback }: ServerConfig): Plugin {
   let stores: Stores | undefined
-  const handle = asHandler(apiHandler(env, { stores: () => (stores ??= openStores(dbPath(env), () => new Date())), maxBodyBytes: MAX_BODY_BYTES, feedback: feedbackDeps(env) }))
+  const handle = asHandler(apiHandler({ test, db }, { stores: () => (stores ??= openStores(db, () => new Date())), maxBodyBytes: MAX_BODY_BYTES, feedback }))
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
     if (req.url?.startsWith('/api/')) handle(req, res)
     else next()
@@ -26,7 +27,7 @@ function storeApi(env: NodeJS.ProcessEnv): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), themeKeyHtml(), fontPreloadHtml(), storeApi(process.env)],
+  plugins: [react(), themeKeyHtml(), fontPreloadHtml(), storeApi(serverConfig(process.env))],
   server: { port: USER_DEV_PORT, strictPort: true, headers: CROSS_ORIGIN_ISOLATION },
   preview: { headers: CROSS_ORIGIN_ISOLATION },
   optimizeDeps: { include: ['@huggingface/transformers'] },

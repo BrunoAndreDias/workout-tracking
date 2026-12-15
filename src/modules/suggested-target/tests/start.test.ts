@@ -131,6 +131,24 @@ describe('the Suggested Target below the bottom of the range', () => {
     })
   })
 
+  it('goes down at once when the next target lowers the reps, even after a session below the range on its own', () => {
+    const into = (reps: number, light: boolean) => {
+      const last = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(reps, 60, 2)], target: TWO }])
+      return startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], [last], light)[0]
+    }
+    expect(into(4, true)).toMatchObject({ target: { kg: 57.5, reps: 6 }, reason: 'Última: 60 kg × 4 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Com este esforço ficarias abaixo de 6–8, por isso desce para 57,5 kg e faz 6.' })
+    expect(next('main', MAIN, [done(4, 60, 2)], ONE_TO_THREE)).toEqual({ kg: 57.5, reps: 6 })
+  })
+
+  it('never suggests a heavier load after a worse session under the same change of target', () => {
+    const kgAfter = (reps: number, light: boolean) => {
+      const last = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(reps, 60, 2)], target: TWO }])
+      return startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], [last], light)[0]?.target.kg
+    }
+    expect([6, 5, 4].map((reps) => kgAfter(reps, true))).toEqual([57.5, 57.5, 57.5])
+    expect([7, 6, 5, 4].map((reps) => kgAfter(reps, false))).toEqual([60, 60, 60, 60])
+  })
+
   it('counts a session only by its own sets against its own target, so a light block’s entry is not a session below the range', () => {
     const LIGHT: SetTarget = { kg: 60, reps: 6, rir: 4, light: true }
     const lightAt = (on: string, sets: LoggedSet[]) => session(`s-${on}`, on, [{ exerciseId: SUPINO, sets, target: { ...LIGHT, kg: sets[0]?.kg ?? null } }])

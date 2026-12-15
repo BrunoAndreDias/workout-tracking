@@ -87,7 +87,8 @@ export function progress(input: ProgressionInput): Suggestion | null {
   const stepped = direction === 0 || (load === null && direction < 0) ? null : loadStep(load ?? 0, direction)
   const lastBelow = direction < 0 && fellBelow(input.last, range) !== null
   const twice = lastBelow && fellBelow(input.before, range)?.load === load
-  const heldDrop = lastBelow && !twice ? stepped : null
+  const targetLowersReps = next.min > previous.min
+  const heldDrop = lastBelow && !twice && !targetLowersReps ? stepped : null
   const kg = heldDrop === null ? stepped : null
   if (kg === null) {
     const kept = clamp(reps, range)

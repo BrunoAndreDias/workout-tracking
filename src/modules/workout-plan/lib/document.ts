@@ -8,6 +8,8 @@ import type { WorkoutBlockId, WorkoutPlanId } from '../../../domain/types.ts'
 import { parseList } from '../../../domain/workoutStorage.ts'
 import type { BlockOf, CycleStart, ExerciseRun, PlannedCardio, PlannedExercise, PlanOf, RepRange, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { brokenPlanRule } from './check.ts'
+import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
+import type { StoredRead } from '../../../domain/storedRead.ts'
 
 const PLAN_VERSIONS = [5, 6, 7] as const
 
@@ -110,16 +112,22 @@ function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | nul
 
 const typedPlan = (plan: ReadPlan): WorkoutPlan | null => forSplit(plan.split, (split) => checkedPlan(plan, split))
 
-export function parseWorkoutPlans(raw: unknown): WorkoutPlanState | null {
-  if (!isRecord(raw)) return null
-  const version = acceptedVersion(raw, PLAN_VERSIONS)
-  if (version === undefined) return null
+function shapedPlans(raw: Record<string, unknown>, version: PlanVersion): WorkoutPlanState | null {
   const parsed = parseList(raw.plans, (r) => parsePlan(r, version))
   if (!parsed || !(raw.activePlanId === null || isWorkoutPlanId(raw.activePlanId))) return null
   const plans = withDefaultNames(parsed, defaultPlanName).map(typedPlan)
   if (!plans.every((p) => p !== null)) return null
-  const state = { plans, activePlanId: raw.activePlanId }
-  return brokenPlanRule(state) === null ? state : null
+  return { plans, activePlanId: raw.activePlanId }
+}
+
+export function parseWorkoutPlans(raw: unknown): StoredRead<WorkoutPlanState> {
+  if (!isRecord(raw)) return refusedBy(STORED_RULES.notDocument)
+  const version = acceptedVersion(raw, PLAN_VERSIONS)
+  if (version === undefined) return refusedBy(STORED_RULES.unknownVersion)
+  const state = shapedPlans(raw, version)
+  if (state === null) return refusedBy(STORED_RULES.shape)
+  const rule = brokenPlanRule(state)
+  return rule === null ? readOf(state) : refusedBy(rule)
 }
 
 export const plansToDoc = ({ plans, activePlanId }: WorkoutPlanState) => ({ plans, activePlanId })

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { parseBackup } from '../session.ts'
@@ -94,6 +94,13 @@ describe('exporting and parsing a Backup', () => {
     ],
   ])('rejects %s', (_, raw, error) => {
     expect(parseBackup(raw)).toEqual({ ok: false, error })
+  })
+
+  it('logs nothing for a Backup file with a refused store', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const settings = { version: SETTINGS_SCHEMA_VERSION, rest: { main: 100, secondary: 120, isolation: 90, abs: 60 }, sound: true }
+    expect(parseBackup({ app: 'workout-tracking', version: 1, stores: { settings } }).ok).toBe(false)
+    expect(log).not.toHaveBeenCalled()
   })
 
   describe('export reports what it left out', () => {

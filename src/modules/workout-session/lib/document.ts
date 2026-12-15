@@ -11,13 +11,12 @@ import type { AfterEffect, WorkoutSession } from '../../../domain/workouts.ts'
 import { checkSessions } from './check.ts'
 import type { StoredCardio, StoredExercise, StoredPlanned, StoredSession, StoredSet, StoredTarget } from './check.ts'
 import { SESSION_RULES } from './rules.ts'
-import type { SessionRule } from './rules.ts'
+import { readOf, refusedBy } from '../../../domain/storedRead.ts'
+import type { StoredRead } from '../../../domain/storedRead.ts'
 
 const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6, 7] as const
 
 export const WORKOUT_SESSIONS_SCHEMA_VERSION = latestVersion(SESSION_VERSIONS)
-
-type SessionsRead = { readonly kind: 'read'; readonly sessions: WorkoutSession[] } | { readonly kind: 'refused'; readonly rule: SessionRule }
 
 const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isExerciseId(v)
 
@@ -109,11 +108,11 @@ function shapedSessions(raw: unknown): StoredSession[] | null {
   return parseList(raw.sessions, (r) => parseSession(r, version))
 }
 
-export function readWorkoutSessions(raw: unknown): SessionsRead {
+export function readWorkoutSessions(raw: unknown): StoredRead<WorkoutSession[]> {
   const sessions = shapedSessions(raw)
-  if (!sessions) return { kind: 'refused', rule: SESSION_RULES.storedShape }
+  if (!sessions) return refusedBy(SESSION_RULES.storedShape)
   const checked = checkSessions(sessions)
-  return checked.kind === 'checked' ? { kind: 'read', sessions: checked.sessions } : checked
+  return checked.kind === 'checked' ? readOf(checked.sessions) : checked
 }
 
 export const sessionsToDoc = (sessions: readonly WorkoutSession[]): { readonly sessions: readonly WorkoutSession[] } => ({ sessions })

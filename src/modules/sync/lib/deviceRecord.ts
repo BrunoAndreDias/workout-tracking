@@ -1,3 +1,4 @@
+import { STORED_RULES } from '../../../domain/storedRead.ts'
 import { preserveCopy, refusedByStorage, saveItem, storedText } from '../../storage/storageText.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import type { SaveReport } from '../../storage/warning.ts'
@@ -9,6 +10,8 @@ export interface DeviceRecord<T> {
   readonly value: T | null
   readonly save: (value: T) => boolean
 }
+
+const logUnreadable = (address: DeviceAddress, rule: string) => console.error(`Storage refused the stored ${address}`, rule)
 
 const logRefused = (address: DeviceAddress, error: unknown) => console.error(`Reading ${address} failed, so this page leaves it as it is`, error)
 
@@ -28,11 +31,16 @@ function readRecord<T>(storage: Pick<Storage, 'getItem'>, address: DeviceAddress
   try {
     doc = JSON.parse(text)
   } catch {
+    logUnreadable(address, STORED_RULES.notJson)
     return { kind: 'unreadable', text }
   }
   const value = parse(doc)
   if (value === NEWER) return { kind: 'leftAsIs' }
-  return value === null ? { kind: 'unreadable', text } : { kind: 'read', value }
+  if (value === null) {
+    logUnreadable(address, STORED_RULES.shape)
+    return { kind: 'unreadable', text }
+  }
+  return { kind: 'read', value }
 }
 
 function stillHolds(storage: Pick<Storage, 'getItem'>, address: DeviceAddress, text: string): boolean | null {

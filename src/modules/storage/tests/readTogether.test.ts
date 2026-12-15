@@ -4,6 +4,7 @@ import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
 import { readStoresTogether, REFUSED_READ } from '../readTogether.ts'
 import type { StoreTexts } from '../readTogether.ts'
 import { PEITO, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
+import { STORED_RULES } from '../../../domain/storedRead.ts'
 import { newerVersion, REMO, SUPINO } from '../../../domain/workoutFixtures.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
@@ -44,11 +45,11 @@ describe('reading one Store', () => {
   })
 
   it.each([
-    ['a newer version', JSON.stringify({ version: newerVersion(WORKOUT_PLANS_SCHEMA_VERSION), plans: [], activePlanId: null })],
-    ['corrupt JSON', '{nope'],
-  ])('reads %s as unreadable: empty, put aside and never saved', (_label, text) => {
+    ['a newer version', JSON.stringify({ version: newerVersion(WORKOUT_PLANS_SCHEMA_VERSION), plans: [], activePlanId: null }), STORED_RULES.unknownVersion],
+    ['corrupt JSON', '{nope', STORED_RULES.notJson],
+  ])('reads %s as unreadable: empty, put aside and never saved', (_label, text, rule) => {
     const read = readWith({ workoutPlans: text })
-    expect(read.results.workoutPlans).toEqual({ kind: 'unreadable' })
+    expect(read.results.workoutPlans).toEqual({ kind: 'unreadable', rule })
     expect(read.data.workoutPlans).toEqual(NO_PLAN)
     expect(read).toMatchObject({ putAside: [{ store: 'workoutPlans', text, reason: 'unreadable' }], toSave: [] })
     expect(read.readFrom.size).toBe(0)
@@ -63,12 +64,12 @@ describe('reading one Store', () => {
   })
 
   it.each([
-    ['unreadable for a newer version', sessionsText(newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), { id: 'a' })],
-    ['unreadable for a session that breaks a rule', sessionsText(WORKOUT_SESSIONS_SCHEMA_VERSION, { ...workout('ws-1', SUPINO), exercises: [{ exerciseId: SUPINO, sets: [{ done: true, kg: 10000, reps: 8, rir: null }] }] })],
-  ])('reads sessions as %s: no sessions, put aside and never saved', (_label, text) => {
+    ['unreadable for a newer version', sessionsText(newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), { id: 'a' }), 'a stored document has a version this app reads and the stored shape'],
+    ['unreadable for a session that breaks a rule', sessionsText(WORKOUT_SESSIONS_SCHEMA_VERSION, { ...workout('ws-1', SUPINO), exercises: [{ exerciseId: SUPINO, sets: [{ done: true, kg: 10000, reps: 8, rir: null }] }] }), 'kg are 0 to 9999, or none'],
+  ])('reads sessions as %s: no sessions, put aside and never saved', (_label, text, rule) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const read = readWith({ workoutSessions: text })
-    expect(read.results.workoutSessions).toEqual({ kind: 'unreadable' })
+    expect(read.results.workoutSessions).toEqual({ kind: 'unreadable', rule })
     expect(read.data.workoutSessions).toEqual([])
     expect(read).toMatchObject({ putAside: [{ store: 'workoutSessions', text, reason: 'unreadable' }], toSave: [] })
   })

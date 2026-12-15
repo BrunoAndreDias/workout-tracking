@@ -5,13 +5,14 @@ import { isGymId } from '../../../domain/ids.ts'
 import { defaultGymName, defaultMaterialName, withDefaultNames, withDistinctNames } from '../../../domain/names.ts'
 import { isRecord } from '../../../domain/records.ts'
 import { acceptedVersion, latestVersion } from '../../../domain/schemaVersions.ts'
+import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
+import type { StoredRead } from '../../../domain/storedRead.ts'
 
 const EQUIPMENT_VERSIONS = [1] as const
 
 export const EQUIPMENT_SCHEMA_VERSION = latestVersion(EQUIPMENT_VERSIONS)
 
-export function parseEquipment(raw: unknown): EquipmentState | null {
-  if (!isRecord(raw) || acceptedVersion(raw, EQUIPMENT_VERSIONS) === undefined) return null
+function shapedEquipment(raw: Record<string, unknown>): EquipmentState | null {
   const { custom: rawCustom, gyms: rawGyms, activeGymId, needs: rawNeeds } = raw
   if (!Array.isArray(rawCustom) || !Array.isArray(rawGyms) || !isRecord(rawNeeds)) return null
 
@@ -40,8 +41,16 @@ export function parseEquipment(raw: unknown): EquipmentState | null {
     needList.push([name, list])
   }
   const needs = needsByName(needList)
-  const state = { custom, gyms, activeGymId: active, needs }
-  return brokenEquipmentRule(state) === null ? state : null
+  return { custom, gyms, activeGymId: active, needs }
+}
+
+export function parseEquipment(raw: unknown): StoredRead<EquipmentState> {
+  if (!isRecord(raw)) return refusedBy(STORED_RULES.notDocument)
+  if (acceptedVersion(raw, EQUIPMENT_VERSIONS) === undefined) return refusedBy(STORED_RULES.unknownVersion)
+  const state = shapedEquipment(raw)
+  if (state === null) return refusedBy(STORED_RULES.shape)
+  const rule = brokenEquipmentRule(state)
+  return rule === null ? readOf(state) : refusedBy(rule)
 }
 
 export const equipmentToDoc = ({ custom, gyms, activeGymId, needs }: EquipmentState): object => ({ custom, gyms, activeGymId, needs })

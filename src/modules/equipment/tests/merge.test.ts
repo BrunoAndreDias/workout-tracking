@@ -6,6 +6,7 @@ import { EQUIPMENT_SCHEMA_VERSION, parseEquipment } from '../equipmentDocument.t
 import { mergeEquipment } from '../equipmentMerge.ts'
 import { CASA, ELASTICOS, material, materialId } from '../testing.ts'
 import { CASA_FITTED, GINASIO } from './equipmentFixtures.ts'
+import { readValue } from '../../../domain/workoutFixtures.ts'
 
 const accepted = (merged: ReturnType<typeof mergeEquipment>) => {
   if (merged.kind !== 'accepted') throw new Error(`merge refused: ${merged.rule}`)
@@ -31,7 +32,7 @@ describe('a Backup’s material merged in', () => {
     expect(merged.gyms.find((g) => g.id === GINASIO)?.has).toEqual([ELASTICOS, pesos])
     expect(needsOf(merged, 'Face Pulls')).toEqual([ELASTICOS])
     expect(needsOf(merged, 'Band Pull-Aparts')).toEqual([ELASTICOS, pesos])
-    expect(parseEquipment({ version: EQUIPMENT_SCHEMA_VERSION, ...merged })).toEqual(merged)
+    expect(readValue(parseEquipment({ version: EQUIPMENT_SCHEMA_VERSION, ...merged }))).toEqual(merged)
   })
 
   it('leaves the user’s Locais, corrections and active Local as they were', () => {

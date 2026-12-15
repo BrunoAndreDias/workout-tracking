@@ -34,7 +34,24 @@ describe('an unreadable stored document', () => {
     const storage = memoryStorage({ [STORE_ADDRESS.workoutSessions]: JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] }) })
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     openOn(storage).loadAll()
-    expect(log.mock.calls).toEqual([['Storage refused the stored Workout Sessions', 'kg are 0 to 9999, or none']])
+    expect(log.mock.calls).toEqual([['Storage refused the stored workoutSessions', 'kg are 0 to 9999, or none']])
+  })
+
+  it.each([
+    ['exercises', STORE_ADDRESS.exercises, JSON.stringify({ version: newerVersion(EXERCISES_SCHEMA_VERSION), exercises: [] }), 'the stored document has a version this app reads'],
+    ['workoutPlans', STORE_ADDRESS.workoutPlans, '{nope', 'the stored text is JSON'],
+    ['equipment', STORE_ADDRESS.equipment, JSON.stringify({ version: EQUIPMENT_SCHEMA_VERSION, custom: [], gyms: [], activeGymId: null, needs: 7 }), 'the stored document has the stored shape'],
+    ['settings', STORE_ADDRESS.settings, JSON.stringify({ version: 1, rest: { main: 7, secondary: 120, isolation: 90, abs: 60 }, sound: true }), 'a rest is a multiple of 15 s from 15 s to 10 min'],
+  ])('logs why the %s document was refused once as it loads', (name, key, raw, rule) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    openOn(memoryStorage({ [key]: raw })).loadAll()
+    expect(log.mock.calls).toEqual([[`Storage refused the stored ${name}`, rule]])
+  })
+
+  it('logs nothing for a retired plans document', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    openOn(memoryStorage({ [STORE_ADDRESS.workoutPlans]: JSON.stringify({ version: 4, plans: [], activePlanId: null }) })).loadAll()
+    expect(log).not.toHaveBeenCalled()
   })
 
   it('preserves a different unreadable text separately', () => {

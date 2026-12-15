@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseRepRange } from './workouts.ts'
 import { EXERCISES_SCHEMA_VERSION, parseExercises } from './workoutStorage.ts'
 import { resolveExercise } from './names.ts'
-import { SUPINO } from './workoutFixtures.ts'
+import { readValue, SUPINO } from './workoutFixtures.ts'
 
 describe('one limit for the field, the store and the suggestion', () => {
   it('a rep range typed above 9999 does not parse', () => {
@@ -14,6 +14,6 @@ describe('one limit for the field, the store and the suggestion', () => {
     const typed = ' Elásticos  '
     const resolved = resolveExercise([], typed, SUPINO)
     const kept = resolved.kind === 'resolved' ? resolved.exercises[0].name : resolved.kind
-    expect(parseExercises({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: SUPINO, name: typed }] })?.[0].name).toBe(kept)
+    expect(readValue(parseExercises({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: SUPINO, name: typed }] }))[0].name).toBe(kept)
   })
 })

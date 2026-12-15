@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { done, newerVersion, session, SUPINO } from '../../../domain/workoutFixtures.ts'
-import { expectPresent } from '../../../domain/expectPresent.ts'
 import { sessionsToDoc, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../sessionsDocument.ts'
-import { storedSessions } from '../testing.ts'
-import { AFTER, FULL, NOTE, readSessions, SESSION, SET, sessions, withCardio, withExercise, withSets } from './documentFixtures.ts'
+import { sessionsRead, storedSessions } from '../testing.ts'
+import { AFTER, FULL, NOTE, refusalOf, SESSION, SET, sessions, withCardio, withExercise, withSets } from './documentFixtures.ts'
 
 const readBack = (raw: unknown) => {
-  const read = expectPresent(readSessions(raw))
-  return readSessions(JSON.parse(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, ...sessionsToDoc(read) })))
+  const read = sessionsRead(raw)
+  return sessionsRead(JSON.parse(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, ...sessionsToDoc(read) })))
 }
 
 describe('the sessions document', () => {
@@ -29,38 +28,38 @@ describe('the sessions document', () => {
   })
 
   it('reads a Cardio and writes it back', () => {
-    expect(readBack(withCardio({ done: true, minutes: 25, at: 1 }))?.[0].cardio).toEqual({ done: true, minutes: 25, at: 1 })
+    expect(readBack(withCardio({ done: true, minutes: 25, at: 1 }))[0].cardio).toEqual({ done: true, minutes: 25, at: 1 })
   })
 
   it('reads a session with no end feel and no After-effects with neither key, and an empty After-effects list as none', () => {
-    const [session] = expectPresent(readSessions(sessions(SESSION)))
+    const [session] = sessionsRead(sessions(SESSION))
     expect(['feel' in session, 'after' in session]).toEqual([false, false])
-    expect(readSessions(sessions({ ...SESSION, after: [] }))).toEqual([SESSION])
+    expect(sessionsRead(sessions({ ...SESSION, after: [] }))).toEqual([SESSION])
   })
 
   it('reads a note and a target, and leaves out the ones not stored', () => {
     const bare = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [{ exerciseId: 'e1', sets: [] }] }
     const target = { kg: 62.5, reps: 8, rir: 2 }
-    const [read] = expectPresent(readSessions(sessions({ ...bare, note: NOTE, exercises: [{ ...bare.exercises[0], note: NOTE, target }] })))
+    const [read] = sessionsRead(sessions({ ...bare, note: NOTE, exercises: [{ ...bare.exercises[0], note: NOTE, target }] }))
     expect(read.note).toEqual(NOTE)
     expect(read.exercises[0]).toEqual({ exerciseId: 'e1', sets: [], note: NOTE, target })
-    expect(readSessions(sessions(bare))).toEqual([bare])
+    expect(sessionsRead(sessions(bare))).toEqual([bare])
   })
 
   it('reads a pending Cardio with no minutes, and one at 0', () => {
-    expect(readSessions(withCardio({ done: false, minutes: null, at: 0 }))?.[0].cardio).toEqual({ done: false, minutes: null, at: 0 })
-    expect(readSessions(withCardio({ done: true, minutes: 0, at: 1 }))?.[0].cardio).toEqual({ done: true, minutes: 0, at: 1 })
+    expect(sessionsRead(withCardio({ done: false, minutes: null, at: 0 }))[0].cardio).toEqual({ done: false, minutes: null, at: 0 })
+    expect(sessionsRead(withCardio({ done: true, minutes: 0, at: 1 }))[0].cardio).toEqual({ done: true, minutes: 0, at: 1 })
   })
 
   it('reads an empty reason as none', () => {
-    const [read] = expectPresent(readSessions(storedSessions([{ ...FULL, exercises: [{ ...FULL.exercises[0], reason: '' }] }])))
+    const [read] = sessionsRead(storedSessions([{ ...FULL, exercises: [{ ...FULL.exercises[0], reason: '' }] }]))
     expect(read.exercises[0]).not.toHaveProperty('reason')
   })
 
   it('reads a set up to 9999 kg, and refuses one above', () => {
     const stored = (kg: number) => storedSessions([session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, kg)] }])])
-    expect(readSessions(stored(9999))).not.toBeNull()
-    expect(readSessions(stored(10000))).toBeNull()
+    expect(refusalOf(stored(9999))).toBeNull()
+    expect(refusalOf(stored(10000))).toBe('kg are 0 to 9999, or none')
   })
 
   it.each([
@@ -103,6 +102,6 @@ describe('the sessions document', () => {
     ['a day name that is not text', sessions({ ...SESSION, dayName: 7 })],
     ['a day name on a session started blank', sessions({ ...SESSION, workoutDayId: null, dayName: 'Push' })],
   ])('refuses the document for %s', (_, raw) => {
-    expect(readSessions(raw)).toBeNull()
+    expect(refusalOf(raw)).toEqual(expect.any(String))
   })
 })

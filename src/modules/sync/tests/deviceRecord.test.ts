@@ -30,6 +30,16 @@ afterEach(() => {
 
 describe('sync bookkeeping this build cannot read', () => {
   it.each([
+    ['not JSON', '{nope', 'the stored text is JSON'],
+    ['a field of the wrong shape', JSON.stringify({ revs: {}, pending: 'x', fresh: [] }), 'the stored document has the stored shape'],
+  ])('is logged once with why it was refused: %s', async (_, text, rule) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = memoryStorage({ [META]: text })
+    await startSync({ storage, warning: page, server: memoryStoreServer({}), ...SYNC_TIMINGS })
+    expect(log.mock.calls).toEqual([[`Storage refused the stored ${META}`, rule]])
+  })
+
+  it.each([
     ['not JSON', '{nope'],
     ['not an object', '[1]'],
     ['a field of the wrong shape', JSON.stringify({ revs: {}, pending: 'x', fresh: [] })],

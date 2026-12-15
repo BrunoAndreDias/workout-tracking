@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
-import { openOn } from './pages.ts'
+import { openOn, storedExercises } from './pages.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
+import { SETTINGS_SCHEMA_VERSION } from '../../settings/settings.ts'
 
 const copies = (data: Record<string, string>, key: string) =>
   Object.entries(data)
@@ -52,5 +54,74 @@ describe('a stored document whose names the app repairs as it reads them', () =>
     expect(page.saveStore('equipment', { ...read, needs: { ...read.needs, planks: [] } })).toBe(true)
     expect(copies(storage.data, STORE_ADDRESS.equipment)).toEqual([cased])
     expect(JSON.parse(storage.data[STORE_ADDRESS.equipment]).needs).toEqual({ 'supino reto': ['bench'], planks: [] })
+  })
+})
+
+const stamp = (at: string) => ({ text: 'Bom', createdAt: at, updatedAt: at })
+
+const fullSessions = (reason: string) =>
+  JSON.stringify({
+    version: WORKOUT_SESSIONS_SCHEMA_VERSION,
+    sessions: [
+      {
+        id: 's1',
+        date: '2026-05-01',
+        workoutDayId: 'd1',
+        dayName: 'Peito',
+        exercises: [
+          {
+            exerciseId: 'e1',
+            sets: [{ done: true, kg: 80, reps: 8, rir: 2 }, { done: false, kg: null, reps: null, rir: null }],
+            target: { kg: 80, reps: 8, rir: 1, rirMax: 2, light: true },
+            reason,
+            planned: { role: 'main', sets: 4, reps: { min: 6, max: 8 } },
+            note: stamp('2026-05-01T21:00:00'),
+          },
+        ],
+        cardio: { done: true, minutes: 20, at: 1 },
+        note: stamp('2026-05-01T21:30:00'),
+        feel: 4,
+        after: [{ date: '2026-05-02', exerciseId: 'e1', note: stamp('2026-05-02T08:00:00') }],
+      },
+    ],
+  })
+
+describe('a stored document of a Store that has no names to repair', () => {
+  const sessionsOn = (text: string) => {
+    const storage = memoryStorage({ ...storedExercises('e1'), [STORE_ADDRESS.workoutSessions]: text })
+    const page = openOn(storage)
+    return { storage, page, read: page.loadAll().workoutSessions }
+  }
+
+  it('keeps the stored text aside when the sessions reader drops an empty reason', () => {
+    const text = fullSessions('')
+    const { storage, page, read } = sessionsOn(text)
+    expect(read[0].exercises[0]).not.toHaveProperty('reason')
+    expect(page.saveStore('workoutSessions', read)).toBe(true)
+    expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([text])
+  })
+
+  it('keeps nothing aside for sessions with every optional field present', () => {
+    const { storage, page, read } = sessionsOn(fullSessions('Dor no ombro'))
+    expect(read[0].exercises[0].reason).toBe('Dor no ombro')
+    page.saveStore('workoutSessions', read)
+    expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([])
+  })
+
+  it('keeps nothing aside for sessions with no optional field', () => {
+    const text = JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [{ id: 's1', date: '2026-05-01', workoutDayId: null, exercises: [{ exerciseId: 'e1', sets: [] }] }] })
+    const { storage, page, read } = sessionsOn(text)
+    page.saveStore('workoutSessions', read)
+    expect(copies(storage.data, STORE_ADDRESS.workoutSessions)).toEqual([])
+  })
+
+  it('keeps nothing aside for settings as the app writes them', () => {
+    const text = JSON.stringify({ version: SETTINGS_SCHEMA_VERSION, rest: { main: 180, secondary: 120, isolation: 90, abs: 60 }, sound: false })
+    const storage = memoryStorage({ [STORE_ADDRESS.settings]: text })
+    const page = openOn(storage)
+    const read = page.loadAll().settings
+    expect(read.sound).toBe(false)
+    page.saveStore('settings', { ...read, sound: true })
+    expect(copies(storage.data, STORE_ADDRESS.settings)).toEqual([])
   })
 })

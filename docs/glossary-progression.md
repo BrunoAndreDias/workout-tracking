@@ -7,7 +7,7 @@ The `GLOSSARY.md` terms for the effort a set aims at and the Suggested Target th
 **RIR Target** (alvo de RIR):
 How many reps in reserve a set aims to finish with, about 80% of the reps it could do: 2 for Principal and Secundário, 0 to 3 for Isolamento, whose last set may go to failure, and 1 to 3 for Abs (`docs/research/rir-and-volume.md`, [ADR-0060](adr/0060-isolamento-aims-at-rir-0-to-3.md)), each 2 more in a light Training Block.
 A recommendation, never a limit: the plan line names it ("Plano 3 × 6–8 · alvo RIR 2"), the RIR dial marks its values green, and any RIR can be logged.
-An Exercise started with no kept target names its Role's normal one.
+An Exercise started with no kept target names its Role's, light in a light Training Block.
 _Avoid_: Effort target, RPE
 
 **Suggested Target** (alvo sugerido):

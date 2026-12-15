@@ -104,9 +104,10 @@ describe('the RIR inside the aimed target', () => {
     expect([0, 1, 2, 3, 4].map((r) => rirInTarget(r, aimedAt({ kg: 10, reps: 12, rir: 0, rirMax: 3 })))).toEqual([true, true, true, true, false])
   })
 
-  it('is the kept target, or the Role’s normal target when the session kept none', () => {
-    expect(aimedRir({ kg: 10, reps: 12, rir: 2, rirMax: 5, light: true }, 'isolation')).toEqual({ min: 2, max: 5, light: true })
-    expect(aimedRir(undefined, 'isolation')).toEqual({ min: 0, max: 3, light: false })
-    expect(aimedRir(undefined, null)).toBeNull()
+  it('is the kept target, or the Role’s target for the block when the session kept none', () => {
+    expect(aimedRir({ kg: 10, reps: 12, rir: 2, rirMax: 5, light: true }, 'isolation', false)).toEqual({ min: 2, max: 5, light: true })
+    expect(aimedRir(undefined, 'isolation', false)).toEqual({ min: 0, max: 3, light: false })
+    expect(aimedRir(undefined, 'isolation', true)).toEqual({ min: 2, max: 5, light: true })
+    expect(aimedRir(undefined, null, true)).toBeNull()
   })
 })

@@ -99,6 +99,7 @@ const targetChips = async (name) => {
   return green
 }
 assert((await targetChips('Flat Barbell Bench Press')).join(' ') === '4', 'the bench press’s RIR dial marks its light target, RIR 4')
+assert((await targetChips('Cable Curls')).join(' ') === '2 3 4 5+' && (await session.getByRole('group', { name: 'Cable Curls' }).locator('.lift-target').textContent()).endsWith('· alvo RIR 2–5'), 'Cable Curls, new with no history, names and marks Isolamento’s light target 2–5')
 assert((await session.getByRole('group', { name: 'Flat Barbell Bench Press' }).locator('.lift-target').textContent()).includes('· alvo RIR 4'), 'and its plan line names it')
 const started = (await readStored(page)).workoutSessions
 const pressDownsOnly = { ...started.sessions[1], exercises: started.sessions[1].exercises.filter((e) => e.exerciseId === pressDowns) }

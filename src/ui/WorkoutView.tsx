@@ -89,7 +89,8 @@ export function WorkoutView({ date, today, onDate, restRecord }: Props) {
             <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
               {sessions.map((s) => {
                 const day = s.workoutDayId === null ? undefined : findDay(state.plans, s.workoutDayId)
-                return <WorkoutSessionCard key={s.id} session={s} day={day} title={sessionTitle(s, state.plans)} />
+                const light = now?.light === true && days.some((d) => d.id === s.workoutDayId)
+                return <WorkoutSessionCard key={s.id} session={s} day={day} light={light} title={sessionTitle(s, state.plans)} />
               })}
             </WorkoutStoreContext>
 

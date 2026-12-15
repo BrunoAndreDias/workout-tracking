@@ -25,16 +25,17 @@ import { useWorkouts } from './workoutStoreContext.ts'
 interface Props {
   session: WorkoutSession
   day: WorkoutDay | undefined
+  light: boolean
   title: string
 }
 
-export function WorkoutSessionCard({ session, day, title }: Props) {
+export function WorkoutSessionCard({ session, day, light, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const [finished, setFinished] = useState<ExerciseId | null>(null)
   const readOnly = useReadOnly()
   const nameOf = knownNames(exercises)
-  const { rows, tally } = describeSession(session, day, nameOf)
+  const { rows, tally } = describeSession(session, day, light, nameOf)
   const { done, total, cardioMinutes, muscles } = tally
   const sessionId = session.id
   return (

@@ -65,11 +65,11 @@ function setRow(set: LoggedSet, exercise: SessionExercise): SetRow {
   return { ...set, canTick: canTickSet(set), resolvedRir: resolvedRir(set, exercise), rirFrom }
 }
 
-function exerciseRow(exercise: SessionExercise, day: WorkoutDay | undefined, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
+function exerciseRow(exercise: SessionExercise, day: WorkoutDay | undefined, light: boolean, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
   const { exerciseId, sets } = exercise
   const done = doneSets(exercise)
   const planned = plannedOf(exercise, day)
-  const rirTarget = aimedRir(exercise.target, planned?.role ?? null)
+  const rirTarget = aimedRir(exercise.target, planned?.role ?? null, light)
   return {
     exerciseId,
     name: nameOf(exerciseId),
@@ -100,11 +100,11 @@ function tally(session: WorkoutSession, nameOf: (id: ExerciseId) => string): Tal
   }
 }
 
-export function describeSession(session: WorkoutSession, day: WorkoutDay | undefined, nameOf: (id: ExerciseId) => string): SessionCard {
+export function describeSession(session: WorkoutSession, day: WorkoutDay | undefined, light: boolean, nameOf: (id: ExerciseId) => string): SessionCard {
   const rows = cardioRows(session.exercises, session.cardio).map((row): CardRow => {
     if (row.kind === 'cardio') return { kind: 'cardio', cardio: { done: row.cardio.done, minutes: row.cardio.minutes, canTick: canTickCardio(row.cardio) } }
     const { exercise } = row
-    return { kind: 'exercise', exercise: exerciseRow(exercise, day, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
+    return { kind: 'exercise', exercise: exerciseRow(exercise, day, light, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
   })
   return { rows, tally: tally(session, nameOf) }
 }

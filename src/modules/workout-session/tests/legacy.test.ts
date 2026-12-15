@@ -56,6 +56,14 @@ describe('an older sessions document', () => {
     expect(sessionsRead(at(6, kept))).toEqual([plain])
   })
 
+  it('reads a version 7 session with each set’s RIR as its own and no Exercise RIR, and ignores an rir key on the Exercise there', () => {
+    const V7 = 7
+    const plain = session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60, 2), done(8, 60)] }], 'd1')
+    const withRir = { ...plain, exercises: [{ ...plain.exercises[0], rir: 3 }] }
+    expect(sessionsRead(at(V7, plain))).toEqual([plain])
+    expect(sessionsRead(at(V7, withRir))).toEqual([plain])
+  })
+
   it.each([
     ['a version 1 session without notes', at(1, { ...SESSION, note: undefined })],
     ['a version 1 session with no notes key', at(1, bare())],

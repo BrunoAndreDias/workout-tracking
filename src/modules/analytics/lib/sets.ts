@@ -3,7 +3,7 @@ import { setShares } from '../../../domain/muscles.ts'
 import { estimatedOneRepMax } from '../../../domain/oneRepMax.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
-import { aimedAt, findDay, isDone, loggedCounts } from '../../../domain/workouts.ts'
+import { aimedAt, findDay, isDone, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
 import type { WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
 import { dayNameOf, plannedOf } from '../../workout-session/keptPlan.ts'
 import type { MuscleRow, SessionRow, SetRow } from './rows.ts'
@@ -29,8 +29,9 @@ export function loggedRows(sessions: readonly WorkoutSession[], plans: WorkoutPl
       const role = plannedOf(e, day)?.role ?? null
       const rirTarget = e.target ? aimedAt(e.target) : null
       for (const set of e.sets.filter(isDone)) {
-        const oneRepMax = set.kg === null ? null : estimatedOneRepMax(set.kg, set.reps + (set.rir ?? 0))
-        out.sets.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, exercise, catalog: shares !== null, day: dayName, role, kg: set.kg, reps: set.reps, rir: set.rir, rirTarget, oneRepMax })
+        const rir = resolvedRir(set, e)
+        const oneRepMax = set.kg === null ? null : estimatedOneRepMax(set.kg, set.reps + (rir ?? 0))
+        out.sets.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, exercise, catalog: shares !== null, day: dayName, role, kg: set.kg, reps: set.reps, rir, rirTarget, oneRepMax })
         for (const { muscle, sets } of shares ?? []) out.muscles.push({ sessionId: s.id, date: s.date, week, exerciseId: e.exerciseId, muscle, sets })
       }
     }

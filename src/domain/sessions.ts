@@ -1,6 +1,6 @@
 import { addDays } from './dates.ts'
 import type { ExerciseId, IsoDate } from './types.ts'
-import { aimedAt, isDone } from './workouts.ts'
+import { aimedAt, isDone, resolvedRir } from './workouts.ts'
 import type { DoneSet, RirTarget, WorkoutSession } from './workouts.ts'
 
 interface DoneExercise {
@@ -10,8 +10,10 @@ interface DoneExercise {
 
 function doneIn(session: WorkoutSession, exerciseId: ExerciseId): DoneExercise | null {
   const exercise = session.exercises.find((e) => e.exerciseId === exerciseId)
-  const sets = exercise?.sets.filter(isDone) ?? []
-  return sets.length === 0 ? null : { sets, aimed: exercise?.target ? aimedAt(exercise.target) : null }
+  if (!exercise) return null
+  const done = exercise.sets.filter(isDone)
+  const sets = exercise.rir === undefined ? done : done.map((set) => ({ ...set, rir: resolvedRir(set, exercise) }))
+  return sets.length === 0 ? null : { sets, aimed: exercise.target ? aimedAt(exercise.target) : null }
 }
 
 export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): DoneExercise | null {

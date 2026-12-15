@@ -8,6 +8,7 @@ import { block, date, done, ids, planned, session } from '../src/domain/workoutF
 import type { PlanOf } from '../src/domain/workouts.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
+import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/modules/workout-session/sessionsDocument.ts'
 import { fakeHome } from '../server/tests/fakeHome.ts'
 import { exportCharts } from './analytics-export.ts'
 
@@ -80,6 +81,16 @@ describe('exportCharts', () => {
       { muscle: 'delt-front', muscle_label: 'Ombro (frente)', sets: 0.5 },
       { muscle: 'triceps', muscle_label: 'Tríceps', sets: 0.5 },
     ])
+  })
+
+  it('writes each set’s resolved RIR: its own, or else its Exercise’s', () => {
+    const request = seeded()
+    const stores = openStores(request.from, () => new Date())
+    const exercises = [{ exerciseId: 'ex-bench', sets: [{ done: true, kg: 100, reps: 5, rir: null }, { done: true, kg: 100, reps: 5, rir: 0 }], rir: 1 }]
+    stores.put(STORE_ADDRESS.workoutSessions, JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [{ id: 's1', date: '2026-10-06', workoutDayId: null, exercises }] }), 1)
+    stores.close()
+    expect(exportCharts(request)).toBe('written')
+    expect(query(request.to, 'SELECT rir, e1rm FROM sets')).toEqual([{ rir: 1, e1rm: 120 }, { rir: 0, e1rm: 100 * (1 + 5 / 30) }])
   })
 
   it('leaves the chart database alone when no store changed, and rebuilds it when one did', () => {

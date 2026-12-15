@@ -12,7 +12,7 @@ import { brokenSessionRule } from './check.ts'
 import { editAfterEffect, withOptional } from './optional.ts'
 import { edited, refusedBy, SESSION_RULES, thenEdit } from './rules.ts'
 import type { Edited, SessionRule } from './rules.ts'
-import { addSet, removeSet, setDone, setKg, setReps, tapRir } from './sets.ts'
+import { addSet, removeSet, setDone, setKg, setOwnRir, setReps } from './sets.ts'
 
 export type SessionChange =
   | { type: 'addSessionExercise'; sessionId: WorkoutSessionId; name: string; newExerciseId: ExerciseId }
@@ -20,7 +20,8 @@ export type SessionChange =
   | { type: 'addSet'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
   | { type: 'setSetKg'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; kg: number | null }
   | { type: 'setSetReps'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; reps: number | null }
-  | { type: 'tapSetRir'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; rir: number }
+  | { type: 'setSetRir'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; rir: number | null }
+  | { type: 'setExerciseRir'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; rir: number | null }
   | { type: 'setSetDone'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; done: boolean }
   | { type: 'removeSet'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number }
   | { type: 'setExerciseNote'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; text: string; now: LocalDateTime }
@@ -92,8 +93,10 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
       return updateSets(session, change.exerciseId, (sets) => setKg(sets, change.index, change.kg))
     case 'setSetReps':
       return updateSets(session, change.exerciseId, (sets) => setReps(sets, change.index, change.reps))
-    case 'tapSetRir':
-      return updateSets(session, change.exerciseId, (sets) => tapRir(sets, change.index, change.rir))
+    case 'setSetRir':
+      return updateSets(session, change.exerciseId, (sets) => setOwnRir(sets, change.index, change.rir))
+    case 'setExerciseRir':
+      return updateExercise(session, change.exerciseId, (e) => edited(withOptional(e, 'rir', change.rir ?? undefined)))
     case 'setSetDone':
       return updateSets(session, change.exerciseId, (sets) => setDone(sets, change.index, change.done))
     case 'removeSet':

@@ -41,6 +41,26 @@ describe('workout sessions at the current version', () => {
     expect(page.loadAll().workoutSessions).toEqual([FULL])
   })
 
+  it('saves an Exercise RIR at the current version and reads it back', () => {
+    const held = { ...FULL, exercises: [{ ...FULL.exercises[0], rir: 1 }] }
+    const storage = memoryStorage(storedExercises('e1'))
+    const page = openOn(storage)
+    saveStore(page, 'workoutSessions', sessionsRead(storedSessions([held])))
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [held] })
+    expect(page.loadAll().workoutSessions).toEqual([held])
+  })
+
+  it('reads a version 7 document unchanged, keeping its text aside before saving it at the current version', () => {
+    const v7 = JSON.stringify({ version: 7, sessions: [FULL] })
+    const storage = memoryStorage({ ...storedExercises('e1'), [ADDRESS]: v7 })
+    const page = openOn(storage)
+    const loaded = page.loadAll().workoutSessions
+    expect(loaded).toEqual([FULL])
+    saveStore(page, 'workoutSessions', loaded)
+    expect(copies(storage.data, 'migrated')).toEqual([v7])
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
+  })
+
   it('reads a version 4 document with no reason, keeping its text aside before saving it at the current version', () => {
     const { reason: _reason, ...withoutReason } = FULL.exercises[0]
     const old = { ...FULL, exercises: [withoutReason] }

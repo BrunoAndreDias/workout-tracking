@@ -17,7 +17,7 @@ const now = at('2026-10-06T21:00:00')
 const bare = on([])
 const rich: WorkoutSession = {
   ...on([
-    { exerciseId: SUPINO, sets: [done(8, 60, 2), pending(8, 60)], target: { kg: 60, reps: 8, rir: 1, rirMax: 3, light: true }, reason: 'Faz 8 com 60 kg.', note: note('Ombro') },
+    { exerciseId: SUPINO, sets: [done(8, 60, 2), pending(8, 60)], target: { kg: 60, reps: 8, rir: 1, rirMax: 3, light: true }, reason: 'Faz 8 com 60 kg.', note: note('Ombro'), rir: 3 },
     { exerciseId: REMO, sets: [pending(null, null)] },
   ]),
   cardio: { done: true, minutes: 20, at: 1 },
@@ -48,9 +48,16 @@ const changes = {
     { type: 'setSetReps', ...supino, index: 1, reps: 6 },
     { type: 'setSetReps', ...supino, index: 0, reps: 2.5 },
   ],
-  tapSetRir: [
-    { type: 'tapSetRir', ...supino, index: 0, rir: 3 },
-    { type: 'tapSetRir', ...supino, index: 0, rir: 11 },
+  setSetRir: [
+    { type: 'setSetRir', ...supino, index: 0, rir: 3 },
+    { type: 'setSetRir', ...supino, index: 1, rir: 0 },
+    { type: 'setSetRir', ...supino, index: 0, rir: null },
+    { type: 'setSetRir', ...supino, index: 0, rir: 11 },
+  ],
+  setExerciseRir: [
+    { type: 'setExerciseRir', ...supino, rir: 1 },
+    { type: 'setExerciseRir', ...supino, rir: null },
+    { type: 'setExerciseRir', ...supino, rir: 11 },
   ],
   setSetDone: [
     { type: 'setSetDone', ...supino, index: 1, done: true },

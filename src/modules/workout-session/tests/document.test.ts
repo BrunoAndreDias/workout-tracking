@@ -15,6 +15,13 @@ describe('the sessions document', () => {
     expect(readBack(sessions(SESSION, { ...SESSION, id: 's2', feel: 4, after: AFTER }))).toEqual([SESSION, { ...SESSION, id: 's2', feel: 4, after: AFTER }])
   })
 
+  it('writes an Exercise RIR and reads it back, and leaves the key out when there is none', () => {
+    const held = withExercise({ rir: 1 })
+    expect(readBack(sessions(held))).toEqual([held])
+    const written = JSON.parse(JSON.stringify(sessionsToDoc(sessionsRead(sessions(SESSION)))))
+    expect(written.sessions[0].exercises[0]).not.toHaveProperty('rir')
+  })
+
   it('reads back a kept target that aimed at a RIR range, a light one, and one without `rirMax` as a single RIR', () => {
     const ranged = withExercise({ target: { kg: 10, reps: 12, rir: 1, rirMax: 3 } })
     const light = { ...withExercise({ target: { kg: 10, reps: 12, rir: 3, rirMax: 5, light: true } }), id: 's2' }

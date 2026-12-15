@@ -31,6 +31,25 @@ describe('exporting and parsing a Backup', () => {
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] })
   })
 
+  it('restores a Backup whose sessions are version 7, each set keeping its RIR as its own', () => {
+    const exercise = { exerciseId: 'e1', sets: [{ done: true, kg: 60, reps: 8, rir: 2 }, { done: true, kg: 60, reps: 8, rir: null }] }
+    const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [exercise] }
+    const data = parsed({ app: 'workout-tracking', version: 1, stores: { exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', name: 'Supino' }] }, workoutSessions: { version: 7, sessions: [session] } } })
+    const storage = memoryStorage({})
+    expect(openOn(storage).restore(data, 'replace')).toEqual({ ok: true })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] })
+  })
+
+  it('round-trips a Backup whose sessions hold an Exercise RIR', () => {
+    const exercise = { exerciseId: 'e1', sets: [{ done: true, kg: 60, reps: 8, rir: null }], rir: 2 }
+    const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [exercise] }
+    const stores = { exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', name: 'Supino' }] }, workoutSessions: { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] } }
+    const storage = memoryStorage({})
+    const page = openOn(storage)
+    expect(page.restore(parsed({ app: 'workout-tracking', version: 1, stores }), 'replace')).toEqual({ ok: true })
+    expect(page.exportBackup(new Date('2026-06-01T10:00:00Z')).file.stores.workoutSessions).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] })
+  })
+
   it('leaves out stores that are missing and accepts them missing', () => {
     const { file } = openOn(memoryStorage({})).exportBackup(new Date())
     expect(file.stores).toEqual({})

@@ -5,25 +5,23 @@ import type { DayMuscle } from '../../../domain/muscles.ts'
 import type { TimedNote } from '../../../domain/notes.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
-import { doneSets, loggedCounts } from '../../../domain/workouts.ts'
-import type { LoggedSet, PlannedAtStart, SessionExercise, WorkoutDay, WorkoutSession } from '../../../domain/workouts.ts'
-import { rirInTarget } from '../../suggested-target/rirInTarget.ts'
+import { doneSets, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
+import type { LoggedSet, PlannedAtStart, RirTarget, SessionExercise, WorkoutDay, WorkoutSession } from '../../../domain/workouts.ts'
+import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
 import { plannedOf } from './kept.ts'
 import { canTickCardio, canTickSet } from './tick.ts'
 
-const RIR_CHIPS = [0, 1, 2, 3, 4, 5] as const
+const DIAL_RIRS = [0, 1, 2, 3, 4, 5] as const
+const TOP_RIR = DIAL_RIRS[DIAL_RIRS.length - 1]
+const START_WITH_NO_TARGET = 2
 
-type SetRow = LoggedSet & { readonly canTick: boolean }
+type RirFrom = 'own' | 'exercise' | 'none'
 
-interface RirChip {
+type SetRow = LoggedSet & { readonly canTick: boolean; readonly resolvedRir: number | null; readonly rirFrom: RirFrom }
+
+interface DialRir {
   readonly rir: number
-  readonly chosen: boolean
   readonly inTarget: boolean
-}
-
-interface RirChips {
-  readonly index: number
-  readonly chips: readonly RirChip[]
 }
 
 export interface ExerciseRow {
@@ -32,8 +30,10 @@ export interface ExerciseRow {
   readonly sets: readonly SetRow[]
   readonly done: number
   readonly complete: boolean
-  readonly current: boolean
-  readonly chips: RirChips | null
+  readonly rir: number | null
+  readonly rirTarget: RirTarget | null
+  readonly dial: readonly DialRir[]
+  readonly dialStart: number
   readonly planned: PlannedAtStart | null
   readonly reason: string | null
   readonly note: TimedNote | undefined
@@ -60,26 +60,27 @@ interface SessionCard {
   readonly tally: Tally
 }
 
-function chipsFor(exercise: SessionExercise): RirChips | null {
-  const index = exercise.sets.findIndex((s) => !s.done)
-  const set = exercise.sets[index]
-  if (!set) return null
-  const { target } = exercise
-  return { index, chips: RIR_CHIPS.map((rir) => ({ rir, chosen: set.rir === rir, inTarget: target !== undefined && rirInTarget(rir, target) })) }
+function setRow(set: LoggedSet, exercise: SessionExercise): SetRow {
+  const rirFrom: RirFrom = set.rir !== null ? 'own' : exercise.rir !== undefined ? 'exercise' : 'none'
+  return { ...set, canTick: canTickSet(set), resolvedRir: resolvedRir(set, exercise), rirFrom }
 }
 
-function exerciseRow(exercise: SessionExercise, current: boolean, day: WorkoutDay | undefined, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
+function exerciseRow(exercise: SessionExercise, day: WorkoutDay | undefined, light: boolean, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
   const { exerciseId, sets } = exercise
   const done = doneSets(exercise)
+  const planned = plannedOf(exercise, day)
+  const rirTarget = aimedRir(exercise.target, planned?.role ?? null, light)
   return {
     exerciseId,
     name: nameOf(exerciseId),
-    sets: sets.map((s) => ({ ...s, canTick: canTickSet(s) })),
+    sets: sets.map((s) => setRow(s, exercise)),
     done,
     complete: sets.length > 0 && done === sets.length,
-    current,
-    chips: current ? chipsFor(exercise) : null,
-    planned: plannedOf(exercise, day),
+    rir: exercise.rir ?? null,
+    rirTarget,
+    dial: DIAL_RIRS.map((rir) => ({ rir, inTarget: rirTarget !== null && rirInTarget(rir, rirTarget) })),
+    dialStart: rirTarget === null ? START_WITH_NO_TARGET : Math.min(rirTarget.max, TOP_RIR),
+    planned,
     reason: exercise.reason ?? null,
     note: exercise.note,
     afterEffects,
@@ -99,12 +100,18 @@ function tally(session: WorkoutSession, nameOf: (id: ExerciseId) => string): Tal
   }
 }
 
-export function describeSession(session: WorkoutSession, day: WorkoutDay | undefined, nameOf: (id: ExerciseId) => string): SessionCard {
-  const current = session.exercises.find((e) => e.sets.some((s) => !s.done))?.exerciseId
+export function describeSession(session: WorkoutSession, day: WorkoutDay | undefined, light: boolean, nameOf: (id: ExerciseId) => string): SessionCard {
   const rows = cardioRows(session.exercises, session.cardio).map((row): CardRow => {
     if (row.kind === 'cardio') return { kind: 'cardio', cardio: { done: row.cardio.done, minutes: row.cardio.minutes, canTick: canTickCardio(row.cardio) } }
     const { exercise } = row
-    return { kind: 'exercise', exercise: exerciseRow(exercise, exercise.exerciseId === current, day, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
+    return { kind: 'exercise', exercise: exerciseRow(exercise, day, light, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
   })
   return { rows, tally: tally(session, nameOf) }
+}
+
+export function finishedAfterTick(finished: ExerciseId | null, lift: ExerciseRow, index: number): ExerciseId | null {
+  const set = lift.sets[index]
+  if (!set || set.done || !set.canTick) return finished
+  if (lift.done + 1 === lift.sets.length) return lift.exerciseId
+  return finished === lift.exerciseId ? finished : null
 }

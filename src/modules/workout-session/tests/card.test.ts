@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { date, done, note, PEITO, pending, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import type { SessionCardio, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
-import { describeSession } from '../sessionCard.ts'
+import { describeSession, finishedAfterTick } from '../sessionCard.ts'
 import type { CardRow, ExerciseRow } from '../sessionCard.ts'
 import { log, S1 } from './sessionFixtures.ts'
 
@@ -15,7 +15,7 @@ const nameOf = (id: ExerciseId) => NAMES.get(id) ?? '?'
 
 const withCardio = (s: WorkoutSession, cardio: SessionCardio): WorkoutSession => ({ ...s, cardio })
 const on = (exercises: readonly SessionExercise[]) => session('s1', '2026-10-06', exercises, 'd-peito')
-const card = (s: WorkoutSession) => describeSession(s, PEITO, nameOf)
+const card = (s: WorkoutSession) => describeSession(s, PEITO, false, nameOf)
 
 function lift(rows: readonly CardRow[], exerciseId: ExerciseId): ExerciseRow {
   const row = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === exerciseId)
@@ -52,35 +52,48 @@ describe('the rows of the session card', () => {
     expect(lift(card(on([{ exerciseId: SUPINO, sets: [] }])).rows, SUPINO).complete).toBe(false)
   })
 
-  it('the current Exercise is the first with a pending set', () => {
-    const { rows } = card(mid)
-    expect([SUPINO, REMO, SQUAT].map((id) => lift(rows, id).current)).toEqual([false, true, false])
-    const finished = log(mid, [{ type: 'removeSessionExercise', sessionId: S1, exerciseId: REMO }, { type: 'removeSessionExercise', sessionId: S1, exerciseId: SQUAT }])
-    expect(lift(card(finished).rows, SUPINO).current).toBe(false)
-  })
-
-  it('the RIR chips apply to the current Exercise first pending set only', () => {
-    const { rows } = card(mid)
-    expect(lift(rows, REMO).chips?.index).toBe(1)
-    expect(lift(rows, SUPINO).chips).toBeNull()
-    expect(lift(rows, SQUAT).chips).toBeNull()
-  })
-
-  it('the chips run 0 to 5, mark the chosen RIR, and mark those inside the RIR Target', () => {
-    const chosen = log(mid, [{ type: 'tapSetRir', sessionId: S1, exerciseId: REMO, index: 1, rir: 3 }])
-    expect(lift(card(chosen).rows, REMO).chips?.chips).toEqual([
-      { rir: 0, chosen: false, inTarget: false },
-      { rir: 1, chosen: false, inTarget: true },
-      { rir: 2, chosen: false, inTarget: true },
-      { rir: 3, chosen: true, inTarget: false },
-      { rir: 4, chosen: false, inTarget: false },
-      { rir: 5, chosen: false, inTarget: false },
+  it('shows each set’s resolved RIR and where it comes from: its own, the Exercise’s, or none', () => {
+    expect(lift(card(mid).rows, REMO).sets.map((s) => [s.resolvedRir, s.rirFrom])).toEqual([[null, 'none'], [null, 'none'], [null, 'none']])
+    const logged = log(mid, [
+      { type: 'setExerciseRir', sessionId: S1, exerciseId: REMO, rir: 3 },
+      { type: 'setSetRir', sessionId: S1, exerciseId: REMO, index: 2, rir: 0 },
     ])
+    const remo = lift(card(logged).rows, REMO)
+    expect(remo.rir).toBe(3)
+    expect(remo.sets.map((s) => [s.resolvedRir, s.rirFrom])).toEqual([[3, 'exercise'], [3, 'exercise'], [0, 'own']])
+    expect(remo.sets.map((s) => s.rir)).toEqual([null, null, 0])
   })
 
-  it('no chip sits inside the target of an Exercise with none', () => {
-    const blank = on([{ exerciseId: SQUAT, sets: [pending(5, 100)] }])
-    expect(lift(card(blank).rows, SQUAT).chips?.chips.some((c) => c.inTarget)).toBe(false)
+  it('names the RIR Target the session kept, or the Role’s normal one, and none for an Exercise outside the plan', () => {
+    const { rows } = card(mid)
+    expect([REMO, SUPINO, SQUAT].map((id) => lift(rows, id).rirTarget)).toEqual([{ min: 1, max: 2, light: false }, { min: 2, max: 2, light: false }, null])
+  })
+
+  it('in a light block, an Exercise that kept no target names its Role’s light target, and one that kept one keeps it', () => {
+    const { rows } = describeSession(mid, PEITO, true, nameOf)
+    expect([REMO, SUPINO].map((id) => lift(rows, id).rirTarget)).toEqual([{ min: 1, max: 2, light: false }, { min: 4, max: 4, light: true }])
+    expect(lift(rows, SUPINO).dial.filter((d) => d.inTarget).map((d) => d.rir)).toEqual([4])
+  })
+
+  it('the dial runs 0 to 5, marks those inside the RIR Target, and starts at the top of the target', () => {
+    const remo = lift(card(mid).rows, REMO)
+    expect(remo.dial).toEqual([
+      { rir: 0, inTarget: false },
+      { rir: 1, inTarget: true },
+      { rir: 2, inTarget: true },
+      { rir: 3, inTarget: false },
+      { rir: 4, inTarget: false },
+      { rir: 5, inTarget: false },
+    ])
+    expect(remo.dialStart).toBe(2)
+    const light = on([{ exerciseId: REMO, sets: [pending(12, 20)], target: { kg: 20, reps: 12, rir: 2, rirMax: 5, light: true } }])
+    expect(lift(card(light).rows, REMO).dialStart).toBe(5)
+  })
+
+  it('no dial value sits inside the target of an Exercise with none', () => {
+    const squat = lift(card(mid).rows, SQUAT)
+    expect(squat.dial.some((d) => d.inTarget)).toBe(false)
+    expect(squat.dialStart).toBe(2)
   })
 
   it('carries the Planned Exercise, the saved reason and the Exercise Note', () => {
@@ -93,15 +106,15 @@ describe('the rows of the session card', () => {
     const kept = { role: 'isolation', sets: 3, reps: { min: 12, max: 15 } } as const
     const started = on([{ exerciseId: REMO, sets: [pending(12, 20)], planned: kept }, { exerciseId: SQUAT, sets: [pending(null, null)] }])
     const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5, reps: { min: 6, max: 8 } }, { exerciseId: SQUAT, role: 'main', sets: 4, reps: { min: 3, max: 5 } }] } as const
-    const { rows } = describeSession(started, edited, nameOf)
+    const { rows } = describeSession(started, edited, false, nameOf)
     expect(lift(rows, REMO).planned).toEqual(kept)
     expect(lift(rows, SQUAT).planned).toEqual(edited.exercises[1])
-    expect(lift(describeSession(started, undefined, nameOf).rows, REMO).planned).toEqual(kept)
+    expect(lift(describeSession(started, undefined, false, nameOf).rows, REMO).planned).toEqual(kept)
   })
 
   it('a session saved before it kept its plan shows the plan as it stands now', () => {
     const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5 }] }
-    expect(lift(describeSession(mid, edited, nameOf).rows, REMO).planned).toEqual(edited.exercises[0])
+    expect(lift(describeSession(mid, edited, false, nameOf).rows, REMO).planned).toEqual(edited.exercises[0])
   })
 
   it('a set can be ticked with reps, and a done set can always be unticked', () => {
@@ -127,6 +140,28 @@ describe('ticking reads the same rule as the card', () => {
   it('a Cardio the card greys out refuses the tick', () => {
     const empty = withCardio(mid, { done: false, minutes: null, at: 3 })
     expect(log(empty, [{ type: 'setSessionCardioDone', sessionId: S1, done: true }])).toEqual(empty)
+  })
+})
+
+describe('the Exercise just finished', () => {
+  const two = on([
+    { exerciseId: SUPINO, sets: [done(8, 60), pending(8, 60)] },
+    { exerciseId: REMO, sets: [pending(10, 40), pending(null, 40)] },
+  ])
+  const rows = card(two).rows
+
+  it('is the one whose last pending set is ticked', () => {
+    expect(finishedAfterTick(null, lift(rows, SUPINO), 1)).toBe(SUPINO)
+  })
+
+  it('stays so until a set of another Exercise is ticked', () => {
+    expect(finishedAfterTick(SUPINO, lift(rows, REMO), 0)).toBeNull()
+    const ticked = card(log(two, [{ type: 'setSetDone', sessionId: S1, exerciseId: SUPINO, index: 1, done: true }])).rows
+    expect(finishedAfterTick(SUPINO, lift(ticked, SUPINO), 1)).toBe(SUPINO)
+  })
+
+  it('a tick that cannot land changes nothing', () => {
+    expect(finishedAfterTick(SUPINO, lift(rows, REMO), 1)).toBe(SUPINO)
   })
 })
 
@@ -159,11 +194,11 @@ describe('the tally of the session card', () => {
 
   it('a session started blank has no rows and an empty tally', () => {
     const blank = session('s2', '2026-10-06', [])
-    expect(describeSession(blank, undefined, nameOf)).toEqual({ rows: [], tally: { done: 0, total: 0, cardioMinutes: 0, muscles: [] } })
+    expect(describeSession(blank, undefined, false, nameOf)).toEqual({ rows: [], tally: { done: 0, total: 0, cardioMinutes: 0, muscles: [] } })
   })
 
   it('a session with no Workout Day plans no Exercise', () => {
     const free = { ...mid, workoutDayId: null }
-    expect(describeSession(free, undefined, nameOf).rows.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.planned] : []))).toEqual([null, null, null])
+    expect(describeSession(free, undefined, false, nameOf).rows.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.planned] : []))).toEqual([null, null, null])
   })
 })

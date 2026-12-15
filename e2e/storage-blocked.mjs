@@ -37,6 +37,7 @@ assert(await noHorizontalScroll(page, []), 'the read-only line fits a 390 px pho
 assert(await upper.getByRole('button', { name: 'Eliminar treino' }).isDisabled(), 'a read-only page disables deleting a session')
 await upper.getByRole('button', { name: /^Supino/ }).click()
 assert(await upper.getByRole('textbox', { name: 'Kg da série 1 de Supino' }).isDisabled(), 'and typing a weight')
+assert(await upper.getByRole('button', { name: 'RIR de Supino' }).isDisabled() && await upper.getByRole('button', { name: 'RIR da série 1 de Supino' }).isDisabled(), 'and both RIR buttons')
 const note = upper.getByRole('textbox', { name: 'Notas do treino' })
 assert(await note.isDisabled(), 'and writing a note')
 assert(await page.getByRole('button', { name: 'Dia anterior' }).isEnabled() && await page.locator('.theme-toggle').isEnabled(), 'but leaves the day and the theme free to change')

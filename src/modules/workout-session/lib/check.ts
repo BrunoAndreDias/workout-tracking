@@ -74,7 +74,8 @@ function exerciseRule(exercise: StoredExercise): SessionRule | null {
     const broken = setRule(set)
     if (broken) return broken
   }
-  const { target, reason, planned } = exercise
+  const { target, reason, planned, rir } = exercise
+  if (rir !== undefined && !isRir(rir)) return SESSION_RULES.rir
   if (target !== undefined && !isTarget(target)) return SESSION_RULES.target
   if (!isLightMark(target?.light)) return SESSION_RULES.targetLight
   if (!isReason(reason)) return SESSION_RULES.reason

@@ -14,7 +14,7 @@ import { SESSION_RULES } from './rules.ts'
 import { readOf, refusedBy } from '../../../domain/storedRead.ts'
 import type { StoredRead } from '../../../domain/storedRead.ts'
 
-const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6, 7] as const
+const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const
 
 export const WORKOUT_SESSIONS_SCHEMA_VERSION = latestVersion(SESSION_VERSIONS)
 
@@ -51,8 +51,9 @@ function parseSessionExercise(raw: unknown, version: (typeof SESSION_VERSIONS)[n
   const target = raw.target === undefined || version < 3 ? undefined : parseTarget(raw.target)
   const reason = version > 4 && raw.reason !== '' ? raw.reason : undefined
   const planned = raw.planned === undefined || version < 7 ? undefined : parsePlanned(raw.planned)
-  if (!sets || note === null || target === null || planned === null) return null
-  return { exerciseId: raw.exerciseId, sets, ...(target && { target }), ...(reason !== undefined && { reason }), ...(planned && { planned }), ...(note && { note }) }
+  const rir = version < 8 ? undefined : raw.rir
+  if (!sets || note === null || target === null || planned === null || (rir !== undefined && !isNumber(rir))) return null
+  return { exerciseId: raw.exerciseId, sets, ...(target && { target }), ...(reason !== undefined && { reason }), ...(planned && { planned }), ...(note && { note }), ...(rir !== undefined && { rir }) }
 }
 
 function legacyNote(notes: string, date: IsoDate): TimedNote | undefined {

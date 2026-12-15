@@ -37,7 +37,7 @@ const partMinutes = { ...one, cardio: { done: false, minutes: 2.5, at: 1 } } as 
 const table: readonly Row[] = [
   { rule: 'kg are 0 to 9999, or none', change: [one, { ...set, kg: 10000 }], stored: stored(kg10000) },
   { rule: 'reps are whole, 0 to 9999, or none', change: [one, { ...set, type: 'setSetReps', reps: 7.5 }], stored: stored(reps7_5) },
-  { rule: 'RIR is whole, 0 to 10', change: [one, { ...set, type: 'tapSetRir', rir: 11 }], stored: stored(rir11) },
+  { rule: 'RIR is whole, 0 to 10', change: [one, { ...set, type: 'setSetRir', rir: 11 }], stored: stored(rir11) },
   { rule: 'a target’s kg, reps and RIR are in range, and its RIR range runs upward', change: [downward, feel], stored: stored(downward) },
   { rule: 'an Exercise appears once in a session', change: [twice, feel], stored: stored(twice) },
   {
@@ -55,6 +55,12 @@ describe('a session change and a stored session that break the same rule are bot
     const [from, change] = row.change
     expect(refusal(from, change)).toBe(rule)
     expect(readRefusal(row.stored)).toBe(rule)
+  })
+
+  it('an Exercise RIR out of range, as for a set', () => {
+    const exerciseRir11 = on([{ exerciseId: SUPINO, sets: [pending(8, 60)], rir: 11 }])
+    expect(refusal(one, { type: 'setExerciseRir', sessionId: S1, exerciseId: SUPINO, rir: 11 })).toBe('RIR is whole, 0 to 10')
+    expect(readRefusal(stored(exerciseRir11))).toBe('RIR is whole, 0 to 10')
   })
 
   it('any change to a session that already breaks a rule is refused, naming it', () => {
@@ -81,6 +87,10 @@ describe('a stored document refused for what no single session change can do', (
 
   it('a target marked light with anything but true, which only a start writes', () => {
     expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], target: { kg: 60, reps: 8, rir: 2, light: false } }] }))).toBe('a target is marked light with true, or not at all')
+  })
+
+  it('an Exercise RIR that is not a number', () => {
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], rir: '2' }] }))).toBe('a stored document has a version this app reads and the stored shape')
   })
 
   it('a reason that is not text, which only a start writes', () => {

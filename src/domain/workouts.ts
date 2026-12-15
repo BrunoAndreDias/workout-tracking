@@ -128,7 +128,10 @@ export interface SessionExercise {
   readonly reason?: string
   readonly planned?: PlannedAtStart
   readonly note?: TimedNote
+  readonly rir?: number
 }
+
+export const resolvedRir = (set: LoggedSet, exercise: SessionExercise): number | null => set.rir ?? exercise.rir ?? null
 
 export interface AfterEffect {
   readonly date: IsoDate

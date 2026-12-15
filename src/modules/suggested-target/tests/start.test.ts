@@ -114,6 +114,32 @@ describe('the Suggested Target below the bottom of the range', () => {
     expect(startFor('main', MAIN, [at('2026-09-24', below(80)), at('2026-09-28', below(80)), at('2026-10-01', below(77.5))])).toEqual({ kg: 77.5, reps: 6 })
   })
 
+  it('goes down 2,5 kg from 25 kg after two sessions below it', () => {
+    expect(startFor('main', MAIN, [at('2026-09-28', below(25)), at('2026-10-01', below(25))])).toEqual({ kg: 22.5, reps: 6 })
+  })
+
+  it('reads a session before that kept no target against the Role’s normal target', () => {
+    const unaimed = session('s-before', '2026-09-28', [{ exerciseId: SUPINO, sets: below(80) }])
+    expect(startFor('main', MAIN, [unaimed, at('2026-10-01', below(80))])).toEqual({ kg: 77.5, reps: 6 })
+  })
+
+  it('goes down at once when only a light block’s target takes the reps below the range', () => {
+    const bottom = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(6, 60, 2)], target: TWO }])
+    expect(startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], [bottom], true)[0]).toMatchObject({
+      target: { kg: 57.5, reps: 6 },
+      reason: 'Última: 60 kg × 6 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Com este esforço ficarias abaixo de 6–8, por isso desce para 57,5 kg e faz 6.',
+    })
+  })
+
+  it('counts a session only by its own sets against its own target, so a light block’s entry is not a session below the range', () => {
+    const LIGHT: SetTarget = { kg: 60, reps: 6, rir: 4, light: true }
+    const lightAt = (on: string, sets: LoggedSet[]) => session(`s-${on}`, on, [{ exerciseId: SUPINO, sets, target: { ...LIGHT, kg: sets[0]?.kg ?? null } }])
+    const entry = at('2026-09-28', [done(6, 60, 2)])
+    const lightStart = (sessions: ReturnType<typeof session>[]) => startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], sessions, true)[0]?.target
+    expect(lightStart([entry, lightAt('2026-10-01', [done(4, 60, 4)])])).toMatchObject({ kg: 60, reps: 6 })
+    expect(lightStart([entry, lightAt('2026-10-01', [done(4, 57.5, 4)])])).toMatchObject({ kg: 57.5, reps: 6 })
+  })
+
   it('takes the session before from the one logged before it on the same day', () => {
     const first = session('s1', '2026-10-01', [{ exerciseId: SUPINO, sets: below(80), target: TWO }])
     const second = session('s2', '2026-10-01', [{ exerciseId: SUPINO, sets: below(80), target: TWO }])

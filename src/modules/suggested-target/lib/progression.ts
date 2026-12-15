@@ -69,9 +69,9 @@ function nextRepsOf(logged: Logged, next: RirTarget) {
   return { load, atLoad, hardest, reps: Math.min(hardest.reps + logged.aimed.min - next.min, lowest + MAX_REPS_UP) }
 }
 
-function sessionBeforeFellBelow(input: ProgressionInput, load: number | null): boolean {
-  const before = input.before && nextRepsOf(input.before, input.last.aimed)
-  return before !== null && before.load === load && before.reps < input.range.min
+function fellBelow(logged: Logged | null, range: RepRange) {
+  const own = logged && nextRepsOf(logged, logged.aimed)
+  return own !== null && own.reps < range.min ? own : null
 }
 
 export function progress(input: ProgressionInput): Suggestion | null {
@@ -85,7 +85,9 @@ export function progress(input: ProgressionInput): Suggestion | null {
 
   const direction = reps > range.max ? 1 : reps < range.min ? -1 : 0
   const stepped = direction === 0 || (load === null && direction < 0) ? null : loadStep(load ?? 0, direction)
-  const heldDrop = direction < 0 && !sessionBeforeFellBelow(input, load) ? stepped : null
+  const lastBelow = direction < 0 && fellBelow(input.last, range) !== null
+  const twice = lastBelow && fellBelow(input.before, range)?.load === load
+  const heldDrop = lastBelow && !twice ? stepped : null
   const kg = heldDrop === null ? stepped : null
   if (kg === null) {
     const kept = clamp(reps, range)
@@ -98,7 +100,7 @@ export function progress(input: ProgressionInput): Suggestion | null {
   const oneRepMax = estimatedOneRepMax(load ?? 0, capacity)
   const nextReps = clamp(Math.floor(EPLEY_REPS * (oneRepMax / kg - 1) - next.min + 1e-6), range)
   const move =
-    direction < 0 ? `Com este esforço ficarias abaixo de ${rangeText(range)} pela segunda vez, por isso desce para ${kgText(kg)}`
+    direction < 0 ? `Com este esforço ficarias abaixo de ${rangeText(range)}${twice ? ' pela segunda vez' : ''}, por isso desce para ${kgText(kg)}`
     : load === null ? `Sobram repetições acima de ${rangeText(range)}, por isso junta ${kgText(kg)} ao peso corporal`
     : `Sobram repetições acima de ${rangeText(range)}, por isso sobe para ${kgText(kg)}`
   return { kg, reps: nextReps, note: `${summary} ${move} e faz ${nextReps}.` }

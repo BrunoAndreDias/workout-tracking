@@ -43,31 +43,33 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
       text = storage.getItem(address)
     } catch (error) {
       refusedByStorage(error)
-      warning.reportUnread(address)
+      warning.reportUnread(address, error)
       return REFUSED_READ
     }
     uncopied.delete(address)
     return text
   }
 
-  function keepCopyAndRead(address: StoreAddress): { text: string | null } | null {
+  function keepCopyAndRead(address: StoreAddress): { readonly kind: 'read'; readonly text: string | null } | { readonly kind: 'unread' } | { readonly kind: 'noRoom' } {
     let text: string | null
     try {
       text = storage.getItem(address)
     } catch (error) {
       refusedByStorage(error)
-      return null
+      warning.reportUnread(address, error)
+      return { kind: 'unread' }
     }
     const original = uncopied.get(address)
-    if (original && text === original.text && !preserveCopy(storage, address, original.text, original.reason)) return null
+    if (original && text === original.text && !preserveCopy(storage, address, original.text, original.reason)) return { kind: 'noRoom' }
     uncopied.delete(address)
-    return { text }
+    return { kind: 'read', text }
   }
 
   function save<T>(def: StoreDef<T>, value: T): boolean {
     if (warning.unreadStores().includes(def.address)) return false
     const stored = keepCopyAndRead(def.address)
-    if (stored === null) {
+    if (stored.kind === 'unread') return false
+    if (stored.kind === 'noRoom') {
       warning.reportSave(def.address, false)
       return false
     }
@@ -95,7 +97,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     })
     for (const name of STORE_NAMES) {
       const result = read.results[name]
-      if (result.kind === 'unread') warning.reportUnread(STORES[name].address)
+      if (result.kind === 'unread') warning.markUnread(STORES[name].address)
       if (result.kind === 'unreadable') console.error(`Storage refused the stored ${name}`, result.rule)
       if (result.kind === 'unknownExercise') console.error(`Unknown Exercise in the stored ${name}`, result.id)
     }

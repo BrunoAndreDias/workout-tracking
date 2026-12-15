@@ -13,9 +13,14 @@ interface Suggestion {
   readonly note: string
 }
 
-interface ProgressionInput {
+interface Logged {
   readonly sets: readonly DoneSet[]
-  readonly previous: RirTarget
+  readonly aimed: RirTarget
+}
+
+interface ProgressionInput {
+  readonly last: Logged
+  readonly before: Logged | null
   readonly next: RirTarget
   readonly range: RepRange
 }
@@ -50,35 +55,53 @@ function effortChange(previous: RirTarget, next: RirTarget): string {
   return ` Novo alvo: RIR ${rangeText(next)}.`
 }
 
-export function progress(input: ProgressionInput): Suggestion | null {
-  const last = input.sets.at(-1)
+function nextRepsOf(logged: Logged, next: RirTarget) {
+  const last = logged.sets.at(-1)
   if (!last) return null
-  const { previous, next, range } = input
   const load = last.kg
-  const atLoad = input.sets.filter((s) => s.kg === load)
+  const atLoad = logged.sets.filter((s) => s.kg === load)
   const moves = atLoad.map((set) => {
-    const setEffort = effort(set.rir, previous)
+    const setEffort = effort(set.rir, logged.aimed)
     return { set, effort: setEffort, reps: set.reps + STEP[setEffort] }
   })
   const hardest = moves.reduce((a, b) => (b.reps < a.reps ? b : a))
   const lowest = Math.min(...atLoad.map((s) => s.reps))
-  const reps = Math.min(hardest.reps + previous.min - next.min, lowest + MAX_REPS_UP)
+  return { load, atLoad, hardest, reps: Math.min(hardest.reps + logged.aimed.min - next.min, lowest + MAX_REPS_UP) }
+}
+
+function fellBelow(logged: Logged | null, range: RepRange) {
+  const own = logged && nextRepsOf(logged, logged.aimed)
+  return own !== null && own.reps < range.min ? own : null
+}
+
+export function progress(input: ProgressionInput): Suggestion | null {
+  const read = nextRepsOf(input.last, input.next)
+  if (!read) return null
+  const { next, range } = input
+  const previous = input.last.aimed
+  const { load, atLoad, hardest, reps } = read
   const logged = hardest.set.rir === null ? '' : `RIR ${hardest.set.rir}, `
   const summary = `Última: ${loadText(load)} × ${atLoad.map((s) => s.reps).join('/')} · ${logged}alvo ${rangeText(previous)}.${effortChange(previous, next)}`
 
   const direction = reps > range.max ? 1 : reps < range.min ? -1 : 0
-  const kg = direction === 0 || (load === null && direction < 0) ? null : loadStep(load ?? 0, direction)
+  const stepped = direction === 0 || (load === null && direction < 0) ? null : loadStep(load ?? 0, direction)
+  const lastBelow = direction < 0 && fellBelow(input.last, range) !== null
+  const twice = lastBelow && fellBelow(input.before, range)?.load === load
+  const targetLowersReps = next.min > previous.min
+  const heldDrop = lastBelow && !twice && !targetLowersReps ? stepped : null
+  const kg = heldDrop === null ? stepped : null
   if (kg === null) {
     const kept = clamp(reps, range)
     const repsUnchanged = atLoad.every((s) => s.reps === kept)
     const advice = repsUnchanged ? `mantém ${loadText(load)} × ${kept}.` : `faz ${kept} com ${loadText(load)}.`
-    return { kg: load, reps: kept, note: `${summary} ${sentence(CAUSE[hardest.effort], advice)}` }
+    const warning = heldDrop === null ? '' : ` Se o próximo treino também ficar abaixo de ${rangeText(range)}, desce para ${kgText(heldDrop)}.`
+    return { kg: load, reps: kept, note: `${summary} ${sentence(CAUSE[hardest.effort], advice)}${warning}` }
   }
   const capacity = hardest.set.reps + (hardest.set.rir ?? previous.min)
   const oneRepMax = estimatedOneRepMax(load ?? 0, capacity)
   const nextReps = clamp(Math.floor(EPLEY_REPS * (oneRepMax / kg - 1) - next.min + 1e-6), range)
   const move =
-    direction < 0 ? `Com este esforço ficarias abaixo de ${rangeText(range)}, por isso desce para ${kgText(kg)}`
+    direction < 0 ? `Com este esforço ficarias abaixo de ${rangeText(range)}${twice ? ' pela segunda vez' : ''}, por isso desce para ${kgText(kg)}`
     : load === null ? `Sobram repetições acima de ${rangeText(range)}, por isso junta ${kgText(kg)} ao peso corporal`
     : `Sobram repetições acima de ${rangeText(range)}, por isso sobe para ${kgText(kg)}`
   return { kg, reps: nextReps, note: `${summary} ${move} e faz ${nextReps}.` }

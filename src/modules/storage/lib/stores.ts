@@ -23,7 +23,6 @@ export interface StoreDef<T> {
   fresh(): T
   isRetired(raw: unknown): boolean
   readonly cachesItems: boolean
-  readonly repairsNames: boolean
 }
 
 const store = <T>(def: StoreDef<T>): StoreDef<T> => def
@@ -44,7 +43,6 @@ export const STORES = {
     fresh: () => [],
     isRetired: neverRetired,
     cachesItems: false,
-    repairsNames: true,
   }),
   workoutPlans: store<WorkoutPlanState>({
     address: STORE_ADDRESS.workoutPlans,
@@ -55,7 +53,6 @@ export const STORES = {
     fresh: () => ({ plans: [], activePlanId: null }),
     isRetired: isRetiredPlans,
     cachesItems: false,
-    repairsNames: true,
   }),
   workoutSessions: store<readonly WorkoutSession[]>({
     address: STORE_ADDRESS.workoutSessions,
@@ -66,7 +63,6 @@ export const STORES = {
     fresh: () => [],
     isRetired: neverRetired,
     cachesItems: true,
-    repairsNames: false,
   }),
   equipment: store<EquipmentState>({
     address: STORE_ADDRESS.equipment,
@@ -77,7 +73,6 @@ export const STORES = {
     fresh: freshEquipment,
     isRetired: neverRetired,
     cachesItems: false,
-    repairsNames: true,
   }),
   settings: store<Settings>({
     address: STORE_ADDRESS.settings,
@@ -88,7 +83,6 @@ export const STORES = {
     fresh: freshSettings,
     isRetired: neverRetired,
     cachesItems: false,
-    repairsNames: false,
   }),
 } satisfies Record<StoreName | keyof typeof STORE_ADDRESS, unknown>
 
@@ -127,7 +121,6 @@ function sameJson(parsed: unknown, value: unknown): boolean {
 }
 
 function isRepaired<T>(def: StoreDef<T>, doc: unknown, value: T): boolean {
-  if (!def.repairsNames) return false
   if (!isRecord(doc)) return true
   const { version: _, ...stored } = doc
   return !sameJson(stored, def.toDoc(value))
@@ -166,7 +159,7 @@ export function parseStoredText<T>(def: StoreDef<T>, stored: string | null): Doc
   return { kind: 'read', doc, value, text, migrated, repaired: !migrated && isRepaired(def, doc, value) }
 }
 
-type StoreRead<T> = { readonly kind: 'failed' } | DocumentRead<T>
+type StoreRead<T> = { readonly kind: 'failed'; readonly error: unknown } | DocumentRead<T>
 
 export function readStoreFrom<T>(storage: Pick<Storage, 'getItem'>, def: StoreDef<T>): StoreRead<T> {
   let text: string | null
@@ -174,7 +167,7 @@ export function readStoreFrom<T>(storage: Pick<Storage, 'getItem'>, def: StoreDe
     text = storedText(storage, def.address)
   } catch (error) {
     refusedByStorage(error)
-    return { kind: 'failed' }
+    return { kind: 'failed', error }
   }
   return parseStoredText(def, text)
 }

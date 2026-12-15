@@ -43,8 +43,12 @@ describe('the Suggested Target’s reason line', () => {
     expect(note(sets(null, [8, 8, 8], 2), TWO, MAIN)).toBe('Última: peso corporal × 8/8/8 · RIR 2, alvo 2. Sobram repetições acima de 6–8, por isso junta 1 kg ao peso corporal e faz 6.')
   })
 
-  it('says when the load comes down', () => {
-    expect(note(sets(80, [6, 5], 0), TWO, MAIN)).toBe('Última: 80 kg × 6/5 · RIR 0, alvo 2. Com este esforço ficarias abaixo de 6–8, por isso desce para 77,5 kg e faz 6.')
+  it('says when one session below the range keeps the load, and when a second one brings it down', () => {
+    expect(note(sets(80, [6, 5], 0), TWO, MAIN)).toBe('Última: 80 kg × 6/5 · RIR 0, alvo 2. Chegou à falha: faz 6 com 80 kg. Se o próximo treino também ficar abaixo de 6–8, desce para 77,5 kg.')
+    const below = (id: string, on: string) => session(id, on, [{ exerciseId: SUPINO, sets: sets(80, [6, 5], 0), target: targetOf(TWO) }])
+    expect(startAt('2026-10-06', [planned(SUPINO, 'main', 3, MAIN)], [below('s0', '2026-09-28'), below('s1', '2026-10-01')])[0]?.reason).toBe(
+      'Última: 80 kg × 6/5 · RIR 0, alvo 2. Com este esforço ficarias abaixo de 6–8 pela segunda vez, por isso desce para 77,5 kg e faz 6.',
+    )
   })
 
   it('names a light week’s target on the way in and the normal target on the way back', () => {

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, loadApp, longDate, noHorizontalScroll, openPage, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, synced, unreadLine } from './_driver.mjs'
+import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, loadApp, longDate, noHorizontalScroll, openPage, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
 const URL = await appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 const DAY = '#treino/2026-05-01'
@@ -93,7 +93,7 @@ await readOnlyLine(offline.page).waitFor()
 assert(await offline.page.getByRole('region', { name: 'Upper', exact: true }).count() === 1, 'Recarregar with the server back shows its sessions')
 offline.noErrors()
 
-const unread = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const unread = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:workout-sessions failed/], today: null })
 await seedStored(unread.page, URL, fixture.stores)
 await failReadOnNextLoad(unread.page, STORE_ADDRESS.workoutSessions)
 await loadApp(unread.page, URL + DAY)
@@ -106,7 +106,7 @@ await unread.page.getByRole('region', { name: 'Upper', exact: true }).waitFor()
 assert(await unreadLine(unread.page).count() === 0, 'Recarregar reads the sessions again and the line is gone')
 unread.noErrors()
 
-const atStart = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const atStart = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:workout-sessions failed/], today: null })
 await seedStored(atStart.page, URL, fixture.stores)
 await failFirstReadOnNextLoad(atStart.page, STORE_ADDRESS.workoutSessions)
 await loadApp(atStart.page, URL + DAY)
@@ -119,5 +119,22 @@ await clickAndReload(atStart.page, unreadLine(atStart.page).getByRole('button', 
 await atStart.page.getByRole('region', { name: 'Upper', exact: true }).waitFor()
 assert(await unreadLine(atStart.page).count() === 0, 'Recarregar syncs the sessions and the line is gone')
 atStart.noErrors()
+
+const midSession = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:equipment failed/], today: null })
+await seedStored(midSession.page, URL, fixture.stores)
+await loadApp(midSession.page, URL + DAY)
+await midSession.page.evaluate((key) => {
+  const { getItem } = Storage.prototype
+  Storage.prototype.getItem = function (k) {
+    if (k === key) throw new DOMException('The operation is insecure.', 'SecurityError')
+    return getItem.call(this, k)
+  }
+}, STORE_ADDRESS.equipment)
+await openWorkoutTab(midSession.page, 'Material')
+await addGym(midSession.page, 'Rua', [])
+await unreadLine(midSession.page).waitFor()
+assert((await unreadLine(midSession.page).textContent()).includes(': material.'), 'a store whose read before a save is refused is named in the unread line')
+assert(await storageFullLine(midSession.page).count() === 0, 'and the storage-full line does not show')
+midSession.noErrors()
 
 await browser.close()

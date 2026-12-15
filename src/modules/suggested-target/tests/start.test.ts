@@ -67,10 +67,6 @@ describe('the Suggested Target follows the RIR table', () => {
     expect(reps).toBeLessThanOrEqual(MAIN.max)
   })
 
-  it('goes down one load step below the bottom of the range', () => {
-    expect(next('main', MAIN, [done(6, 25, 0), done(5, 25, 0)], { ...TWO, kg: 25 })).toEqual({ kg: 22.5, reps: 6 })
-    expect(next('main', MAIN, [done(6, 80, 0), done(5, 80, 0)], TWO)).toEqual({ kg: 77.5, reps: 6 })
-  })
   it('moves only the reps of a bodyweight Exercise within the range, and stays at bodyweight below it', () => {
     const bodyweight = { ...TWO, kg: null }
     expect(next('main', MAIN, [done(6, null, 2), done(6, null, 2)], bodyweight)).toEqual({ kg: null, reps: 7 })
@@ -92,6 +88,80 @@ describe('the Suggested Target follows the RIR table', () => {
 
   it('reads only the sets at the last set’s load', () => {
     expect(next('main', MAIN, [done(3, 60, 0), done(6, 80, 2), done(6, 80, 2)], { ...TWO, kg: 80 })).toEqual({ kg: 80, reps: 7 })
+  })
+})
+
+describe('the Suggested Target below the bottom of the range', () => {
+  const at = (on: string, sets: LoggedSet[]) => session(`s-${on}`, on, [{ exerciseId: SUPINO, sets, target: TWO }])
+  const below = (kg: number) => [done(6, kg, 0), done(5, kg, 0)]
+  const inRange = (kg: number) => [done(7, kg, 2), done(7, kg, 2)]
+
+  it('repeats the load at the bottom of the range after one session below it', () => {
+    expect(startFor('main', MAIN, [at('2026-10-01', below(80))])).toEqual({ kg: 80, reps: 6 })
+    expect(startFor('main', MAIN, [at('2026-09-28', inRange(80)), at('2026-10-01', below(80))])).toEqual({ kg: 80, reps: 6 })
+  })
+
+  it('goes down one load step after two sessions in a row below it: 1 kg under 25 kg, 2,5 kg from 25 kg', () => {
+    expect(startFor('main', MAIN, [at('2026-09-28', below(80)), at('2026-10-01', below(80))])).toEqual({ kg: 77.5, reps: 6 })
+    expect(startFor('main', MAIN, [at('2026-10-01', below(20)), at('2026-09-28', below(20))])).toEqual({ kg: 19, reps: 6 })
+  })
+
+  it('does not go down when a session in the range came between two below it', () => {
+    expect(startFor('main', MAIN, [at('2026-09-24', below(80)), at('2026-09-28', inRange(80)), at('2026-10-01', below(80))])).toEqual({ kg: 80, reps: 6 })
+  })
+
+  it('counts the session before only at the same load, so one session below a new load repeats it', () => {
+    expect(startFor('main', MAIN, [at('2026-09-24', below(80)), at('2026-09-28', below(80)), at('2026-10-01', below(77.5))])).toEqual({ kg: 77.5, reps: 6 })
+  })
+
+  it('goes down 2,5 kg from 25 kg after two sessions below it', () => {
+    expect(startFor('main', MAIN, [at('2026-09-28', below(25)), at('2026-10-01', below(25))])).toEqual({ kg: 22.5, reps: 6 })
+  })
+
+  it('reads a session before that kept no target against the Role’s normal target', () => {
+    const unaimed = session('s-before', '2026-09-28', [{ exerciseId: SUPINO, sets: below(80) }])
+    expect(startFor('main', MAIN, [unaimed, at('2026-10-01', below(80))])).toEqual({ kg: 77.5, reps: 6 })
+  })
+
+  it('goes down at once when only a light block’s target takes the reps below the range', () => {
+    const bottom = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(6, 60, 2)], target: TWO }])
+    expect(startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], [bottom], true)[0]).toMatchObject({
+      target: { kg: 57.5, reps: 6 },
+      reason: 'Última: 60 kg × 6 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Com este esforço ficarias abaixo de 6–8, por isso desce para 57,5 kg e faz 6.',
+    })
+  })
+
+  it('goes down at once when the next target lowers the reps, even after a session below the range on its own', () => {
+    const into = (reps: number, light: boolean) => {
+      const last = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(reps, 60, 2)], target: TWO }])
+      return startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], [last], light)[0]
+    }
+    expect(into(4, true)).toMatchObject({ target: { kg: 57.5, reps: 6 }, reason: 'Última: 60 kg × 4 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Com este esforço ficarias abaixo de 6–8, por isso desce para 57,5 kg e faz 6.' })
+    expect(next('main', MAIN, [done(4, 60, 2)], ONE_TO_THREE)).toEqual({ kg: 57.5, reps: 6 })
+  })
+
+  it('never suggests a heavier load after a worse session under the same change of target', () => {
+    const kgAfter = (reps: number, light: boolean) => {
+      const last = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(reps, 60, 2)], target: TWO }])
+      return startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], [last], light)[0]?.target.kg
+    }
+    expect([6, 5, 4].map((reps) => kgAfter(reps, true))).toEqual([57.5, 57.5, 57.5])
+    expect([7, 6, 5, 4].map((reps) => kgAfter(reps, false))).toEqual([60, 60, 60, 60])
+  })
+
+  it('counts a session only by its own sets against its own target, so a light block’s entry is not a session below the range', () => {
+    const LIGHT: SetTarget = { kg: 60, reps: 6, rir: 4, light: true }
+    const lightAt = (on: string, sets: LoggedSet[]) => session(`s-${on}`, on, [{ exerciseId: SUPINO, sets, target: { ...LIGHT, kg: sets[0]?.kg ?? null } }])
+    const entry = at('2026-09-28', [done(6, 60, 2)])
+    const lightStart = (sessions: ReturnType<typeof session>[]) => startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], sessions, true)[0]?.target
+    expect(lightStart([entry, lightAt('2026-10-01', [done(4, 60, 4)])])).toMatchObject({ kg: 60, reps: 6 })
+    expect(lightStart([entry, lightAt('2026-10-01', [done(4, 57.5, 4)])])).toMatchObject({ kg: 57.5, reps: 6 })
+  })
+
+  it('takes the session before from the one logged before it on the same day', () => {
+    const first = session('s1', '2026-10-01', [{ exerciseId: SUPINO, sets: below(80), target: TWO }])
+    const second = session('s2', '2026-10-01', [{ exerciseId: SUPINO, sets: below(80), target: TWO }])
+    expect(startFor('main', MAIN, [first, second])).toEqual({ kg: 77.5, reps: 6 })
   })
 })
 

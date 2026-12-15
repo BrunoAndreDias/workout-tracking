@@ -86,7 +86,7 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
     } catch (error) {
       refusedByStorage(error)
       unread.add(address)
-      warning.reportUnread(address)
+      warning.reportUnread(address, error)
       return UNREAD
     }
     return { kind: 'read', text }

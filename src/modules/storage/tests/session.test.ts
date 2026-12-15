@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { failingStorage, fullStorage } from '../testing.ts'
@@ -69,7 +69,8 @@ describe('a storage session', () => {
   it('shows what the sync reported to its warning before the session was made', () => {
     const warning = createStorageWarning()
     warning.reportSave(DEVICE_ADDRESS.sync, false)
-    warning.reportUnread(ADDRESS)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    warning.reportUnread(ADDRESS, new Error('refused'))
     const page = createStorageSession(memoryStorage({}), warning)
     expect(page.storageFull()).toBe(true)
     expect(page.unreadStores()).toEqual([ADDRESS])

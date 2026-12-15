@@ -41,6 +41,8 @@ function exportedDocument(storage: Pick<Storage, 'getItem'>, name: StoreName): E
     case 'absent':
       return { kind: 'absent' }
     case 'failed':
+      console.error(`Reading ${STORES[name].address} failed`, read.error)
+      return { kind: 'leftOut' }
     case 'retired':
     case 'unreadable':
       return { kind: 'leftOut' }
@@ -135,7 +137,7 @@ function readSnapshot(warning: StorageWarningReporter, storage: Pick<Storage, 'g
       snapshot.push([address, storage.getItem(address)])
     } catch (error) {
       refusedByStorage(error)
-      warning.reportUnread(address)
+      warning.reportUnread(address, error)
       return null
     }
   }

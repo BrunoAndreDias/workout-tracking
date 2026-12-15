@@ -26,11 +26,14 @@ export interface StorageSession extends Pick<StorageWarning, 'storageFull' | 'un
   readonly restore: (incoming: AppData, mode: ApplyMode) => Outcome<void>
 }
 
+const NO_ROOM = Symbol('noRoom')
+
 const LABELS = new Map<StoreAddress, string>(Object.values(STORES).map((def) => [def.address, def.label]))
 
 export function createStorageSession(storage: BrowserStorage, warning: StorageWarningReporter): StorageSession {
   const readFrom = new WeakMap<object, string>()
   const uncopied = new Map<StoreAddress, { text: string; reason: CopyReason }>()
+  const refusals = new Map<StoreAddress, unknown>()
 
   function keepCopy(address: StoreAddress, text: string, reason: CopyReason): void {
     if (preserveCopy(storage, address, text, reason)) uncopied.delete(address)
@@ -43,23 +46,25 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
       text = storage.getItem(address)
     } catch (error) {
       refusedByStorage(error)
-      warning.reportUnread(address)
+      refusals.set(address, error)
+      warning.reportUnread(address, error)
       return REFUSED_READ
     }
     uncopied.delete(address)
     return text
   }
 
-  function keepCopyAndRead(address: StoreAddress): { text: string | null } | null {
+  function keepCopyAndRead(address: StoreAddress): { text: string | null } | typeof NO_ROOM | typeof REFUSED_READ {
     let text: string | null
     try {
       text = storage.getItem(address)
     } catch (error) {
       refusedByStorage(error)
-      return null
+      warning.reportUnread(address, error)
+      return REFUSED_READ
     }
     const original = uncopied.get(address)
-    if (original && text === original.text && !preserveCopy(storage, address, original.text, original.reason)) return null
+    if (original && text === original.text && !preserveCopy(storage, address, original.text, original.reason)) return NO_ROOM
     uncopied.delete(address)
     return { text }
   }
@@ -67,7 +72,8 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
   function save<T>(def: StoreDef<T>, value: T): boolean {
     if (warning.unreadStores().includes(def.address)) return false
     const stored = keepCopyAndRead(def.address)
-    if (stored === null) {
+    if (stored === REFUSED_READ) return false
+    if (stored === NO_ROOM) {
       warning.reportSave(def.address, false)
       return false
     }
@@ -95,7 +101,7 @@ export function createStorageSession(storage: BrowserStorage, warning: StorageWa
     })
     for (const name of STORE_NAMES) {
       const result = read.results[name]
-      if (result.kind === 'unread') warning.reportUnread(STORES[name].address)
+      if (result.kind === 'unread') warning.reportUnread(STORES[name].address, refusals.get(STORES[name].address) ?? refusals.get(STORES.exercises.address))
       if (result.kind === 'unknownExercise') console.error(`Unknown Exercise in the stored ${name}`, result.id)
     }
     for (const { store, text, reason } of read.putAside) keepCopy(STORES[store].address, text, reason)

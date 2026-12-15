@@ -13,7 +13,7 @@ export interface StorageWarning extends SaveReport {
 }
 
 export interface StorageReport extends SaveReport {
-  readonly reportUnread: (address: StoreAddress) => void
+  readonly reportUnread: (address: StoreAddress, error: unknown) => void
 }
 
 export type StorageWarningReporter = StorageWarning & StorageReport
@@ -33,8 +33,9 @@ export function createStorageWarning(): StorageWarningReporter {
       else failing.add(address)
       notify()
     },
-    reportUnread(address) {
+    reportUnread(address, error) {
       if (unread.has(address)) return
+      console.error(`Reading ${address} failed`, error)
       unread.add(address)
       unreadAddresses = [...unread]
       notify()

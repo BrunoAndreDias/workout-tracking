@@ -88,8 +88,8 @@ _Avoid_: Rotation, expiry
 **Estimated 1RM** (1RM estimado):
 The most kg a set suggests could be lifted once, by Epley: kg × (1 + (reps + RIR) / 30).
 A bodyweight set has none.
-The dashboard on goku charts it per Exercise, with the reps alone when no RIR was logged ([ADR-0040](docs/adr/0040-charts-read-a-chart-database-never-treinos.md)).
-The Suggested Target uses it to re-work the reps at a new load, counting a set with no RIR logged at the low end of the RIR Target it aimed at ([ADR-0002](docs/adr/0002-suggested-target-follows-the-rir-table.md)).
+The dashboard on goku charts it per Exercise, from each set's resolved RIR, with the reps alone when the set has none ([ADR-0040](docs/adr/0040-charts-read-a-chart-database-never-treinos.md)).
+The Suggested Target uses it to re-work the reps at a new load, counting a set with no resolved RIR at the low end of the RIR Target it aimed at ([ADR-0002](docs/adr/0002-suggested-target-follows-the-rir-table.md)).
 
 **Role** (Função):
 What a Planned Exercise does in its day: Principal (the main lift, 6–8 reps), Secundário (8–10), Isolamento (10–15) or Abs (10–15), each 3 sets by default.
@@ -103,7 +103,7 @@ A Planned Exercise always has one of these four: the app ignores any other value
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
 It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it. A start from any other day is refused.
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
-The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's title and "Plano 3 × 8–12" line, the calendar, the Rest and the chart database read those, so editing or removing the day never changes them ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)).
+The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's title and "Plano 3 × 8–12 · alvo RIR 2" line, the calendar, the Rest and the chart database read those, so editing or removing the day never changes them ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)).
 A session saved before it kept them, and an Exercise added by hand, read the plan as it stands now; such a session whose day was removed reads "Dia de treino eliminado".
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
@@ -119,13 +119,27 @@ Treino → Registo shows one date at a time; tapping it opens a calendar of its 
 _Avoid_: Workout (as a type name), training log
 
 **Logged Set**:
-One set of a Workout Session: the load in kg, to two decimals at most (typing more rounds them, [ADR-0007](docs/adr/0007-kg-to-two-decimals.md)), or no load for a bodyweight set, the reps, an optional reps in reserve (RIR, 0 to 5 or more), and whether it is done.
+One set of a Workout Session: the load in kg, to two decimals at most (typing more rounds them, [ADR-0007](docs/adr/0007-kg-to-two-decimals.md)), or no load for a bodyweight set, the reps, an optional RIR of its own, and whether it is done.
 Only a done set counts, everywhere: in the session's counts, the training weeks, the muscle groups trained and the next Suggested Target.
 A set becomes done only by the user's tap, and only with reps; typing kg or reps never marks it.
 A set stays pending until then, kept with what was suggested or typed, and clearing a done set's reps makes it pending again.
-Picking a RIR also fills the next pending set that has none.
+Its RIR, reps in reserve, is the set's own when it has one, else its Exercise's: that resolved RIR is what the card, the Suggested Target and the charts read ([ADR-0061](docs/adr/0061-rir-is-held-per-exercise.md)).
 Sets logged before done sets existed count as done when they have reps.
-_Avoid_: Rep set, entry; "filled" for done
+_Avoid_: Rep set, entry; "filled" for done; superset (not a stored concept: Exercises done in turn each take their own Exercise RIR)
+
+**Exercise RIR** (RIR do exercício):
+One optional RIR, 0 to 5 or more, that a session Exercise holds for every set of it with none of its own, done sets included, and that counts as logged for the Suggested Target ([ADR-0062](docs/adr/0062-an-exercise-rir-counts-as-logged.md)).
+Every Exercise of the session that is open, any with a pending set and the one whose last set was just ticked, shows it on a round button by its name; that one stays open until a set of another Exercise is ticked.
+Pressing the button grows it into a dial: 0 to 5+ clockwise from bottom-left to bottom-right, with "— nenhum" at the bottom centre, which clears it; the direction of the drag picks, letting go saves, and a press with no movement changes nothing.
+Values inside the RIR Target are green.
+Clearing it leaves every set's own RIR in place.
+_Avoid_: Session RIR (there is none)
+
+**A set's own RIR** (RIR da série):
+A RIR a Logged Set holds only when the user gives it one, by exception; it wins over the Exercise RIR.
+Each set row shows its resolved RIR in a small circle, dashed with none, grey from the Exercise and outlined in black when its own, and the circle opens the same dial, whose bottom centre "= exercício" drops the set's own RIR.
+"Adicionar série" copies the last set's kg and reps, never a RIR of its own.
+A session saved before Exercise RIRs, version 7 or older, reads each set's RIR as its own.
 
 **Rest** (Descanso):
 The pause between two sets, counted down in a bar at the bottom of Treino → Registo, started by ticking a set done.

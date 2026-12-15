@@ -6,12 +6,14 @@ The `GLOSSARY.md` terms for the effort a set aims at and the Suggested Target th
 
 **RIR Target** (alvo de RIR):
 How many reps in reserve a set aims to finish with, about 80% of the reps it could do: 2 for Principal and Secundário, 0 to 3 for Isolamento, whose last set may go to failure, and 1 to 3 for Abs (`docs/research/rir-and-volume.md`, [ADR-0060](adr/0060-isolamento-aims-at-rir-0-to-3.md)), each 2 more in a light Training Block.
-A recommendation the session shows on its RIR chips, never a limit: any RIR can be logged.
+A recommendation, never a limit: the plan line names it ("Plano 3 × 6–8 · alvo RIR 2"), the RIR dial marks its values green, and any RIR can be logged.
+An Exercise started with no kept target names its Role's normal one.
 _Avoid_: Effort target, RPE
 
 **Suggested Target** (alvo sugerido):
 The kg and reps a Workout Session started from a day fills into each set of an Exercise, by double progression from the done sets of the latest earlier session that has any, at its last set's load.
-Each such set's logged RIR is read against the RIR Target it aimed at (a session that kept none, from before RIR Targets, against its Role's, never a light one): inside it, or none logged, gives one more rep; above it (easy) two more; below it but short of failure the same reps; failure (RIR 0) below it one fewer, all at the same load.
+Each such set's RIR is its resolved one, its own or else its Exercise RIR ([ADR-0062](adr/0062-an-exercise-rir-counts-as-logged.md)).
+It is read against the RIR Target it aimed at (a session that kept none, from before RIR Targets, against its Role's, never a light one): inside it, or no resolved RIR, gives one more rep; above it (easy) two more; below it but short of failure the same reps; failure (RIR 0) below it one fewer, all at the same load.
 For Isolamento, RIR 0 is inside its normal target, so a set to failure gives one more rep.
 The hardest set, the one giving the fewest reps, decides, and every set gets the same kg × reps; the number of sets is always the plan's.
 When the next RIR Target differs from the one the sets aimed at, such as into or out of a light Training Block, the reps shift by the difference between their lower ends, and they never rise more than 2 over the lowest done reps.
@@ -24,5 +26,5 @@ The reps at the new load are re-estimated with Epley, aiming at the next target'
 A bodyweight Exercise counts its load as 0 kg, since Treino does not know the user's bodyweight ([ADR-0058](adr/0058-bodyweight-counts-as-0-kg.md)): past the top of the range it takes 1 kg added at the bottom of the range, and below the bottom it stays at bodyweight with its reps kept in the range.
 The session keeps the target, with the RIR Target it aimed at and whether that was a light block's, and the reason with it ([ADR-0038](adr/0038-the-session-keeps-the-reason-with-the-target.md)).
 The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
-The reason names the hardest set's RIR (none when it had none logged), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
+The reason names the hardest set's resolved RIR (none when it has none), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
 Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "Semana leve: alvo RIR 4." into a light block, "Volta ao alvo RIR 2." out of one, and "Novo alvo: RIR 2." for any other, such as an older session's single RIR, which was never light.

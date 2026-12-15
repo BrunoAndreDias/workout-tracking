@@ -23,7 +23,7 @@ Preconditions:
 
 - **Plan.** `app.workoutTab('Plano de treino')`, `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `addPlannedCardio(await workoutDay(page, 'Upper'), 25)`: Upper's last `.planned-name` is `Cardio` and `Minutos de cardio` reads `25`. `app.stored().workoutPlans` is version 7 with the day's `cardio: { minutes: 25, at: 8 }`.
 - **Start.** `app.workoutTab('Registo')`, `Começar Upper`: the region `Upper` ends with the group `Cardio`, `Minutos de cardio` `25`, `Cardio feito` not pressed.
-- **Log.** Fill `Minutos de cardio` with `40`, then click `Cardio feito`: it is pressed and the foot reads `Cardio feito: 40 min`. `app.stored().workoutSessions` is version 7 with `cardio: { done: true, minutes: 40, at: 5 }`, and the plan still says 25.
+- **Log.** Fill `Minutos de cardio` with `40`, then click `Cardio feito`: it is pressed and the foot reads `Cardio feito: 40 min`. `app.stored().workoutSessions` is version 8 with `cardio: { done: true, minutes: 40, at: 5 }`, and the plan still says 25.
 - **Calendar.** With `today: FIXED_TODAY` in `openPage`, log a mixed `Upper` (a done set and `logCardio(upper, 30)`) and on another date a `Treino livre` with `logCardio(livre, 20)`, then open the calendar from the date heading: the first date reads `Upper`, the second `Cardio`.
 - **Blank.** `Outro treino neste dia`, `Treino livre`, `openAddChoice(livre)`, `Cardio`: `Minutos de cardio` is empty and `Cardio feito` disabled.
 

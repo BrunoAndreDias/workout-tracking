@@ -163,7 +163,7 @@ export function parseStoredText<T>(def: StoreDef<T>, stored: string | null): Doc
   return { kind: 'read', doc, value, text, migrated, repaired: !migrated && isRepaired(def, doc, value) }
 }
 
-type StoreRead<T> = { readonly kind: 'failed' } | DocumentRead<T>
+type StoreRead<T> = { readonly kind: 'failed'; readonly error: unknown } | DocumentRead<T>
 
 export function readStoreFrom<T>(storage: Pick<Storage, 'getItem'>, def: StoreDef<T>): StoreRead<T> {
   let text: string | null
@@ -171,7 +171,7 @@ export function readStoreFrom<T>(storage: Pick<Storage, 'getItem'>, def: StoreDe
     text = storedText(storage, def.address)
   } catch (error) {
     refusedByStorage(error)
-    return { kind: 'failed' }
+    return { kind: 'failed', error }
   }
   return parseStoredText(def, text)
 }

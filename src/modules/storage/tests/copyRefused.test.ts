@@ -31,6 +31,7 @@ describe.each([
     expect(page.storageFull()).toBe(false)
     expect(page.saveStore('workoutSessions', loaded)).toBe(false)
     expect(page.storageFull()).toBe(true)
+    expect(page.unreadStores()).toEqual([])
     expect(page.saveStore('workoutSessions', [...loaded, logged])).toBe(false)
     expect(storage.data).toEqual({ [ADDRESS]: original })
   })

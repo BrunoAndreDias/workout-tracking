@@ -4,7 +4,7 @@ import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 const URL = await appUrl()
 
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:equipment failed/], today: null })
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Casa', [])

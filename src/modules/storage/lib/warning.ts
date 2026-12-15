@@ -13,10 +13,10 @@ export interface StorageWarning extends SaveReport {
 }
 
 export interface StorageReport extends SaveReport {
-  readonly reportUnread: (address: StoreAddress) => void
+  readonly reportUnread: (address: StoreAddress, error: unknown) => void
 }
 
-export type StorageWarningReporter = StorageWarning & StorageReport
+export type StorageWarningReporter = StorageWarning & StorageReport & { readonly markUnread: (address: StoreAddress) => void }
 
 export function createStorageWarning(): StorageWarningReporter {
   const failing = new Set<SaveTarget>()
@@ -26,6 +26,12 @@ export function createStorageWarning(): StorageWarningReporter {
   const notify = () => {
     for (const listener of listeners) listener()
   }
+  const markUnread = (address: StoreAddress) => {
+    if (unread.has(address)) return
+    unread.add(address)
+    unreadAddresses = [...unread]
+    notify()
+  }
   return {
     reportSave(address, saved) {
       if (saved === !failing.has(address)) return
@@ -33,12 +39,12 @@ export function createStorageWarning(): StorageWarningReporter {
       else failing.add(address)
       notify()
     },
-    reportUnread(address) {
+    reportUnread(address, error) {
       if (unread.has(address)) return
-      unread.add(address)
-      unreadAddresses = [...unread]
-      notify()
+      console.error(`Reading ${address} failed`, error)
+      markUnread(address)
     },
+    markUnread,
     storageFull: () => failing.size > 0,
     unreadStores: () => unreadAddresses,
     subscribe(listener) {

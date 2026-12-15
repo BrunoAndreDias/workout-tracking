@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
 import { failingStorage } from '../testing.ts'
 import { session, ids } from '../../../domain/workoutFixtures.ts'
@@ -57,12 +57,42 @@ describe('a store whose read throws', () => {
     expect(storage.data[SESSIONS]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [logged] }))
   })
 
-  it('is reported for every store when the browser refuses every read', () => {
+  it('is reported for every store when the browser refuses every read, logging each once', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const storage = failingStorage({})
-    for (const address of STORE_ADDRESSES) storage.failRead(address, 'always')
+    const errors = STORE_ADDRESSES.map((address) => storage.failRead(address, 'always'))
     const page = openOn(storage)
     page.loadAll()
+    page.loadAll()
     expect(page.unreadStores()).toEqual(STORE_ADDRESSES)
+    expect(logged.mock.calls).toEqual(STORE_ADDRESSES.map((address, i) => [`Reading ${address} failed`, errors[i]]))
+    logged.mockRestore()
+  })
+
+  it('names a store unread when the read before a save is refused, never as no space, logging once', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = failingStorage({ [ADDRESS]: SAVED })
+    const page = openOn(storage)
+    page.loadAll()
+    const error = storage.failRead(ADDRESS, 'always')
+    expect(page.saveStore('exercises', row)).toBe(false)
+    expect(page.saveStore('exercises', bench)).toBe(false)
+    expect(page.unreadStores()).toEqual([ADDRESS])
+    expect(page.storageFull()).toBe(false)
+    expect(storage.data[ADDRESS]).toBe(SAVED)
+    expect(logged.mock.calls).toEqual([[`Reading ${ADDRESS} failed`, error]])
+    logged.mockRestore()
+  })
+
+  it('does not log again when the store was already named unread as the page opened', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = failingStorage({ [ADDRESS]: SAVED })
+    storage.failRead(ADDRESS, 'always')
+    const page = openOn(storage)
+    page.loadAll()
+    page.saveStore('exercises', row)
+    expect(logged).toHaveBeenCalledTimes(1)
+    logged.mockRestore()
   })
 
   it('stops a Backup from being applied in that page, changing nothing', () => {

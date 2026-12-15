@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { failingStorage } from '../testing.ts'
@@ -27,11 +27,17 @@ describe('exporting a Backup with no Storage Session, as the crash page does', (
   it('leaves out each Store the browser refuses to read and names it in Portuguese', () => {
     const sessions = JSON.stringify(storedSessions([]))
     const storage = failingStorage({ [STORE_ADDRESS.equipment]: `{"version":${EQUIPMENT_SCHEMA_VERSION}}`, [STORE_ADDRESS.workoutSessions]: sessions })
-    storage.failRead(STORE_ADDRESS.equipment, 'always')
-    storage.failRead(STORE_ADDRESS.exercises, 'always')
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const equipmentError = storage.failRead(STORE_ADDRESS.equipment, 'always')
+    const exercisesError = storage.failRead(STORE_ADDRESS.exercises, 'always')
     const { file, skipped } = exportBackupFrom(storage, new Date())
     expect(skipped).toEqual(['exercícios', 'material'])
     expect(file.stores).toEqual({ workoutSessions: JSON.parse(sessions) })
+    expect(logged.mock.calls).toEqual([
+      [`Reading ${STORE_ADDRESS.exercises} failed`, exercisesError],
+      [`Reading ${STORE_ADDRESS.equipment} failed`, equipmentError],
+    ])
+    logged.mockRestore()
   })
 
   it('leaves out Workout Plans of a version Treino no longer converts, as it does an unreadable Store', () => {

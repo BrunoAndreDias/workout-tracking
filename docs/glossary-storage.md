@@ -23,6 +23,7 @@ Every Store gets that check, whatever it repairs: a document the app reads diffe
 When the browser's storage is full, a change can be neither kept nor sent, and the app says so until a later save of that Store succeeds; it says so too when it cannot write its own bookkeeping or the theme, or put a Store back after applying a Backup failed.
 Only the storage itself refusing counts, which the browser signals with a `DOMException`: a save that fails in the app's own code, such as turning a Store into its text or a storage call that throws anything else, shows the crash page instead, and applying a Backup that hits one puts every Store back as it was.
 When the browser refuses to read a Store as the app opens, the app treats it like a document it cannot read: it shows that Store empty, never saves it again until the page reloads, and names it in a line with `Recarregar`.
+Every refused read of a Store is reported the same way and logged once per Store for the page with `console.error` (`Reading <address> failed`), including the read the app makes before each save: a refused read then names the Store unread, never as storage being full.
 A read the sync makes counts the same, whether as it starts or later while it sends a change or asks the server for its copies: the sync neither sends that Store nor takes the server's copy of it in that page, and a change to it stays in this browser until the next start sends it ([ADR-0042](adr/0042-a-refused-read-in-sync-is-unread.md)).
 A browser that blocks its storage altogether opens the app read-only, on the server's copy of every Store, with every control that would change it disabled; when the server does not answer either, the app holds no Store and says the server did not answer, without naming any Store as one the browser refused to read ([ADR-0012](adr/0012-a-failed-storage-read-is-a-refusal.md)).
 Before the app replaces a Store's text in this browser, it keeps that text aside under `<key>:<reason>:<time>`, once per distinct text.
@@ -63,6 +64,7 @@ Replacing everything first keeps each Store's current text aside under `<key>:re
 Applying a Backup writes every Store or none: when one write fails, every key goes back to its old value, and a key that did not exist is removed.
 After the writes the page reloads, so the app starts again from the imported data ([ADR-0019](adr/0019-applying-a-backup-reloads-the-page.md)).
 An export leaves out each Store whose saved document the app can no longer read, corrupt JSON included, or that the browser refuses to read, and names it.
+A refused read is also logged, once per export and apart from the page's one line per Store, but the export does not name the Store unread.
 Loading and export read a Store the same way. A parser that throws is a bug, not an unreadable document: loading and the export in `Dados` let it reach the crash page, and the crash page's own export, the way out, logs it and says the export failed.
 A Store never saved is not left out.
 A browser that blocks its storage altogether exports the server's copy it shows read-only, and refuses the export, downloading nothing, when the server did not answer.

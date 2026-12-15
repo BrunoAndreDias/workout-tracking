@@ -7,6 +7,7 @@ We chose this because one bad session is noise: sleep, stress or a hard day befo
 ## Consequences
 
 - A drop caused only by a change of target, such as going into a light block at the bottom of the range, comes at once, as before: the user did not fall below the range, the target moved.
+- The hold forgives one bad session only when the next RIR Target's lower end is no higher than the one it aimed at. When the next target lowers the reps, into a light block or to a Role aiming further from failure, a session below the range on its own comes down at once too, so a worse session never gets a heavier load than a better one under the same change of target.
 - Such a session does not count as the first of two below the range, since its own sets were in the range.
 - The session before counts only at the same load, so after a drop one session below the new load keeps it.
 - The range read is the plan's now, for both sessions.

@@ -47,14 +47,15 @@ export const sameFile = (a: string, b: string): boolean => canonical(a, 0) === c
 
 export const isRealDatabase = (path: string): boolean => sameFile(path, realDatabase())
 
-export function dbPath(env: NodeJS.ProcessEnv): string {
-  const test = env.WORKOUT_TEST === '1'
-  if (!env.WORKOUT_DB) {
+export type DbSource = { readonly test: boolean; readonly db: string | undefined }
+
+export function dbPath({ test, db }: DbSource): string {
+  if (!db) {
     if (test) throw new Error('WORKOUT_TEST=1 needs its own WORKOUT_DB: tests never open the real database')
     return realDatabase()
   }
-  if (test && isRealDatabase(env.WORKOUT_DB)) throw new Error(`WORKOUT_TEST=1 refuses WORKOUT_DB ${env.WORKOUT_DB}: it is the real database`)
-  return env.WORKOUT_DB
+  if (test && isRealDatabase(db)) throw new Error(`WORKOUT_TEST=1 refuses WORKOUT_DB ${db}: it is the real database`)
+  return db
 }
 
 export function openStores(path: string, now: () => Date): Stores {

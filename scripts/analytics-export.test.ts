@@ -28,7 +28,7 @@ function seeded() {
   stores.put(STORE_ADDRESS.exercises, JSON.stringify(EXERCISES), null)
   stores.put(STORE_ADDRESS.workoutSessions, JSON.stringify(sessionsDoc(5)), null)
   stores.close()
-  return { from, to: join(dir, 'treino-analytics.sqlite'), env: {}, today: date('2026-10-21') }
+  return { from, to: join(dir, 'treino-analytics.sqlite'), test: false, today: date('2026-10-21') }
 }
 
 const BENCH = ids.exercise('ex-bench')
@@ -159,7 +159,7 @@ describe('exportCharts', () => {
 
   it('refuses the default database under WORKOUT_TEST=1', () => {
     const request = seeded()
-    expect(() => exportCharts({ ...request, from: dbPath({}), env: { WORKOUT_TEST: '1' } })).toThrow('WORKOUT_TEST=1')
+    expect(() => exportCharts({ ...request, from: dbPath({ test: false, db: undefined }), test: true })).toThrow('WORKOUT_TEST=1')
   })
   it('refuses to write over a symlink to the real database, and to read one under WORKOUT_TEST=1', () => {
     const request = seeded()
@@ -167,7 +167,7 @@ describe('exportCharts', () => {
     try {
       expect(() => exportCharts({ ...request, to: home.linkedDb })).toThrow('refusing to write over')
       expect(() => exportCharts({ ...request, to: home.linkedDir })).toThrow('refusing to write over')
-      expect(() => exportCharts({ ...request, from: home.linkedDb, env: { WORKOUT_TEST: '1' } })).toThrow('WORKOUT_TEST=1')
+      expect(() => exportCharts({ ...request, from: home.linkedDb, test: true })).toThrow('WORKOUT_TEST=1')
     } finally {
       home.remove()
     }

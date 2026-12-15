@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
-import { dbPath } from '../server/storeApi.ts'
+import { serverConfig } from '../server/env.ts'
 import { cliArgs, optionalPort } from './cliArgs.ts'
 import { START_TIMEOUT_MS, startTestServer } from './testServer.mjs'
 
@@ -33,7 +33,7 @@ if (import.meta.main) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
   const dir = resolve('e2e/shots/show', stamp)
   try {
-    const url = await showApp({ from: dbPath(process.env), dir, port, open: !values['no-open'] })
+    const url = await showApp({ from: serverConfig(process.env).db, dir, port, open: !values['no-open'] })
     console.log(`RUN_DIR=${dir}\nAPP_URL=${url}`)
     process.exit(0)
   } catch (e) {

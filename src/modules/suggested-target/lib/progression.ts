@@ -55,7 +55,6 @@ function effortChange(previous: RirTarget, next: RirTarget): string {
   return ` Novo alvo: RIR ${rangeText(next)}.`
 }
 
-// The reps a session's done sets call for next, read at its last set's load against the target it aimed at.
 function nextRepsOf(logged: Logged, next: RirTarget) {
   const last = logged.sets.at(-1)
   if (!last) return null
@@ -70,8 +69,7 @@ function nextRepsOf(logged: Logged, next: RirTarget) {
   return { load, atLoad, hardest, reps: Math.min(hardest.reps + logged.aimed.min - next.min, lowest + MAX_REPS_UP) }
 }
 
-// One session below the range is noise; the load drops only when the session before, at the same load, fell below it too.
-function belowBefore(input: ProgressionInput, load: number | null): boolean {
+function sessionBeforeFellBelow(input: ProgressionInput, load: number | null): boolean {
   const before = input.before && nextRepsOf(input.before, input.last.aimed)
   return before !== null && before.load === load && before.reps < input.range.min
 }
@@ -87,7 +85,7 @@ export function progress(input: ProgressionInput): Suggestion | null {
 
   const direction = reps > range.max ? 1 : reps < range.min ? -1 : 0
   const stepped = direction === 0 || (load === null && direction < 0) ? null : loadStep(load ?? 0, direction)
-  const heldDrop = direction < 0 && !belowBefore(input, load) ? stepped : null
+  const heldDrop = direction < 0 && !sessionBeforeFellBelow(input, load) ? stepped : null
   const kg = heldDrop === null ? stepped : null
   if (kg === null) {
     const kept = clamp(reps, range)

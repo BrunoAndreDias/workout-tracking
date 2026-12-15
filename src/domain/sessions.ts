@@ -27,7 +27,6 @@ export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: Ex
   return found
 }
 
-// Every session up to `date` with done sets of the Exercise, the latest first; on one date the one logged last comes first, as in lastDoneSets.
 export function doneSetsLatestFirst(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): DoneExercise[] {
   const found = sessions.flatMap((session) => {
     const done = session.date <= date ? doneIn(session, exerciseId) : null

@@ -8,6 +8,8 @@ Code that replaces stored user data (load fallbacks, sync, import, migration) ke
 
 A button that removes something asks with `window.confirm` first when the removal drops data the user logged, and only then: a session, a plan, a block, a set done or holding a value, an Exercise or Cardio with anything logged, a Planned Exercise whose run has weeks done. The question names what is lost. An empty set, an empty Exercise, a planned item with nothing counted and a need chip go on one tap. The rule for the session and plan rows lives once, in `src/ui/removals.ts`: a new removal of logged data adds its question there.
 
+A reader that normalises what it parsed needs nothing more: the load compares every Store's parsed document with its stored text and keeps a `:repaired:` copy of any that differ, so a new normalisation in a reader is never saved over the stored text without a copy.
+
 Each stored document has one check, in the module that owns it (`workout-plan`, `workout-session`, `equipment`). The document reader runs it on what it parsed, and a change and a Backup merge run it on their result, so the app can never save a document its own reader refuses. A new rule goes into that check, not into a change or a reader alone.
 
 A reducer returns every item it did not change as the same object. A save reuses the text an unchanged session was serialised to, so a copied session is serialised again on every keystroke.

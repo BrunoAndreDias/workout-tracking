@@ -72,7 +72,7 @@ Full regressions already exist. Run them against your instance with `e2e.sh`, ne
 .claude/skills/verify-treino/scripts/e2e.sh "$RUN_DIR" backup crash       # only these
 ```
 
-It saves the whole output in `$RUN_DIR/e2e.log`. `dictation` downloads the real Whisper model once, about 250 MB.
+Run them on an instance launched without `--fake-gh`: `e2e/feedback.mjs` checks that the feedback button is off, so it fails on a `--fake-gh` instance. `e2e/feedback-file.mjs` starts its own fake-`gh` server either way. `e2e.sh` saves the whole output in `$RUN_DIR/e2e.log`. `dictation` downloads the real Whisper model once, about 250 MB.
 
 Two `openApp` calls in one drive share the server: the second one empties it unless you pass `{ fresh: false }`, which opens a second device on the same data.
 

@@ -122,18 +122,19 @@ describe('a raw write with no synced text at its rev', () => {
     return { server, storage }
   }
 
-  it('is not sent at the next start', async () => {
+  it('is kept under :unsynced: at the next start, unsent, as the server’s copy replaces it', async () => {
     const { server, storage } = await rawWriteWithoutSyncedText()
     expect(server.saves).toEqual([])
-    expect(storage.data[EXERCISES]).toBe('"raw"')
+    expect(storage.data[EXERCISES]).toBe('"a"')
+    expect(Object.entries(storage.data).filter(([key]) => key.includes(':unsynced:')).map(([, text]) => text)).toEqual(['"raw"'])
   })
 
-  it('counts as synced from then on, so the server’s next change replaces it with no copy kept aside', async () => {
+  it('stays kept aside after the server’s next change replaces the store', async () => {
     const { server, storage } = await rawWriteWithoutSyncedText()
     server.saveAsAnotherDevice(EXERCISES, '"other device"')
     const sync = await startSync({ storage, warning: page, server, ...SYNC_TIMINGS })
     expect(sync.status()).toBe('connected')
     expect(storage.data[EXERCISES]).toBe('"other device"')
-    expect(Object.keys(storage.data).filter((key) => key.includes(':unsynced:'))).toEqual([])
+    expect(Object.entries(storage.data).filter(([key]) => key.includes(':unsynced:')).map(([, text]) => text)).toEqual(['"raw"'])
   })
 })

@@ -150,7 +150,7 @@ None starts after the session's last pending set, for Cardio, on an earlier date
 At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows. A reload keeps it, with no late beep.
 _Avoid_: Timer, interval, break
 
-**Home** (Início): the page the app opens on, beside Treino in the bottom bar, showing today's Workout Session or next Workout Day, this week's sessions, the last session and the active Workout Plan.
+**Home** (Início): the page the app opens on, beside Treino in the bottom bar or the sidebar, showing today's Workout Session or next Workout Day, this week's sessions, the last session and the active Workout Plan.
 
 **Settings** (Definições):
 The user's choices, in a Store of their own: the Rest length of each Role, 0:15 to 10:00 in 15 s steps, and whether a Rest beeps (Som, on by default).

@@ -1,1 +1,1 @@
-export { dayNameOf, plannedOf } from './lib/kept.ts'
+export { dayNameOf, originOf, plannedOf } from './lib/kept.ts'

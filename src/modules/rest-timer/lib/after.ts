@@ -1,7 +1,7 @@
 import type { IsoDate, WorkoutSessionId, ExerciseId } from '../../../domain/types.ts'
-import { findDay, knownNames } from '../../../domain/workouts.ts'
+import { knownNames } from '../../../domain/workouts.ts'
 import type { Role, SessionExercise, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
-import { plannedOf } from '../../workout-session/keptPlan.ts'
+import { originOf, plannedOf } from '../../workout-session/keptPlan.ts'
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
 import { startingRole } from '../../workout-plan/startingRole.ts'
 import { canTickSet } from '../../workout-session/setTick.ts'
@@ -28,8 +28,7 @@ export interface RestContext {
 }
 
 function roleOf(session: WorkoutSession, exercise: SessionExercise, workouts: WorkoutState): Role {
-  const day = session.workoutDayId === null ? undefined : findDay(workouts.plans, session.workoutDayId)
-  return plannedOf(exercise, day)?.role ?? startingRole(knownNames(workouts.exercises)(exercise.exerciseId))
+  return plannedOf(originOf(session, workouts.plans), exercise)?.role ?? startingRole(knownNames(workouts.exercises)(exercise.exerciseId))
 }
 
 const isRestOf = (rest: Rest | null, change: SetDone): boolean =>

@@ -61,6 +61,16 @@ describe('chartRows: one row per done Logged Set', () => {
     expect(sessions.map((s) => s.day)).toEqual(['Push', 'Lower A'])
   })
 
+  it('leaves out the Role of an Exercise added by hand to a session that kept its plan, though the day plans it now', () => {
+    const kept = { ...benchSet(8, 60), planned: { role: 'main', sets: 4, reps: { min: 6, max: 8 } } } as const
+    const added = { exerciseId: RDL, sets: [done(10, 80)] }
+    const { sets } = rowsOf([{ ...session('s1', '2026-10-06', [kept, added], 'a1'), dayName: 'Upper' }])
+    expect(sets.map((s) => [s.exerciseId, s.role])).toEqual([
+      [BENCH, 'main'],
+      [RDL, null],
+    ])
+  })
+
   it('keeps the RIR Target the session aimed at, a light block’s included, and none when the session kept none', () => {
     const aimed = { exerciseId: BENCH, sets: [done(8, 60, 3)], target: { kg: 60, reps: 8, rir: 3, rirMax: 4, light: true as const } }
     const { sets } = rowsOf([session('s1', '2026-10-06', [aimed]), session('s2', '2026-10-08', [benchSet(8, 60)])])

@@ -167,6 +167,11 @@ assert(JSON.stringify(await circles(supino)) === '["1:exercise","1:exercise","1:
 await addExercise(session, 'Prancha')
 assert(JSON.stringify(await values(session.getByRole('group', { name: 'Prancha' }), 'Repetições')) === '[""]', 'a new exercise starts with one empty set')
 assert(await session.getByRole('group', { name: 'Prancha' }).locator('.lift-note').count() === 0, 'an Exercise added by hand shows no reason')
+await openWorkoutTab(page, 'Plano de treino')
+await addExercise(upper, 'Prancha')
+await openWorkoutTab(page, 'Registo')
+assert(await supino.locator('.lift-target').count() === 1, 'back in Registo, the session started from Upper shows')
+assert(await session.getByRole('group', { name: 'Prancha' }).locator('.lift-target').count() === 0, 'an Exercise added by hand keeps no Plano line once Upper plans it too')
 await page.screenshot({ path: `${SHOTS}/workout-session-desktop.png`, fullPage: true })
 
 await page.setViewportSize({ width: 390, height: 844 })

@@ -2,25 +2,25 @@
 
 Written by `npm run perf` (`scripts/perf.mjs`). Do not edit by hand; rerun it.
 
-Last run 2026-12-16 11:17 UTC on `2c44d9e`. Median of 7 runs, range in brackets, 0 errors.
+Last run 2026-12-16 16:34 UTC on `16785f5` (perf round merged with desktop sidebar). Median of 7 runs, range in brackets, 0 errors.
 
 **Workload.** The production build (`server/serve.ts`) at 390 × 844 with 4× CPU slowdown, holding a year of history: 208 sessions (4836 sets) on a 4-day plan of 6 blocks. "First visit" is an empty browser; "Reopen" is a reload with the stores and assets already cached. Interactions are the main-thread time from the event until the change is in the DOM and laid out.
 
 | Metric | Baseline | Previous | Now | Unit | vs previous | vs baseline |
 |---|---|---|---|---|---|---|
-| First visit, until Registo | 139.8 | 137.1 | **136.9** (135.7–139.4) | ms | -0% | -2% |
-| Reopen, until Registo | 41.5 | 50.1 | **51** (50.4–54.8) | ms | +2% | +23% |
-| First visit, first paint | 148 | 141.7 | **142.9** (139.7–154.8) | ms | +1% | -3% |
-| First visit, largest paint | 148 | 141.7 | **142.9** (139.7–154.8) | ms | +1% | -3% |
-| Começar <day> | 31.5 | 39.8 | **40.9** (40.4–43.6) | ms | +3% | +30% |
-| Tick a set ✓ | 4.9 | 5.5 | **6.2** (4.4–7.2) | ms | +13% | +27% |
-| Type in a kg field | 3.2 | 2.6 | **2.3** (1.8–2.7) | ms | -12% | -28% |
-| Open Plano de treino | 26.1 | 26.2 | **26.9** (25.4–29.9) | ms | +3% | +3% |
-| Back to Registo | 12.2 | 14.1 | **14.1** (13.1–16.2) | ms | 0% | +16% |
-| JS sent, first visit | 110.8 | 128.8 | **129.6** (129.6–129.6) | KB | +1% | +17% |
-| CSS sent, first visit | 8.4 | 10.1 | **10.7** (10.7–10.7) | KB | +6% | +27% |
+| First visit, until Registo | 139.8 | 140.8 | **131.6** (129.6–134.6) | ms | -7% | -6% |
+| Reopen, until Registo | 41.5 | 54.4 | **50.2** (49–53.8) | ms | -8% | +21% |
+| First visit, first paint | 148 | 146 | **136.1** (134.3–139.5) | ms | -7% | -8% |
+| First visit, largest paint | 148 | 146 | **136.1** (134.3–139.5) | ms | -7% | -8% |
+| Começar <day> | 31.5 | 33.5 | **30.4** (29.8–33.3) | ms | -9% | -3% |
+| Tick a set ✓ | 4.9 | 6.5 | **6.6** (5.9–7.6) | ms | +2% | +35% |
+| Type in a kg field | 3.2 | 3 | **2.8** (2.3–3.2) | ms | -7% | -13% |
+| Open Plano de treino | 26.1 | 29.1 | **27.2** (25.2–29.5) | ms | -7% | +4% |
+| Back to Registo | 12.2 | 15.6 | **16.9** (13.9–18.4) | ms | +8% | +39% |
+| JS sent, first visit | 110.8 | 110.5 | **111.2** (111.2–111.2) | KB | +1% | +0% |
+| CSS sent, first visit | 8.4 | 8.4 | **8.9** (8.9–8.9) | KB | +6% | +6% |
 | Fonts sent, first visit | 96.9 | 96.9 | **96.9** (96.9–96.9) | KB | 0% | 0% |
-| Stores sent, first visit | 17.5 | 21.2 | **21.2** (21.2–21.2) | KB | 0% | +21% |
+| Stores sent, first visit | 17.5 | 13.4 | **13.4** (13.4–13.4) | KB | 0% | -23% |
 
 Baseline is `7f33265` from 2026-12-02.
 
@@ -28,6 +28,8 @@ Baseline is `7f33265` from 2026-12-02.
 
 | When (UTC) | Commit | Label | Reopen ms | Tick ms | Plano ms | JS KB | Errors |
 |---|---|---|---|---|---|---|---|
+| 2026-12-16 16:34 | `16785f5` | perf round merged with desktop sidebar | 50.2 | 6.6 | 27.2 | 111.2 | 0 |
+| 2026-12-16 11:48 | `634dd87` | one-pass suggestions, build-time brotli, App modulepreload, repair-check loops | 54.4 | 6.5 | 29.1 | 110.5 | 0 |
 | 2026-12-16 11:17 | `2c44d9e` |  | 51 | 6.2 | 26.9 | 129.6 | 0 |
 | 2026-12-16 08:51 | `482b39b` |  | 50.1 | 5.5 | 26.2 | 128.8 | 0 |
 | 2026-12-15 21:10 | `92a0f7d` |  | 51.2 | 5.6 | 27.9 | 127.7 | 0 |
@@ -45,6 +47,4 @@ Baseline is `7f33265` from 2026-12-02.
 | 2026-12-11 21:47 | `c3c362d+dirty` |  | 46.3 | 6.3 | 27.4 | 121.4 | 0 |
 | 2026-12-11 21:19 | `56ffcf8` | rest bar | 44.2 | 5.2 | 24.9 | 119.6 | 0 |
 | 2026-12-09 21:02 | `75f0764+dirty` | preload fonts; role select inherits the font | 44.9 | 4.4 | 27 | 118.2 | 0 |
-| 2026-12-09 14:05 | `a1c7a84+dirty` | pending check during the list request; repaired check without sorted stringify | 43.1 | 4.2 | 25 | 117.6 | 0 |
-| 2026-12-09 12:30 | `13c0670` |  | 46.7 | 4.7 | 24.5 | 117.6 | 0 |
 | 2026-12-02 11:27 | `7f33265` | baseline, harness resets stores and stays out of the boot | 41.5 | 4.9 | 26.1 | 110.8 | 0 |

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RunState } from '../modules/block-state/index.ts'
 import { done, ids, note, PEITO, pending, SUPINO } from '../domain/workoutFixtures.ts'
-import { removeCardioQuestion, removeExerciseQuestion, removePlannedQuestion, removeSetQuestion } from './removals.ts'
+import { removeBlockQuestion, removeCardioQuestion, removeExerciseQuestion, removeGymQuestion, removeOwnEquipmentQuestion, removePlannedQuestion, removePlanQuestion, removeSessionQuestion, removeSetQuestion } from './removals.ts'
 
 const run = (doneWeeks: number, dayIds = [PEITO.id]): RunState => ({ exerciseId: SUPINO, dayIds, weeks: 6, done: doneWeeks, week: doneWeeks + 1, status: 'running' })
 
@@ -49,5 +49,16 @@ describe('which removals ask first', () => {
 
   it('removes a planned Exercise on one tap while another day keeps its count', () => {
     expect(removePlannedQuestion('Supino', PEITO, run(3, [PEITO.id, ids.day('d-costas')]))).toBeNull()
+  })
+
+  it('always asks before removing a session, a plan or a block, and says logged sessions stay', () => {
+    expect(removeSessionQuestion('Peito')).toBe('Eliminar o treino “Peito”?')
+    expect(removePlanQuestion('Força')).toBe('Eliminar o plano de treino “Força”? Os treinos registados ficam.')
+    expect(removeBlockQuestion('Bloco B')).toBe('Remover o “Bloco B” e os seus dias? Os treinos registados ficam.')
+  })
+
+  it('asks before removing a Local or own Material', () => {
+    expect(removeGymQuestion('Casa')).toBe('Remover o local “Casa”?')
+    expect(removeOwnEquipmentQuestion('Elásticos')).toBe('Remover “Elásticos”? Sai dos locais e dos exercícios que o pedem.')
   })
 })

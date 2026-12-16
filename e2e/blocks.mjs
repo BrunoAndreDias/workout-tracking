@@ -154,7 +154,7 @@ assert(await card('Bloco B').getAttribute('aria-current') === 'true', 'the plan 
 assert(await noHorizontalScroll(page, []), 'Plano de treino with two blocks has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/blocks-plan-mobile.png`, fullPage: true })
 
-const REMOVE_B = 'Remover o Bloco B e os seus dias? Os treinos registados ficam.'
+const REMOVE_B = 'Remover o “Bloco B” e os seus dias? Os treinos registados ficam.'
 confirmNext(page, REMOVE_B, { accept: false })
 await page.getByRole('button', { name: 'Remover bloco' }).click()
 assert((await blocks.locator('.block-card-name').allTextContents()).join('|') === 'Bloco A|Bloco B', 'Cancelar on the confirm keeps Bloco B')

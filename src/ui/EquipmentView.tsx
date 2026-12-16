@@ -15,7 +15,8 @@ import type { Exercise } from '../domain/workouts.ts'
 import { useEquipment } from './equipmentContext.ts'
 import { materialText } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
-import { CREATED_BY_YOU, NAME_TAKEN, NO_EQUIPMENT, nothingFound, quoted, YOURS } from './texts.ts'
+import { confirmRemoval, removeGymQuestion, removeOwnEquipmentQuestion } from './removals.ts'
+import { CREATED_BY_YOU, NAME_TAKEN, NO_EQUIPMENT, nothingFound, YOURS } from './texts.ts'
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -109,7 +110,7 @@ function Gyms() {
             <button
               type="button"
               className="link-btn danger"
-              onClick={() => window.confirm(`Remover o local ${quoted(gym.name)}?`) && dispatch({ type: 'removeGym', gymId: gym.id })}
+              onClick={() => confirmRemoval(removeGymQuestion(gym.name)) && dispatch({ type: 'removeGym', gymId: gym.id })}
             >
               Remover local
             </button>
@@ -153,7 +154,7 @@ function OwnEquipment() {
                 className="link-btn danger"
                 aria-label={`Remover ${c.name}`}
                 disabled={readOnly}
-                onClick={() => window.confirm(`Remover ${quoted(c.name)}? Sai dos locais e dos exercícios que o pedem.`) && dispatch({ type: 'removeCustom', id: c.id })}
+                onClick={() => confirmRemoval(removeOwnEquipmentQuestion(c.name)) && dispatch({ type: 'removeCustom', id: c.id })}
               >
                 Remover
               </button>

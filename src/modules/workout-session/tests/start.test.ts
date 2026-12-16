@@ -59,4 +59,14 @@ describe('a new session', () => {
     expect(startFrom(planned(PEITO), null, ON, ids.session('b'))).toEqual({ id: 'b', date: '2026-10-06', workoutDayId: null, exercises: [] })
   })
 
+  it('on a date before the Cycle Start plans from the start block, light or not, and refuses the first block’s days', () => {
+    const empty = (id: string) => ({ id: ids.day(id), name: id, exercises: [] })
+    const first = block('a', 8, [empty('a1'), empty('a2'), empty('a3')])
+    const start = { ...block('b', 1, [PEITO, empty('b2'), empty('b3')]), light: true }
+    const plan = cycle('2026-10-12', [first, start], 'b')
+    const state: WorkoutState = { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions: [...HISTORY] }
+    const [supino] = startFrom(state, PEITO.id, ON, ids.session('new')).exercises
+    expect(supino?.target?.light).toBe(true)
+    expect(newSession(state, ids.day('a1'), ON, ids.session('new')).kind).toBe('refused')
+  })
 })

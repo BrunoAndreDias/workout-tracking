@@ -23,11 +23,19 @@ export type DueRun = RunFields & { readonly status: 'due'; readonly extended: Ru
 
 export type RunState = (RunFields & { readonly status: 'running' | 'nextBlock' }) | DueRun
 
+interface BlockEntry {
+  readonly from: WorkoutBlock
+  readonly changes: BlockChange
+}
+
+export type BlockPosition =
+  | { readonly kind: 'notStarted' }
+  | { readonly kind: 'startsLater'; readonly startBlock: WorkoutBlock }
+  | { readonly kind: 'inBlock'; readonly block: WorkoutBlock; readonly week: number; readonly entered: BlockEntry | null }
+
 export interface BlockState {
+  readonly position: BlockPosition
   readonly block: WorkoutBlock
-  readonly week: number | null
-  readonly movedFrom: WorkoutBlock | null
-  readonly changes: BlockChange | null
   readonly light: boolean
   readonly nextDay: WorkoutDay
   readonly runs: readonly RunState[]

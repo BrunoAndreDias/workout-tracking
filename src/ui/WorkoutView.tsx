@@ -148,19 +148,15 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
 
   return (
     <>
-      {sidebar ? (
-        <h2 className="workout-plan-title section-title">{TABS.find((t) => t.id === tab)?.label}</h2>
-      ) : (
-        <>
-          <h2 className="workout-plan-title section-title">Treino</h2>
-          <nav className="tabs section-tabs" aria-label="Treino">
-            {TABS.map((t) => (
-              <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
-                {t.label}
-              </button>
-            ))}
-          </nav>
-        </>
+      <h2 className="workout-plan-title section-title">{sidebar ? TABS.find((t) => t.id === tab)?.label : 'Treino'}</h2>
+      {!sidebar && (
+        <nav className="tabs section-tabs" aria-label="Treino">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
       )}
 
       {view()}

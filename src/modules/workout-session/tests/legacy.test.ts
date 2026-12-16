@@ -68,6 +68,6 @@ describe('an older sessions document', () => {
     ['a version 1 session without notes', at(1, { ...SESSION, note: undefined })],
     ['a version 1 session with no notes key', at(1, bare())],
   ])('refuses the document for %s', (_, raw) => {
-    expect(refusalOf(raw)).toBe('a stored document has a version this app reads and the stored shape')
+    expect(refusalOf(raw)).toBe('the stored document has the stored shape')
   })
 })

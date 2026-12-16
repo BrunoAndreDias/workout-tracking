@@ -22,7 +22,6 @@ export const SESSION_RULES = {
   cardioPlace: 'a Cardio sits among the session’s rows',
   sessionIds: 'session ids are unique',
   startedDay: 'a started day is in the current block of the active plan',
-  storedShape: 'a stored document has a version this app reads and the stored shape',
 } as const
 
 export type SessionRule = (typeof SESSION_RULES)[keyof typeof SESSION_RULES]

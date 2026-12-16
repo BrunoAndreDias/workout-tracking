@@ -2,7 +2,7 @@
 
 Supersedes the Role part of [ADR-0051](0051-a-rest-takes-its-length-from-the-role-at-the-tick.md).
 
-Amended by [ADR-0064](0064-an-exercise-added-by-hand-has-no-plan.md): only a session saved before version 7 reads the day as it stands now. An Exercise added by hand to a later session has no plan.
+Amended by [ADR-0065](0065-an-exercise-added-by-hand-has-no-plan.md): only a session saved before version 7 reads the day as it stands now. An Exercise added by hand to a later session has no plan.
 
 ADR-0051 worked out a Rest's Role from the plan at the tick, because a Workout Session did not keep the Role. Since Workout Sessions version 7 it does: each session Exercise started from a day keeps `planned` (Role, sets and reps), and the session keeps `dayName`. The card read those, the Rest read the plan as it stands, and the calendar dropped the kept name once the day was gone. After the user changed a Planned Exercise's Role, or the Push and Pull days became Upper and Lower ([ADR-0056](0056-push-and-pull-plans-become-upper-and-lower.md)), the card showed one Role and the Rest timed another.
 

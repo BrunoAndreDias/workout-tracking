@@ -62,6 +62,16 @@ assert(await startCard().locator('.block-line').textContent() === 'Bloco A · se
 assert((await startButtons()).join('|') === 'Começar Upper A|Lower A|Upper B|Lower B|Treino livre', 'and starts from the current block’s days')
 assert(await page.getByRole('region', { name: 'Novo bloco' }).count() === 0, 'the cycle’s first week has no new-block notice')
 
+const startedOnA = (await readStored(page)).workoutPlans
+const onB = { ...startedOnA.plans[0], start: { ...startedOnA.plans[0].start, blockId: startedOnA.plans[0].blocks[1].id } }
+await putStore(page, URL, 'workoutPlans', { ...startedOnA, plans: [onB] })
+await loadApp(page, `${URL}#treino/${mondayWeeksAgo(1)}`)
+await openWorkoutTab(page, 'Registo')
+assert(await startCard().locator('.block-line').textContent() === 'Bloco B · leve', 'a date before the Cycle Start names the block the cycle starts on, not the first block, with no week')
+await putStore(page, URL, 'workoutPlans', startedOnA)
+await loadApp(page, `${URL}#treino`)
+await openWorkoutTab(page, 'Registo')
+
 const stored = await readStored(page)
 const plans = stored.workoutPlans
 assert(plans.version === WORKOUT_PLANS_SCHEMA_VERSION && plans.plans[0].blocks.map((b) => b.light).join() === 'false,true' && !('rir' in plans.plans[0].blocks[0]), `Bloco B is stored light (got ${JSON.stringify(plans.plans[0].blocks.map((b) => b.light))})`)

@@ -15,7 +15,7 @@ const EXPORT_FAILED = 'Não foi possível exportar os dados.'
 const after = (events: readonly BackupEvent[], from: BackupDialog = IDLE) => events.reduce(backupDialogAfter, from)
 const shown = (dialog: BackupDialog) => ({ panel: incomingOf(dialog) !== null, inPanel: dialog.kind === 'applyFailed' ? dialog.message : null, underButtons: noticeOf(dialog) })
 
-const chose = (read: Outcome<AppData>): BackupEvent[] => [{ type: 'fileChosen' }, { type: 'fileRead', read }]
+const chose = (read: Outcome<AppData>): BackupEvent[] => [{ type: 'fileChosen', pick: 1 }, { type: 'fileRead', pick: 1, read }]
 const previewing = after(chose(succeed(FILE)))
 
 describe('the Backup import dialog', () => {
@@ -37,12 +37,21 @@ describe('the Backup import dialog', () => {
 
   it('a new file drops the panel of the one before, and a rejected one leaves nothing of it to apply', () => {
     const refused = backupDialogAfter(previewing, { type: 'applyRefused', message: CLASH })
-    expect(backupDialogAfter(refused, { type: 'fileChosen' })).toEqual({ kind: 'reading' })
+    expect(backupDialogAfter(refused, { type: 'fileChosen', pick: 2 })).toEqual({ kind: 'reading', pick: 2 })
     expect(shown(after(chose(fail(NOT_JSON)), refused))).toEqual({ panel: false, inPanel: null, underButtons: NOT_JSON })
   })
 
   it('a file read that lands after something else happened is dropped', () => {
-    expect(after([{ type: 'fileChosen' }, { type: 'closed' }, { type: 'fileRead', read: succeed(FILE) }])).toBe(IDLE)
+    expect(after([{ type: 'fileChosen', pick: 1 }, { type: 'closed' }, { type: 'fileRead', pick: 1, read: succeed(FILE) }])).toBe(IDLE)
+  })
+
+  it('a second file picked before the first one is read is the one previewed, whichever read lands first', () => {
+    const second: AppData = { ...FILE }
+    const picked: BackupEvent[] = [{ type: 'fileChosen', pick: 1 }, { type: 'fileChosen', pick: 2 }]
+    const firstLandsFirst = after([...picked, { type: 'fileRead', pick: 1, read: succeed(FILE) }, { type: 'fileRead', pick: 2, read: succeed(second) }])
+    const secondLandsFirst = after([...picked, { type: 'fileRead', pick: 2, read: succeed(second) }, { type: 'fileRead', pick: 1, read: succeed(FILE) }])
+    expect(incomingOf(firstLandsFirst)).toBe(second)
+    expect(incomingOf(secondLandsFirst)).toBe(second)
   })
 
   it('an export that succeeds clears a message under the buttons and leaves an open panel alone', () => {

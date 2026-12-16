@@ -18,13 +18,16 @@ import type { PageData } from '../modules/page-data/pageData.ts'
 export function BackupSection({ page }: { page: PageData }) {
   const input = useRef<HTMLInputElement>(null)
   const [dialog, send] = useReducer(backupDialogAfter, IDLE)
+  const picks = useRef(0)
   const incoming = incomingOf(dialog)
   const notice = noticeOf(dialog)
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
-    send({ type: 'fileChosen' })
-    send({ type: 'fileRead', read: await readBackupFile(file) })
+    picks.current += 1
+    const pick = picks.current
+    send({ type: 'fileChosen', pick })
+    send({ type: 'fileRead', pick, read: await readBackupFile(file) })
   }
 
   const exportData = useCrashOnThrow(() => {

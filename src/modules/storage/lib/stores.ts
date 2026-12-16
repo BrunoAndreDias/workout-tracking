@@ -113,11 +113,21 @@ export function serializeStore<T>(def: StoreDef<T>, value: T): string {
 }
 
 function sameJson(parsed: unknown, value: unknown): boolean {
-  if (Array.isArray(parsed)) return Array.isArray(value) && parsed.length === value.length && parsed.every((item, i) => sameJson(item, value[i] ?? null))
+  if (Array.isArray(parsed)) {
+    if (!Array.isArray(value) || parsed.length !== value.length) return false
+    for (let i = 0; i < parsed.length; i++) if (!sameJson(parsed[i], value[i] ?? null)) return false
+    return true
+  }
   if (!isRecord(parsed)) return parsed === value
   if (!isRecord(value)) return false
-  const keys = Object.keys(value).filter((key) => value[key] !== undefined)
-  return keys.length === Object.keys(parsed).length && keys.every((key) => Object.hasOwn(parsed, key) && sameJson(parsed[key], value[key]))
+  let defined = 0
+  for (const key of Object.keys(value)) {
+    const field = value[key]
+    if (field === undefined) continue
+    if (!Object.hasOwn(parsed, key) || !sameJson(parsed[key], field)) return false
+    defined++
+  }
+  return defined === Object.keys(parsed).length
 }
 
 function isRepaired<T>(def: StoreDef<T>, doc: unknown, value: T): boolean {

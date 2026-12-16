@@ -2,10 +2,12 @@ import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import { apiHandler } from './server/api.ts'
+import { chunkPreloadHtml } from './server/chunkPreloadHtml.ts'
 import { serverConfig } from './server/env.ts'
 import type { ServerConfig } from './server/env.ts'
 import { fontPreloadHtml } from './server/fontPreloadHtml.ts'
 import { asHandler } from './server/json.ts'
+import { precompressAssets } from './server/precompress.ts'
 import { CROSS_ORIGIN_ISOLATION } from './server/static.ts'
 import { MAX_BODY_BYTES, openStores } from './server/storeApi.ts'
 import { deviceKeysHtml } from './server/deviceKeysHtml.ts'
@@ -27,7 +29,7 @@ function storeApi({ test, db, feedback }: ServerConfig): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), deviceKeysHtml(), fontPreloadHtml(), storeApi(serverConfig(process.env))],
+  plugins: [react(), deviceKeysHtml(), fontPreloadHtml(), chunkPreloadHtml(), precompressAssets(), storeApi(serverConfig(process.env))],
   server: { port: USER_DEV_PORT, strictPort: true, headers: CROSS_ORIGIN_ISOLATION },
   preview: { headers: CROSS_ORIGIN_ISOLATION },
   optimizeDeps: { include: ['@huggingface/transformers'] },

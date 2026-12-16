@@ -16,25 +16,27 @@ function doneIn(session: WorkoutSession, exerciseId: ExerciseId): DoneExercise |
   return sets.length === 0 ? null : { sets, aimed: exercise.target ? aimedAt(exercise.target) : null }
 }
 
-export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): DoneExercise | null {
-  let found: DoneExercise | null = null
-  let foundDate: IsoDate | null = null
+const hasDone = (session: WorkoutSession, exerciseId: ExerciseId): boolean => session.exercises.some((e) => e.exerciseId === exerciseId && e.sets.some(isDone))
+
+function latestWithDone(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): readonly [WorkoutSession | null, WorkoutSession | null] {
+  let last: WorkoutSession | null = null
+  let before: WorkoutSession | null = null
   for (const session of sessions) {
-    if (session.date > date || (foundDate !== null && session.date < foundDate)) continue
-    const done = doneIn(session, exerciseId)
-    if (!done) continue
-    found = done
-    foundDate = session.date
+    if (session.date > date || (before !== null && session.date < before.date) || !hasDone(session, exerciseId)) continue
+    if (last === null || session.date >= last.date) [last, before] = [session, last]
+    else before = session
   }
-  return found
+  return [last, before]
 }
 
-export function doneSetsLatestFirst(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): DoneExercise[] {
-  const found = sessions.flatMap((session) => {
-    const done = session.date <= date ? doneIn(session, exerciseId) : null
-    return done ? [{ date: session.date, done }] : []
-  })
-  return found.sort((a, b) => a.date.localeCompare(b.date)).reverse().map((f) => f.done)
+export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): DoneExercise | null {
+  const [last] = latestWithDone(sessions, exerciseId, date)
+  return last && doneIn(last, exerciseId)
+}
+
+export function lastTwoDone(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): readonly [DoneExercise | null, DoneExercise | null] {
+  const [last, before] = latestWithDone(sessions, exerciseId, date)
+  return [last && doneIn(last, exerciseId), before && doneIn(before, exerciseId)]
 }
 
 export const sessionsOn = (sessions: readonly WorkoutSession[], date: IsoDate): WorkoutSession[] => sessions.filter((s) => s.date === date)

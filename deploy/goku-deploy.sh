@@ -8,7 +8,7 @@ deploy() {
   SRC=$APPS/treino-src.git
   NEXT=$APPS/treino.next
   FAILED=$APPS/treino.failed
-  DB=$HOME/data/treino.sqlite
+  DB=$(unit_env WORKOUT_DB)
   BACKUPS=$HOME/backups
 
   [ -d "$SRC" ] || git clone -q --bare "$REPO" "$SRC"
@@ -21,6 +21,14 @@ deploy() {
   if [ "$(cat "$FAILED" 2>/dev/null || true)" = "$REV" ]; then
     echo "$REV failed before; waiting for a new commit on main (delete $FAILED to retry)"
     return 0
+  fi
+  if [ -z "$DB" ]; then
+    echo "Treino stays on the old copy: the treino unit sets no WORKOUT_DB, so there is no database to back up" >&2
+    return 1
+  fi
+  if [ ! -f "$DB" ]; then
+    echo "Treino stays on the old copy: $DB, the treino unit's WORKOUT_DB, does not exist" >&2
+    return 1
   fi
 
   echo "Building $REV"
@@ -35,7 +43,7 @@ deploy() {
   }
 
   SNAP=$BACKUPS/treino-predeploy-$(date +%Y%m%d-%H%M%S).sqlite
-  (umask 077 && node --no-warnings -e 'new (require("node:sqlite").DatabaseSync)(process.argv[1]).prepare("VACUUM INTO ?").run(process.argv[2])' "$DB" "$SNAP")
+  (umask 077 && node --no-warnings -e 'new (require("node:sqlite").DatabaseSync)(process.argv[1], { readOnly: true }).prepare("VACUUM INTO ?").run(process.argv[2])' "$DB" "$SNAP")
   ls -1t "$BACKUPS"/treino-predeploy-*.sqlite | tail -n +6 | xargs rm -f
 
   rm -rf "$APP.old"
@@ -71,18 +79,18 @@ restart() {
   return 1
 }
 
-port() (
+unit_env() (
   set -f
   for VAR in $(systemctl show -p Environment --value treino); do
     case $VAR in
-      PORT=*) echo "${VAR#PORT=}"; return 0 ;;
+      "$1"=*) echo "${VAR#"$1"=}"; return 0 ;;
     esac
   done
-  echo 4173
 )
 
 healthy() {
-  URL=http://127.0.0.1:$(port)
+  PORT=$(unit_env PORT)
+  URL=http://127.0.0.1:${PORT:-4173}
   for _ in $(seq 1 15); do
     curl -sf -o /dev/null "$URL/" && curl -sf -o /dev/null "$URL/api/stores" && return 0
     sleep 1

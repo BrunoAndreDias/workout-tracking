@@ -2,11 +2,11 @@ import { useId, useState } from 'react'
 import { MUSCLE_GROUP_LABEL } from '../domain/anatomy.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { decimalText, MAX_TYPED, rangeText } from '../domain/numbers.ts'
-import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
+import type { WorkoutSessionId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
-import { describeSession, finishedAfterTick } from '../modules/workout-session/sessionCard.ts'
-import type { ExerciseRow } from '../modules/workout-session/sessionCard.ts'
+import { describeSession, foldOf, foldsAfter, NO_FOLDS } from '../modules/workout-session/sessionCard.ts'
+import type { CardFolds, ExerciseFold, ExerciseRow, FoldEvent } from '../modules/workout-session/sessionCard.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
@@ -32,7 +32,7 @@ interface Props {
 export function WorkoutSessionCard({ session, day, light, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
-  const [finished, setFinished] = useState<ExerciseId | null>(null)
+  const [folds, setFolds] = useState<CardFolds>(NO_FOLDS)
   const readOnly = useReadOnly()
   const nameOf = knownNames(exercises)
   const { rows, tally } = describeSession(session, day, light, nameOf)
@@ -55,7 +55,7 @@ export function WorkoutSessionCard({ session, day, light, title }: Props) {
       </header>
 
       {rows.map((row) =>
-        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} justFinished={finished === row.exercise.exerciseId} onTick={(index) => setFinished(finishedAfterTick(finished, row.exercise, index))} onFold={() => setFinished(null)} />,
+        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} fold={foldOf(folds, row.exercise)} onFold={(event) => setFolds((current) => foldsAfter(current, event))} />,
       )}
 
       <div className="session-foot">
@@ -112,23 +112,21 @@ export function WorkoutSessionCard({ session, day, light, title }: Props) {
 interface LiftProps {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
-  justFinished: boolean
-  onTick: (index: number) => void
-  onFold: () => void
+  fold: ExerciseFold
+  onFold: (event: FoldEvent) => void
 }
 
-function Lift({ sessionId, lift, justFinished, onTick, onFold }: LiftProps) {
+function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
   const { dispatch } = useWorkouts()
   const { exerciseId, name, sets, done, complete, rir, rirTarget, dial, dialStart, planned: plan, reason: note } = lift
   const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
-  const [reopened, setReopened] = useState(false)
   const readOnly = useReadOnly()
   const noteId = useId()
 
-  if (complete && !reopened && !justFinished) {
+  if (fold === 'folded') {
     return (
       <div className="lift lift-done" role="group" aria-label={name}>
-        <button type="button" className="lift-summary" aria-expanded="false" onClick={() => setReopened(true)}>
+        <button type="button" className="lift-summary" aria-expanded="false" onClick={() => onFold({ type: 'reopen', exerciseId })}>
           <span className="lift-name">{name}</span>
           <span className="lift-check"><CheckIcon inline />{setCount(sets.length)}</span>
         </button>
@@ -159,10 +157,7 @@ function Lift({ sessionId, lift, justFinished, onTick, onFold }: LiftProps) {
             type="button"
             className="quiet-btn"
             aria-expanded="true"
-            onClick={() => {
-              setReopened(false)
-              if (justFinished) onFold()
-            }}
+            onClick={() => onFold({ type: 'close', exerciseId })}
           >
             Fechar
           </button>
@@ -206,7 +201,7 @@ function Lift({ sessionId, lift, justFinished, onTick, onFold }: LiftProps) {
               aria-label={`Série ${index + 1} de ${name} feita`}
               disabled={readOnly || !set.canTick}
               onClick={() => {
-                onTick(index)
+                onFold({ type: 'tick', lift, index })
                 dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })
               }}
             >

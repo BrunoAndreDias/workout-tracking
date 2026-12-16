@@ -81,8 +81,18 @@ describe('Exercise Runs', () => {
     expect([remo.status, remo.week, remo.weeks]).toEqual(['running', 1, 4])
   })
 
+  it('with a new plan’s 12-week block, an 8-week accessory run started in week 1 changes at the next block and comes due at week 13', () => {
+    const made = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: date('2026-08-31') }], emptyWorkouts())
+    const raises = made.plans[0].blocks[0].days[0].exercises[4].exerciseId
+    const sessions = weeklyFrom('2026-08-31', 12)
+    const raisesOn = (on: string) => blockState(made.plans[0], sessions, date(on)).runs.filter((r) => r.exerciseId === raises).map((r) => [r.weeks, r.week, r.status])
+    expect(raisesOn('2026-10-26')).toEqual([[8, 9, 'nextBlock']])
+    expect(raisesOn('2026-11-23')).toEqual([[8, 13, 'due']])
+  })
+
   it('swapping an Exercise that is due starts a new run, and a copied block carries the run on', () => {
-    const made = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: date('2026-09-01') }], emptyWorkouts())
+    const created = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: date('2026-09-01') }], emptyWorkouts())
+    const made = plansAfter([{ type: 'setBlockWeeks', planId: P, blockId: B, weeks: 8 }], created)
     const upper = made.plans[0].blocks[0].days[0]
     const raises = upper.exercises[4].exerciseId
     const sessions = ['2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', MONDAY, '2026-10-12', '2026-10-19', '2026-10-26'].map((d, i) => session(`w${i}`, d, [{ exerciseId: raises, sets: [done(12, 8)] }]))

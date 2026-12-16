@@ -33,7 +33,7 @@ const PLAN: PlanOf<'ulf'> = {
   id: ids.plan('p'),
   name: 'Força',
   split: 'ulf',
-  blocks: [block('A', 2, daysA), { ...block('B', 1, daysB), light: true }],
+  blocks: [{ ...block('A', 2, daysA), lightEvery: 2 }, { ...block('B', 1, daysB), lightEvery: 1 }],
   start: { blockId: ids.block('A'), since: date('2026-10-05') },
 }
 

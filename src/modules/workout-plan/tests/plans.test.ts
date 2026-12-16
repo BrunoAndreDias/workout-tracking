@@ -8,10 +8,10 @@ import { plansAfter } from '../plansAfter.ts'
 import { expectPresent } from '../../../domain/expectPresent.ts'
 
 describe('Workout Plans', () => {
-  it('a new plan is its split’s template in one Bloco A, and becomes the active plan', () => {
+  it('a new plan is its split’s template in one 12-week Bloco A with a light week every 6th, started the day it is created, and becomes the active plan', () => {
     const plan = created.plans[0]
-    expect(plan).toMatchObject({ id: 'p1', name: 'Força', split: 'ulf', start: null })
-    expect(plan.blocks.map((b) => [b.id, b.name, b.weeks])).toEqual([['b1', 'Bloco A', 8]])
+    expect(plan).toMatchObject({ id: 'p1', name: 'Força', split: 'ulf', start: { blockId: B, since: TODAY } })
+    expect(plan.blocks.map((b) => [b.id, b.name, b.weeks, b.lightEvery])).toEqual([['b1', 'Bloco A', 12, 6]])
     expect(plan.blocks[0].days.map((d) => [d.id, d.name])).toEqual([
       ['b1-d1', 'Upper'],
       ['b1-d2', 'Lower'],
@@ -95,7 +95,7 @@ describe('Workout Plans', () => {
     const s = plansAfter(
       [
         { type: 'setBlockWeeks', planId: P, blockId: B, weeks: 3 },
-        { type: 'setBlockLight', planId: P, blockId: B, light: true },
+        { type: 'setBlockLightEvery', planId: P, blockId: B, lightEvery: 4 },
         { type: 'addBlock', planId: P, blockId: ids.block('b2'), copyOf: B },
         { type: 'renameBlock', planId: P, blockId: ids.block('b2'), name: 'Bloco C' },
         { type: 'addBlock', planId: P, blockId: ids.block('b3'), copyOf: ids.block('gone') },
@@ -107,17 +107,17 @@ describe('Workout Plans', () => {
       ['b1', 'Bloco A', 3],
       ['b2', 'Bloco C', 3],
     ])
-    expect(c.light).toBe(true)
+    expect(c.lightEvery).toBe(4)
     expect(c.days.map((d) => d.id)).toEqual(['b2-d1', 'b2-d2', 'b2-d3'])
     expect(c.days.map((d) => d.exercises)).toEqual(a.days.map((d) => d.exercises))
     expect(findDay(s.plans, ids.day('b2-d1'))?.name).toBe('Upper')
   })
 
-  it('a new plan’s block is not light; Semana leve turns it light and back, and its weeks change nothing else', () => {
-    expect(created.plans[0].blocks[0].light).toBe(false)
-    const light = plansAfter([{ type: 'setBlockLight', planId: P, blockId: B, light: true }], created)
-    expect(light.plans[0].blocks[0].light).toBe(true)
-    expect(plansAfter([{ type: 'setBlockLight', planId: P, blockId: B, light: false }], light).plans[0].blocks[0].light).toBe(false)
+  it('Semanas leves sets a block’s light weeks off, every X weeks or every week, 1 to 52, and its weeks change nothing else', () => {
+    const lightEvery = (every: number | null) => plansAfter([{ type: 'setBlockLightEvery', planId: P, blockId: B, lightEvery: every }], created).plans[0].blocks[0].lightEvery
+    expect([null, 1, 4, 52].map(lightEvery)).toEqual([null, 1, 4, 52])
+    for (const every of [0, 53, 2.5]) expect(changePlans(created, { type: 'setBlockLightEvery', planId: P, blockId: B, lightEvery: every }).kind).toBe('refused')
+    const light = plansAfter([{ type: 'setBlockLightEvery', planId: P, blockId: B, lightEvery: 1 }], created)
     const resized = plansAfter(
       [
         { type: 'setBlockWeeks', planId: P, blockId: B, weeks: 3 },

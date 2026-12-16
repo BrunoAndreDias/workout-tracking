@@ -98,6 +98,6 @@ describe('a plan change whose plans would not read is refused with the rule it b
   it('any change to plans holding a planned Exercise with no Exercise Run (#353)', () => {
     const plan = withPlan(created.plans[0], (p) => ({ ...p, blocks: [{ ...p.blocks[0], runs: p.blocks[0].runs.filter((r) => r.exerciseId !== BENCH) }] }))
     const broken: PlansAndExercises = { ...created, plans: [plan] }
-    expectRefused(broken, { type: 'setBlockLight', planId: P, blockId: B, light: true }, 'each block’s Exercise Runs match its Planned Exercises')
+    expectRefused(broken, { type: 'setBlockLightEvery', planId: P, blockId: B, lightEvery: 1 }, 'each block’s Exercise Runs match its Planned Exercises')
   })
 })

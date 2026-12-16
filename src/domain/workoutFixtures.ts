@@ -69,7 +69,7 @@ export const block = (id: string, weeks: number, days: BlockOf<'ulf'>['days']): 
   id: ids.block(id),
   name: `Bloco ${id}`,
   weeks,
-  light: false,
+  lightEvery: null,
   days,
   runs: blockExercises({ days }).map((exerciseId) => exerciseRun(exerciseId, null, RUNS_SINCE)),
 })

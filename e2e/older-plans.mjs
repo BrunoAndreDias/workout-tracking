@@ -1,0 +1,54 @@
+import { chromium } from 'playwright'
+import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { appUrl, assert, exactly, loadApp, mondayWeeksAgo, openPage, openWorkoutTab, planTabs, readStored, seedStored, synced, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+const URL = await appUrl()
+const browser = await chromium.launch()
+const { page: fresh, noErrors: freshNoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const V4_PLANS = 4
+const v4Plans = {
+  version: V4_PLANS,
+  plans: [{ id: 'tres', name: 'Antigo', split: 'ppf', blocks: [{ id: 'b3', name: 'Bloco A', weeks: 6, light: false, days: ['p', 'q', 'r'].map((id) => ({ id, name: id, exercises: [{ exerciseId: 'x1', role: 'main', sets: 3, reps: { min: 8, max: 12 }, weeks: null, since: null }] })) }], start: null }],
+  activePlanId: 'tres',
+}
+await seedStored(fresh, URL, {
+  exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'x1', name: 'Agachamento' }] },
+  workoutPlans: v4Plans,
+  workoutSessions: { version: 2, sessions: [{ id: 'old', date: mondayWeeksAgo(1), workoutDayId: 'p', exercises: [{ exerciseId: 'x1', sets: [{ reps: 5, kg: 100 }, { reps: null, kg: 100 }] }] }] },
+})
+await loadApp(fresh, URL + '#treino')
+await openWorkoutTab(fresh, 'Plano de treino')
+assert(await fresh.getByRole('button', { name: 'Criar plano' }).count() === 1 && (await planTabs(fresh)).length === 0, 'a version 4 plan, from before one run per Exercise per block, is not read: the app starts with no plan')
+const keys = await fresh.evaluate(() => Object.keys(localStorage))
+const aside = keys.filter((k) => k.startsWith(`${STORE_ADDRESS.workoutPlans}:unreadable:`))
+assert(aside.length === 1 && (await fresh.evaluate((key) => localStorage.getItem(key), aside[0])) === JSON.stringify(v4Plans), 'its text is kept aside')
+const migrated = await readStored(fresh)
+assert(migrated.workoutPlans.version === V4_PLANS && migrated.workoutSessions.version === WORKOUT_SESSIONS_SCHEMA_VERSION, 'the plans stay as they were until changed, and the sessions are saved at the current version')
+assert(JSON.stringify(migrated.workoutSessions.sessions[0].exercises[0].sets.map((s) => s.done)) === '[true,false]', 'a set with reps reads as done, one without as pending')
+await loadApp(fresh, `${URL}#treino/${mondayWeeksAgo(1)}`)
+await openWorkoutTab(fresh, 'Registo')
+const dropped = fresh.locator('.session-title', { hasText: 'Dia de treino eliminado' })
+await dropped.waitFor()
+assert((await dropped.count()) === 1, 'a session from a dropped plan reads Dia de treino eliminado')
+
+await fresh.close()
+const { page: v7Page, noErrors: v7NoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const V7_PLANS = 7
+const v7Row = { exerciseId: 'x1', role: 'main', sets: 3, reps: { min: 6, max: 8 } }
+const v7Block = (id, name, light) => ({ id, name, weeks: light ? 1 : 8, light, days: [1, 2, 3].map((n) => ({ id: `${id}-d${n}`, name: ['Upper', 'Lower', 'Full body'][n - 1], exercises: n === 1 ? [v7Row] : [] })), runs: [{ exerciseId: 'x1', weeks: null, since: '2026-10-05' }] })
+const v7Plans = { version: V7_PLANS, plans: [{ id: 'p7', name: 'Antes', split: 'ulf', blocks: [v7Block('n7', 'Normal', false), v7Block('l7', 'Leve', true)], start: null }], activePlanId: 'p7' }
+await seedStored(v7Page, URL, { exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'x1', name: 'Agachamento' }] }, workoutPlans: v7Plans })
+await loadApp(v7Page, URL + '#treino')
+await openWorkoutTab(v7Page, 'Plano de treino')
+const v7Card = (name) => v7Page.getByRole('region', { name: 'Blocos' }).locator('.block-card', { has: v7Page.locator('.block-card-name', { hasText: exactly(name) }) })
+assert(await v7Page.getByLabel('Semanas leves de Normal').inputValue() === 'off', 'a version 7 block that was not light opens with no light weeks')
+await v7Card('Leve').click()
+assert(await v7Page.getByLabel('Semanas leves de Leve').inputValue() === 'all', 'and one saved light opens light every week')
+await synced(v7Page)
+const v7Stored = (await readStored(v7Page)).workoutPlans
+assert(v7Stored.version === WORKOUT_PLANS_SCHEMA_VERSION && JSON.stringify(v7Stored.plans[0].blocks.map((b) => [b.lightEvery, 'light' in b])) === '[[null,false],[1,false]]', `the plans are saved at the current version with the new setting (got ${JSON.stringify(v7Stored)})`)
+const v7Aside = await v7Page.evaluate((prefix) => Object.keys(localStorage).filter((k) => k.startsWith(prefix)).map((k) => localStorage.getItem(k)), `${STORE_ADDRESS.workoutPlans}:migrated:`)
+assert(v7Aside.length === 1 && JSON.parse(v7Aside[0]).version === V7_PLANS && JSON.stringify(JSON.parse(v7Aside[0]).plans) === JSON.stringify(v7Plans.plans), `the version 7 text is kept aside under :migrated: (got ${JSON.stringify(v7Aside)})`)
+
+freshNoErrors()
+v7NoErrors()
+await browser.close()

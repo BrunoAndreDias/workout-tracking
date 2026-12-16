@@ -88,7 +88,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
     case 'addBlock':
     case 'renameBlock':
     case 'setBlockWeeks':
-    case 'setBlockLight':
+    case 'setBlockLightEvery':
     case 'removeBlock':
     case 'setCycleStart':
     case 'addPlannedExercise':

@@ -1,7 +1,7 @@
 import { blockExercises } from '../../../domain/exerciseRuns.ts'
 import { trimmedName } from '../../../domain/names.ts'
 import { hasSplitDays } from '../../../domain/splits.ts'
-import { isBlockWeeks, isCardioMinutes, isCardioPlace, isRepRange, isRunWeeks, isSetCount } from '../../../domain/workouts.ts'
+import { isBlockWeeks, isCardioMinutes, isLightEvery, isCardioPlace, isRepRange, isRunWeeks, isSetCount } from '../../../domain/workouts.ts'
 import type { BlockOf, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 
 export const PLAN_RULES = {
@@ -15,6 +15,7 @@ export const PLAN_RULES = {
   sets: 'sets are whole, 1 to 9999',
   reps: 'a rep range is whole, 1 to 9999, its minimum not above its maximum',
   blockWeeks: 'block weeks are whole, 1 to 52',
+  lightEvery: 'a block’s light weeks come every 1 to 52 weeks, or never',
   runWeeks: 'run weeks are whole, 1 to 52, or none',
   cardioMinutes: 'Cardio minutes are whole, 1 or more',
   cardioPlace: 'a planned Cardio sits among its day’s rows',
@@ -46,6 +47,7 @@ function dayRule(day: WorkoutDay): PlanRule | null {
 function blockRule<S extends Split>(split: S, block: BlockOf<S>): PlanRule | null {
   if (isBlank(block.name)) return PLAN_RULES.names
   if (!isBlockWeeks(block.weeks)) return PLAN_RULES.blockWeeks
+  if (!isLightEvery(block.lightEvery)) return PLAN_RULES.lightEvery
   if (!hasSplitDays(split, block.days)) return PLAN_RULES.splitDays
   for (const day of block.days) {
     const broken = dayRule(day)

@@ -64,7 +64,11 @@ const changes = {
     { type: 'setBlockWeeks', planId: P, blockId: B, weeks: 52 },
     { type: 'setBlockWeeks', planId: P, blockId: B, weeks: 53 },
   ],
-  setBlockLight: [{ type: 'setBlockLight', planId: P, blockId: B, light: true }],
+  setBlockLightEvery: [
+    { type: 'setBlockLightEvery', planId: P, blockId: B, lightEvery: 1 },
+    { type: 'setBlockLightEvery', planId: P, blockId: B, lightEvery: 4 },
+    { type: 'setBlockLightEvery', planId: P, blockId: B, lightEvery: null },
+  ],
   removeBlock: [
     { type: 'removeBlock', planId: P, blockId: B },
     { type: 'removeBlock', planId: P2, blockId: B3 },

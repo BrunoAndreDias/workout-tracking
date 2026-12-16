@@ -6,6 +6,7 @@ import { serverConfig } from './server/env.ts'
 import type { ServerConfig } from './server/env.ts'
 import { fontPreloadHtml } from './server/fontPreloadHtml.ts'
 import { asHandler } from './server/json.ts'
+import { precompressAssets } from './server/precompress.ts'
 import { CROSS_ORIGIN_ISOLATION } from './server/static.ts'
 import { MAX_BODY_BYTES, openStores } from './server/storeApi.ts'
 import { themeKeyHtml } from './server/themeKeyHtml.ts'
@@ -27,7 +28,7 @@ function storeApi({ test, db, feedback }: ServerConfig): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), themeKeyHtml(), fontPreloadHtml(), storeApi(serverConfig(process.env))],
+  plugins: [react(), themeKeyHtml(), fontPreloadHtml(), precompressAssets(), storeApi(serverConfig(process.env))],
   server: { port: USER_DEV_PORT, strictPort: true, headers: CROSS_ORIGIN_ISOLATION },
   preview: { headers: CROSS_ORIGIN_ISOLATION },
   optimizeDeps: { include: ['@huggingface/transformers'] },

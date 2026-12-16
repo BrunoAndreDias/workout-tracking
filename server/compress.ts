@@ -3,7 +3,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 
 const MIN_BYTES = 1024
 const TEXT = /^(text\/|application\/(json|manifest\+json)|image\/svg)/
-const LIVE_BROTLI_QUALITY = 4
+const LIVE_BROTLI_QUALITY = 5
 
 export const acceptsBrotli = (req: IncomingMessage): boolean => acceptedEncodings(req).has('br')
 

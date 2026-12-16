@@ -137,6 +137,16 @@ jobs:
               echo "\`${BRANCH}\` conflicts with \`main\`. Merge \`main\` into it by hand, push, and re-add \`agent:implement\` to the spec." > "$RUNNER_TEMP/failure_reason.txt"
               exit 1
             }
+            if ! git diff --quiet origin/main HEAD -- package-lock.json; then
+              npm ci || {
+                echo "\`npm ci\` failed on \`${BRANCH}\`, whose lockfile differs from \`main\`'s. The run logs show why. Nothing was pushed." > "$RUNNER_TEMP/failure_reason.txt"
+                exit 1
+              }
+            fi
+            node .sandcastle/agent-workflows/merge/renumber-adrs-cli.ts || {
+              echo "Renumbering the ADRs that \`main\` took failed on \`${BRANCH}\`. See the logs. Nothing was pushed." > "$RUNNER_TEMP/failure_reason.txt"
+              exit 1
+            }
           else
             git checkout -b "$BRANCH"
           fi

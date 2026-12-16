@@ -39,7 +39,6 @@ function setup(): { work: string; other: string } {
   return { work, other: seed }
 }
 
-// A main checkout with installed packages and a linked worktree on a feature branch, as link-node-modules.sh leaves it.
 function setupWorktree(nodeModules: 'linked' | 'own'): { worktree: string; other: string } {
   const root = mkdtempSync(join(tmpdir(), 'ship-test-'))
   dirs.push(root)

@@ -79,7 +79,6 @@ restart() {
   return 1
 }
 
-# Prints the value the treino unit sets for the variable named in $1, or nothing when it sets none.
 unit_env() (
   set -f
   for VAR in $(systemctl show -p Environment --value treino); do

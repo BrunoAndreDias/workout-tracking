@@ -51,8 +51,6 @@ function readText(path: string): string | null {
   }
 }
 
-// scripts/link-node-modules.sh links a worktree's node_modules to the main checkout's. Those packages match
-// the main checkout's package-lock.json, so a worktree whose lock differs would run the check against the wrong ones.
 function stopOnBorrowedDependencies(cwd: string): void {
   const modules = join(cwd, 'node_modules')
   if (lstatSync(modules, { throwIfNoEntry: false })?.isSymbolicLink() !== true) return

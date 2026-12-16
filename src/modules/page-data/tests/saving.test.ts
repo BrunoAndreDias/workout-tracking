@@ -142,6 +142,32 @@ describe('saving after the frame is painted', () => {
     expect(storeWrites(writes)).toEqual([])
   })
 
+  it('retries a Store whose save failed together with a later change to another Store', async () => {
+    const storage = fullStorage({})
+    const page = await openPage(storage, serverWithData())
+    storage.refuse = (key) => key === STORE_ADDRESS.workoutPlans
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    expect(page.storage.storageFull()).toBe(true)
+
+    storage.refuse = () => false
+    const writes = recordWrites(storage)
+    page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
+    expect(storeWrites(writes).toSorted()).toEqual([STORE_ADDRESS.equipment, STORE_ADDRESS.workoutPlans].toSorted())
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P2)
+    expect(page.storage.storageFull()).toBe(false)
+  })
+
+  it('opens as usual when the page is hidden or left while it is still opening', async () => {
+    const storage = memoryStorage({})
+    const { opening, document, window } = open(storage, serverWithData())
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('pagehide'))
+    const page = await opening
+    expect(page.current().workouts.activePlanId).toBe(P1)
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P2)
+  })
+
   it('saves before reading the stores back, exporting or importing', async () => {
     const { storage, page, scheduled } = await openLater()
     page.changeWorkouts({ type: 'activatePlan', planId: P2 })

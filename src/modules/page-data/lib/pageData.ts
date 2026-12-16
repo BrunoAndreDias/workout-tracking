@@ -90,9 +90,9 @@ const dataOf = ({ workouts, equipment, settings }: PageView): AppData => ({
 const SWITCHES_IN_READ_ONLY: ReadonlySet<string> = new Set<WorkoutAction['type'] | EquipmentAction['type']>(['activatePlan', 'setActiveGym'])
 
 export async function openPageData(browser: Browser, warning: StorageWarningReporter): Promise<PageData> {
-  let saving: SaveState = { kind: 'clean' }
+  let saving: SaveState = { kind: 'opening' }
   const saveNow = () => {
-    const due = storesDue(saving, view)
+    const due = storesDue(saving, () => view)
     if (due === null) return
     saving = nextSaveState(saving, { kind: 'saved', unsaved: new Set(session.saveStores(dataOf(view), due)) })
   }

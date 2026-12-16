@@ -10,6 +10,7 @@ export interface PageView {
 }
 
 export type SaveState =
+  | { readonly kind: 'opening' }
   | { readonly kind: 'readOnly' }
   | { readonly kind: 'clean' }
   | { readonly kind: 'scheduled'; readonly since: PageView; readonly retry: ReadonlySet<StoreName> }
@@ -26,6 +27,7 @@ const afterSaving = (unsaved: ReadonlySet<StoreName>): SaveState => (unsaved.siz
 
 function afterChange(state: SaveState, before: PageView): SaveState {
   switch (state.kind) {
+    case 'opening':
     case 'readOnly':
     case 'scheduled':
       return state
@@ -43,7 +45,7 @@ export function nextSaveState(state: SaveState, event: SaveEvent): SaveState {
     case 'changed':
       return afterChange(state, event.before)
     case 'saved':
-      return state.kind === 'readOnly' ? state : afterSaving(event.unsaved)
+      return state.kind === 'opening' || state.kind === 'readOnly' ? state : afterSaving(event.unsaved)
   }
 }
 
@@ -59,14 +61,15 @@ function changedStores(from: PageView, to: PageView): StoreName[] {
   return changed
 }
 
-export function storesDue(state: SaveState, view: PageView): ReadonlySet<StoreName> | null {
+export function storesDue(state: SaveState, current: () => PageView): ReadonlySet<StoreName> | null {
   switch (state.kind) {
+    case 'opening':
     case 'readOnly':
     case 'clean':
       return null
     case 'failed':
       return state.stores
     case 'scheduled':
-      return new Set([...state.retry, ...changedStores(state.since, view)])
+      return new Set([...state.retry, ...changedStores(state.since, current())])
   }
 }

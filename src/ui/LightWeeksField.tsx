@@ -4,6 +4,7 @@ import type { WorkoutBlock } from '../domain/workouts.ts'
 import { lightWeeksOf } from '../modules/block-state/index.ts'
 import { CountField } from './CountField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { plural } from './texts.ts'
 
 type Rhythm = 'off' | 'every' | 'all'
 
@@ -28,7 +29,7 @@ function hint(block: WorkoutBlock): string | null {
   if (block.lightEvery === null) return null
   if (block.lightEvery === 1) return `Todas as semanas são leves: ${WHAT_IT_DOES}.`
   const weeks = lightWeeksOf(block)
-  if (weeks.length === 0) return `O bloco tem ${block.weeks} semanas: não chega a ter semana leve.`
+  if (weeks.length === 0) return `O bloco tem ${plural(block.weeks, 'semana', 'semanas')}: não chega a ter semana leve.`
   return `${weeks.length > 1 ? 'Semanas leves' : 'Semana leve'}: ${listed(weeks)}, com ${WHAT_IT_DOES}.`
 }
 
@@ -84,7 +85,7 @@ export function LightWeeksField({ block, onChange }: Props) {
                 decimal={false}
                 min={2}
                 max={MAX_BLOCK_WEEKS}
-                label={`Semana leve a cada quantas semanas de ${block.name}`}
+                label={`Frequência da semana leve de ${block.name}`}
                 onCommit={onChange}
               />
               <span className="unit">semanas</span>

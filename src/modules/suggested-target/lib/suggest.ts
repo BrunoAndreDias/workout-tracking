@@ -1,11 +1,11 @@
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
-import { doneSetsLatestFirst } from '../../../domain/sessions.ts'
+import { lastTwoDone } from '../../../domain/sessions.ts'
 import type { RepRange, RirTarget, WorkoutSession } from '../../../domain/workouts.ts'
 import { progress } from './progression.ts'
 import { withLight } from './rir.ts'
 
 export function suggest(history: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate, next: RirTarget, range: RepRange) {
-  const [last, before] = doneSetsLatestFirst(history, exerciseId, date)
+  const [last, before] = lastTwoDone(history, exerciseId, date)
   if (!last) return null
   const normal = withLight(next, false)
   const logged = (done: typeof last) => ({ sets: done.sets, aimed: done.aimed ?? normal })

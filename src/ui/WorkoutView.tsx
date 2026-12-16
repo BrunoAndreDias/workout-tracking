@@ -14,6 +14,7 @@ import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
 import { RestBar } from './RestBar.tsx'
 import { useRest } from './useRest.ts'
+import { useSidebarWidth } from './useMedia.ts'
 import { CheckIcon, PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
@@ -59,6 +60,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
   const [adding, setAdding] = useState(false)
   const { rest, dispatch: logDispatch, nudge, skip } = useRest(restRecord, today)
   const readOnly = useReadOnly()
+  const sidebar = useSidebarWidth()
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
   const now = activePlan && blockState(activePlan, state.sessions, date)
@@ -146,14 +148,20 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
 
   return (
     <>
-      <h2 className="workout-plan-title section-title">Treino</h2>
-      <nav className="tabs section-tabs" aria-label="Treino">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      {sidebar ? (
+        <h2 className="workout-plan-title section-title">{TABS.find((t) => t.id === tab)?.label}</h2>
+      ) : (
+        <>
+          <h2 className="workout-plan-title section-title">Treino</h2>
+          <nav className="tabs section-tabs" aria-label="Treino">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
+        </>
+      )}
 
       {view()}
     </>

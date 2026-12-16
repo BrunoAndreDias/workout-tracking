@@ -78,6 +78,26 @@ export const DumbbellIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" /></svg>
 )
 
+export const ClipboardIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 3h6v3H9zM9 11h6M9 15h4" /></svg>
+)
+
+export const PlanIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6" /></svg>
+)
+
+export const SidebarIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></svg>
+)
+
+export const LogoMark = () => (
+  <svg className="side-mark" width="28" height="28" viewBox="0 0 48 48" aria-hidden="true">
+    <g fill="currentColor"><circle cx="17" cy="11" r="9" /><rect x="5" y="34" width="30" height="3.4" rx="1.7" /><rect x="9" y="36" width="3" height="10" rx="1" /><rect x="28" y="36" width="3" height="10" rx="1" /><circle cx="8.5" cy="27.5" r="4.2" /></g>
+    <circle className="side-mark-eye" cx="17" cy="11" r="2.4" />
+    <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"><path d="M14 30.5h17" strokeWidth="5.5" /><path d="M17 29V19" strokeWidth="4.2" /><path d="M30.5 30.5 38 38.5V46" strokeWidth="4.4" /></g>
+  </svg>
+)
+
 export const SwapIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" /></svg>
 )

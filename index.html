@@ -16,6 +16,9 @@
       let theme = null
       try { theme = localStorage.getItem(%THEME_KEY%) } catch {}
       document.documentElement.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      let sidebar = null
+      try { sidebar = localStorage.getItem(%SIDEBAR_KEY%) } catch {}
+      if (sidebar === 'folded' || sidebar === 'open') document.documentElement.dataset.sidebar = sidebar
     </script>
     <title>Treino</title>
   </head>

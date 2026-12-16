@@ -16,10 +16,13 @@ import { ReadOnlyLine } from './ui/ReadOnlyLine.tsx'
 import { ReadOnlyContext } from './ui/readOnlyContext.ts'
 import { SettingsButton } from './ui/SettingsButton.tsx'
 import { SettingsContext } from './ui/settingsContext.ts'
+import { SideNav } from './ui/SideNav.tsx'
+import type { Destination } from './ui/SideNav.tsx'
 import { StorageSessionContext } from './ui/storageSessionContext.ts'
 import { useCrashOnThrow } from './ui/useCrashOnThrow.ts'
 import { SyncLine } from './ui/SyncLine.tsx'
 import { ThemeToggle } from './ui/ThemeToggle.tsx'
+import { useSidebarWidth } from './ui/useMedia.ts'
 import { WorkoutStoreContext } from './ui/workoutStoreContext.ts'
 import { WorkoutView } from './ui/WorkoutView.tsx'
 import type { WorkoutTab } from './ui/WorkoutView.tsx'
@@ -69,6 +72,7 @@ export default function App({ page }: { page: PageData }) {
   const [routeDate, setRouteDate] = useState(() => routeDateOf(routeFromHash()))
   const [tab, setTab] = useState<WorkoutTab>('log')
   const today = useToday()
+  const sidebar = useSidebarWidth()
   const date = routeDate ?? today
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
   const dispatchWorkouts = useCrashOnThrow<WorkoutAction, void>(page.changeWorkouts, undefined)
@@ -107,6 +111,7 @@ export default function App({ page }: { page: PageData }) {
     setTab(next)
     scrollToTop()
   }
+  const onDestination = (next: Destination) => (next === 'home' ? onSection('home') : openTab(next, routeDate))
 
   return (
     <StorageSessionContext value={page.storage}>
@@ -118,10 +123,12 @@ export default function App({ page }: { page: PageData }) {
                 <SyncLine sync={sync} />
                 {access.kind !== 'synced' && <ReadOnlyLine access={access.kind} />}
                 <h1 className="sr-only">Treino</h1>
-                <div className="top-bar">
-                  <SettingsButton />
-                  <ThemeToggle />
-                </div>
+                {!sidebar && (
+                  <div className="top-bar">
+                    <SettingsButton />
+                    <ThemeToggle />
+                  </div>
+                )}
 
                 {section === 'home' && (
                   <main className="main">
@@ -133,7 +140,7 @@ export default function App({ page }: { page: PageData }) {
                 </main>
                 {section === 'workout' && <BackupSection page={page} />}
                 <FeedbackButton />
-                <BottomNav section={section} onSection={onSection} />
+                {sidebar ? <SideNav current={section === 'home' ? 'home' : tab} onPick={onDestination} /> : <BottomNav section={section} onSection={onSection} />}
               </div>
             </SettingsContext>
           </EquipmentContext>

@@ -243,9 +243,11 @@ export async function createWorkoutPlan(page, { name, days }) {
 }
 
 export async function openWorkoutTab(page, name) {
-  const workout = page.getByRole('navigation', { name: 'Secções' }).getByRole('button', { name: 'Treino', exact: true })
-  if ((await workout.getAttribute('aria-current')) !== 'page') await workout.click()
-  const tab = page.getByRole('navigation', { name: 'Treino' }).getByRole('button', { name, exact: true })
+  const sections = page.getByRole('navigation', { name: 'Secções' })
+  const sidebar = page.viewportSize().width >= 900
+  const workout = sections.getByRole('button', { name: 'Treino', exact: true })
+  if (!sidebar && (await workout.getAttribute('aria-current')) !== 'page') await workout.click()
+  const tab = (sidebar ? sections : page.getByRole('navigation', { name: 'Treino' })).getByRole('button', { name, exact: true })
   await tab.click()
   await tab.and(page.locator('[aria-current="page"]')).waitFor()
 }

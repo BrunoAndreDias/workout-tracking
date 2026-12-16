@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { memoryStorage } from '../../storage/memoryStorage.ts'
-import { failingStorage, recordWrites } from '../../storage/testing.ts'
+import { failingStorage, fullStorage, recordWrites } from '../../storage/testing.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { open, openPage, P1, P2, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
 
@@ -119,6 +119,53 @@ describe('saving after the frame is painted', () => {
     page.changeWorkouts({ type: 'activatePlan', planId: P1 })
     window.dispatchEvent(new Event('pagehide'))
     expect(storeWrites(writes)).toEqual([STORE_ADDRESS.workoutPlans, STORE_ADDRESS.workoutPlans])
+  })
+
+  it('retries a Store whose save failed when the page is hidden or left, with no change in between', async () => {
+    const storage = fullStorage({})
+    const scheduled: (() => void)[] = []
+    const { opening, document, window } = open(storage, serverWithData(), (run) => scheduled.push(run))
+    const page = await opening
+    storage.refuse = (key) => key === STORE_ADDRESS.workoutPlans
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    for (const run of scheduled.splice(0)) run()
+    expect(page.storage.storageFull()).toBe(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(page.storage.storageFull()).toBe(true)
+
+    storage.refuse = () => false
+    window.dispatchEvent(new Event('pagehide'))
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P2)
+    expect(page.storage.storageFull()).toBe(false)
+    const writes = recordWrites(storage)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(storeWrites(writes)).toEqual([])
+  })
+
+  it('retries a Store whose save failed together with a later change to another Store', async () => {
+    const storage = fullStorage({})
+    const page = await openPage(storage, serverWithData())
+    storage.refuse = (key) => key === STORE_ADDRESS.workoutPlans
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    expect(page.storage.storageFull()).toBe(true)
+
+    storage.refuse = () => false
+    const writes = recordWrites(storage)
+    page.changeEquipment({ type: 'addGym', gymId: ids.gym('gym-rua'), name: 'Rua' })
+    expect(storeWrites(writes).toSorted()).toEqual([STORE_ADDRESS.equipment, STORE_ADDRESS.workoutPlans].toSorted())
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P2)
+    expect(page.storage.storageFull()).toBe(false)
+  })
+
+  it('opens as usual when the page is hidden or left while it is still opening', async () => {
+    const storage = memoryStorage({})
+    const { opening, document, window } = open(storage, serverWithData())
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('pagehide'))
+    const page = await opening
+    expect(page.current().workouts.activePlanId).toBe(P1)
+    page.changeWorkouts({ type: 'activatePlan', planId: P2 })
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).activePlanId).toBe(P2)
   })
 
   it('saves before reading the stores back, exporting or importing', async () => {

@@ -6,6 +6,7 @@ import { isRecord } from '../../../domain/records.ts'
 import { isRev } from '../../store-server/storeServer.ts'
 import { DEVICE_ADDRESS, isStoreAddress } from '../../storage/addresses.ts'
 import type { StoreAddress } from '../../storage/addresses.ts'
+import type { Base } from './storeSync.ts'
 
 type SyncedTexts = Partial<Record<StoreAddress, { readonly rev: number; readonly hash: string }>>
 
@@ -38,14 +39,18 @@ function parseTexts(raw: unknown): SyncedTexts | typeof NEWER | null {
 export const openSyncedTexts = (warning: SaveReport, storage: BrowserStorage): DeviceRecord<SyncedTexts> =>
   openDeviceRecord(warning, storage, DEVICE_ADDRESS.syncedText, parseTexts, (stores) => JSON.stringify({ version: VERSION, stores }))
 
-const hashAt = (texts: SyncedTexts, address: StoreAddress, rev: number | undefined): string | undefined => {
+export function syncedBase(texts: SyncedTexts, address: StoreAddress, rev: number | undefined): Base | null {
+  if (rev === undefined) return null
   const synced = texts[address]
-  return synced !== undefined && synced.rev === rev ? synced.hash : undefined
+  return { rev, hash: synced !== undefined && synced.rev === rev ? synced.hash : null }
 }
 
-export const changedSince = (texts: SyncedTexts, address: StoreAddress, rev: number | undefined, text: string): boolean => {
-  const hash = hashAt(texts, address, rev)
-  return hash !== undefined && hash !== hashText(text)
+export function syncedTexts(bases: ReadonlyMap<StoreAddress, Base>): SyncedTexts {
+  const texts: SyncedTexts = {}
+  for (const [address, { rev, hash }] of bases) if (hash !== null) texts[address] = { rev, hash }
+  return texts
 }
 
-export const isSyncedText = (texts: SyncedTexts, address: StoreAddress, rev: number | undefined, text: string): boolean => hashAt(texts, address, rev) === hashText(text)
+export const changedSince = (base: Base | null, text: string): boolean => base !== null && base.hash !== null && base.hash !== hashText(text)
+
+export const isSyncedText = (base: Base | null, text: string): boolean => base !== null && base.hash === hashText(text)

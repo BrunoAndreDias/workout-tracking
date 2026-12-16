@@ -46,7 +46,7 @@ One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Day
 At 8 weeks an accessory's Exercise Run ends with its block, so it comes up for review at a block change ([ADR-0034](docs/adr/0034-exercises-change-at-a-block-change.md)).
 A light block, such as a deload, moves every Role's RIR Target 2 further from failure.
 A training week is a calendar week, Monday to Sunday, holding a Workout Session with a done set, of any plan or none, so a week without training pauses the block instead of skipping it.
-The user starts the cycle on a block with "Começar aqui", which counts from the week it is tapped; until then the plan has no current week and sessions start from its first block.
+The user starts the cycle on a block with "Começar aqui", which counts from the week it is tapped; until then the plan has no current week and sessions start from its first block. A date before the week the cycle started has no current week either, and its sessions start from the block the cycle starts on.
 Each training week since that week moves the cycle on one week, into the next block once a block's weeks are done, and back to the first after the last block.
 The week of a date is the training week after those before it, whether or not it holds a session yet.
 On a block's first week the app switches to its days by itself and says which Exercises come in and which go, compared with the block before.

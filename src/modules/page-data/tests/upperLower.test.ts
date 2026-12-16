@@ -5,7 +5,7 @@ import { memoryStoreServer } from '../../store-server/testing.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { PUSH_PULL_EXERCISES, pushPullPlans } from '../../workout-plan/testing.ts'
-import { openPage } from './fakeBrowser.ts'
+import { open, openPage } from './fakeBrowser.ts'
 
 const V6_PLANS = 6
 const EXERCISES_DOC = JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: PUSH_PULL_EXERCISES })
@@ -31,5 +31,18 @@ describe('converting Push and Pull plans when the storage refuses the Exercises 
     expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).plans[0].split).toBe('ulf')
     expect(plannedIds(storage).every((id) => storedNames(storage).has(id))).toBe(true)
     expect((await openPage(storage, store)).current().workouts.plans[0].blocks[0].days.map((d) => d.name)).toEqual(['Upper', 'Lower', 'Full body'])
+  })
+
+  it('saves the converted plans and their Exercises when the page is left, once the storage takes them, with no edit', async () => {
+    const storage = fullStorage({ [STORE_ADDRESS.exercises]: EXERCISES_DOC, [STORE_ADDRESS.workoutPlans]: PLANS_V6 })
+    storage.refuse = (key) => key === STORE_ADDRESS.exercises
+    const { opening, window } = open(storage, memoryStoreServer({}))
+    await opening
+    expect(storage.data[STORE_ADDRESS.workoutPlans]).toBe(PLANS_V6)
+
+    storage.refuse = () => false
+    window.dispatchEvent(new Event('pagehide'))
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutPlans]).plans[0].split).toBe('ulf')
+    expect(plannedIds(storage).every((id) => storedNames(storage).has(id))).toBe(true)
   })
 })

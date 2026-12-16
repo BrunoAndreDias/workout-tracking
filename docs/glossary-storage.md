@@ -39,6 +39,7 @@ A stored theme the app doesn't know reads as `light`.
 A bookkeeping parser that throws is a bug, not unreadable bookkeeping: the start stops on the crash page and leaves the bookkeeping as it was.
 A Store or bookkeeping record saved as empty text counts as never saved, when the app loads it, exports it, syncs it or keeps a copy of it before a replace.
 A change made in one browser that reaches the server after another device changed the same Store is a conflict, and so is a server copy the browser's full storage cannot take; the app then offers to reload the server's copy.
+A page that opened while the server did not answer compares each Store with the server's copy once the server answers. It never writes that copy under the open page: a Store another device changed shows the same conflict line, and the reload takes the server's copy ([ADR-0063](adr/0063-a-page-that-opened-offline-asks-for-a-reload.md)).
 A change the server refuses for any other reason, such as being too large, stays in this browser unsent until the next reload, and the app asks the user to export the data and reload ([ADR-0008](adr/0008-refused-changes-and-the-crash-page.md)).
 A server that answers with an error (a 5xx, or a reply the app cannot read) is not taken for an unreachable one: the app says the server answered with an error, logs the status once and asks again every minute, keeping the changes in this browser.
 An error in the app's own sync code is not taken for the server being unreachable: the app logs it, stops retrying on its own and asks the user to export the data and reload, while later changes are still sent ([ADR-0016](adr/0016-a-sync-error-is-not-offline.md)).
@@ -87,7 +88,7 @@ _Avoid_: Storage health (for the whole), global storage state
 
 **Page Data**:
 The app's live data for one page load: the Exercises, Workout Plans, Workout Sessions, Material and Settings as they stand now, the mode the page opened in (synced, read-only on the server's copy, or holding nothing when the server did not answer) and what that mode allows.
-Every change the screens make goes to it. It applies the change, and once the frame is painted asks the Storage Session to save each Store that changed. In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
+Every change the screens make goes to it. It applies the change, and once the frame is painted asks the Storage Session to save each Store that changed. A Store whose save failed, at that save or as the page opened, is saved again at every later save, the one when the page is hidden or left included. In read-only mode it keeps only a switch of Workout Plan or Local, shown and never saved.
 It also reads the running Rest as the page starts, and the bar saves it through Page Data.
 It is not the Storage Session, which keeps how the Stores sit in the browser and knows the rules that link Stores (plans and sessions name Exercises, so the Exercises save first and the plans and sessions wait when that write is refused), and it is not a Store.
 A reload starts new Page Data.

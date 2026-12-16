@@ -33,7 +33,7 @@ export function WorkoutPlanEditor({ today }: Props) {
   if (!plan) return <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={null} />
 
   const planId = plan.id
-  const { block: current, week, runs } = blockState(plan, state.sessions, today)
+  const { block: current, position, runs } = blockState(plan, state.sessions, today)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const dayIndex = selectedDay?.planId === planId ? selectedDay.index : 0
@@ -97,7 +97,7 @@ export function WorkoutPlanEditor({ today }: Props) {
             </header>
             <ul className="block-strip">
               {blocks.map((b) => {
-                const currentWeek = week !== null && current.id === b.id ? week : null
+                const currentWeek = position.kind === 'inBlock' && position.block.id === b.id ? position.week : null
                 return (
                   <li key={b.id}>
                     <button type="button" className="block-card" aria-pressed={b.id === block.id} aria-current={currentWeek !== null ? 'true' : undefined} onClick={() => setSelectedId(b.id)}>

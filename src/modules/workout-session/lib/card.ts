@@ -111,9 +111,39 @@ export function describeSession(session: WorkoutSession, day: WorkoutDay | undef
   return { rows, tally: tally(session, nameOf) }
 }
 
-export function finishedAfterTick(finished: ExerciseId | null, lift: ExerciseRow, index: number): ExerciseId | null {
-  const set = lift.sets[index]
-  if (!set || set.done || !set.canTick) return finished
-  if (lift.done + 1 === lift.sets.length) return lift.exerciseId
-  return finished === lift.exerciseId ? finished : null
+export type ExerciseFold = 'inProgress' | 'justFinished' | 'folded' | 'heldOpen'
+
+type OpenMark = 'justFinished' | 'heldOpen'
+
+export type CardFolds = ReadonlyMap<ExerciseId, OpenMark>
+
+export type FoldEvent =
+  | { readonly type: 'tick'; readonly lift: ExerciseRow; readonly index: number }
+  | { readonly type: 'reopen'; readonly exerciseId: ExerciseId }
+  | { readonly type: 'close'; readonly exerciseId: ExerciseId }
+
+export const NO_FOLDS: CardFolds = new Map()
+
+export function foldOf(folds: CardFolds, lift: ExerciseRow): ExerciseFold {
+  if (!lift.complete) return 'inProgress'
+  return folds.get(lift.exerciseId) ?? 'folded'
+}
+
+const without = (folds: CardFolds, drop: (id: ExerciseId, mark: OpenMark) => boolean): CardFolds => new Map([...folds].filter(([id, mark]) => !drop(id, mark)))
+
+export function foldsAfter(folds: CardFolds, event: FoldEvent): CardFolds {
+  switch (event.type) {
+    case 'reopen':
+      return new Map(folds).set(event.exerciseId, 'heldOpen')
+    case 'close':
+      return without(folds, (id) => id === event.exerciseId)
+    case 'tick': {
+      const { lift, index } = event
+      const set = lift.sets[index]
+      if (!set?.canTick) return folds
+      if (set.done) return without(folds, (id) => id === lift.exerciseId)
+      const othersFold = without(folds, (id, mark) => id !== lift.exerciseId && mark === 'justFinished')
+      return lift.done + 1 === lift.sets.length ? new Map(othersFold).set(lift.exerciseId, 'justFinished') : othersFold
+    }
+  }
 }

@@ -1,8 +1,11 @@
-import { useRef, useState } from 'react'
+import { useReducer, useRef } from 'react'
+import type { Outcome } from '../domain/outcome.ts'
+import { fail } from '../domain/outcome.ts'
 import { parseBackup } from '../modules/storage/session.ts'
 import type { ApplyMode } from '../modules/storage/session.ts'
 import type { AppData } from '../modules/storage/session.ts'
 import { UNCHANGED } from '../modules/storage/storageMessages.ts'
+import { backupDialogAfter, IDLE, incomingOf, noticeOf } from './backupDialog.ts'
 import { downloadBackup } from './exportFile.ts'
 import { describeBackup } from './format.ts'
 import { Notice } from './Notice.tsx'
@@ -14,42 +17,28 @@ import type { PageData } from '../modules/page-data/pageData.ts'
 
 export function BackupSection({ page }: { page: PageData }) {
   const input = useRef<HTMLInputElement>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [incoming, setIncoming] = useState<AppData | null>(null)
+  const [dialog, send] = useReducer(backupDialogAfter, IDLE)
+  const picks = useRef(0)
+  const incoming = incomingOf(dialog)
+  const notice = noticeOf(dialog)
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
-    setError(null)
-    let text: string
-    try {
-      text = await file.text()
-    } catch (error) {
-      console.error('Backup could not read the file', error)
-      setError(`Não foi possível ler o ficheiro. ${UNCHANGED}`)
-      return
-    }
-    let raw: unknown
-    try {
-      raw = JSON.parse(text)
-    } catch {
-      setError(`Não foi possível ler o ficheiro: não é um JSON válido. ${UNCHANGED}`)
-      return
-    }
-    const result = parseBackup(raw)
-    if (result.ok) setIncoming(result.value)
-    else setError(result.error)
+    picks.current += 1
+    const pick = picks.current
+    send({ type: 'fileChosen', pick })
+    send({ type: 'fileRead', pick, read: await readBackupFile(file) })
   }
 
   const exportData = useCrashOnThrow(() => {
-    const exported = downloadBackup(() => page.exportBackup(new Date()))
-    setError(exported.ok ? null : exported.error)
+    send({ type: 'exported', result: downloadBackup(() => page.exportBackup(new Date())) })
   }, undefined)
 
   const apply = (mode: ApplyMode) => {
     if (!incoming) return
     if (mode === 'replace' && !window.confirm(`Substituir tudo?\n\nVais perder o que tens agora: ${describeBackup(page.stored())}.\nFicas com o que está no ficheiro: ${describeBackup(incoming)}.`)) return
     const result = page.importBackup(incoming, mode)
-    if (!result.ok) return setError(result.error)
+    if (!result.ok) return send({ type: 'applyRefused', message: result.error })
     reloadPage()
   }
 
@@ -78,15 +67,15 @@ export function BackupSection({ page }: { page: PageData }) {
           </>
         )}
       </div>
-      {error && !incoming && <Notice tone="error" className={null}>{error}</Notice>}
+      {notice && <Notice tone="error" className={null}>{notice}</Notice>}
       {incoming && (
-        <Panel eyebrow="Importar dados" title="Cópia de segurança" onClose={() => setIncoming(null)} head={null} onEscape={null}>
+        <Panel eyebrow="Importar dados" title="Cópia de segurança" onClose={() => send({ type: 'closed' })} head={null} onEscape={null}>
           <div className="panel-body">
             <p className="backup-summary">{describeBackup(incoming)}</p>
             <p className="hint-text">
               “Juntar” mantém os teus planos de treino, treinos e material; do ficheiro só entram os que ainda não tens. “Substituir tudo” apaga o que tens agora.
             </p>
-            {error && <Notice tone="error" className={null}>{error}</Notice>}
+            {dialog.kind === 'applyFailed' && <Notice tone="error" className={null}>{dialog.message}</Notice>}
           </div>
           <div className="panel-foot form-actions">
             <button type="button" className="primary" onClick={() => apply('merge')}>
@@ -100,4 +89,21 @@ export function BackupSection({ page }: { page: PageData }) {
       )}
     </section>
   )
+}
+
+async function readBackupFile(file: File): Promise<Outcome<AppData>> {
+  let text: string
+  try {
+    text = await file.text()
+  } catch (error) {
+    console.error('Backup could not read the file', error)
+    return fail(`Não foi possível ler o ficheiro. ${UNCHANGED}`)
+  }
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return fail(`Não foi possível ler o ficheiro: não é um JSON válido. ${UNCHANGED}`)
+  }
+  return parseBackup(raw)
 }

@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import { apiHandler } from './server/api.ts'
+import { chunkPreloadHtml } from './server/chunkPreloadHtml.ts'
 import { serverConfig } from './server/env.ts'
 import type { ServerConfig } from './server/env.ts'
 import { fontPreloadHtml } from './server/fontPreloadHtml.ts'
@@ -28,7 +29,7 @@ function storeApi({ test, db, feedback }: ServerConfig): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), themeKeyHtml(), fontPreloadHtml(), precompressAssets(), storeApi(serverConfig(process.env))],
+  plugins: [react(), themeKeyHtml(), fontPreloadHtml(), chunkPreloadHtml(), precompressAssets(), storeApi(serverConfig(process.env))],
   server: { port: USER_DEV_PORT, strictPort: true, headers: CROSS_ORIGIN_ISOLATION },
   preview: { headers: CROSS_ORIGIN_ISOLATION },
   optimizeDeps: { include: ['@huggingface/transformers'] },

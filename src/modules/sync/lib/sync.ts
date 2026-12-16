@@ -8,13 +8,17 @@ import { DEVICE_ADDRESS, isStoreAddress, STORE_ADDRESSES } from '../../storage/a
 import type { StoreAddress } from '../../storage/addresses.ts'
 import { isRev } from '../../store-server/storeServer.ts'
 import type { Listing, Stored, StoreList, StoreRevs, StoreServer } from '../../store-server/storeServer.ts'
-import { changedSince, hashText, isSyncedText, openSyncedTexts } from './syncedText.ts'
-import { belowBroken, step, worst } from './status.ts'
+import { changedSince, hashText, isSyncedText, openSyncedTexts, syncedBase, syncedTexts } from './syncedText.ts'
+import { retryPace, worst } from './status.ts'
 import type { RetryPace, SyncStatus } from './status.ts'
+import { connectionStatus, connectionStep, isReconciled, OPENING } from './connection.ts'
+import type { Connection, Reach } from './connection.ts'
+import { baseOf, isPending, loadedStore, sendable, storeStatus, storeStep, UNKNOWN } from './storeSync.ts'
+import type { Base, StoreEvent, StoreSync } from './storeSync.ts'
 
 interface SyncMeta {
-  revs: Partial<Record<StoreAddress, number>>
-  pending: StoreAddress[]
+  readonly revs: Partial<Record<StoreAddress, number>>
+  readonly pending: readonly StoreAddress[]
 }
 
 export interface Sync {
@@ -67,25 +71,59 @@ function parseMeta(raw: unknown): SyncMeta | typeof NEWER | null {
   if (version !== META_VERSION) return null
   const { revs = {}, pending = [] } = raw
   if (!isRecord(revs) || !Array.isArray(pending)) return null
-  const meta: SyncMeta = { revs: {}, pending: pending.filter(isStoreAddress) }
-  for (const [address, rev] of Object.entries(revs)) if (isStoreAddress(address) && isRev(rev)) meta.revs[address] = rev
-  return meta
+  const held: SyncMeta['revs'] = {}
+  for (const [address, rev] of Object.entries(revs)) if (isStoreAddress(address) && isRev(rev)) held[address] = rev
+  return { revs: held, pending: pending.filter(isStoreAddress) }
 }
+
+type ServerAnswer = { readonly status: number; readonly body: unknown }
+
+type Sent = { readonly kind: 'answered' | 'unreachable' } | ({ readonly kind: 'broken' } & ServerAnswer)
+
+const ANSWERED: Sent = { kind: 'answered' }
+
+type Remote = { readonly kind: 'list'; readonly list: StoreList } | { readonly kind: 'unreachable' | 'broken' }
+
+type TakeWhen = 'opening' | 'pageOpen'
+
+function reachOf(sent: readonly Sent[]): Reach {
+  if (sent.some(({ kind }) => kind === 'broken')) return 'broken'
+  if (sent.some(({ kind }) => kind === 'unreachable')) return 'unreachable'
+  return 'answered'
+}
+
+const logBroken = (answer: ServerAnswer) => console.error('Sync: the server answered with an error', answer.status, answer.body)
 
 export async function startSync({ storage, warning, server, debounceMs, retryMs, brokenRetryMs }: SyncOptions): Promise<Sync> {
   const metaRecord = openDeviceRecord(warning, storage, DEVICE_ADDRESS.sync, parseMeta, (value) => JSON.stringify({ version: META_VERSION, ...value }))
   const meta = metaRecord.value ?? emptyMeta()
   const syncedRecord = openSyncedTexts(warning, storage)
   const synced = syncedRecord.value ?? {}
-  const unread = new Set<StoreAddress>()
+  const stores = new Map<StoreAddress, StoreSync>()
+  for (const address of STORE_ADDRESSES) stores.set(address, loadedStore(syncedBase(synced, address, meta.revs[address]), meta.pending.includes(address)))
+  let pendingOrder = meta.pending
+  let connection: Connection = OPENING
+  let failed = false
+  let status: SyncStatus = 'connected'
+  const listeners = new Set<() => void>()
+  let retry: ReturnType<typeof setTimeout> | undefined
+
+  const stateOf = (address: StoreAddress): StoreSync => stores.get(address) ?? UNKNOWN
+  const apply = (address: StoreAddress, event: StoreEvent) => {
+    const was = stateOf(address)
+    const next = storeStep(was, event)
+    stores.set(address, next)
+    if (isPending(next) && !isPending(was)) pendingOrder = [...pendingOrder, address]
+    if (!isPending(next) && isPending(was)) pendingOrder = pendingOrder.filter((pending) => pending !== address)
+  }
   const readOrReport = (address: StoreAddress): StoreRead => {
-    if (unread.has(address)) return UNREAD
+    if (stateOf(address).kind === 'unread') return UNREAD
     let text: string | null
     try {
       text = storedText(storage, address)
     } catch (error) {
       refusedByStorage(error)
-      unread.add(address)
+      apply(address, { kind: 'readRefused' })
       warning.reportUnread(address, error)
       return UNREAD
     }
@@ -95,108 +133,133 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
     const read = readOrReport(address)
     return read.kind === 'read' ? read.text : null
   }
-  const conflicts = new Set<StoreAddress>()
-  const refused = new Set<StoreAddress>()
-  const listeners = new Set<() => void>()
-  let status: SyncStatus = 'connected'
-  let retry: ReturnType<typeof setTimeout> | undefined
-  let brokenLogged = false
 
   const saveMeta = () => {
-    syncedRecord.save(synced)
-    metaRecord.save(meta)
-  }
-  const inStep = (address: StoreAddress, rev: number, doc: string) => {
-    meta.revs[address] = rev
-    if (synced[address]?.rev !== rev) synced[address] = { rev, hash: hashText(doc) }
-  }
-  const forget = (address: StoreAddress) => {
-    delete meta.revs[address]
-    delete synced[address]
+    const bases = new Map<StoreAddress, Base>()
+    for (const [address, store] of stores) {
+      const base = baseOf(store)
+      if (base !== null) bases.set(address, base)
+    }
+    const revs: SyncMeta['revs'] = Object.fromEntries([...bases].map(([address, { rev }]) => [address, rev]))
+    syncedRecord.save(syncedTexts(bases))
+    metaRecord.save({ revs, pending: pendingOrder })
   }
   const retryAfter: Record<RetryPace, number> = { offline: retryMs, broken: brokenRetryMs }
-  const setStatus = (next: SyncStatus) => {
-    if (belowBroken(next)) brokenLogged = false
-    const moved = step(status, next)
-    if (moved === null) return
+  const settle = () => {
+    const next = worst([connectionStatus(connection), failed ? 'failed' : 'connected', ...[...stores.values()].map(storeStatus)])
     clearTimeout(retry)
-    if (moved.retry !== null) retry = setTimeout(() => void flush(), retryAfter[moved.retry])
-    if (!moved.changed) return
-    status = moved.status
+    const pace = retryPace(next)
+    if (pace !== null) retry = setTimeout(() => void flush(), retryAfter[pace])
+    if (next === status) return
+    status = next
     for (const listener of listeners) listener()
+  }
+  const reach = (next: Reach) => {
+    connection = connectionStep(connection, next)
   }
   const fail = (error: unknown) => {
     console.error('Sync failed', error)
-    setStatus(conflicts.size > 0 ? 'conflict' : 'failed')
-  }
-  const logBroken = (answer: { readonly status: number; readonly body: unknown }): 'broken' => {
-    if (!brokenLogged) console.error('Sync: the server answered with an error', answer.status, answer.body)
-    brokenLogged = true
-    return 'broken'
-  }
-  const unpend = (address: StoreAddress) => {
-    meta.pending = meta.pending.filter((pending) => pending !== address)
+    failed = true
+    settle()
   }
 
-  async function push(address: StoreAddress): Promise<SyncStatus> {
+  async function push(address: StoreAddress): Promise<Sent> {
     const read = readOrReport(address)
-    if (read.kind === 'unread') return 'connected'
+    if (read.kind === 'unread') return ANSWERED
     const doc = read.text
     if (doc === null) {
-      unpend(address)
-      return 'connected'
+      apply(address, { kind: 'gone' })
+      return ANSWERED
     }
-    const answer = await server.save(address, doc, meta.revs[address] ?? null)
-    if (answer.kind === 'conflict') conflicts.add(address)
-    if (answer.kind === 'refused') refused.add(address)
-    if (answer.kind === 'broken') return logBroken(answer)
-    if (answer.kind !== 'ok') return answer.kind
-    inStep(address, answer.rev, doc)
-    if (readText(address) === doc) unpend(address)
-    return 'connected'
+    const base = baseOf(stateOf(address))
+    apply(address, { kind: 'sendStarted' })
+    const answer = await server.save(address, doc, base?.rev ?? null)
+    switch (answer.kind) {
+      case 'ok': {
+        const unchanged = readText(address) === doc
+        apply(address, { kind: 'saved', base: { rev: answer.rev, hash: hashText(doc) }, unchanged })
+        return ANSWERED
+      }
+      case 'conflict':
+        apply(address, { kind: 'serverChanged' })
+        return ANSWERED
+      case 'refused':
+        apply(address, { kind: 'refused' })
+        return ANSWERED
+      case 'offline':
+        apply(address, { kind: 'unsent' })
+        return { kind: 'unreachable' }
+      case 'broken':
+        apply(address, { kind: 'unsent' })
+        return answer
+    }
+  }
+
+  async function reconcile(): Promise<boolean> {
+    const remote = await fetchRemote()
+    if (remote.kind === 'list') {
+      takeServerCopies(remote.list, 'pageOpen')
+      reach('listed')
+      saveMeta()
+    } else {
+      reach(remote.kind)
+    }
+    settle()
+    return remote.kind === 'list'
   }
 
   async function pushPending() {
-    const addresses = meta.pending.filter((pending) => !conflicts.has(pending) && !refused.has(pending) && !unread.has(pending))
+    if (!failed && !isReconciled(connection) && !(await reconcile())) return
+    const addresses = pendingOrder.filter((pending) => sendable(stateOf(pending)))
     if (addresses.length === 0) {
       if (status === 'offline' || status === 'broken') {
         const remote = await fetchRemote()
-        setStatus(remote.kind === 'list' ? 'connected' : remote.kind)
+        reach(remote.kind === 'list' ? 'answered' : remote.kind)
+        settle()
       }
       return
     }
-    const outcomes: SyncStatus[] = []
+    const sent: Sent[] = []
     try {
-      for (const address of addresses) outcomes.push(await push(address))
+      for (const address of addresses) {
+        const answer = await push(address)
+        if (answer.kind === 'broken' && connection.kind !== 'broken' && reachOf(sent) !== 'broken') logBroken(answer)
+        sent.push(answer)
+      }
     } finally {
+      for (const address of addresses) apply(address, { kind: 'unsent' })
       saveMeta()
     }
-    setStatus(worst(outcomes))
+    reach(reachOf(sent))
+    settle()
   }
 
   let queue = Promise.resolve()
   const flush = () => (queue = queue.then(pushPending).catch(fail))
   let timer: ReturnType<typeof setTimeout> | undefined
   const markPending = (address: StoreAddress) => {
-    if (!meta.pending.includes(address)) {
-      meta.pending = [...meta.pending, address]
-      saveMeta()
-    }
+    const wasPending = isPending(stateOf(address))
+    apply(address, { kind: 'edited' })
+    if (!wasPending) saveMeta()
     clearTimeout(timer)
     timer = setTimeout(() => void flush(), debounceMs)
   }
 
-  async function fetchRemote(): Promise<{ readonly kind: 'list'; readonly list: StoreList } | { readonly kind: 'offline' | 'broken' }> {
+  async function fetchRemote(): Promise<Remote> {
     const held: StoreRevs = {}
-    for (const address of STORE_ADDRESSES) if (meta.revs[address] !== undefined && readText(address) !== null) held[address] = meta.revs[address]
+    for (const address of STORE_ADDRESSES) {
+      const base = baseOf(stateOf(address))
+      if (base !== null && readText(address) !== null) held[address] = base.rev
+    }
     const answer = await server.list(held)
     switch (answer.kind) {
       case 'ok':
         return { kind: 'list', list: filledIn(answer.stores) }
       case 'offline':
-        return { kind: 'offline' }
+        return { kind: 'unreachable' }
       case 'broken':
-        return { kind: logBroken(answer) }
+        if (connection.kind !== 'broken') logBroken(answer)
+        return { kind: 'broken' }
     }
   }
 
@@ -218,15 +281,34 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
 
   const takeReport = (address: StoreAddress) => `${address}:take` as const
 
-  function take(address: StoreAddress, local: string | null, server: Stored): boolean {
-    if (local !== server.doc) {
-      const unsent = local !== null && !isSyncedText(synced, address, meta.revs[address], local)
+  function take(address: StoreAddress, local: string | null, copy: Stored): boolean {
+    if (local !== copy.doc) {
+      const unsent = local !== null && !isSyncedText(baseOf(stateOf(address)), local)
       if (unsent && !preserveCopy(storage, address, local, 'unsynced')) return false
-      if (!saveItem(warning, storage, address, server.doc, takeReport(address))) return false
+      if (!saveItem(warning, storage, address, copy.doc, takeReport(address))) return false
     }
-    inStep(address, server.rev, server.doc)
-    unpend(address)
+    apply(address, { kind: 'took', base: { rev: copy.rev, hash: hashText(copy.doc) } })
     return true
+  }
+
+  function takeServerCopies(list: StoreList, when: TakeWhen) {
+    for (const address of STORE_ADDRESSES) {
+      const read = readOrReport(address)
+      if (read.kind === 'unread') continue
+      const local = read.text
+      const copy = list[address]
+      if (local !== null && isPending(stateOf(address))) continue
+      if (copy && local !== copy.doc && when === 'pageOpen') {
+        apply(address, { kind: 'serverAhead' })
+      } else if (copy) {
+        if (!take(address, local, copy)) {
+          apply(address, { kind: 'noRoomToTake' })
+          warning.reportSave(takeReport(address), false)
+        }
+      } else if (local !== null) {
+        apply(address, { kind: 'serverLacks' })
+      }
+    }
   }
 
   const fetching = fetchRemote().catch((error: unknown) => {
@@ -235,32 +317,17 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
   })
   for (const address of STORE_ADDRESSES) {
     const local = readText(address)
-    if (local !== null && !meta.pending.includes(address) && changedSince(synced, address, meta.revs[address], local)) meta.pending = [...meta.pending, address]
+    if (local !== null && changedSince(baseOf(stateOf(address)), local)) apply(address, { kind: 'edited' })
   }
   const fetched = await fetching
   if (fetched?.kind === 'list') {
-    const remote = fetched.list
-    for (const address of STORE_ADDRESSES) {
-      const read = readOrReport(address)
-      if (read.kind === 'unread') continue
-      const local = read.text
-      const server = remote[address]
-      if (local !== null && meta.pending.includes(address)) continue
-      if (server) {
-        if (!take(address, local, server)) {
-          conflicts.add(address)
-          warning.reportSave(takeReport(address), false)
-        }
-      } else if (local !== null) {
-        forget(address)
-        meta.pending = [...meta.pending, address]
-      }
-    }
-    if (conflicts.size > 0) setStatus('conflict')
+    takeServerCopies(fetched.list, 'opening')
+    reach('listed')
   } else if (fetched) {
-    setStatus(fetched.kind)
+    reach(fetched.kind)
   }
   saveMeta()
+  settle()
   if (fetched?.kind === 'list') await flush()
 
   return {
@@ -288,11 +355,9 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
     },
     flush,
     dropConflicts() {
-      for (const address of conflicts) {
-        unpend(address)
-        forget(address)
-      }
+      for (const address of STORE_ADDRESSES) apply(address, { kind: 'dropped' })
       saveMeta()
+      settle()
     },
   }
 }

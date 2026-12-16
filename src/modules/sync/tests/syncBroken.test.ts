@@ -37,7 +37,7 @@ describe('startSync when the server answers with an error', () => {
   it('asks again at the slower broken pace, and connects once the server answers', async () => {
     const server = memoryStoreServer({ [PLANS]: { doc: '"p"', rev: 1 } })
     server.broken = true
-    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...TIMINGS })
+    const sync = await startSync({ storage: memoryStorage({ [PLANS]: '"p"' }), warning: createStorageWarning(), server, ...TIMINGS })
     server.broken = false
     await vi.advanceTimersByTimeAsync(1000)
     expect(sync.status()).toBe('broken')

@@ -236,7 +236,7 @@ describe('startSync', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('after a failed start, retries until the server answers, then says connected', async () => {
+  it('after a start the server did not answer, retries until it answers, then asks for a reload instead of refreshing a store under the page', async () => {
     const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
     server.down = true
     const storage = memoryStorage({})
@@ -246,7 +246,7 @@ describe('startSync', () => {
     sync.subscribe(() => seen.push(sync.status()))
     server.down = false
     await vi.advanceTimersByTimeAsync(1000)
-    expect(seen).toEqual(['connected'])
+    expect(seen).toEqual(['conflict'])
     expect(storage.data[EXERCISES]).toBeUndefined()
     expect(vi.getTimerCount()).toBe(0)
   })

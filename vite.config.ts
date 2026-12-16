@@ -10,7 +10,7 @@ import { asHandler } from './server/json.ts'
 import { precompressAssets } from './server/precompress.ts'
 import { CROSS_ORIGIN_ISOLATION } from './server/static.ts'
 import { MAX_BODY_BYTES, openStores } from './server/storeApi.ts'
-import { themeKeyHtml } from './server/themeKeyHtml.ts'
+import { deviceKeysHtml } from './server/deviceKeysHtml.ts'
 import type { Stores } from './server/storeApi.ts'
 import { USER_DEV_PORT } from './server/userDevPort.ts'
 
@@ -29,7 +29,7 @@ function storeApi({ test, db, feedback }: ServerConfig): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), themeKeyHtml(), fontPreloadHtml(), chunkPreloadHtml(), precompressAssets(), storeApi(serverConfig(process.env))],
+  plugins: [react(), deviceKeysHtml(), fontPreloadHtml(), chunkPreloadHtml(), precompressAssets(), storeApi(serverConfig(process.env))],
   server: { port: USER_DEV_PORT, strictPort: true, headers: CROSS_ORIGIN_ISOLATION },
   preview: { headers: CROSS_ORIGIN_ISOLATION },
   optimizeDeps: { include: ['@huggingface/transformers'] },

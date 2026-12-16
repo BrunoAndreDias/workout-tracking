@@ -20,7 +20,7 @@ This directory is the maintained source for verifying what a user can do in Trei
 - The app renders only after it has fetched the server's stores, after the page's `load` event. After a reload use `reloadApp(page)` from `e2e/_driver.mjs`, or a locator that waits, before `.count()`.
 - Don't plant a document with a raw `localStorage.setItem` from the page: write it on the server with `putStore(page, APP_URL, '<store>', doc)` from `e2e/_driver.mjs` (`<store>` is a `STORE_ADDRESS` name such as `workoutPlans`), then reload. What a reload does to a raw write is in [sync-reload.md](sync-reload.md).
 - Build the state under test through the UI (`createWorkoutPlan`, `addExercise` and the other flows in `e2e/_driver.mjs`), never by writing localStorage. Setup that is not under test may be planted with `seedStored(page, APP_URL, state)` before the first load.
-- Switch Treino's tabs with `app.workoutTab('Registo' | 'Plano de treino' | 'Material')`, which first taps `Treino` in the `Secções` bar when `Início` is showing, and waits until the tab is current. Treino's hash is `#treino[/YYYY-MM-DD]`; `#inicio`, a bare URL and any other hash, such as the old `#relogio`, open `Início`. The tab is not in the hash.
+- Switch Treino's tabs with `app.workoutTab('Registo' | 'Plano de treino' | 'Material')`, which below 900 px first taps `Treino` in the `Secções` bar when `Início` is showing, then the tab; from 900 px (the default 1280 px desktop) it clicks the item in the `Secções` sidebar. It waits until the tab is current. Treino's hash is `#treino[/YYYY-MM-DD]`; `#inicio`, a bare URL and any other hash, such as the old `#relogio`, open `Início`. The tab is not in the hash.
 - `locator.count()` and `textContent()` on a locator that has not rendered yet do not wait: after a click that opens a panel or a notice, `await locator.waitFor()` first.
 - Two `role=alert` lines can be up at once: the storage-full line and a sync or backup error. Scope an alert to its region or `.filter({ hasText })` it.
 - Numbers group thousands with U+202F, a narrow no-break space. Compare text after `.replace(/\s/g, ' ')`, or strip whitespace.
@@ -44,7 +44,7 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 
 ## Features
 
-- [Início](./home.md): the home page a bare URL opens, with `Hoje`, `Esta semana`, `Último treino` and `Plano ativo`, and the `Secções` bottom bar that switches between `Início` and `Treino`.
+- [Início](./home.md): the home page a bare URL opens, with `Hoje`, `Esta semana`, `Último treino` and `Plano ativo`, and the `Secções` bottom bar that switches between `Início` and `Treino`, or from 900 px the sidebar that folds into a rail.
 - [Workouts](./workouts.md): the `Treino` view, with Workout Plans made of a Training Split and Training Blocks, the exercise catalog, the session logger per date with suggested sets ticked with a check button, the end-of-session feel, and After-effects on the sessions of the last three days.
 - [Rest bar](./rest-timer.md): the `Descanso` bar a ticked set starts at the bottom of `Registo`, its length from the Exercise's Role, `−15`, `+15`, `Saltar`, and `Vai!` at zero.
 - [Definições](./settings.md): the ⚙ button beside the theme toggle in the top bar and its panel, with the Rest length of each Role, `Alterado` and `Repor`, kept in the Settings Store.
@@ -58,7 +58,7 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 - [Backup](./backup.md): export all data to a JSON file, import it with merge or replace, and reject corrupt files.
 - [Server store](./sync.md): the stores on disk, a second browser on the same server, the offline line, the broken line, the conflict line with `Recarregar`, the refused line, the storage-full line, the unread line, the read-only app of a browser that blocks its storage, and the upload of a browser's data to an empty server.
 - [Dictation](./dictation.md): the mic button on the exercise, workout and After-effect notes, on-device Whisper small, with the status line and the appended text.
-- [Feedback](./feedback.md): `Enviar feedback`, a round button floating bottom-right above the bottom bar, on `Início` and every Treino tab, which files a GitHub issue labelled `agent:explore` through `gh` under `npm run dev` and `npm run serve`, and is absent under `WORKOUT_TEST=1`.
+- [Feedback](./feedback.md): `Enviar feedback`, a round button floating bottom-right above the bottom bar (from 900 px, above the bottom of the window), on `Início` and every Treino tab, which files a GitHub issue labelled `agent:explore` through `gh` under `npm run dev` and `npm run serve`, and is absent under `WORKOUT_TEST=1`.
 - [Crash page](./crash.md): what shows instead of a blank page when the app fails to start or a render throws, with `Exportar dados` read straight from the browser and `Recarregar`.
 - [Theme](./theme.md): the light, dark and floresta toggle in the top bar of `Início` and `Treino`.
 - [Home screen app](./pwa.md): the manifest, the icons and the head tags that let the iPhone add the app to its home screen.

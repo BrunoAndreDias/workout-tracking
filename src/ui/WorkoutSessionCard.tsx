@@ -4,7 +4,7 @@ import { isExerciseId, newId } from '../domain/ids.ts'
 import { decimalText, MAX_TYPED, rangeText } from '../domain/numbers.ts'
 import type { WorkoutSessionId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
-import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
+import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { describeSession, foldOf, foldsAfter, NO_FOLDS } from '../modules/workout-session/sessionCard.ts'
 import type { CardFolds, ExerciseFold, ExerciseRow, FoldEvent } from '../modules/workout-session/sessionCard.ts'
 import { AddChoice } from './AddChoice.tsx'
@@ -24,18 +24,18 @@ import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   session: WorkoutSession
-  day: WorkoutDay | undefined
+  plans: readonly WorkoutPlan[]
   light: boolean
   title: string
 }
 
-export function WorkoutSessionCard({ session, day, light, title }: Props) {
+export function WorkoutSessionCard({ session, plans, light, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const [folds, setFolds] = useState<CardFolds>(NO_FOLDS)
   const readOnly = useReadOnly()
   const nameOf = knownNames(exercises)
-  const { rows, tally } = describeSession(session, day, light, nameOf)
+  const { rows, tally } = describeSession(session, plans, light, nameOf)
   const { done, total, cardioMinutes, muscles } = tally
   const sessionId = session.id
   return (

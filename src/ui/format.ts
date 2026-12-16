@@ -1,7 +1,7 @@
 import { daysBetween, weekdayOf } from '../domain/dates.ts'
 import { ratingWord } from '../domain/rating.ts'
 import { equipmentLabel } from '../modules/equipment/equipment.ts'
-import { dayNameOf } from '../modules/workout-session/keptPlan.ts'
+import { dayNameOf, originOf } from '../modules/workout-session/keptPlan.ts'
 import type { EquipmentId, EquipmentState } from '../modules/equipment/equipment.ts'
 import type { TimedNote } from '../domain/notes.ts'
 import type { IsoDate, LocalDateTime } from '../domain/types.ts'
@@ -32,8 +32,9 @@ export const describeBackup = ({ workoutPlans, workoutSessions, equipment }: App
   ].join(', ')
 
 export function sessionTitle(session: WorkoutSession, plans: readonly WorkoutPlan[]): string {
-  if (session.workoutDayId === null) return 'Treino livre'
-  return dayNameOf(session, plans) ?? 'Dia de treino eliminado'
+  const origin = originOf(session, plans)
+  if (origin.kind === 'free') return 'Treino livre'
+  return dayNameOf(origin) ?? 'Dia de treino eliminado'
 }
 
 export const formatEndFeel = (session: WorkoutSession): string | null =>

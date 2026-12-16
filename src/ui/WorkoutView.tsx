@@ -3,7 +3,7 @@ import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
 import { daysOf } from '../domain/splits.ts'
-import { findDay, knownNames } from '../domain/workouts.ts'
+import { knownNames } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange, BlockState } from '../modules/block-state/index.ts'
 import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
@@ -90,9 +90,8 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
 
             <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
               {sessions.map((s) => {
-                const day = s.workoutDayId === null ? undefined : findDay(state.plans, s.workoutDayId)
                 const light = now?.light === true && days.some((d) => d.id === s.workoutDayId)
-                return <WorkoutSessionCard key={s.id} session={s} day={day} light={light} title={sessionTitle(s, state.plans)} />
+                return <WorkoutSessionCard key={s.id} session={s} plans={state.plans} light={light} title={sessionTitle(s, state.plans)} />
               })}
             </WorkoutStoreContext>
 

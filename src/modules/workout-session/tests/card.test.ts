@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { date, done, note, PEITO, pending, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import type { SessionCardio, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
-import { describeSession, finishedAfterTick } from '../sessionCard.ts'
-import type { CardRow, ExerciseRow } from '../sessionCard.ts'
+import { describeSession, foldOf, foldsAfter, NO_FOLDS } from '../sessionCard.ts'
+import type { CardFolds, CardRow, ExerciseFold, ExerciseRow } from '../sessionCard.ts'
 import { log, S1 } from './sessionFixtures.ts'
 
 const NAMES = new Map<ExerciseId, string>([
@@ -143,25 +143,96 @@ describe('ticking reads the same rule as the card', () => {
   })
 })
 
-describe('the Exercise just finished', () => {
+describe('the fold of an Exercise on the card', () => {
   const two = on([
     { exerciseId: SUPINO, sets: [done(8, 60), pending(8, 60)] },
-    { exerciseId: REMO, sets: [pending(10, 40), pending(null, 40)] },
+    { exerciseId: REMO, sets: [pending(10, 40), pending(10, 40)] },
   ])
-  const rows = card(two).rows
 
-  it('is the one whose last pending set is ticked', () => {
-    expect(finishedAfterTick(null, lift(rows, SUPINO), 1)).toBe(SUPINO)
+  function sessionCard(start: WorkoutSession) {
+    let current = start
+    let folds: CardFolds = NO_FOLDS
+    const row = (exerciseId: ExerciseId) => lift(card(current).rows, exerciseId)
+    return {
+      tick(exerciseId: ExerciseId, index: number) {
+        const before = row(exerciseId)
+        folds = foldsAfter(folds, { type: 'tick', lift: before, index })
+        current = log(current, [{ type: 'setSetDone', sessionId: S1, exerciseId, index, done: !before.sets[index]?.done }])
+      },
+      reopen(exerciseId: ExerciseId) {
+        folds = foldsAfter(folds, { type: 'reopen', exerciseId })
+      },
+      close(exerciseId: ExerciseId) {
+        folds = foldsAfter(folds, { type: 'close', exerciseId })
+      },
+      fold: (exerciseId: ExerciseId): ExerciseFold => foldOf(folds, row(exerciseId)),
+    }
+  }
+
+  it('is in progress while a set is not done, and folded when every set is done and nothing holds it open', () => {
+    const view = sessionCard(on([{ exerciseId: SUPINO, sets: [done(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40)] }]))
+    expect([view.fold(SUPINO), view.fold(REMO)]).toEqual(['folded', 'inProgress'])
   })
 
-  it('stays so until a set of another Exercise is ticked', () => {
-    expect(finishedAfterTick(SUPINO, lift(rows, REMO), 0)).toBeNull()
-    const ticked = card(log(two, [{ type: 'setSetDone', sessionId: S1, exerciseId: SUPINO, index: 1, done: true }])).rows
-    expect(finishedAfterTick(SUPINO, lift(ticked, SUPINO), 1)).toBe(SUPINO)
+  it('ticking the last set leaves the Exercise just finished, until a set of another Exercise is ticked', () => {
+    const view = sessionCard(two)
+    view.tick(SUPINO, 1)
+    expect(view.fold(SUPINO)).toBe('justFinished')
+    view.tick(REMO, 0)
+    expect(view.fold(SUPINO)).toBe('folded')
+  })
+
+  it('finishing another Exercise folds the one just finished', () => {
+    const view = sessionCard(two)
+    view.tick(SUPINO, 1)
+    view.tick(REMO, 0)
+    view.tick(REMO, 1)
+    expect([view.fold(SUPINO), view.fold(REMO)]).toEqual(['folded', 'justFinished'])
+  })
+
+  it('Fechar folds the Exercise just finished', () => {
+    const view = sessionCard(two)
+    view.tick(SUPINO, 1)
+    view.close(SUPINO)
+    expect(view.fold(SUPINO)).toBe('folded')
+  })
+
+  it('a reopened Exercise stays open when another is ticked, until Fechar', () => {
+    const view = sessionCard(two)
+    view.tick(SUPINO, 1)
+    view.close(SUPINO)
+    view.reopen(SUPINO)
+    view.tick(REMO, 0)
+    expect(view.fold(SUPINO)).toBe('heldOpen')
+    view.close(SUPINO)
+    expect(view.fold(SUPINO)).toBe('folded')
+  })
+
+  it('a reopened Exercise finished again is just finished, and folds when another Exercise is ticked', () => {
+    const view = sessionCard(two)
+    view.tick(SUPINO, 1)
+    view.close(SUPINO)
+    view.reopen(SUPINO)
+    view.tick(SUPINO, 1)
+    expect(view.fold(SUPINO)).toBe('inProgress')
+    view.tick(SUPINO, 1)
+    expect(view.fold(SUPINO)).toBe('justFinished')
+    view.tick(REMO, 0)
+    expect(view.fold(SUPINO)).toBe('folded')
+  })
+
+  it('unticking a set of another Exercise leaves the one just finished open', () => {
+    const view = sessionCard(on([{ exerciseId: SUPINO, sets: [pending(8, 60)] }, { exerciseId: REMO, sets: [done(10, 40), pending(10, 40)] }]))
+    view.tick(SUPINO, 0)
+    view.tick(REMO, 0)
+    expect(view.fold(SUPINO)).toBe('justFinished')
   })
 
   it('a tick that cannot land changes nothing', () => {
-    expect(finishedAfterTick(SUPINO, lift(rows, REMO), 1)).toBe(SUPINO)
+    const view = sessionCard(on([{ exerciseId: SUPINO, sets: [pending(8, 60)] }, { exerciseId: REMO, sets: [pending(null, 40)] }]))
+    view.tick(SUPINO, 0)
+    view.tick(REMO, 0)
+    expect(view.fold(SUPINO)).toBe('justFinished')
   })
 })
 

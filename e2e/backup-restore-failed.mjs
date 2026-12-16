@@ -4,7 +4,7 @@ import { addGym, allowWrites, appUrl, assert, createWorkoutPlan, openFresh, open
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })

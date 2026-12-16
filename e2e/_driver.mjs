@@ -243,6 +243,8 @@ export async function createWorkoutPlan(page, { name, days }) {
 }
 
 export async function openWorkoutTab(page, name) {
+  const workout = page.getByRole('navigation', { name: 'Secções' }).getByRole('button', { name: 'Treino', exact: true })
+  if ((await workout.getAttribute('aria-current')) !== 'page') await workout.click()
   const tab = page.getByRole('navigation', { name: 'Treino' }).getByRole('button', { name, exact: true })
   await tab.click()
   await tab.and(page.locator('[aria-current="page"]')).waitFor()

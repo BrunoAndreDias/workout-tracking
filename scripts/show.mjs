@@ -21,7 +21,7 @@ export async function showApp({ from, dir, port, open }) {
   const server = await startTestServer({ cwd: process.cwd(), port, mode: 'vite', dir, detach: true, fakeGh: false, timeoutMs: START_TIMEOUT_MS })
   writeFileSync(join(dir, 'server.pid'), `${server.pid}\n`)
   writeFileSync(join(dir, 'server.port'), `${new URL(server.url).port}\n`)
-  const url = `${server.url}#treino`
+  const url = server.url
   if (open && process.platform === 'darwin') execFileSync('open', [url])
   return url
 }

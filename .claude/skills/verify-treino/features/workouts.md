@@ -1,10 +1,10 @@
 # Workouts (Treino)
 
-The `Treino` view is the user's workout log. It opens on three tabs in a `nav` named `Treino`, with the theme toggle at the end of that row: `Registo` logs the sessions of one date, and `Plano de treino` holds the user's Workout Plans, and `Material` holds the Locais and each Exercise's material (see [equipment](./equipment.md)). A plan is a Training Split, 3 days (`Upper`, `Lower`, `Full body`) or 4 (`Upper A`, `Lower A`, `Upper B`, `Lower B`), made of Training Blocks that each have those days. A new plan comes filled from the split's template with English catalog exercises (ported from just-workout); the user swaps, adds and removes them. Starting a session fills each set with a suggested target (double progression from last time), and one tap on the check marks a set done as shown.
+The `Treino` view is the user's workout log. Under its title `Treino` it has three tabs in a `nav` named `Treino`, pinned at the top of the screen once the title scrolls away: `Registo` logs the sessions of one date, and `Plano de treino` holds the user's Workout Plans, and `Material` holds the Locais and each Exercise's material (see [equipment](./equipment.md)). A plan is a Training Split, 3 days (`Upper`, `Lower`, `Full body`) or 4 (`Upper A`, `Lower A`, `Upper B`, `Lower B`), made of Training Blocks that each have those days. A new plan comes filled from the split's template with English catalog exercises (ported from just-workout); the user swaps, adds and removes them. Starting a session fills each set with a suggested target (double progression from last time), and one tap on the check marks a set done as shown.
 
 ## Sub-features
 
-- `workout-open` opens the view on a bare URL or `#treino`, on today. `#treino/YYYY-MM-DD` opens that date.
+- `workout-open` opens the view on `#treino`, or `Treino` in the `Secções` bottom bar, on today. `#treino/YYYY-MM-DD` opens that date. Going to `Início` and back keeps the tab and the date.
 - `workout-plan-create`, `workout-plan-rename`, `workout-day` and `workout-planned` are in [Workout Plans](./plans.md).
 - `workout-blocks`, `workout-block-edit`, `workout-block-notice` and `workout-runs` are in [Training Blocks](./blocks.md).
 - `workout-day-add`, `workout-planned-cardio` and `workout-session-cardio` are the `Adicionar` choice of `Exercício` or `Cardio` and the Cardio of a Workout Day and of a session: see [Cardio](./cardio.md).
@@ -26,7 +26,7 @@ The `Treino` view is the user's workout log. It opens on three tabs in a `nav` n
 
 ## How to get to it (user POV)
 
-- Opening the app, on a bare URL or `#treino`.
+- `Treino` in the `Secções` bottom bar, `Abrir o registo` on `Início`, or `#treino`.
 
 ## Driving it with session.mjs
 

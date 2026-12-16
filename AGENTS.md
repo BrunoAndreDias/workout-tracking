@@ -22,5 +22,5 @@ These are the rules no check enforces. When the user corrects a mistake, fix it 
 |---|---|
 | Tests and agents never write to the user's database. To show the user a change, run `npm run show` in the worktree: it copies the database read-only and opens the app on the copy, on a free port. Never start `npm run dev`, which is the user's own server on port 5180 and their real data. Stop `show` with verify-treino's `cleanup.sh <RUN_DIR>`. | The test servers refuse the real database; `npm run dev` is the user's and must keep it. |
 | A behaviour change updates the verify-treino feature map (`.claude/skills/verify-treino/features/`) and any `GLOSSARY.md` line that describes it. | Judging which line describes a change. |
-| Don't change settled product decisions without asking: Treino as home, with its `Registo`, `Plano de treino` and `Material` tabs; no Apple Watch or Health data; Portuguese UI. | Judgment. |
+| Don't change settled product decisions without asking: Início and Treino in a bottom bar; Treino with its `Registo`, `Plano de treino` and `Material` tabs; no Apple Watch or Health data; Portuguese UI. | Judgment. |
 | In a new worktree, run `scripts/link-node-modules.sh` before any npm script. | The hooks and `npm run ship` run it, but a script run by hand before them does not. |

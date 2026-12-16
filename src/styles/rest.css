@@ -1,5 +1,5 @@
 /* Rest bar. Fixed beside the feedback button, so it stays in view while the log scrolls. */
-.rest-bar { position: fixed; z-index: 40; left: var(--fab-inset); right: calc(var(--fab-inset) * 2 + var(--fab-size)); bottom: var(--fab-inset); max-width: 640px; min-height: 64px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-raised); }
+.rest-bar { position: fixed; z-index: 40; left: var(--fab-inset); right: calc(var(--fab-inset) * 2 + var(--fab-size)); bottom: calc(var(--nav-h) + var(--fab-inset)); max-width: 640px; min-height: 64px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-raised); }
 .rest-bar.rest-idle { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; }
 .rest-bar.rest-ended { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .rest-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -13,7 +13,7 @@
 .rest-btn:hover { background: var(--accent-tint); }
 .rest-ended .rest-btn { color: inherit; }
 .rest-ended .rest-btn:hover { background: var(--accent-dark); }
-.page:has(.rest-bar:not(.rest-idle)) .sync-lines { bottom: calc(var(--fab-inset) + 64px + 12px); }
+.page:has(.rest-bar:not(.rest-idle)) .sync-lines { bottom: calc(var(--nav-h) + var(--fab-inset) + 64px + 12px); }
 
 /* Definições panel. */
 .settings-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; }

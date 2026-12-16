@@ -6,7 +6,7 @@ const URL = await appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [/Error: export test/, /Backup could not read the file/], today: null })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 
 const data = page.getByRole('region', { name: 'Dados' })
 const mealApp = `${SHOTS}/backup-meal-app.json`
@@ -133,7 +133,7 @@ await loadApp(page, `${URL}#treino/2026-05-01`)
 assert(await page.getByRole('heading', { name: 'Upper' }).count() > 0, 'a dated hash opens the imported session')
 await page.screenshot({ path: `${SHOTS}/backup-import-session.png`, fullPage: true })
 
-await loadApp(page, URL)
+await loadApp(page, URL + '#treino')
 await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ version: 99, plans: [] })), STORE_ADDRESS.workoutPlans)
 const { file: exported } = await exportBackupFile(page, data)
 const skipped = data.getByRole('alert')

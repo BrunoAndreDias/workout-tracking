@@ -60,21 +60,22 @@ assert(await item('Plano de treino').getAttribute('aria-current') === 'page', 'c
 const LINE = ['.side-fold', ...DESTINATIONS.map(({ name }) => `.side-item[aria-label="${name}"] svg`), '.side-foot .settings-toggle', '.side-foot .theme-toggle']
 const centres = () => page.evaluate((selectors) => selectors.map((s) => {
   const r = document.querySelector(s).getBoundingClientRect()
-  return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]
+  return [r.x + r.width / 2, r.y + r.height / 2]
 }), LINE)
+const sameLine = (a, b) => a.every(([x, y], i) => Math.abs(x - b[i][0]) <= 0.1 && Math.abs(y - b[i][1]) <= 0.1)
 assert(await fold.getAttribute('aria-expanded') === 'true' && await fold.getAttribute('aria-label') === 'Recolher a barra lateral', 'at 1280 px the sidebar starts open, its fold button named Recolher a barra lateral')
 assert(await width(sidebar) === 232 && await brand.isVisible(), 'it is 232 px wide and shows the logo')
 const open = await centres()
-assert(open.every(([x]) => x === 44), 'the fold button, the four icons, Definições and the theme toggle sit on one vertical line')
+assert(open.every(([x]) => Math.abs(x - 44) <= 0.1), 'the fold button, the four icons, Definições and the theme toggle sit on one vertical line')
 await page.screenshot({ path: `${SHOTS}/desktop-nav-open.png` })
 await fold.click()
 assert(await fold.getAttribute('aria-expanded') === 'false' && await fold.getAttribute('aria-label') === 'Expandir a barra lateral', 'folded, the button is named Expandir a barra lateral')
 assert(await width(sidebar) === 88 && !(await brand.isVisible()), 'the rail is 88 px wide and hides the logo')
-assert(JSON.stringify(await centres()) === JSON.stringify(open), 'and nothing on the line moves')
+assert(sameLine(await centres(), open), 'and nothing on the line moves')
 assert((await sections.getByRole('button').allInnerTexts()).join() === 'Início,Registo,Plano,Material', 'the rail shows the short labels')
 await page.screenshot({ path: `${SHOTS}/desktop-nav-folded.png` })
 await fold.click()
-assert(await width(sidebar) === 232 && JSON.stringify(await centres()) === JSON.stringify(open), 'unfolded, it is open again with the same line')
+assert(await width(sidebar) === 232 && sameLine(await centres(), open), 'unfolded, it is open again with the same line')
 
 await item('Registo').click()
 await page.getByRole('button', { name: 'Começar Upper' }).click()

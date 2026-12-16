@@ -1,29 +1,23 @@
-import type { EquipmentState } from '../../equipment/equipment.ts'
 import { changeEquipment, EQUIPMENT_UNCHANGED, isNameTaken } from '../../equipment/equipmentChange.ts'
 import type { EquipmentAction, EquipmentChanged } from '../../equipment/equipmentChange.ts'
 import { DONE, fail, succeed } from '../../../domain/outcome.ts'
 import type { Outcome } from '../../../domain/outcome.ts'
-import type { WorkoutState } from '../../../domain/workouts.ts'
 import { openRestRecord } from '../../rest-timer/restRecord.ts'
 import type { RestRecord } from '../../rest-timer/restRecord.ts'
 import { changeSettings } from '../../settings/settings.ts'
 import type { Settings, SettingsChange } from '../../settings/settings.ts'
 import { createStorageSession } from '../../storage/session.ts'
-import type { AppData, ApplyMode, Exported, StorageSession, StoreName } from '../../storage/session.ts'
+import type { AppData, ApplyMode, Exported, StorageSession } from '../../storage/session.ts'
 import type { BrowserStorage } from '../../storage/storageText.ts'
 import type { StorageWarningReporter } from '../../storage/warning.ts'
 import type { StoreAccess } from '../../sync/sync.ts'
 import { IMPORT_READ_ONLY, NOTHING_TO_EXPORT, NOTHING_TO_EXPORT_AFTER_ERROR } from './messages.ts'
 import { openAccess } from './open.ts'
+import { nextSaveState, storesDue } from './saveState.ts'
+import type { PageView, SaveState } from './saveState.ts'
 import { workoutReducer } from './workouts.ts'
 import type { WorkoutAction } from './workouts.ts'
 import type { Browser } from './open.ts'
-
-interface PageView {
-  readonly workouts: WorkoutState
-  readonly equipment: EquipmentState
-  readonly settings: Settings
-}
 
 interface Allows {
   readonly change: boolean
@@ -85,16 +79,22 @@ function settingsAfter(settings: Settings, change: SettingsChange): Settings {
   }
 }
 
+const dataOf = ({ workouts, equipment, settings }: PageView): AppData => ({
+  exercises: workouts.exercises,
+  workoutPlans: { plans: workouts.plans, activePlanId: workouts.activePlanId },
+  workoutSessions: workouts.sessions,
+  equipment,
+  settings,
+})
+
 const SWITCHES_IN_READ_ONLY: ReadonlySet<string> = new Set<WorkoutAction['type'] | EquipmentAction['type']>(['activatePlan', 'setActiveGym'])
 
 export async function openPageData(browser: Browser, warning: StorageWarningReporter): Promise<PageData> {
-  let unsaved = false
-  let unsavedStores: ReadonlySet<StoreName> = new Set()
+  let saving: SaveState = { kind: 'clean' }
   const saveNow = () => {
-    if (!unsaved) return
-    unsaved = false
-    unsavedStores = saveChanged(saved, view, unsavedStores)
-    saved = view
+    const due = storesDue(saving, view)
+    if (due === null) return
+    saving = nextSaveState(saving, { kind: 'saved', unsaved: new Set(session.saveStores(dataOf(view), due)) })
   }
   browser.window.addEventListener('pagehide', saveNow)
   browser.document.addEventListener('visibilitychange', saveNow)
@@ -104,24 +104,10 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
   const opened = session.openAll()
   const { exercises, workoutPlans, workoutSessions, equipment, settings } = opened.data
   let view: PageView = { workouts: { exercises, ...workoutPlans, sessions: workoutSessions }, equipment, settings }
-  let saved = view
-  unsavedStores = new Set(opened.unsaved)
   const rules = rulesFor(access)
   const allows: Allows = { change: rules.change, export: rules.exporting.ok, import: rules.import }
+  saving = nextSaveState(saving, { kind: 'opened', mayChange: allows.change, unsaved: new Set(opened.unsaved) })
   const listeners = new Set<() => void>()
-
-  function saveChanged(from: PageView, to: PageView, retry: ReadonlySet<StoreName>): ReadonlySet<StoreName> {
-    const was = from.workouts
-    const { workouts } = to
-    const changed = new Set(retry)
-    if (workouts.exercises !== was.exercises) changed.add('exercises')
-    if (workouts.plans !== was.plans || workouts.activePlanId !== was.activePlanId) changed.add('workoutPlans')
-    if (workouts.sessions !== was.sessions) changed.add('workoutSessions')
-    if (to.equipment !== from.equipment) changed.add('equipment')
-    if (to.settings !== from.settings) changed.add('settings')
-    const data: AppData = { exercises: workouts.exercises, workoutPlans: { plans: workouts.plans, activePlanId: workouts.activePlanId }, workoutSessions: workouts.sessions, equipment: to.equipment, settings: to.settings }
-    return new Set(session.saveStores(data, changed))
-  }
 
   const mayApply = (action: { readonly type: string }) => allows.change || SWITCHES_IN_READ_ONLY.has(action.type)
 
@@ -132,11 +118,10 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
 
   function show(next: PageView): void {
     if (next.workouts === view.workouts && next.equipment === view.equipment && next.settings === view.settings) return
+    const was = saving
+    saving = nextSaveState(saving, { kind: 'changed', before: view })
     view = next
-    if (allows.change && !unsaved) {
-      unsaved = true
-      browser.afterPaint(saveNow)
-    }
+    if (saving.kind === 'scheduled' && was.kind !== 'scheduled') browser.afterPaint(saveNow)
     for (const listener of listeners) listener()
   }
 

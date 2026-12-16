@@ -3,7 +3,7 @@ import { daysOf } from '../../../domain/splits.ts'
 import type { IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
 import { EMPTY_SET } from '../../../domain/workouts.ts'
 import type { PendingSet, SessionExercise, WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
-import { blockState } from '../../block-state/index.ts'
+import { blockState, startingSets } from '../../block-state/index.ts'
 import { startSuggestions } from '../../suggested-target/startSuggestions.ts'
 import { SESSION_RULES } from './rules.ts'
 import type { SessionRule } from './rules.ts'
@@ -27,10 +27,11 @@ function plannedSession(sessions: readonly WorkoutSession[], { day, light }: Blo
   const suggestions = startSuggestions(sessions, day, light, date)
   const exercises = day.exercises.map((p): SessionExercise => {
     const planned = { role: p.role, sets: p.sets, reps: p.reps }
+    const count = startingSets(p.sets, light)
     const s = suggestions.find((x) => x.exerciseId === p.exerciseId)
-    if (!s) return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(EMPTY_SET), planned }
+    if (!s) return { exerciseId: p.exerciseId, sets: Array(count).fill(EMPTY_SET), planned }
     const set: PendingSet = { done: false, kg: s.target.kg, reps: s.target.reps, rir: null }
-    return { exerciseId: p.exerciseId, sets: Array(p.sets).fill(set), target: s.target, reason: s.reason, planned }
+    return { exerciseId: p.exerciseId, sets: Array(count).fill(set), target: s.target, reason: s.reason, planned }
   })
   return { id, date, workoutDayId: day.id, dayName: day.name, exercises, ...(day.cardio && { cardio: cardioFromPlan(day.cardio) }) }
 }

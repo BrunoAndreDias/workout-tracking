@@ -3,11 +3,12 @@ import { parseWorkoutPlans } from '../plansDocument.ts'
 import { storedPlans } from './planFixtures.ts'
 import { readValue } from '../../../domain/workoutFixtures.ts'
 
+const V7_PLANS = 7
 const ROW = { exerciseId: 'e1', role: 'main', sets: 4, reps: { min: 6, max: 6 } }
 const RUN = { exerciseId: 'e1', weeks: 10, since: '2026-09-28' }
 const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises })
 const DAYS = [day('d1', [ROW]), day('d2'), day('d3')]
-const BLOCK = { id: 'b1', name: 'Bloco A', weeks: 2, light: true, days: DAYS, runs: [RUN] }
+const BLOCK = { id: 'b1', name: 'Bloco A', weeks: 2, lightEvery: 6, days: DAYS, runs: [RUN] }
 const PLAN = { id: 'p1', name: 'Força', split: 'ulf', blocks: [BLOCK], start: { blockId: 'b1', since: '2026-10-05' } }
 const plans = (...list: unknown[]) => storedPlans(list, 'p1')
 const withBlock = (block: object) => plans({ ...PLAN, blocks: [{ ...BLOCK, ...block }] })
@@ -51,7 +52,7 @@ describe('the plans document', () => {
     ['an exercise run since a bad date', withBlock({ runs: [{ ...RUN, since: '2026-02-30' }] })],
     ['an exercise run since a number', withBlock({ runs: [{ ...RUN, since: 20261005 }] })],
     ['an exercise run with no start', withBlock({ runs: [{ ...RUN, since: null }] })],
-    ['a block with no runs key', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, light: true, days: DAYS }] })],
+    ['a block with no runs key', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, lightEvery: 6, days: DAYS }] })],
     ['no run for a planned Exercise', withBlock({ runs: [] })],
     ['a run for an Exercise no day plans', withBlock({ runs: [RUN, { ...RUN, exerciseId: 'e2' }] })],
     ['two runs for one Exercise', withBlock({ runs: [RUN, { ...RUN, weeks: 4 }] })],
@@ -69,8 +70,14 @@ describe('the plans document', () => {
     ['one day id in two plans', plans(PLAN, { ...PLAN, id: 'p2', blocks: [{ ...BLOCK, id: 'b2' }], start: null })],
     ['0 weeks', withBlock({ weeks: 0 })],
     ['53 weeks', withBlock({ weeks: 53 })],
-    ['a block with no light key', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, days: DAYS, runs: [RUN] }] })],
-    ['a light that is not true or false', withBlock({ light: 'sim' })],
+    ['a block with no lightEvery key', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, days: DAYS, runs: [RUN] }] })],
+    ['a block with the old light key in place of lightEvery', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, light: true, days: DAYS, runs: [RUN] }] })],
+    ['light weeks every 0 weeks', withBlock({ lightEvery: 0 })],
+    ['light weeks every 53 weeks', withBlock({ lightEvery: 53 })],
+    ['light weeks every 2.5 weeks', withBlock({ lightEvery: 2.5 })],
+    ['light weeks every "6" weeks', withBlock({ lightEvery: '6' })],
+    ['a version 7 block with no light key', { ...plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, days: DAYS, runs: [RUN] }] }), version: V7_PLANS }],
+    ['a version 7 light that is not true or false', { ...plans({ ...PLAN, blocks: [{ ...BLOCK, lightEvery: undefined, light: 'sim' }] }), version: V7_PLANS }],
     ['a start on a block not in the plan', plans({ ...PLAN, start: { blockId: 'b9', since: '2026-10-05' } })],
     ['a start on a bad date', plans({ ...PLAN, start: { blockId: 'b1', since: '2026-02-30' } })],
     ['no start key', plans({ id: 'p1', name: 'Força', split: 'ulf', blocks: [BLOCK] })],
@@ -80,6 +87,22 @@ describe('the plans document', () => {
   })
 
 });
+
+describe('a block’s light weeks', () => {
+  it('reads off, every X weeks and every week', () => {
+    const read = (lightEvery: number | null) => readValue(parseWorkoutPlans(withBlock({ lightEvery }))).plans[0].blocks[0].lightEvery
+    expect([null, 1, 6, 52].map(read)).toEqual([null, 1, 6, 52])
+  })
+
+  it('reads a version 7 block saved light as light every week, and any other as off', () => {
+    const v7 = (light: boolean) => {
+      const { lightEvery: _dropped, ...block } = BLOCK
+      return { ...plans({ ...PLAN, blocks: [{ ...block, light }] }), version: V7_PLANS }
+    }
+    expect(readValue(parseWorkoutPlans(v7(true))).plans[0].blocks[0].lightEvery).toBe(1)
+    expect(readValue(parseWorkoutPlans(v7(false))).plans[0].blocks[0].lightEvery).toBe(null)
+  })
+})
 
 describe('a plan’s stored start', () => {
   it('reads a start on one of its blocks', () => {

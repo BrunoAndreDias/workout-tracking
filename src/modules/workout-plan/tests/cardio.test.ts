@@ -86,8 +86,9 @@ describe('a Workout Day’s planned Cardio in the plans document', () => {
   it('a version 5 plan loads unchanged, with no Cardio, ignoring a cardio key', () => {
     const v5 = stored(5)
     v5.plans[0].split = 'ppf'
+    v5.plans[0].blocks = v5.plans[0].blocks.map(({ lightEvery: _v8, ...b }: { lightEvery: unknown }) => ({ ...b, light: false }))
     const read = readValue(parseWorkoutPlans(v5))
-    expect(read).toEqual({ plans: created.plans, activePlanId: P })
+    expect(read).toEqual({ plans: created.plans.map((p) => ({ ...p, blocks: p.blocks.map((b) => ({ ...b, lightEvery: null })) })), activePlanId: P })
     expect(read?.plans[0].blocks[0].days[0]).not.toHaveProperty('cardio')
   })
 

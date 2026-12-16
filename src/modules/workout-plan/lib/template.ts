@@ -3,7 +3,7 @@ import type { CatalogId } from '../../../domain/catalogEntries.ts'
 import { catalogById } from '../../../domain/exerciseCatalog.ts'
 import { isWorkoutDayId } from '../../../domain/ids.ts'
 import { resolveExercise } from '../../../domain/names.ts'
-import { DEFAULT_BLOCK_WEEKS, DEFAULT_SETS, hasSplitDays, ROLE_REPS, ROLE_WEEKS, SPLITS } from '../../../domain/splits.ts'
+import { DEFAULT_BLOCK_WEEKS, DEFAULT_LIGHT_EVERY, DEFAULT_SETS, hasSplitDays, ROLE_REPS, ROLE_WEEKS, SPLITS } from '../../../domain/splits.ts'
 import type { DaySpec } from '../../../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId } from '../../../domain/types.ts'
 import type { BlockOf, Exercise, Split } from '../../../domain/workouts.ts'
@@ -40,5 +40,5 @@ export function templateBlock<S extends Split>(
   if (refused) return null
   if (!hasSplitDays(split, days)) throw new Error(`The ${split} template does not have its split's days`)
   const fresh = days.flatMap((d) => d.exercises.map((p) => ({ exerciseId: p.exerciseId, weeks: ROLE_WEEKS[p.role], since })))
-  return { block: syncRuns({ id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, light: false, days, runs: [] }, fresh), exercises: known }
+  return { block: syncRuns({ id: blockId, name, weeks: DEFAULT_BLOCK_WEEKS, lightEvery: DEFAULT_LIGHT_EVERY, days, runs: [] }, fresh), exercises: known }
 }

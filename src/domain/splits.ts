@@ -150,7 +150,9 @@ export const DEFAULT_SETS = 3
 
 export const LIGHT_RIR_EXTRA = 2
 
-export const DEFAULT_BLOCK_WEEKS = 8
+export const DEFAULT_BLOCK_WEEKS = 12
+
+export const DEFAULT_LIGHT_EVERY = 6
 
 export const splitForDayCount = (n: number): Split | null => SPLIT_IDS.find((s) => SPLITS[s].days.length === n) ?? null
 

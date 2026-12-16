@@ -31,9 +31,15 @@ interface Props {
   onTab: (tab: WorkoutTab) => void
 }
 
-function blockLine({ block, position, light }: BlockState): string {
+function lightWeekNote({ light, nextLight }: BlockState): string[] {
+  if (light) return ['semana leve']
+  return nextLight ? ['próxima semana leve'] : []
+}
+
+function blockLine(now: BlockState): string {
+  const { block, position } = now
   const week = position.kind === 'inBlock' ? [`semana ${position.week} de ${block.weeks}`] : []
-  return [block.name, ...week, ...(light ? ['leve'] : [])].join(' · ')
+  return [block.name, ...week, ...lightWeekNote(now)].join(' · ')
 }
 
 function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {

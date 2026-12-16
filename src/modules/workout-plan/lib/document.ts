@@ -11,9 +11,11 @@ import { brokenPlanRule } from './check.ts'
 import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
 import type { StoredRead } from '../../../domain/storedRead.ts'
 
-const PLAN_VERSIONS = [5, 6, 7] as const
+const PLAN_VERSIONS = [5, 6, 7, 8] as const
 
 export const UPPER_LOWER_SINCE = 7
+
+const LIGHT_EVERY_SINCE = 8
 
 export const WORKOUT_PLANS_SCHEMA_VERSION = latestVersion(PLAN_VERSIONS)
 
@@ -57,7 +59,7 @@ interface ReadBlock {
   readonly id: WorkoutBlockId
   readonly name: string
   readonly weeks: number
-  readonly light: boolean
+  readonly lightEvery: number | null
   readonly days: readonly WorkoutDay[]
   readonly runs: readonly ExerciseRun[]
 }
@@ -70,12 +72,19 @@ interface ReadPlan {
   readonly start: CycleStart | null
 }
 
+function parseLightEvery(raw: Record<string, unknown>, version: PlanVersion): number | null | undefined {
+  if (version >= LIGHT_EVERY_SINCE) return raw.lightEvery === null || isNumber(raw.lightEvery) ? raw.lightEvery : undefined
+  if (typeof raw.light !== 'boolean') return undefined
+  return raw.light ? 1 : null
+}
+
 function parseBlock(raw: unknown, version: PlanVersion): ReadBlock | null {
-  if (!isRecord(raw) || !isWorkoutBlockId(raw.id) || typeof raw.name !== 'string' || !isNumber(raw.weeks) || typeof raw.light !== 'boolean') return null
+  if (!isRecord(raw) || !isWorkoutBlockId(raw.id) || typeof raw.name !== 'string' || !isNumber(raw.weeks)) return null
+  const lightEvery = parseLightEvery(raw, version)
   const days = parseList(raw.days, (r) => parseDay(r, version))
   const runs = parseList(raw.runs, parseRun)
-  if (!days || !runs) return null
-  return { id: raw.id, name: raw.name, weeks: raw.weeks, light: raw.light, days: withDefaultNames(days, defaultDayName), runs }
+  if (lightEvery === undefined || !days || !runs) return null
+  return { id: raw.id, name: raw.name, weeks: raw.weeks, lightEvery, days: withDefaultNames(days, defaultDayName), runs }
 }
 
 function parseStart(raw: unknown): CycleStart | null | undefined {

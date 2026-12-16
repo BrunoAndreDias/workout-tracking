@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { stampIsFresh } from '../.sandcastle/agent-workflows/shared/check-stamp.ts'
 import { cliArgs, failUsage } from './cliArgs.ts'
 
@@ -34,6 +35,40 @@ function git(cwd: string, args: string[]): string {
   return result.out
 }
 
+function realPath(path: string): string | null {
+  try {
+    return realpathSync(path)
+  } catch {
+    return null
+  }
+}
+
+function readText(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+// scripts/link-node-modules.sh links a worktree's node_modules to the main checkout's. Those packages match
+// the main checkout's package-lock.json, so a worktree whose lock differs would run the check against the wrong ones.
+function stopOnBorrowedDependencies(cwd: string): void {
+  const modules = join(cwd, 'node_modules')
+  if (lstatSync(modules, { throwIfNoEntry: false })?.isSymbolicLink() !== true) return
+  const main = dirname(git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']))
+  const target = realPath(modules)
+  if (target === null || target !== realPath(join(main, 'node_modules'))) return
+  if (readText(join(cwd, 'package-lock.json')) === readText(join(main, 'package-lock.json'))) return
+  throw new ShipStop(
+    [
+      `This worktree's package-lock.json differs from the main checkout's (${main}), but its node_modules links to the main checkout's, so npm run check would run against the wrong packages. Nothing was pushed.`,
+      'Install the worktree its own packages: run rm node_modules (it removes only the link), then npm ci, in this worktree. Then run npm run ship again.',
+      'Do not run npm ci or npm install while node_modules is still the link: it would change the main checkout\'s packages.',
+    ].join('\n'),
+  )
+}
+
 export function ship(options: ShipOptions, steps: ShipSteps): string {
   const { cwd } = options
   const branch = run(cwd, 'git', ['symbolic-ref', '--short', '-q', 'HEAD']).out
@@ -58,6 +93,8 @@ export function ship(options: ShipOptions, steps: ShipSteps): string {
       throw new ShipStop(`Merging origin/main conflicts in:\n${conflicts}\nResolve them, run git add and git commit --no-edit, then run npm run ship again.`)
     }
   }
+
+  stopOnBorrowedDependencies(cwd)
 
   if (!stampIsFresh(cwd) && !steps.check(cwd)) {
     throw new ShipStop('npm run check failed, so nothing was pushed. Fix it, then run npm run ship -m "message" again.')

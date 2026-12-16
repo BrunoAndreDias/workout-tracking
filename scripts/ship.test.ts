@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -37,6 +37,31 @@ function setup(): { work: string; other: string } {
   const work = clone(origin, join(root, 'work'))
   git(work, 'switch', '-q', '-c', 'feature')
   return { work, other: seed }
+}
+
+// A main checkout with installed packages and a linked worktree on a feature branch, as link-node-modules.sh leaves it.
+function setupWorktree(nodeModules: 'linked' | 'own'): { worktree: string; other: string } {
+  const root = mkdtempSync(join(tmpdir(), 'ship-test-'))
+  dirs.push(root)
+  const origin = join(root, 'origin.git')
+  git(root, 'init', '-q', '--bare', '-b', 'main', origin)
+  const seed = clone(origin, join(root, 'seed'))
+  writeFileSync(join(seed, '.gitignore'), 'node_modules\n')
+  git(seed, 'add', '.gitignore')
+  commitFile(seed, 'package-lock.json', 'lock v1\n', 'Start')
+  git(seed, 'push', '-q', 'origin', 'main')
+  const main = clone(origin, join(root, 'main'))
+  mkdirSync(join(main, 'node_modules'))
+  const worktree = join(root, 'worktree')
+  git(main, 'worktree', 'add', '-q', '-b', 'feature', worktree)
+  if (nodeModules === 'linked') symlinkSync(join(main, 'node_modules'), join(worktree, 'node_modules'))
+  else mkdirSync(join(worktree, 'node_modules'))
+  return { worktree, other: seed }
+}
+
+function moveMainLock(other: string): void {
+  commitFile(other, 'package-lock.json', 'lock v2\n', 'Bump a package')
+  git(other, 'push', '-q', 'origin', 'main')
 }
 
 function recordingSteps(checkPasses: boolean): ShipSteps & { checkedTrees: string[]; prs: PullRequest[] } {
@@ -104,6 +129,41 @@ describe('ship', () => {
 
     expect(steps.checkedTrees).toEqual([])
     expect(steps.prs).toEqual([{ branch: 'feature', title: 'Given title', body: 'Given body' }])
+  })
+
+  it('stops before the check when the merge leaves the worktree a lock file its linked node_modules does not match', () => {
+    const { worktree, other } = setupWorktree('linked')
+    moveMainLock(other)
+    writeFileSync(join(worktree, 'feature.txt'), 'work\n')
+    const steps = recordingSteps(true)
+
+    expect(() => ship({ cwd: worktree, commitArgs: ['-m', 'Add'], title: null, body: null }, steps)).toThrow(
+      /package-lock\.json differs from the main checkout's[\s\S]*rm node_modules[\s\S]*npm ci/,
+    )
+    expect(steps.checkedTrees).toEqual([])
+    expect(git(worktree, 'ls-remote', '--heads', 'origin', 'feature')).toBe('')
+  })
+
+  it('ships through the linked node_modules when the lock file matches the main checkout', () => {
+    const { worktree } = setupWorktree('linked')
+    writeFileSync(join(worktree, 'feature.txt'), 'work\n')
+    const steps = recordingSteps(true)
+
+    ship({ cwd: worktree, commitArgs: ['-m', 'Add'], title: null, body: null }, steps)
+
+    expect(steps.checkedTrees).toEqual(['.gitignore\nfeature.txt\npackage-lock.json'])
+  })
+
+  it('ships a worktree with a lock file of its own once it has its own node_modules', () => {
+    const { worktree, other } = setupWorktree('own')
+    moveMainLock(other)
+    writeFileSync(join(worktree, 'feature.txt'), 'work\n')
+    const steps = recordingSteps(true)
+
+    ship({ cwd: worktree, commitArgs: ['-m', 'Add'], title: null, body: null }, steps)
+
+    expect(steps.checkedTrees).toEqual(['.gitignore\nfeature.txt\npackage-lock.json'])
+    expect(git(worktree, 'show', 'origin/feature:package-lock.json')).toBe('lock v2')
   })
 
   it('refuses uncommitted work without a commit message', () => {

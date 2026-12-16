@@ -23,7 +23,7 @@ export type DueRun = RunFields & { readonly status: 'due'; readonly extended: Ru
 
 export type RunState = (RunFields & { readonly status: 'running' | 'nextBlock' }) | DueRun
 
-export interface BlockEntry {
+interface BlockEntry {
   readonly from: WorkoutBlock
   readonly changes: BlockChange
 }

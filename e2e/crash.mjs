@@ -15,7 +15,7 @@ const crash = page.getByRole('heading', { name: 'Algo correu mal no Treino.' })
 
 await seedStored(page, URL, fixture.stores)
 await page.route('**/src/App.tsx*', (route) => route.abort())
-await page.goto(URL)
+await page.goto(URL + '#treino')
 await crash.waitFor()
 assert(await page.getByText('Os teus dados continuam neste navegador.').count() === 1, 'a failed start shows the crash page')
 await page.screenshot({ path: `${SHOTS}/crash-start.png` })

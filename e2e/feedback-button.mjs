@@ -27,9 +27,11 @@ for (const mobile of [true, false]) {
   const button = page.getByRole('button', { name: 'Enviar feedback' })
   await button.waitFor()
   const viewport = page.viewportSize()
+  const bottomBar = page.getByRole('navigation', { name: 'Secções' })
   const corner = async (tab) => {
     const box = await button.boundingBox()
-    assert(box && Math.round(viewport.width - box.x - box.width) === 16 && Math.round(viewport.height - box.y - box.height) === 16, `${where}, ${tab}: Enviar feedback floats 16 px from the bottom-right corner without scrolling`)
+    const bar = await bottomBar.boundingBox()
+    assert(box && Math.round(viewport.width - box.x - box.width) === 16 && Math.round(bar.y - box.y - box.height) === 16, `${where}, ${tab}: Enviar feedback floats 16 px from the right, 16 px above the bottom bar, without scrolling`)
     return box
   }
   for (const tab of ['Registo', 'Plano de treino', 'Material']) {

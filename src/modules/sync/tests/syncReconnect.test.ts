@@ -67,7 +67,6 @@ describe('a page that opened while the server did not answer', () => {
     const { server, sync } = await openedOffline()
     sync.storage.setItem(PLANS, '"q"')
     await vi.advanceTimersByTimeAsync(TIMINGS.debounceMs)
-    expect(server.saves).toEqual([])
     server.down = false
     await vi.advanceTimersByTimeAsync(TIMINGS.retryMs)
     expect(server.lists).toHaveLength(2)

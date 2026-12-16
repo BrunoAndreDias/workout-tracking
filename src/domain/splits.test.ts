@@ -7,7 +7,7 @@ import type { BlockOf, Split } from './workouts.ts'
 function emptyBlock<S extends Split>(split: S): BlockOf<S> {
   const days = templateDayNames(split).map((name, i) => ({ id: ids.day(`d${i + 1}`), name, exercises: [] }))
   if (!hasSplitDays(split, days)) throw new Error(`${split} has no template days`)
-  return { id: ids.block('b'), name: 'Bloco A', weeks: 8, light: false, days, runs: [] }
+  return { id: ids.block('b'), name: 'Bloco A', weeks: 8, lightEvery: null, days, runs: [] }
 }
 
 describe('Training Splits', () => {

@@ -156,6 +156,10 @@ How I got the sources:
   - Deloads every 4–8 weeks (Nippard 2025). Survey athletes averaged about 5.6 weeks (8 years' training).
 - The beginner / intermediate / advanced week counts in the Bottom line are **my synthesis** from these sources. They are not a published rule.
 
+### A4. Deloading inside a longer block
+
+In [light-weeks-in-a-block.md](./light-weeks-in-a-block.md): Coleman 2024, Baz-Valle 2019, Kassiano 2025 and Fonseca 2014 read for a 12-week block with a light week every 6th.
+
 ---
 
 

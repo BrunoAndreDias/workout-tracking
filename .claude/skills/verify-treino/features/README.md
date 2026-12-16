@@ -50,7 +50,7 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 - [Definições](./settings.md): the ⚙ button beside the theme toggle in the top bar and its panel, with the Rest length of each Role, `Alterado` and `Repor`, kept in the Settings Store.
 - [Cardio](./cardio.md): a Workout Day's planned Cardio and a session's logged one, whole minutes, added through `Adicionar`, with `Cardio feito`, and read as `Cardio` in the calendar when it is all a session counts.
 - [Workout Plans](./plans.md): creating and renaming a plan, the 3-day and 4-day templates, the day tabs and each Planned Exercise's Role, sets, reps, run of weeks, swap and removal.
-- [Training Blocks](./blocks.md): the blocks of a Workout Plan, with their weeks and the light switch `Semana leve`, `Começar aqui`, the week count, the new-block notice and the Exercise Runs to review.
+- [Training Blocks](./blocks.md): the blocks of a Workout Plan, with their weeks and Light Week Rhythm `Semanas leves`, `Começar aqui`, the week count, the new-block notice and the Exercise Runs to review.
 - [Muscle volume](./muscles.md): the `Plano de treino` aside `Músculos de <day>` and the region `Músculos por semana`, with the body heat map, the ranked list and its notes.
 - [Exercise picker](./picker.md): `Adicionar exercício` and `Trocar exercício`, with the search, the muscle-group filter, `Criar`, and each catalog Exercise's body map of where it is felt (`Alvo`, `Apoio`).
 - [Date and calendar](./calendar.md): the `Registo` date stepper and the month calendar its heading opens, with each date's sessions marked and listed.

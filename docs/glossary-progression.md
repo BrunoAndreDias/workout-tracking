@@ -1,13 +1,13 @@
 # Progression terms
 
-The `GLOSSARY.md` terms for the effort a set aims at and the Suggested Target that moves the kg and reps from one session to the next.
+The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, and the Light Weeks that deload.
 
 ## Language
 
 **RIR Target** (alvo de RIR):
-How many reps in reserve a set aims to finish with, about 80% of the reps it could do: 2 for Principal and Secundário, 0 to 3 for Isolamento, whose last set may go to failure, and 1 to 3 for Abs (`docs/research/rir-and-volume.md`, [ADR-0060](adr/0060-isolamento-aims-at-rir-0-to-3.md)), each 2 more in a light Training Block.
+How many reps in reserve a set aims to finish with, about 80% of the reps it could do: 2 for Principal and Secundário, 0 to 3 for Isolamento, whose last set may go to failure, and 1 to 3 for Abs (`docs/research/rir-and-volume.md`, [ADR-0060](adr/0060-isolamento-aims-at-rir-0-to-3.md)), each 2 more in a Light Week.
 A recommendation, never a limit: the plan line names it ("Plano 3 × 6–8 · alvo RIR 2"), the RIR dial marks its values green, and any RIR can be logged.
-An Exercise started with no kept target names its Role's, light in a light Training Block.
+An Exercise started with no kept target names its Role's, light in a Light Week.
 _Avoid_: Effort target, RPE
 
 **Suggested Target** (alvo sugerido):
@@ -15,16 +15,33 @@ The kg and reps a Workout Session started from a day fills into each set of an E
 Each such set's RIR is its resolved one, its own or else its Exercise RIR ([ADR-0062](adr/0062-an-exercise-rir-counts-as-logged.md)).
 It is read against the RIR Target it aimed at (a session that kept none, from before RIR Targets, against its Role's, never a light one): inside it, or no resolved RIR, gives one more rep; above it (easy) two more; below it but short of failure the same reps; failure (RIR 0) below it one fewer, all at the same load.
 For Isolamento, RIR 0 is inside its normal target, so a set to failure gives one more rep.
-The hardest set, the one giving the fewest reps, decides, and every set gets the same kg × reps; the number of sets is always the plan's.
-When the next RIR Target differs from the one the sets aimed at, such as into or out of a light Training Block, the reps shift by the difference between their lower ends, and they never rise more than 2 over the lowest done reps.
+The hardest set, the one giving the fewest reps, decides, and every set gets the same kg × reps; the number of sets is the plan's, cut to two thirds in a Light Week.
+When the next RIR Target differs from the one the sets aimed at, such as into or out of a Light Week, the reps shift by the difference between their lower ends, and they never rise more than 2 over the lowest done reps.
 Past the top of the rep range the load goes up one step, never more than one step a session: 1 kg under 25 kg and 2,5 kg from 25 kg, within ACSM's 2–10% (`docs/research/progression-rate.md`).
 Below the bottom, one session is noise: the load stays, at the bottom of the range, and the reason says it comes down if the next session falls below too ("Se o próximo treino também ficar abaixo de 6–8, desce para 77,5 kg.").
 A session falls below the range by its own sets read against the target it aimed at, with no shift to the next target, and the plan's range now.
 The load comes down one step only when the session before, the one with done sets of the Exercise logged before the latest, also fell below the range at the same load; ACSM adds load only after two sessions past the target, and Helms and Nuckols read a plateau over weeks, not one workout ([ADR-0059](adr/0059-the-load-drops-after-two-sessions-below-the-range.md)).
-When the next target lowers the reps, such as into a light block or to a Role aiming further from failure, a suggestion below the range comes down at once, whether the session fell below on its own or only the change of target took it there.
+When the next target lowers the reps, such as into a Light Week or to a Role aiming further from failure, a suggestion below the range comes down at once, whether the session fell below on its own or only the change of target took it there.
 The reps at the new load are re-estimated with Epley, aiming at the next target's lower end, and kept in the range.
 A bodyweight Exercise counts its load as 0 kg, since Treino does not know the user's bodyweight ([ADR-0058](adr/0058-bodyweight-counts-as-0-kg.md)): past the top of the range it takes 1 kg added at the bottom of the range, and below the bottom it stays at bodyweight with its reps kept in the range.
-The session keeps the target, with the RIR Target it aimed at and whether that was a light block's, and the reason with it ([ADR-0038](adr/0038-the-session-keeps-the-reason-with-the-target.md)).
+The session keeps the target, with the RIR Target it aimed at and whether that was a Light Week's, and the reason with it ([ADR-0038](adr/0038-the-session-keeps-the-reason-with-the-target.md)).
 The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
 The reason names the hardest set's resolved RIR (none when it has none), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
-Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "Semana leve: alvo RIR 4." into a light block, "Volta ao alvo RIR 2." out of one, and "Novo alvo: RIR 2." for any other, such as an older session's single RIR, which was never light.
+Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "Semana leve: alvo RIR 4." into a Light Week, "Volta ao alvo RIR 2." out of one, and "Novo alvo: RIR 2." for any other, such as an older session's single RIR, which was never light.
+
+**Light Week** (Semana leve):
+A training week of a Training Block that deloads: every Role's RIR Target moves 2 further from failure, and each Planned Exercise starts with two thirds of its planned sets, rounded and never below 1: 3 sets start as 2, 4 as 3, 5 as 3.
+The plan, the muscle sets and the session's "Plano 3 × 8–12" line keep the full count.
+Which weeks were light is worked out from the plan, never stored ([ADR-0064](adr/0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)).
+The week before one, including when it is the next block's first week, Treino → Registo's block line reads "Bloco A · semana 5 de 12 · próxima semana leve" and Início reads "Semana 5 de 12 · próxima semana leve" under "Próximo: …".
+During one they read "Bloco A · semana 6 de 12 · semana leve" and "Semana leve".
+_Avoid_: Deload block, light block (a whole block is light only when its rhythm is every week)
+
+**Light Week Rhythm** (Semanas leves):
+How often a Training Block has a Light Week: never ("Nenhuma"), every X weeks (2 to 52) or every week ("Todas as semanas").
+Week n of the block is light when n is a multiple of X, counted from the block's first week, so it restarts in each block and pauses with it in a week without training.
+A new plan's block has a Light Week every 6th week, weeks 6 and 12.
+An X longer than the block gives it none.
+Before Workout Plans version 8 a block was light or not: one saved light reads as every week, any other as never.
+Before the Cycle Start, or with none, only a rhythm of every week makes the week light.
+_Avoid_: Cycle (the order of the blocks), deload frequency

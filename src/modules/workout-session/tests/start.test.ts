@@ -10,8 +10,8 @@ const REASON = 'Última: 62,5 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 62,5 kg.'
 const SUPINO_PLAN = { role: 'main', sets: 4, reps: { min: 6, max: 8 } } as const
 const REMO_PLAN = { role: 'isolation', sets: 2, reps: { min: 10, max: 15 } } as const
 
-function planned(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY, light = false): WorkoutState {
-  const plan = cycle(null, [{ ...block('b', 8, [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }]), light }], 'b')
+function planned(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY, lightEvery: number | null = null, startOn: string | null = null): WorkoutState {
+  const plan = cycle(startOn, [{ ...block('b', 8, [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }]), lightEvery }], 'b')
   return { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions: [...sessions] }
 }
 
@@ -30,9 +30,16 @@ describe('a new session', () => {
     expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null), pending(null, null)], planned: REMO_PLAN })
   })
 
-  it('from a day in a light block marks each Suggested Target light', () => {
-    const [supino] = startFrom(planned(PEITO, HISTORY, true), PEITO.id, ON, ids.session('new')).exercises
-    expect(supino?.target?.light).toBe(true)
+  it('in a Light Week starts each Planned Exercise with two thirds of its sets, rounded, at a target marked light, and keeps the planned count', () => {
+    const [supino, remo] = startFrom(planned(PEITO, HISTORY, 2, '2026-09-28'), PEITO.id, ON, ids.session('new')).exercises
+    expect(supino).toMatchObject({ sets: Array(3).fill(pending(6, 62.5)), target: { kg: 62.5, reps: 6, rir: 4, light: true }, planned: SUPINO_PLAN })
+    expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null)], planned: REMO_PLAN })
+  })
+
+  it('in the week before a Light Week starts every planned set at the normal target', () => {
+    const [supino] = startFrom(planned(PEITO, HISTORY, 2, '2026-09-28'), PEITO.id, date('2026-10-02'), ids.session('new')).exercises
+    expect(supino?.sets).toHaveLength(4)
+    expect(supino?.target).not.toHaveProperty('light')
   })
 
   it('from a day whose Exercises were never done leaves their sets empty, with no target', () => {
@@ -62,7 +69,7 @@ describe('a new session', () => {
   it('on a date before the Cycle Start plans from the start block, light or not, and refuses the first block’s days', () => {
     const empty = (id: string) => ({ id: ids.day(id), name: id, exercises: [] })
     const first = block('a', 8, [empty('a1'), empty('a2'), empty('a3')])
-    const start = { ...block('b', 1, [PEITO, empty('b2'), empty('b3')]), light: true }
+    const start = { ...block('b', 1, [PEITO, empty('b2'), empty('b3')]), lightEvery: 1 }
     const plan = cycle('2026-10-12', [first, start], 'b')
     const state: WorkoutState = { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions: [...HISTORY] }
     const [supino] = startFrom(state, PEITO.id, ON, ids.session('new')).exercises

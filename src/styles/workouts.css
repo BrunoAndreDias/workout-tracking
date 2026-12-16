@@ -100,8 +100,10 @@
 .blocks-note { font-size: 14px; }
 .block-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .block-field { display: grid; gap: 4px; }
-.block-light { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
-.block-light .hint { display: block; font-size: 13px; color: var(--muted); }
+.light-weeks { display: grid; gap: 6px; }
+.light-weeks-pick { height: 44px; padding: 0 10px; border: 1px solid var(--input-border); border-radius: var(--radius-lg); background: var(--field); font: inherit; font-size: 16px; color: inherit; }
+.light-weeks-pick:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.light-weeks-every { display: inline-flex; align-items: center; gap: 8px; }
 .planned-new { color: var(--accent); }
 .block-line { font-size: 14px; color: var(--muted); }
 .block-notice { padding: 12px 16px; border-radius: var(--radius-lg); background: var(--under-bg); color: var(--under-fg); display: grid; gap: 4px; font-size: 14px; }

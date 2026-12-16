@@ -1,0 +1,17 @@
+# Light weeks come round on a rhythm inside a block
+
+A Training Block's length carried two meanings: how long its Exercises stay ([ADR-0034](0034-exercises-change-at-a-block-change.md)) and how often the user deloads, since a deload existed only as a separate light block added by hand. A new plan was one 8-week block that looped and had no current week until "Começar aqui", so a user who never added a light block never deloaded.
+
+Each block now has a Light Week Rhythm, "Semanas leves": never, every X weeks or every week. Week n of the block is a Light Week when n is a multiple of X. A new plan is one 12-week block with a Light Week every 6th week, started in the week the plan is created. Workout Plans version 8 stores the rhythm as `lightEvery` (a number of weeks, or `null`) in place of `light`.
+
+- **Counted per block, not across the plan.** The count restarts in each block and moves only with training weeks, so a week without training pauses it as it pauses the block. Two blocks of different lengths leave uneven gaps between Light Weeks across a block change; that is accepted, since the block a week falls in is already worked out this way. The week before a Light Week reads "próxima semana leve", including when that Light Week is the next block's first week.
+- **A Light Week cuts sets as well as effort.** Every Role's RIR Target moves 2 further from failure, as a light block did, and each Planned Exercise starts with two thirds of its planned sets, rounded and never below 1. `docs/research/block-length-and-progression.md` finds deloads cut sets by about 30 to 50% and add RIR. The plan, the muscle sets and the session's planned line keep the full count; the chart database's planned rows carry the reduced sets.
+- **Past Light Weeks are worked out from the plan, not stored.** Block State decides whether a week is light and how many sets it starts with, from the plan and the sessions, as it does for the block and the week. Session start, the session card, the Registo and Início lines and the chart export all read it there. Editing a block's rhythm later changes which past weeks the charts call light, as editing its length already moves past weeks between blocks.
+- **A new plan starts its cycle when it is created.** Without a start there is no week to count, so a plan nobody started would never have a Light Week. "Começar aqui" still restarts the cycle on any block.
+- **No offer to existing plans.** The owner, the only user, sets the rhythm in the block editor. A version 7 block saved light reads as light every week, so it keeps its +2 RIR and now also starts with two thirds of the sets; any other block reads as having no Light Week. A Backup with version 5, 6 or 7 plans is converted the same way before it is applied.
+
+## Considered options
+
+- Count Light Weeks across the whole plan, every X training weeks since the Cycle Start. Gaps stay even across blocks, but a block's Light Weeks would move whenever an earlier block's length changed, and the rule would need the plan's history rather than the block's week.
+- Keep light blocks and add a 1-week light block to new plans. Every block change would then pass through the deload block, and the user still had to keep the pattern up by hand in every new block.
+- Store each Light Week as it happens. It would survive a rhythm change, but it is a second record of what the plan already says, and an early deload on falling performance (#450) is where a stored marker belongs.

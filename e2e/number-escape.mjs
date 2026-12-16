@@ -30,14 +30,14 @@ await weeks.fill('6')
 await page.keyboard.press('Escape')
 assert(await weeks.inputValue() === '', 'Escape puts back an empty weeks field')
 
-await blockWeeks.fill('12')
+await blockWeeks.fill('8')
 await page.keyboard.press('Escape')
-assert(await blockWeeks.inputValue() === '8', 'Escape puts back the block weeks')
+assert(await blockWeeks.inputValue() === '12', 'Escape puts back the block weeks')
 
 await blockWeeks.fill('53')
 await weeks.fill('53')
 await page.getByRole('heading', { name: 'Blocos' }).click()
-assert(await blockWeeks.inputValue() === '8' && await weeks.inputValue() === '', 'weeks over 52 are ignored, so the plan never gets a change it refuses')
+assert(await blockWeeks.inputValue() === '12' && await weeks.inputValue() === '', 'weeks over 52 are ignored, so the plan never gets a change it refuses')
 
 await sets.fill('2')
 await page.keyboard.press('Escape')
@@ -48,7 +48,7 @@ const upperAgain = await workoutDay(page, 'Upper')
 assert(
   await upperAgain.getByLabel('Séries de Flat Barbell Bench Press').inputValue() === '4' &&
     await upperAgain.getByLabel('Semanas de Flat Barbell Bench Press').inputValue() === '' &&
-    await page.getByLabel('Semanas de Bloco A').inputValue() === '8',
+    await page.getByLabel('Semanas de Bloco A').inputValue() === '12',
   'the values Escape put back are the ones stored',
 )
 

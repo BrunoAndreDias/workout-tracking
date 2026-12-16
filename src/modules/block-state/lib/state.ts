@@ -37,6 +37,7 @@ export interface BlockState {
   readonly position: BlockPosition
   readonly block: WorkoutBlock
   readonly light: boolean
+  readonly nextLight: boolean
   readonly nextDay: WorkoutDay
   readonly runs: readonly RunState[]
 }

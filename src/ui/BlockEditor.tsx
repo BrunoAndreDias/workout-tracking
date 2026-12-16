@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { DONE } from '../domain/outcome.ts'
-import { blocksOf, daysOf, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
+import { blocksOf, daysOf } from '../domain/splits.ts'
 import { blockExercises } from '../domain/exerciseRuns.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { MAX_BLOCK_WEEKS } from '../domain/workouts.ts'
@@ -10,6 +10,7 @@ import { BlockMuscles } from './BlockMuscles.tsx'
 import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
 import { InlineName } from './InlineName.tsx'
+import { LightWeeksField } from './LightWeeksField.tsx'
 import { SESSIONS_STAY, START_HERE } from './texts.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
@@ -83,12 +84,7 @@ export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }:
             {START_HERE}
           </button>
         </div>
-        <label className="block-light">
-          <input type="checkbox" disabled={readOnly} checked={block.light} onChange={(e) => dispatch({ type: 'setBlockLight', planId, blockId, light: e.target.checked })} />
-          <span>
-            Semana leve <span className="hint">mais {LIGHT_RIR_EXTRA} RIR em cada exercício, para descarregar</span>
-          </span>
-        </label>
+        <LightWeeksField block={block} onChange={(lightEvery) => dispatch({ type: 'setBlockLightEvery', planId, blockId, lightEvery })} />
       </section>
 
       <div className="plan-bar">

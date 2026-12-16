@@ -84,7 +84,7 @@ export interface BlockOf<S extends Split> {
   readonly id: WorkoutBlockId
   readonly name: string
   readonly weeks: number
-  readonly light: boolean
+  readonly lightEvery: number | null
   readonly days: DaysOf<S>
   readonly runs: readonly ExerciseRun[]
 }
@@ -202,6 +202,8 @@ const isWhole = (v: unknown, min: number, max: number): v is number => typeof v 
 export const isBlockWeeks = (v: unknown): v is number => isWhole(v, 1, MAX_BLOCK_WEEKS)
 
 export const isRunWeeks = (weeks: unknown): weeks is number | null => weeks === null || isBlockWeeks(weeks)
+
+export const isLightEvery = (every: unknown): every is number | null => every === null || isBlockWeeks(every)
 
 export function findDay(plans: readonly WorkoutPlan[], dayId: WorkoutDayId): WorkoutDay | undefined {
   for (const plan of plans) {

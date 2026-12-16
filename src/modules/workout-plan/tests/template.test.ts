@@ -7,7 +7,7 @@ import { created } from './planFixtures.ts'
 import { NO_PLANS, plansAfter } from '../plansAfter.ts'
 
 describe('a new plan’s block comes from its split’s template', () => {
-  it('fills every day, with 3 sets at the role’s rep range, the role’s run of weeks, not light, over 8 weeks', () => {
+  it('fills every day, with 3 sets at the role’s rep range, the role’s run of weeks, over 12 weeks with a light week every 6th', () => {
     const [block] = created.plans[0].blocks
     expect(block.days.map((d) => d.id)).toEqual(['b1-d1', 'b1-d2', 'b1-d3'])
     expect(block.days[0].exercises[0]).toEqual({ exerciseId: 'b1-flat-barbell-bench-press', role: 'main', sets: 3, reps: { min: 6, max: 8 } })
@@ -21,8 +21,8 @@ describe('a new plan’s block comes from its split’s template', () => {
       ['isolation', 8],
       ['abs', 8],
     ])
-    expect(block.light).toBe(false)
-    expect(block.weeks).toBe(8)
+    expect(block.lightEvery).toBe(6)
+    expect(block.weeks).toBe(12)
     expect(created.exercises.find((e) => e.id === 'b1-pull-ups')?.name).toBe('Pull-Ups')
   })
 

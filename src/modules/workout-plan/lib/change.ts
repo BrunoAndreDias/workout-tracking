@@ -28,7 +28,7 @@ export type PlanChange =
   | { type: 'addBlock'; planId: WorkoutPlanId; blockId: WorkoutBlockId; copyOf: WorkoutBlockId }
   | { type: 'renameBlock'; planId: WorkoutPlanId; blockId: WorkoutBlockId; name: string }
   | { type: 'setBlockWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; weeks: number }
-  | { type: 'setBlockLight'; planId: WorkoutPlanId; blockId: WorkoutBlockId; light: boolean }
+  | { type: 'setBlockLightEvery'; planId: WorkoutPlanId; blockId: WorkoutBlockId; lightEvery: number | null }
   | { type: 'removeBlock'; planId: WorkoutPlanId; blockId: WorkoutBlockId }
   | { type: 'setCycleStart'; planId: WorkoutPlanId; blockId: WorkoutBlockId; since: IsoDate }
   | ({ type: 'addPlannedExercise'; name: string; newExerciseId: ExerciseId; today: IsoDate } & DayAddress)
@@ -100,7 +100,7 @@ function newPlan(change: Extract<PlanChange, { type: 'createPlan' }>, name: stri
   const exerciseId = (catalogId: string) => mint(`${blockId}-${catalogId}`, isExerciseId)
   const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } | null => {
     const made = templateBlock(split, blockId, nextBlockName([]), change.today, exercises, exerciseId)
-    return made && { plan: { id: planId, name, split, blocks: [made.block], start: null }, exercises: made.exercises }
+    return made && { plan: { id: planId, name, split, blocks: [made.block], start: { blockId, since: change.today } }, exercises: made.exercises }
   }
   return forSplit(change.split, make)
 }
@@ -224,8 +224,8 @@ function applyChange(state: PlansAndExercises, change: PlanChange): Applied {
     }
     case 'setBlockWeeks':
       return applied(updateBlock(state, change.planId, change.blockId, (b) => (b.weeks === change.weeks ? b : { ...b, weeks: change.weeks })))
-    case 'setBlockLight':
-      return applied(updateBlock(state, change.planId, change.blockId, (b) => (b.light === change.light ? b : { ...b, light: change.light })))
+    case 'setBlockLightEvery':
+      return applied(updateBlock(state, change.planId, change.blockId, (b) => (b.lightEvery === change.lightEvery ? b : { ...b, lightEvery: change.lightEvery })))
     case 'removeBlock':
       if (onlyBlock(state, change.planId, change.blockId)) return refusedBy(PLAN_RULES.aBlock)
       return applied(updatePlan(state, change.planId, removeBlock(change.blockId)))

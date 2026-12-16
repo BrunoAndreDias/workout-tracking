@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `home-today` the `Hoje` region's heading reads `Treino registado` when today has a session, else `Próximo: <day>` with the active plan's next Workout Day, else `Sem treino registado`. `Abrir o registo` opens `Treino` → `Registo` on today.
+- `home-today` the `Hoje` region's heading reads `Treino registado` when today has a session, else `Próximo: <day>` with the active plan's next Workout Day, else `Sem treino registado`. Under `Próximo: <day>` a muted line reads `Semana <w> de <n> · próxima semana leve` the week before a Light Week, `Semana leve` during one, and is absent otherwise (also when today has a session). `Abrir o registo` opens `Treino` → `Registo` on today.
 - `home-week` `Esta semana` counts the sessions from this week's Monday to today: `0 treinos`, `1 treino`, `2 treinos`.
 - `home-last` `Último treino` is the latest session up to today, by its session title (`Upper`, `Treino livre`, `Dia de treino eliminado`) and date (`15 mar`), or `—`.
 - `home-plan` `Plano ativo` names the active plan and opens `Treino` → `Plano de treino`. It is gone with no active plan.
@@ -25,6 +25,7 @@ Preconditions: `openApp` opens `#treino`; go to `Início` with `app.page.getByRo
 
 - **Empty.** On a fresh app, `getByRole('region', { name: 'Hoje' }).getByRole('heading')` reads `Sem treino registado`, `Esta semana` reads `0 treinos`, `Último treino` reads `—`, and there is no `Plano ativo` button.
 - **Plan.** Create a plan with `createWorkoutPlan` on `Plano de treino`, go to `Início`: `Hoje` reads `Próximo: Upper`, and `Plano ativo` names the plan. Clicking it opens `Plano de treino`.
+- **Light week.** On a new 3-day plan, `putStore` the plans with `start.since` 4 Mondays ago and sessions with a done set on each of those Mondays, then reload: under `Próximo: Lower` the line `h3 + p` reads `Semana 5 de 12 · próxima semana leve`. With 5 Mondays, `Semana leve`. `e2e/home.mjs` drives both.
 - **Session.** `Abrir o registo`, `Começar Upper`, back to `Início`: `Treino registado`, `1 treino`, and `Último treino` reads `Upper` and today's date.
 - **Bar.** From `Treino` on `Material` with a dated hash, go to `Início` and back: `Material` is still current and `Registo` keeps the date. `e2e/navigation.mjs` drives the routes and the bar, `e2e/home.mjs` the figures, and `e2e/mobile.mjs` the pinned tab row and what sits above the bar.
 - **Sidebar.** At the default 1280 px, each sidebar item opens its screen with that title. `Recolher a barra lateral` folds it to an 88 px rail with the same icon centres, and a reload keeps it folded. At 899 px the bottom bar and tab row come back. `e2e/desktop-nav.mjs` drives it, and `app.shot('sidebar')` open and folded in light, dark and floresta is the proof.

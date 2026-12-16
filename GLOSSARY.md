@@ -42,22 +42,24 @@ The 3-day split was Push, Pull and Full body until Workout Plans version 7. A pl
 _Avoid_: Program, template (that is how a split's days start)
 
 **Training Block** (Bloco):
-One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Days, one Exercise Run for each Exercise planned in them, a length in training weeks (1 to 52, 8 by default, the top of the 4 to 8 weeks between deloads that `docs/research/block-length-and-progression.md` finds) and whether it is light ("Semana leve").
-At 8 weeks an accessory's Exercise Run ends with its block, so it comes up for review at a block change ([ADR-0034](docs/adr/0034-exercises-change-at-a-block-change.md)).
-A light block, such as a deload, moves every Role's RIR Target 2 further from failure.
+One stage of a Workout Plan's cycle, such as "Bloco A", with its own Workout Days, one Exercise Run for each Exercise planned in them, a length in training weeks (1 to 52, 12 by default) and its Light Week Rhythm.
+An accessory's 8-week Exercise Run comes up for review at a block change, so one started in week 1 of a 12-week block changes at week 13 ([ADR-0034](docs/adr/0034-exercises-change-at-a-block-change.md)).
 A training week is a calendar week, Monday to Sunday, holding a Workout Session with a done set, of any plan or none, so a week without training pauses the block instead of skipping it.
-The user starts the cycle on a block with "Começar aqui", which counts from the week it is tapped; until then the plan has no current week and sessions start from its first block. A date before the week the cycle started has no current week either, and its sessions start from the block the cycle starts on.
+A new plan's cycle starts on its one block in the week the plan is created.
+"Começar aqui" restarts it on any block, counting from the week it is tapped.
+A plan with no Cycle Start, saved before plans started on creation, has no current week, and its sessions start from its first block.
+A date before the week the cycle started has no current week either, and its sessions start from the block the cycle starts on.
 Each training week since that week moves the cycle on one week, into the next block once a block's weeks are done, and back to the first after the last block.
 The week of a date is the training week after those before it, whether or not it holds a session yet.
 On a block's first week the app switches to its days by itself and says which Exercises come in and which go, compared with the block before.
-A new block starts as a copy of the selected one, light or not; a deload is a short light block.
+A new block starts as a copy of the selected one, its Light Week Rhythm included.
 Removing a block keeps the sessions logged from its days, with the day name they saved (none before version 7: "Dia de treino eliminado").
 The plan shows the selected block's planned sets a week for each Muscle Group, counting each day once: on a body shaded by sets, beside the groups ranked most sets first, with the days that train each; an untrained group shows as a gap, and the user's own Exercises, which have no muscle group, are listed apart.
 Each group is placed against the Reference Range, and notes point at untrained groups, groups outside it and uneven pairs (chest and back, quads and hamstrings, biceps and triceps), for information only.
 _Avoid_: Mesocycle, phase, cycle (that is the order of the blocks), program
 
 **Block State** (Estado do bloco):
-Where a Workout Plan stands on a date: its current Training Block and week of it, whether that week starts the block and which Exercises come in and go out, whether the block is light, the next Workout Day, and each Exercise Run's week and whether it is due or changes at the next block.
+Where a Workout Plan stands on a date: its current Training Block and week of it, whether that week starts the block and which Exercises come in and go out, whether the week is a Light Week and whether the next one is, how many sets each Planned Exercise starts with, the next Workout Day, and each Exercise Run's week and whether it is due or changes at the next block.
 It is worked out from the plan and the Workout Sessions each time, never stored, and every screen that shows any of it reads it from here, so they cannot disagree.
 _Avoid_: Cycle position, plan status; state alone (the app's stored workout state is something else)
 
@@ -97,12 +99,12 @@ Each Role has its RIR Target.
 An Exercise added by hand starts as Abs for core work, Secundário for a catalog compound and Isolamento otherwise.
 A Planned Exercise always has one of these four: the app ignores any other value instead of storing it, since the stored plans would no longer read.
 
-**RIR Target** and **Suggested Target**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at and the kg × reps a session suggests from the last one.
+**RIR Target**, **Suggested Target**, **Light Week** and **Light Week Rhythm**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, and the weeks that deload.
 
 **Workout Session** (Treino):
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
 It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it. A start from any other day is refused.
-Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
+Starting from a day gives one row per Planned Exercise with the planned number of sets (two thirds of them in a Light Week), each pending at its Suggested Target, or empty when the Exercise was never done.
 The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's title and "Plano 3 × 8–12 · alvo RIR 2" line, the calendar, the Rest and the chart database read those, so editing or removing the day never changes them ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)).
 A session saved before it kept them reads the plan as it stands now; such a session whose day was removed reads "Dia de treino eliminado". An Exercise added by hand to a session that kept them has no plan, even once its day plans that Exercise.
 One tap marks a set done as it stands.

@@ -5,12 +5,12 @@ import { BENCH, benchSet, rowsOf } from './fixtures.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 
 describe('chartRows: planned sets', () => {
-  it('lists the sets the plan asked for each week, from the Training Block the week fell in', () => {
+  it('lists the sets each week starts with, from the Training Block the week fell in, cut to two thirds and marked light in a Light Week', () => {
     const { planned } = rowsOf([session('s1', '2026-10-06', [benchSet(8, 60)]), session('s2', '2026-10-13', [benchSet(8, 60)])], '2026-10-21')
     expect(planned.filter((p) => p.exerciseId === BENCH).map((p) => [p.week, p.sets, p.light])).toEqual([
       ['2026-10-05', 4, false],
-      ['2026-10-12', 4, false],
-      ['2026-10-19', 2, true],
+      ['2026-10-12', 3, true],
+      ['2026-10-19', 1, true],
     ])
   })
 

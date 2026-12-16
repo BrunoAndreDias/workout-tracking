@@ -2,23 +2,23 @@
 
 Written by `npm run perf` (`scripts/perf.mjs`). Do not edit by hand; rerun it.
 
-Last run 2026-12-16 08:51 UTC on `482b39b`. Median of 7 runs, range in brackets, 0 errors.
+Last run 2026-12-16 11:17 UTC on `2c44d9e`. Median of 7 runs, range in brackets, 0 errors.
 
 **Workload.** The production build (`server/serve.ts`) at 390 × 844 with 4× CPU slowdown, holding a year of history: 208 sessions (4836 sets) on a 4-day plan of 6 blocks. "First visit" is an empty browser; "Reopen" is a reload with the stores and assets already cached. Interactions are the main-thread time from the event until the change is in the DOM and laid out.
 
 | Metric | Baseline | Previous | Now | Unit | vs previous | vs baseline |
 |---|---|---|---|---|---|---|
-| First visit, until Registo | 139.8 | 139.3 | **137.1** (134.5–140.3) | ms | -2% | -2% |
-| Reopen, until Registo | 41.5 | 51.2 | **50.1** (49.5–50.7) | ms | -2% | +21% |
-| First visit, first paint | 148 | 143 | **141.7** (138.3–155.3) | ms | -1% | -4% |
-| First visit, largest paint | 148 | 143 | **141.7** (138.3–155.3) | ms | -1% | -4% |
-| Começar <day> | 31.5 | 41.7 | **39.8** (39.3–40.9) | ms | -5% | +26% |
-| Tick a set ✓ | 4.9 | 5.6 | **5.5** (4–6) | ms | -2% | +12% |
-| Type in a kg field | 3.2 | 2.5 | **2.6** (2.3–2.9) | ms | +4% | -19% |
-| Open Plano de treino | 26.1 | 27.9 | **26.2** (25.5–27.6) | ms | -6% | +0% |
-| Back to Registo | 12.2 | 17.4 | **14.1** (13.3–16.6) | ms | -19% | +16% |
-| JS sent, first visit | 110.8 | 127.7 | **128.8** (128.8–128.8) | KB | +1% | +16% |
-| CSS sent, first visit | 8.4 | 9.8 | **10.1** (10.1–10.1) | KB | +3% | +20% |
+| First visit, until Registo | 139.8 | 137.1 | **136.9** (135.7–139.4) | ms | -0% | -2% |
+| Reopen, until Registo | 41.5 | 50.1 | **51** (50.4–54.8) | ms | +2% | +23% |
+| First visit, first paint | 148 | 141.7 | **142.9** (139.7–154.8) | ms | +1% | -3% |
+| First visit, largest paint | 148 | 141.7 | **142.9** (139.7–154.8) | ms | +1% | -3% |
+| Começar <day> | 31.5 | 39.8 | **40.9** (40.4–43.6) | ms | +3% | +30% |
+| Tick a set ✓ | 4.9 | 5.5 | **6.2** (4.4–7.2) | ms | +13% | +27% |
+| Type in a kg field | 3.2 | 2.6 | **2.3** (1.8–2.7) | ms | -12% | -28% |
+| Open Plano de treino | 26.1 | 26.2 | **26.9** (25.4–29.9) | ms | +3% | +3% |
+| Back to Registo | 12.2 | 14.1 | **14.1** (13.1–16.2) | ms | 0% | +16% |
+| JS sent, first visit | 110.8 | 128.8 | **129.6** (129.6–129.6) | KB | +1% | +17% |
+| CSS sent, first visit | 8.4 | 10.1 | **10.7** (10.7–10.7) | KB | +6% | +27% |
 | Fonts sent, first visit | 96.9 | 96.9 | **96.9** (96.9–96.9) | KB | 0% | 0% |
 | Stores sent, first visit | 17.5 | 21.2 | **21.2** (21.2–21.2) | KB | 0% | +21% |
 
@@ -28,6 +28,7 @@ Baseline is `7f33265` from 2026-12-02.
 
 | When (UTC) | Commit | Label | Reopen ms | Tick ms | Plano ms | JS KB | Errors |
 |---|---|---|---|---|---|---|---|
+| 2026-12-16 11:17 | `2c44d9e` |  | 51 | 6.2 | 26.9 | 129.6 | 0 |
 | 2026-12-16 08:51 | `482b39b` |  | 50.1 | 5.5 | 26.2 | 128.8 | 0 |
 | 2026-12-15 21:10 | `92a0f7d` |  | 51.2 | 5.6 | 27.9 | 127.7 | 0 |
 | 2026-12-15 07:43 | `9331556+dirty` |  | 50.5 | 4.9 | 27.1 | 126 | 0 |
@@ -46,5 +47,4 @@ Baseline is `7f33265` from 2026-12-02.
 | 2026-12-09 21:02 | `75f0764+dirty` | preload fonts; role select inherits the font | 44.9 | 4.4 | 27 | 118.2 | 0 |
 | 2026-12-09 14:05 | `a1c7a84+dirty` | pending check during the list request; repaired check without sorted stringify | 43.1 | 4.2 | 25 | 117.6 | 0 |
 | 2026-12-09 12:30 | `13c0670` |  | 46.7 | 4.7 | 24.5 | 117.6 | 0 |
-| 2026-12-09 12:00 | `daf2c8f+dirty` |  | 42.9 | 4.4 | 24.3 | 117.4 | 0 |
 | 2026-12-02 11:27 | `7f33265` | baseline, harness resets stores and stays out of the boot | 41.5 | 4.9 | 26.1 | 110.8 | 0 |

@@ -1,0 +1,54 @@
+/* From 900 px a sidebar on the left replaces the bottom bar, and folds into an 88 px rail.
+   The fold button, every icon and the bottom buttons sit on one vertical line (x = 44 px) at the same height
+   in both states: folding only swaps the labels. The width comes from data-sidebar on <html>, which index.html
+   sets from the stored choice before the app loads; with no choice, the rail shows below 1200 px. */
+:root { --side-w: 0px; }
+
+@media (min-width: 900px) {
+  :root { --nav-h: 0px; --side-w: 232px; }
+  :root[data-sidebar='folded'] { --side-w: 88px; }
+  body { padding-left: var(--side-w); }
+  .section-title { margin-bottom: 0; }
+  /* The floating lines centre on the content area, beside the sidebar; the rest bar keeps clear of the feedback button on both sides. */
+  .sync-lines { left: calc(50% + var(--side-w) / 2); max-width: calc(100% - var(--side-w) - 32px); }
+  .rest-bar { left: calc(var(--side-w) + var(--fab-inset) * 2 + var(--fab-size)); }
+
+  .side-bar { position: fixed; z-index: 50; inset: 0 auto 0 0; width: var(--side-w); box-sizing: border-box; padding: 20px 0; display: flex; flex-direction: column; gap: 24px; overflow: hidden; box-shadow: inset -1px 0 0 var(--border); background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
+  .side-head { flex: none; display: flex; align-items: center; gap: 10px; height: 36px; padding-left: 26px; }
+  .side-fold { color: var(--muted); }
+  .side-brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 500 22px/1 var(--font-serif); color: var(--ink); }
+  .side-mark { flex: none; color: var(--accent); }
+  .side-mark-eye { fill: var(--bg); }
+
+  .side-nav, .side-group { display: flex; flex-direction: column; gap: 12px; }
+  .side-item { height: 40px; margin: 0 12px; padding: 0 0 0 22px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: var(--radius-lg); background: none; text-align: left; white-space: nowrap; font: 500 14px/1 var(--font-sans); color: var(--ink-2); }
+  .side-item svg { flex: none; width: 20px; height: 20px; }
+  .side-item:hover { background: var(--rule); color: var(--ink); }
+  .side-item[aria-current='page'] { background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--accent); font-weight: 600; }
+  .side-item[aria-current='page'] svg { stroke-width: 2.4; }
+  .side-short { display: none; }
+  .side-group-name { height: 16px; padding-left: 34px; font: 600 11px/16px var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--muted); }
+  .side-foot { margin-top: auto; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+  .side-bar.folded .side-brand { opacity: 0; visibility: hidden; }
+  .side-bar.folded .side-nav, .side-bar.folded .side-group { gap: 0; }
+  .side-bar.folded .side-item { height: 52px; margin: 0; padding: 4px 0 0; box-sizing: border-box; flex-direction: column; justify-content: flex-start; gap: 2px; background: none; font-size: 12px; line-height: 14px; }
+  .side-bar.folded .side-item svg { box-sizing: content-box; padding: 6px 14px; border-radius: var(--radius-pill); }
+  .side-bar.folded .side-item:hover svg { background: var(--rule); }
+  .side-bar.folded .side-item[aria-current='page'] svg { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .side-bar.folded .side-full { display: none; }
+  .side-bar.folded .side-short { display: block; }
+  .side-bar.folded .side-group-name { height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 0; }
+  .side-bar.folded .side-group-name::before { content: ''; width: 24px; border-top: 1px solid var(--border); }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  :root:not([data-sidebar='open']) { --side-w: 88px; }
+}
+
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .side-bar { transition: width 0.2s ease; }
+  body { transition: padding-left 0.2s ease; }
+  .side-brand { transition: opacity 0.15s ease; }
+  .side-bar.folded .side-item svg { transition: background-color 0.15s ease; }
+}

@@ -1,6 +1,6 @@
 # Início
 
-`Início` is the home page: a bare URL, `#inicio` and any unknown hash open it, and so does the PWA's `start_url` `/`. Under the greeting `Olá` it shows a `Hoje` card with `Abrir o registo`, a tile `Esta semana` and a tile `Último treino`, and the active plan as a `Plano ativo` button. A bottom bar, a `nav` named `Secções`, switches between `Início` and `Treino` on every screen width. Its figures come from `homeFigures` in `src/modules/home/`; the page is `src/ui/HomeView.tsx` and the bar `src/ui/BottomNav.tsx`.
+`Início` is the home page: a bare URL, `#inicio` and any unknown hash open it, and so does the PWA's `start_url` `/`. Under the greeting `Olá` it shows a `Hoje` card with `Abrir o registo`, a tile `Esta semana` and a tile `Último treino`, and the active plan as a `Plano ativo` button. Below 900 px a bottom bar, a `nav` named `Secções`, switches between `Início` and `Treino`; from 900 px a sidebar replaces it. Its figures come from `homeFigures` in `src/modules/home/`; the page is `src/ui/HomeView.tsx`, the bar `src/ui/BottomNav.tsx` and the sidebar `src/ui/SideNav.tsx` with `src/styles/sidebar.css`.
 
 ## Sub-features
 
@@ -9,13 +9,15 @@
 - `home-last` `Último treino` is the latest session up to today, by its session title (`Upper`, `Treino livre`, `Dia de treino eliminado`) and date (`15 mar`), or `—`.
 - `home-plan` `Plano ativo` names the active plan and opens `Treino` → `Plano de treino`. It is gone with no active plan.
 - `home-read-only` read-only access shows the same page; nothing on it writes.
-- `sections-bar` the `Secções` bar has `Início` (house) and `Treino` (dumbbell), the current one in the accent colour with `aria-current="page"`, 60 px tall plus `env(safe-area-inset-bottom)`. Going to `Início` and back keeps Treino's tab and Registo's date. Tapping `Treino` on `Treino` scrolls to the top. The feedback button, the rest bar and the sync lines sit above it.
+- `sections-bar` below 900 px the `Secções` bar has `Início` (house) and `Treino` (dumbbell), the current one in the accent colour with `aria-current="page"`, 60 px tall plus `env(safe-area-inset-bottom)`. Going to `Início` and back keeps Treino's tab and Registo's date. Tapping `Treino` on `Treino` scrolls to the top. The feedback button, the rest bar and the sync lines sit above it.
+- `sections-sidebar` from 900 px a sidebar on the left replaces the bottom bar, and Treino's tab row goes. Its `nav`, also named `Secções`, lists `Início` (house), then a `TREINO` heading (a `group` named `Treino`) over `Registo` (clipboard), `Plano de treino` (calendar) and `Material` (dumbbell); each item is named by its full label, and only the current one has `aria-current="page"`. Treino's title is the current tab's name; `Início` keeps `Olá`. Clicking the current item scrolls to the top. `Definições` and the theme toggle sit stacked at its bottom-left. The feedback button, the rest bar and the sync lines sit beside it and centre on the content area.
+- `sections-fold` the first button on the logo row, `Recolher a barra lateral` / `Expandir a barra lateral` with `aria-expanded`, folds the 232 px sidebar into an 88 px rail with short labels (`Início`, `Registo`, `Plano`, `Material`) and back, over 0.2 s (none with reduced motion). The logo and the word `Treino` hide, and the `TREINO` heading becomes a short line. The fold button, the four icons, `Definições` and the theme toggle keep their centres. The choice is stored in `localStorage['workout-tracking:sidebar']` (`folded` or `open`), and `index.html` sets `data-sidebar` on `<html>` from it before the app loads, so the first frame is right (the build puts `DEVICE_ADDRESS.sidebar` in for `%SIDEBAR_KEY%`). With no choice, or one it doesn't know, it is open from 1200 px and folded from 900 to 1199 px.
 - `sections-routes` `#inicio` for `Início`, `#treino[/YYYY-MM-DD]` for `Treino`; Treino's tab is not in the hash.
 
 ## How to get to it (user POV)
 
 - Opening the app on a bare URL, or the home-screen icon.
-- `Início` in the `Secções` bottom bar, from `Treino`.
+- `Início` in the `Secções` bottom bar, or in the sidebar from 900 px, from `Treino`.
 
 ## Driving it with session.mjs
 
@@ -25,6 +27,7 @@ Preconditions: `openApp` opens `#treino`; go to `Início` with `app.page.getByRo
 - **Plan.** Create a plan with `createWorkoutPlan` on `Plano de treino`, go to `Início`: `Hoje` reads `Próximo: Upper`, and `Plano ativo` names the plan. Clicking it opens `Plano de treino`.
 - **Session.** `Abrir o registo`, `Começar Upper`, back to `Início`: `Treino registado`, `1 treino`, and `Último treino` reads `Upper` and today's date.
 - **Bar.** From `Treino` on `Material` with a dated hash, go to `Início` and back: `Material` is still current and `Registo` keeps the date. `e2e/navigation.mjs` drives the routes and the bar, `e2e/home.mjs` the figures, and `e2e/mobile.mjs` the pinned tab row and what sits above the bar.
+- **Sidebar.** At the default 1280 px, each sidebar item opens its screen with that title. `Recolher a barra lateral` folds it to an 88 px rail with the same icon centres, and a reload keeps it folded. At 899 px the bottom bar and tab row come back. `e2e/desktop-nav.mjs` drives it, and `app.shot('sidebar')` open and folded in light, dark and floresta is the proof.
 - **Proof.** `app.shot('home')` at 390 px with `{ mobile: true }`, light and dark, and `noHorizontalScroll(page, [])`.
 
 ## Gotchas

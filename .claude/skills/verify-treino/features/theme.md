@@ -1,6 +1,6 @@
 # Theme
 
-A button in the small bar at the top right of `Início` and `Treino`, beside `Definições`, cycles through three themes: light, dark and `floresta` (a forest-green base with an amber accent, a dark colour scheme). The choice is remembered in the browser. Without a stored choice, the app follows the system colour scheme.
+A button beside `Definições`, in the small bar at the top right of `Início` and `Treino` below 900 px and at the bottom of the sidebar from 900 px, cycles through three themes: light, dark and `floresta` (a forest-green base with an amber accent, a dark colour scheme). The choice is remembered in the browser. Without a stored choice, the app follows the system colour scheme.
 
 ## Sub-features
 
@@ -9,7 +9,7 @@ A button in the small bar at the top right of `Início` and `Treino`, beside `De
 
 ## How to get to it (user POV)
 
-- The icon button (the icon of the next theme: an SVG moon in light, a leaf in dark, a sun in floresta) in the top bar of `Início` and `Treino`, right of `Definições`. It is in no `nav`: find it with `page.getByRole('button', …)`.
+- The icon button (the icon of the next theme: an SVG moon in light, a leaf in dark, a sun in floresta) in the top bar of `Início` and `Treino`, right of `Definições`; from 900 px under `Definições` at the bottom-left of the sidebar. It is in no `nav`: find it with `page.getByRole('button', …)`.
 
 ## Driving it with session.mjs
 

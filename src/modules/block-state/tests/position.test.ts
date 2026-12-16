@@ -3,9 +3,13 @@ import { cycle, pending, session, SQUAT, trained } from '../../../domain/workout
 import { BLOCK_A, BLOCKS_AB, MONDAY, where } from './blockFixtures.ts'
 
 describe('the current Training Block and its week', () => {
-  it('is nowhere before the cycle starts or before the week it started', () => {
-    expect(where(cycle(null, BLOCKS_AB, 'A'), [], '2026-10-07')).toBe(null)
-    expect(where(cycle('2026-10-07', BLOCKS_AB, 'A'), [], '2026-10-04')).toBe(null)
+  it('is not started while the plan has no Cycle Start', () => {
+    expect(where(cycle(null, BLOCKS_AB, 'A'), [], '2026-10-07')).toEqual({ kind: 'notStarted' })
+  })
+
+  it('before the week of the Cycle Start, starts later on the start block', () => {
+    expect(where(cycle('2026-10-07', BLOCKS_AB, 'A'), [], '2026-10-04')).toEqual({ kind: 'startsLater', startBlock: 'Bloco A' })
+    expect(where(cycle('2026-10-07', BLOCKS_AB, 'B'), [], '2026-10-04')).toEqual({ kind: 'startsLater', startBlock: 'Bloco B' })
   })
 
   it('counts the week the cycle started from its Monday, and nothing before it', () => {
@@ -25,7 +29,7 @@ describe('the current Training Block and its week', () => {
 
   it('ignores sessions before the start and the sessions of the week asked about', () => {
     const sessions = [trained('2026-09-29'), trained('2026-10-12')]
-    expect(where(cycle(MONDAY, BLOCKS_AB, 'A'), sessions, '2026-10-12')?.week).toBe(1)
+    expect(where(cycle(MONDAY, BLOCKS_AB, 'A'), sessions, '2026-10-12')).toMatchObject({ week: 1 })
   })
 
   it('moves into the next block after the block’s training weeks, naming the one before on its week 1', () => {
@@ -39,9 +43,9 @@ describe('the current Training Block and its week', () => {
     expect(where(cycle(MONDAY, BLOCKS_AB, 'A'), sessions.slice(0, 3), '2026-10-26')).toEqual({ block: 'Bloco A', week: 1, movedFrom: 'Bloco B' })
   })
 
-  it('starts from the block named in the start, and nowhere when that block is gone', () => {
-    expect(where(cycle(MONDAY, BLOCKS_AB, 'B'), [trained(MONDAY)], '2026-10-12')?.block).toBe('Bloco A')
-    expect(where(cycle(MONDAY, BLOCKS_AB, 'gone'), [], '2026-10-12')).toBe(null)
+  it('starts from the block named in the start, and is not started when that block is gone', () => {
+    expect(where(cycle(MONDAY, BLOCKS_AB, 'B'), [trained(MONDAY)], '2026-10-12')).toEqual({ block: 'Bloco A', week: 1, movedFrom: 'Bloco B' })
+    expect(where(cycle(MONDAY, BLOCKS_AB, 'gone'), [], '2026-10-12')).toEqual({ kind: 'notStarted' })
   })
 
   it('a plan with one block has no block before it', () => {

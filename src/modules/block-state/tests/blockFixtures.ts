@@ -16,8 +16,15 @@ export const BLOCK_B = block('B', 1, day3('b', [SQUAT, REMO]))
 export const BLOCKS_AB: PlanOf<'ulf'>['blocks'] = [BLOCK_A, BLOCK_B]
 
 export const where = (plan: WorkoutPlan, sessions: WorkoutSession[], on: string) => {
-  const s = blockState(plan, sessions, date(on))
-  return s.week === null ? null : { block: s.block.name, week: s.week, movedFrom: s.movedFrom?.name ?? null }
+  const { position } = blockState(plan, sessions, date(on))
+  switch (position.kind) {
+    case 'notStarted':
+      return position
+    case 'startsLater':
+      return { kind: position.kind, startBlock: position.startBlock.name }
+    case 'inBlock':
+      return { block: position.block.name, week: position.week, movedFrom: position.entered?.from.name ?? null }
+  }
 }
 
 export const MONDAY = '2026-10-05'

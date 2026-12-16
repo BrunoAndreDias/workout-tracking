@@ -70,6 +70,14 @@ export const GearIcon = () => (
   </svg>
 )
 
+export const HomeIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M4 11 12 4l8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z" /></svg>
+)
+
+export const DumbbellIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" /></svg>
+)
+
 export const SwapIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" /></svg>
 )

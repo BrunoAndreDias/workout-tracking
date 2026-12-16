@@ -33,7 +33,7 @@ export function FeedbackButton() {
 
   const submit = async () => {
     setFiling({ state: 'sending' })
-    const outcome = await postFeedback(globalThis.fetch, { title, description, page: window.location.hash || '#treino' }, FEEDBACK_TIMEOUT_MS)
+    const outcome = await postFeedback(globalThis.fetch, { title, description, page: window.location.hash || '#inicio' }, FEEDBACK_TIMEOUT_MS)
     if (!outcome.ok) {
       setFiling({ state: 'failed', error: outcome.error })
       return

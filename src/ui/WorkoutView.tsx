@@ -13,8 +13,6 @@ import { EquipmentView } from './EquipmentView.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
 import { RestBar } from './RestBar.tsx'
-import { SettingsButton } from './SettingsButton.tsx'
-import { ThemeToggle } from './ThemeToggle.tsx'
 import { useRest } from './useRest.ts'
 import { CheckIcon, PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -28,6 +26,8 @@ interface Props {
   today: IsoDate
   onDate: (date: IsoDate) => void
   restRecord: RestRecord
+  tab: WorkoutTab
+  onTab: (tab: WorkoutTab) => void
 }
 
 function blockLine(block: WorkoutBlock, week: number | null, light: boolean): string {
@@ -51,12 +51,11 @@ const TABS = [
   { id: 'equipment', label: 'Material' },
 ] as const
 
-type Tab = (typeof TABS)[number]['id']
+export type WorkoutTab = (typeof TABS)[number]['id']
 
-export function WorkoutView({ date, today, onDate, restRecord }: Props) {
+export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Props) {
   const { state, dispatch } = useWorkouts()
   const titleId = useId()
-  const [tab, setTab] = useState<Tab>('log')
   const [adding, setAdding] = useState(false)
   const { rest, dispatch: logDispatch, nudge, skip } = useRest(restRecord, today)
   const readOnly = useReadOnly()
@@ -147,18 +146,14 @@ export function WorkoutView({ date, today, onDate, restRecord }: Props) {
 
   return (
     <>
-      <h1 className="sr-only">Treino</h1>
-      <div className="plan-bar view-bar">
-        <nav className="tabs" aria-label="Treino">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
-        <SettingsButton />
-        <ThemeToggle />
-      </div>
+      <h2 className="workout-plan-title section-title">Treino</h2>
+      <nav className="tabs section-tabs" aria-label="Treino">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </nav>
 
       {view()}
     </>

@@ -3,9 +3,9 @@ import { setShares } from '../../../domain/muscles.ts'
 import { estimatedOneRepMax } from '../../../domain/oneRepMax.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
-import { aimedAt, findDay, isDone, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
+import { aimedAt, isDone, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
 import type { WorkoutPlanState, WorkoutSession } from '../../../domain/workouts.ts'
-import { dayNameOf, plannedOf } from '../../workout-session/keptPlan.ts'
+import { dayNameOf, legacyDayOf, originOf, plannedOf } from '../../workout-session/keptPlan.ts'
 import type { MuscleRow, SessionRow, SetRow } from './rows.ts'
 
 interface LoggedRows {
@@ -18,7 +18,8 @@ export function loggedRows(sessions: readonly WorkoutSession[], plans: WorkoutPl
   const out: LoggedRows = { sets: [], muscles: [], sessions: [] }
   for (const s of sessions) {
     const week = mondayOf(s.date)
-    const day = s.workoutDayId === null ? undefined : findDay(plans.plans, s.workoutDayId)
+    const origin = originOf(s)
+    const legacyDay = legacyDayOf(origin, plans.plans)
     const dayName = dayNameOf(s, plans.plans)
     const doneSets = loggedCounts(s).sets
     const cardioMinutes = countedCardioMinutes(s)
@@ -26,7 +27,7 @@ export function loggedRows(sessions: readonly WorkoutSession[], plans: WorkoutPl
     for (const e of s.exercises) {
       const exercise = nameOf(e.exerciseId)
       const shares = setShares(exercise)
-      const role = plannedOf(e, day)?.role ?? null
+      const role = plannedOf(origin, e, legacyDay)?.role ?? null
       const rirTarget = e.target ? aimedAt(e.target) : null
       for (const set of e.sets.filter(isDone)) {
         const rir = resolvedRir(set, e)

@@ -104,7 +104,7 @@ What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
 It starts from a Workout Day of the active plan's current Training Block or blank, and then keeps its own copy, so editing the plan later never changes it. A start from any other day is refused.
 Starting from a day gives one row per Planned Exercise with the planned number of sets, each pending at its Suggested Target, or empty when the Exercise was never done.
 The session keeps the day's name and each Planned Exercise's Role, sets and rep range as they were at the start: the card's title and "Plano 3 × 8–12 · alvo RIR 2" line, the calendar, the Rest and the chart database read those, so editing or removing the day never changes them ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)).
-A session saved before it kept them, and an Exercise added by hand, read the plan as it stands now; such a session whose day was removed reads "Dia de treino eliminado".
+A session saved before it kept them reads the plan as it stands now; such a session whose day was removed reads "Dia de treino eliminado". An Exercise added by hand to a session that kept them has no plan, even once its day plans that Exercise.
 One tap marks a set done as it stands.
 An Exercise appears at most once in a session.
 Removing logged data asks first: an Exercise with a set, note or After-effect, a set done or with a value, a Cardio with minutes.
@@ -144,7 +144,7 @@ A session saved before Exercise RIRs, version 7 or older, reads each set's RIR a
 **Rest** (Descanso):
 The pause between two sets, counted down in a bar at the bottom of Treino → Registo, started by ticking a set done.
 Its length comes from the Exercise's Role, worked out at the tick ([ADR-0051](docs/adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
-The Role is the one the session Exercise kept at its start, as on the card ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)). A session saved before it kept one takes the Planned Exercise's while its day still plans the Exercise, otherwise the starting Role.
+The Role is the one the session Exercise kept at its start, as on the card ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)). A session saved before it kept one takes the Planned Exercise's while its day still plans the Exercise, otherwise the starting Role. An Exercise added by hand takes the starting Role, even once its day plans it.
 A new tick starts a new Rest, and un-ticking the set that started it cancels it.
 None starts after the session's last pending set, for Cardio, on an earlier date, or read-only.
 At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows. A reload keeps it, with no late beep.

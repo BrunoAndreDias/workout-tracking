@@ -35,6 +35,11 @@ describe('the rest length comes from the Exercise’s Role', () => {
     expect(restOf(CRUNCH, DAY.id)).toBe(60)
   })
 
+  it('an Exercise added by hand to a session that kept its plan rests by its starting Role, though the day plans it now', () => {
+    const s = { ...onDay([threeSets(SUPINO)], DAY.id), dayName: DAY.name }
+    expect(seconds(restAfter(tick(SUPINO, 0), contextFor(s, { workouts: workouts(s, true) })))).toBe(90)
+  })
+
   it('a free session rests by the starting Role: Abs for catalog core, Secundário for a catalog compound, Isolamento otherwise', () => {
     expect(restOf(CRUNCH, null)).toBe(60)
     expect(restOf(BENCH, null)).toBe(120)

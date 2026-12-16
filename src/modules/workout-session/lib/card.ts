@@ -8,7 +8,8 @@ import type { ExerciseId } from '../../../domain/types.ts'
 import { doneSets, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
 import type { LoggedSet, PlannedAtStart, RirTarget, SessionExercise, WorkoutDay, WorkoutSession } from '../../../domain/workouts.ts'
 import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
-import { plannedOf } from './kept.ts'
+import { originOf, plannedOf } from './kept.ts'
+import type { SessionOrigin } from './kept.ts'
 import { canTickCardio, canTickSet } from './tick.ts'
 
 const DIAL_RIRS = [0, 1, 2, 3, 4, 5] as const
@@ -65,10 +66,10 @@ function setRow(set: LoggedSet, exercise: SessionExercise): SetRow {
   return { ...set, canTick: canTickSet(set), resolvedRir: resolvedRir(set, exercise), rirFrom }
 }
 
-function exerciseRow(exercise: SessionExercise, day: WorkoutDay | undefined, light: boolean, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
+function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, day: WorkoutDay | undefined, light: boolean, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
   const { exerciseId, sets } = exercise
   const done = doneSets(exercise)
-  const planned = plannedOf(exercise, day)
+  const planned = plannedOf(origin, exercise, day)
   const rirTarget = aimedRir(exercise.target, planned?.role ?? null, light)
   return {
     exerciseId,
@@ -101,10 +102,11 @@ function tally(session: WorkoutSession, nameOf: (id: ExerciseId) => string): Tal
 }
 
 export function describeSession(session: WorkoutSession, day: WorkoutDay | undefined, light: boolean, nameOf: (id: ExerciseId) => string): SessionCard {
+  const origin = originOf(session)
   const rows = cardioRows(session.exercises, session.cardio).map((row): CardRow => {
     if (row.kind === 'cardio') return { kind: 'cardio', cardio: { done: row.cardio.done, minutes: row.cardio.minutes, canTick: canTickCardio(row.cardio) } }
     const { exercise } = row
-    return { kind: 'exercise', exercise: exerciseRow(exercise, day, light, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
+    return { kind: 'exercise', exercise: exerciseRow(origin, exercise, day, light, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
   })
   return { rows, tally: tally(session, nameOf) }
 }

@@ -102,13 +102,13 @@ describe('the rows of the session card', () => {
     expect(lift(rows, SQUAT)).toMatchObject({ planned: null, reason: null })
   })
 
-  it('shows the sets and rep range the session saved at its start, not the plan as edited since', () => {
+  it('shows the sets and rep range the session saved at its start, not the plan as edited since, and no plan for an Exercise added by hand', () => {
     const kept = { role: 'isolation', sets: 3, reps: { min: 12, max: 15 } } as const
-    const started = on([{ exerciseId: REMO, sets: [pending(12, 20)], planned: kept }, { exerciseId: SQUAT, sets: [pending(null, null)] }])
+    const started = { ...on([{ exerciseId: REMO, sets: [pending(12, 20)], planned: kept }, { exerciseId: SQUAT, sets: [pending(null, null)] }]), dayName: 'Peito' }
     const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5, reps: { min: 6, max: 8 } }, { exerciseId: SQUAT, role: 'main', sets: 4, reps: { min: 3, max: 5 } }] } as const
     const { rows } = describeSession(started, edited, false, nameOf)
     expect(lift(rows, REMO).planned).toEqual(kept)
-    expect(lift(rows, SQUAT).planned).toEqual(edited.exercises[1])
+    expect(lift(rows, SQUAT)).toMatchObject({ planned: null, rirTarget: null })
     expect(lift(describeSession(started, undefined, false, nameOf).rows, REMO).planned).toEqual(kept)
   })
 

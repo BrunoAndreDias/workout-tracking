@@ -54,11 +54,24 @@ describe('a page that opened while the server did not answer', () => {
     server.down = false
     await vi.advanceTimersByTimeAsync(TIMINGS.retryMs)
     expect(sync.status()).toBe('connected')
+    const listed = server.lists.length
     sync.storage.setItem(PLANS, '"q"')
     await vi.advanceTimersByTimeAsync(TIMINGS.debounceMs)
     expect(sync.status()).toBe('connected')
     expect(server.stores.get(PLANS)).toEqual({ doc: '"q"', rev: 2 })
+    expect(server.lists).toHaveLength(listed)
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('lists the stores again before sending while the server has not answered since the start', async () => {
+    const { server, sync } = await openedOffline()
+    sync.storage.setItem(PLANS, '"q"')
+    await vi.advanceTimersByTimeAsync(TIMINGS.debounceMs)
+    expect(server.saves).toEqual([])
+    server.down = false
+    await vi.advanceTimersByTimeAsync(TIMINGS.retryMs)
+    expect(server.lists).toHaveLength(2)
+    expect(server.stores.get(PLANS)).toEqual({ doc: '"q"', rev: 2 })
   })
 
   it('sends a change made while offline once the server answers, beside a store another device changed', async () => {
@@ -102,5 +115,43 @@ describe('dropConflicts', () => {
     sync.storage.setItem(EXERCISES, '"here, again"')
     await vi.advanceTimersByTimeAsync(TIMINGS.debounceMs)
     expect(server.saves).toEqual([EXERCISES, EXERCISES])
+  })
+})
+
+describe('a change made while its store is being sent', () => {
+  it('is sent after the send in flight, on the revision that send got', async () => {
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 } })
+    let editDuringSend: (() => void) | null = null
+    const editing = {
+      list: server.list,
+      async save(...args: Parameters<typeof server.save>) {
+        editDuringSend?.()
+        editDuringSend = null
+        return server.save(...args)
+      },
+    }
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server: editing, ...TIMINGS, debounceMs: 60_000 })
+    editDuringSend = () => sync.storage.setItem(EXERCISES, '"c"')
+    sync.storage.setItem(EXERCISES, '"b"')
+    await sync.flush()
+    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"b"', rev: 2 })
+    await sync.flush()
+    expect(server.stores.get(EXERCISES)).toEqual({ doc: '"c"', rev: 3 })
+    expect(sync.status()).toBe('connected')
+  })
+})
+
+describe('a store in conflict', () => {
+  it('is not sent again after a later change to it, while the other stores are', async () => {
+    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
+    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...TIMINGS, debounceMs: 60_000 })
+    server.saveAsAnotherDevice(EXERCISES, '"other device"')
+    sync.storage.setItem(EXERCISES, '"here"')
+    await sync.flush()
+    sync.storage.setItem(EXERCISES, '"here, again"')
+    sync.storage.setItem(PLANS, '"q"')
+    await sync.flush()
+    expect(server.saves).toEqual([EXERCISES, PLANS])
+    expect(sync.status()).toBe('conflict')
   })
 })

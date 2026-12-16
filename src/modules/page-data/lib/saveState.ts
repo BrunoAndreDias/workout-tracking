@@ -15,7 +15,7 @@ export type SaveState =
   | { readonly kind: 'scheduled'; readonly since: PageView; readonly retry: ReadonlySet<StoreName> }
   | { readonly kind: 'failed'; readonly stores: ReadonlySet<StoreName> }
 
-export type SaveEvent =
+type SaveEvent =
   | { readonly kind: 'opened'; readonly mayChange: boolean; readonly unsaved: ReadonlySet<StoreName> }
   | { readonly kind: 'changed'; readonly before: PageView }
   | { readonly kind: 'saved'; readonly unsaved: ReadonlySet<StoreName> }

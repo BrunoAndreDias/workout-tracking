@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { STORED_RULES } from '../../../domain/storedRead.ts'
 import { done, newerVersion, session, SUPINO } from '../../../domain/workoutFixtures.ts'
 import { sessionsToDoc, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../sessionsDocument.ts'
 import { sessionsRead, storedSessions } from '../testing.ts'
@@ -110,5 +111,15 @@ describe('the sessions document', () => {
     ['a day name on a session started blank', sessions({ ...SESSION, workoutDayId: null, dayName: 'Push' })],
   ])('refuses the document for %s', (_, raw) => {
     expect(refusalOf(raw)).toEqual(expect.any(String))
+  })
+
+  it.each([
+    ['a document that is not an object', [], STORED_RULES.notDocument],
+    ['an unknown version', { version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [] }, STORED_RULES.unknownVersion],
+    ['a document with no version', { sessions: [] }, STORED_RULES.unknownVersion],
+    ['sessions that are not a list', { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: {} }, STORED_RULES.shape],
+    ['a session of the wrong shape', sessions({ ...SESSION, date: 7 }), STORED_RULES.shape],
+  ])('names the stored rule it refuses %s by', (_, raw, rule) => {
+    expect(refusalOf(raw)).toBe(rule)
   })
 })

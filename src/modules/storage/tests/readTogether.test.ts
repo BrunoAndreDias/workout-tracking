@@ -64,7 +64,7 @@ describe('reading one Store', () => {
   })
 
   it.each([
-    ['unreadable for a newer version', sessionsText(newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), { id: 'a' }), 'a stored document has a version this app reads and the stored shape'],
+    ['unreadable for a newer version', sessionsText(newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), { id: 'a' }), STORED_RULES.unknownVersion],
     ['unreadable for a session that breaks a rule', sessionsText(WORKOUT_SESSIONS_SCHEMA_VERSION, { ...workout('ws-1', SUPINO), exercises: [{ exerciseId: SUPINO, sets: [{ done: true, kg: 10000, reps: 8, rir: null }] }] }), 'kg are 0 to 9999, or none'],
   ])('reads sessions as %s: no sessions, put aside and never saved', (_label, text, rule) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})

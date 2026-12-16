@@ -74,7 +74,7 @@ describe('a stored document refused for what no single session change can do', (
   })
 
   it('a value of the wrong JSON type, such as kg as text', () => {
-    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: REMO, sets: [{ done: false, kg: '60', reps: 8, rir: null }] }] }))).toBe('a stored document has a version this app reads and the stored shape')
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: REMO, sets: [{ done: false, kg: '60', reps: 8, rir: null }] }] }))).toBe('the stored document has the stored shape')
   })
 
   it('a done set with no reps, which ticking or clearing reps never leaves', () => {
@@ -90,7 +90,7 @@ describe('a stored document refused for what no single session change can do', (
   })
 
   it('an Exercise RIR that is not a number', () => {
-    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], rir: '2' }] }))).toBe('a stored document has a version this app reads and the stored shape')
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], rir: '2' }] }))).toBe('the stored document has the stored shape')
   })
 
   it('a reason that is not text, which only a start writes', () => {

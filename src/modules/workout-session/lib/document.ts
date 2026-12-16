@@ -10,8 +10,7 @@ import { parseList } from '../../../domain/workoutStorage.ts'
 import type { AfterEffect, WorkoutSession } from '../../../domain/workouts.ts'
 import { checkSessions } from './check.ts'
 import type { StoredCardio, StoredExercise, StoredPlanned, StoredSession, StoredSet, StoredTarget } from './check.ts'
-import { SESSION_RULES } from './rules.ts'
-import { readOf, refusedBy } from '../../../domain/storedRead.ts'
+import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
 import type { StoredRead } from '../../../domain/storedRead.ts'
 
 const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const
@@ -102,16 +101,12 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
   }
 }
 
-function shapedSessions(raw: unknown): StoredSession[] | null {
-  if (!isRecord(raw)) return null
-  const version = acceptedVersion(raw, SESSION_VERSIONS)
-  if (version === undefined) return null
-  return parseList(raw.sessions, (r) => parseSession(r, version))
-}
-
 export function readWorkoutSessions(raw: unknown): StoredRead<WorkoutSession[]> {
-  const sessions = shapedSessions(raw)
-  if (!sessions) return refusedBy(SESSION_RULES.storedShape)
+  if (!isRecord(raw)) return refusedBy(STORED_RULES.notDocument)
+  const version = acceptedVersion(raw, SESSION_VERSIONS)
+  if (version === undefined) return refusedBy(STORED_RULES.unknownVersion)
+  const sessions = parseList(raw.sessions, (r) => parseSession(r, version))
+  if (!sessions) return refusedBy(STORED_RULES.shape)
   const checked = checkSessions(sessions)
   return checked.kind === 'checked' ? readOf(checked.sessions) : checked
 }

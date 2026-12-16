@@ -1,6 +1,7 @@
 import { isRole } from '../../../domain/splits.ts'
 import { afterEffectFits, afterEffectKey, isCardioPlace, isKg, isLoggedCardioMinutes, isRepRange, isReps, isRir, isSetCount } from '../../../domain/workouts.ts'
 import type { LoggedSet, PlannedAtStart, RepRange, SessionCardio, SessionExercise, SetTarget, WorkoutSession } from '../../../domain/workouts.ts'
+import { STORED_RULES } from '../../../domain/storedRead.ts'
 import { SESSION_RULES } from './rules.ts'
 import type { SessionRule } from './rules.ts'
 
@@ -110,10 +111,12 @@ export function brokenSessionsRule(sessions: readonly StoredSession[]): SessionR
   return null
 }
 
-type SessionsChecked = { readonly kind: 'checked'; readonly sessions: WorkoutSession[] } | { readonly kind: 'refused'; readonly rule: SessionRule }
+type SessionsChecked =
+  | { readonly kind: 'checked'; readonly sessions: WorkoutSession[] }
+  | { readonly kind: 'refused'; readonly rule: SessionRule | typeof STORED_RULES.shape }
 
 export function checkSessions(sessions: StoredSession[]): SessionsChecked {
   const rule = brokenSessionsRule(sessions)
   if (rule !== null) return { kind: 'refused', rule }
-  return sessions.every(isWorkoutSession) ? { kind: 'checked', sessions } : { kind: 'refused', rule: SESSION_RULES.storedShape }
+  return sessions.every(isWorkoutSession) ? { kind: 'checked', sessions } : { kind: 'refused', rule: STORED_RULES.shape }
 }

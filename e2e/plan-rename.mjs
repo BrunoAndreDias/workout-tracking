@@ -3,7 +3,7 @@ import { appUrl, assert, createWorkoutPlan, openFresh, openPage, openWorkoutTab,
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
@@ -77,7 +77,7 @@ assert((await planTabs(page)).includes('Verão') && await planTitle() === 'Verã
 noErrors()
 
 const phone = await openPage(browser, { mobile: true, expectErrors: [], today: null })
-await openFresh(phone.page, URL)
+await openFresh(phone.page, URL + '#treino')
 await openWorkoutTab(phone.page, 'Plano de treino')
 await createWorkoutPlan(phone.page, { name: 'Força', days: 3 })
 const phoneField = phone.page.getByRole('textbox', { name: 'Nome do plano de treino' })

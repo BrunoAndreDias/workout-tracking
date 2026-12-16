@@ -4,7 +4,7 @@ import { appUrl, assert, EXERCISES_SCHEMA_VERSION, FIXED_TODAY, loadApp, longDat
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, today: FIXED_TODAY, expectErrors: [] })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 
 const V6_PLANS = 6
 const logged = addDays(FIXED_TODAY, -2)

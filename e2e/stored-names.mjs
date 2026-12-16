@@ -3,7 +3,7 @@ import { appUrl, assert, openFresh, openPage, openWorkoutTab, reloadApp, seedSto
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 
 const row = (exerciseId) => ({ exerciseId, role: 'main', sets: 3, reps: { min: 8, max: 10 } })
 const runs = ['e1', 'e2', 'e3'].map((exerciseId) => ({ exerciseId, weeks: null, since: '2026-11-30' }))

@@ -4,7 +4,7 @@ import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [/Unknown Exercise in the stored workoutSessions/], today: null })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 
 const date = mondayWeeksAgo(1)
 const lift = (exerciseId, kg) => ({ exerciseId, sets: [{ done: true, kg, reps: 5, rir: 2 }] })

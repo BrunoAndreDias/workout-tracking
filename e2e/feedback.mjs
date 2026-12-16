@@ -27,7 +27,7 @@ await page.addInitScript(() => {
     }
   })
 })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 await page.getByRole('region', { name: 'Dados' }).waitFor()
 
 const status = await page.request.get(new globalThis.URL('api/feedback', URL).href)

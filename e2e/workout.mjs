@@ -4,7 +4,7 @@ import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODA
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: false, expectErrors: [] })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 
 const dayBefore = (n) => fromIsoDate(addDays(FIXED_TODAY, -n))
 const region = (name) => page.getByRole('region', { name, exact: true })

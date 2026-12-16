@@ -30,7 +30,7 @@ await page.addInitScript(() => {
   Object.defineProperty(Navigator.prototype, 'audioSession', { get: () => device.session })
   window.restDevice = device
 })
-await openFresh(page, URL)
+await openFresh(page, URL + '#treino')
 
 const BENCH = 'Flat Barbell Bench Press'
 const bar = page.getByRole('region', { name: 'Descanso' })
@@ -120,6 +120,16 @@ assert((await restValue())?.rest === null, 'and its device value is cleared with
 await openWorkoutTab(page, 'Registo')
 await shows(null, 'back on Registo there is no bar')
 await set(1).click()
+await set(1).click()
+await shows('3:00', 'a rest starts before going to Início')
+await page.getByRole('navigation', { name: 'Secções' }).getByRole('button', { name: 'Início', exact: true }).click()
+await page.getByRole('heading', { name: 'Olá' }).waitFor()
+assert((await bar.count()) === 0, 'Início shows no rest bar')
+await page.clock.runFor(184_000)
+signals = await device()
+assert(signals.tones === 9 && signals.held === 0, 'a rest that ends while Início is open beeps, then lets the screen sleep')
+await openWorkoutTab(page, 'Registo')
+await set(1).click()
 
 const settingsStore = () => page.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.settings)
 assert((await settingsStore()) === null, 'the settings Store is not written before a change')
@@ -201,7 +211,7 @@ assert((await restValue())?.rest === null, 'the end of its window clears the dev
 const reloadAt = async (ms) => {
   await page.goto('about:blank')
   await page.clock.runFor(ms)
-  await page.goto(URL)
+  await page.goto(URL + '#treino')
   await rendered(page)
 }
 await set(1).click()

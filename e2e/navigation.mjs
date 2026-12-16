@@ -1,22 +1,62 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, loadApp, longDate, openFresh, openPage, todayIso } from './_driver.mjs'
+import { appUrl, assert, loadApp, longDate, openFresh, openPage, openWorkoutTab, todayIso } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
 await openFresh(page, URL)
 
+const sections = page.getByRole('navigation', { name: 'Secções' })
+const section = (name) => sections.getByRole('button', { name, exact: true })
 const tabs = page.getByRole('navigation', { name: 'Treino' })
-assert(await page.title() === 'Treino', 'the page title is Treino')
-await tabs.waitFor()
-assert(await page.getByRole('navigation', { name: 'Secções' }).count() === 0, 'the header has no view switcher: Treino is the only view')
+const home = page.getByRole('heading', { name: 'Olá' })
+const current = async (button) => (await button.getAttribute('aria-current')) === 'page'
+const onHome = async () => (await home.count()) === 1 && (await tabs.count()) === 0 && (await current(section('Início')))
+const dateTitle = () => page.locator('.date-title').first().textContent()
+const scrolled = () => page.evaluate(() => window.scrollY)
 
-for (const old of ['#relogio', `#relogio/${todayIso()}`, '#nada']) {
-  await loadApp(page, URL + old)
-  assert(await tabs.count() === 1 && await page.getByRole('region', { name: 'Relógio', exact: true }).count() === 0, `the old ${old} hash falls back to Treino`)
+assert(await page.title() === 'Treino', 'the page title is Treino')
+await home.waitFor()
+assert(await onHome(), 'a bare URL opens Início, current in the Secções bar')
+
+for (const hash of ['#inicio', '#relogio', `#relogio/${todayIso()}`, '#nada']) {
+  await loadApp(page, URL + hash)
+  await sections.waitFor()
+  assert(await onHome(), `${hash} opens Início`)
 }
 
+await loadApp(page, `${URL}#treino`)
+await tabs.waitFor()
+assert(await current(section('Treino')) && await current(tabs.getByRole('button', { name: 'Registo' })), '#treino opens Treino on Registo')
+assert(await dateTitle() === longDate.format(new Date()), 'on today')
+
 await loadApp(page, `${URL}#treino/2026-05-01`)
-assert(await page.locator('.date-title').first().textContent() === longDate.format(new Date(2026, 4, 1)), 'a dated #treino hash opens Treino on that date')
+assert(await dateTitle() === longDate.format(new Date(2026, 4, 1)), 'a dated #treino hash opens Treino on that date')
+
+await openWorkoutTab(page, 'Material')
+await page.evaluate(() => window.scrollTo(0, 400))
+await openWorkoutTab(page, 'Plano de treino')
+assert(await scrolled() === 0, 'switching tabs scrolls to the top of the new page')
+
+await section('Início').click()
+await home.waitFor()
+assert(await onHome() && page.url().endsWith('#inicio'), 'the Secções bar opens Início')
+await section('Treino').click()
+await tabs.waitFor()
+assert(await current(tabs.getByRole('button', { name: 'Plano de treino' })), 'and back on Treino the last tab is still open')
+await openWorkoutTab(page, 'Registo')
+assert(await dateTitle() === longDate.format(new Date(2026, 4, 1)) && page.url().endsWith('#treino/2026-05-01'), 'with Registo still on its date')
+
+await openWorkoutTab(page, 'Material')
+await page.evaluate(() => window.scrollTo(0, 400))
+assert(await scrolled() > 0, 'Material scrolls')
+await section('Treino').click()
+await page.waitForFunction(() => window.scrollY === 0)
+assert(await current(tabs.getByRole('button', { name: 'Material' })), 'tapping Treino on Treino scrolls to the top and keeps the tab')
+
+await section('Início').click()
+await page.getByRole('button', { name: 'Abrir o registo' }).click()
+await tabs.waitFor()
+assert(await current(tabs.getByRole('button', { name: 'Registo' })) && await dateTitle() === longDate.format(new Date()), 'Abrir o registo opens Registo on today')
 
 noErrors()
 await browser.close()

@@ -7,3 +7,7 @@ A run's length stays in weeks, but it comes due only at a block change, counting
 ## Amended: blocks default to 12 weeks
 
 Since light weeks come round inside a block ([ADR-0064](0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)), a new block lasts 12 training weeks with a Light Week every 6th, and a block's length no longer sets how often the user deloads. Runs stay at 8 weeks. An 8-week run started in week 1 reaches its length mid-block, reads "troca no próximo bloco" from week 9, and comes due at week 13, the next block change.
+
+## Amended: pain reviews an Exercise mid-block
+
+An Exercise whose last two sessions both have a pain score above 5 comes up in "Exercícios a rever" at once, mid-block, Principal included ([ADR-0067](0067-pain-reviews-an-exercise-mid-block.md)). Runs still come due only at a block change.

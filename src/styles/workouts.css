@@ -221,3 +221,9 @@
 .planned-cardio > .icon-btn { grid-column: -2; }
 .cardio-row { display: flex; align-items: center; gap: 12px; margin-left: 26px; }
 .session { scroll-margin-top: 72px; }
+.material-list-copy { flex-basis: 100%; display: grid; gap: 6px; }
+.material-list-body { display: grid; gap: 10px; align-content: start; }
+.material-list-body textarea { width: 100%; box-sizing: border-box; }
+.material-list-sub { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
+.material-list-names { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.material-list-names .changed-tag { margin-left: 8px; }

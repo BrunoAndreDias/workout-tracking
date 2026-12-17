@@ -20,6 +20,7 @@ import { CREATED_BY_YOU, NAME_TAKEN, NO_EQUIPMENT, nothingFound, YOURS } from '.
 import { InlineName } from './InlineName.tsx'
 import { SearchField } from './SearchField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { CopyList, PasteList } from './MaterialList.tsx'
 import { CloseIcon, PlusIcon } from './icons.tsx'
 
 function AddName({ label, button, onAdd }: { label: string; button: string; onAdd: (name: string) => Outcome<void> }) {
@@ -92,6 +93,7 @@ function Gyms() {
         </div>
       )}
       <AddName label="Nome do novo local" button="Adicionar local" onAdd={(name) => apply({ type: 'addGym', gymId: newId(isGymId), name })} />
+      {!gym && <PasteList disabled={readOnly} />}
       {gym && (
         <fieldset className="equipment-has" disabled={readOnly}>
           <legend className="equipment-has-head">
@@ -107,6 +109,8 @@ function Gyms() {
             <button type="button" className="link-btn" onClick={() => dispatch({ type: 'clearHas', gymId: gym.id })}>
               Limpar
             </button>
+            <CopyList />
+            <PasteList disabled={false} />
             <button
               type="button"
               className="link-btn danger"

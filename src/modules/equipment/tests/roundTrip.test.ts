@@ -65,6 +65,16 @@ const changes = {
     { type: 'setNeeds', name: 'Supino', needs: [UNKNOWN] },
   ],
   resetNeeds: [{ type: 'resetNeeds', name: 'face pulls' }],
+  replaceHas: [
+    { type: 'replaceHas', gymId: CASA, createAs: null, custom: [{ id: BANDAS, name: 'Bandas' }], has: ['barbell', BANDAS] },
+    { type: 'replaceHas', gymId: CASA, createAs: null, custom: [{ id: BANDAS, name: 'barra' }], has: [BANDAS] },
+    { type: 'replaceHas', gymId: CASA, createAs: null, custom: [{ id: ELASTICOS, name: 'Corda' }], has: [] },
+    { type: 'replaceHas', gymId: CASA, createAs: null, custom: [], has: ['barbell', 'barbell'] },
+    { type: 'replaceHas', gymId: CASA, createAs: null, custom: [], has: [UNKNOWN] },
+    { type: 'replaceHas', gymId: GINASIO, createAs: ' Ginásio ', custom: [], has: ['cable'] },
+    { type: 'replaceHas', gymId: GINASIO, createAs: ' ', custom: [], has: [] },
+    { type: 'replaceHas', gymId: CASA, createAs: 'Outra', custom: [], has: [] },
+  ],
 } satisfies { [T in EquipmentAction['type']]: Extract<EquipmentAction, { type: T }>[] }
 
 const everyChange: EquipmentAction[] = Object.values(changes).flat()

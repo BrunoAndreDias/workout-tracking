@@ -19,4 +19,5 @@ A place the user trains, such as Ginásio or Casa, and the Material it has.
 The user may keep several and one is active. Two Locais may share a name.
 In the exercise picker, what the active Local has every Material for lists first, and the rest shows with `Falta: <material>` and stays pickable; a Planned Exercise shows the same line.
 With no Local, nothing is flagged.
+The user can copy the active Local's Material as a plain list, one name per line, and paste a list to replace it after a review; an unknown name becomes the user's own Material, and with no Local the paste creates `Casa`.
 _Avoid_: Gym in the UI, location

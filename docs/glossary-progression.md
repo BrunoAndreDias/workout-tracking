@@ -1,6 +1,6 @@
 # Progression terms
 
-The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, and the Light Weeks that deload.
+The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, the Light Weeks that deload, and the Stall that brings an Exercise up for review.
 
 ## Language
 
@@ -33,6 +33,7 @@ Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "
 A training week of a Training Block that deloads: every Role's RIR Target moves 2 further from failure, and each Planned Exercise starts with two thirds of its planned sets, rounded and never below 1: 3 sets start as 2, 4 as 3, 5 as 3.
 The plan, the muscle sets and the session's "Plano 3 × 8–12" line keep the full count.
 Which weeks were light is worked out from the plan, never stored ([ADR-0064](adr/0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)).
+Only a Stall reads a past week's lightness from its sessions instead: a session started in a Light Week keeps `light` on each target it fills ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
 The week before one, including when it is the next block's first week, Treino → Registo's block line reads "Bloco A · semana 5 de 12 · próxima semana leve" and Início reads "Semana 5 de 12 · próxima semana leve" under "Próximo: …".
 During one they read "Bloco A · semana 6 de 12 · semana leve" and "Semana leve".
 _Avoid_: Deload block, light block (a whole block is light only when its rhythm is every week)
@@ -45,3 +46,27 @@ An X longer than the block gives it none.
 Before Workout Plans version 8 a block was light or not: one saved light reads as every week, any other as never.
 Before the Cycle Start, or with none, only a rhythm of every week makes the week light.
 _Avoid_: Cycle (the order of the blocks), deload frequency
+
+**Scored Week** (semana avaliada):
+A training week of an Exercise Run, from the Monday of its start, in which the Exercise has a done set and none of its sessions started with a light target.
+A week the Exercise was not done, and a Light Week by the sessions' own mark, are not scored; a session that kept no target, such as one started before an Exercise was ever done, counts as not light.
+Its score is the best Estimated 1RM of the Exercise's done sets that week, each set with its resolved RIR, or else the low end of the RIR Target its session kept (its Role's, never a light one, when it kept none).
+An Exercise with any done set without load in the run is scored by load first, bodyweight as 0 kg, then by reps plus RIR at that load, so any heavier load beats any rep count at a lighter one, and bodyweight to +1 kg is progress ([ADR-0058](adr/0058-bodyweight-counts-as-0-kg.md)).
+
+**Stall** (Estagnado):
+An Exercise Run stalls when none of its last 4 Scored Weeks, the stall window, beats the best Scored Week before them; any rise counts as progress.
+A run needs 5 Scored Weeks to be judged; with fewer it stays.
+It is judged at a block change, on the weeks before the current block's first week only, so what Treino → Registo lists under "Exercícios a rever" holds for the whole block ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
+A stalled run of the active plan's current block is listed as "<exercise> · Estagnado há N semanas", N being the Scored Weeks since the best one, with "Trocar" and "Manter"; the plan's row reads "Rever: estagnado há N semanas".
+A run that does not stall is listed once it reaches its length, its Exercise Run, at a block change, as "<exercise> · Há N semanas" with N the weeks done ("Rever: há N semanas"); one that reaches it mid-block reads "exercício na semana N · troca no próximo bloco" until then.
+A run both stalled and past its length reads "Estagnado".
+An Exercise that is Principal on any day of the block is never offered "Trocar" and never listed by its length: a stall lists it with "Principal estagnado: experimenta outra gama de repetições" and only "Manter".
+"Trocar" picks another Exercise for every day it is planned, its run starting today as long as the old one.
+Its list shows first, under "Outro ângulo", the catalog Exercises of another movement that share a body-map Alvo region with it, then "Mesmo movimento", then the rest; an Exercise of the user's own keeps the order of every other swap list.
+_Avoid_: Plateau, due (a run is due by its stall or its length)
+
+**Manter**:
+Keeping an Exercise listed under "Exercícios a rever": it stores the day it was tapped on the run, and the run leaves the list.
+A stall lists it again only once 4 Scored Weeks since the Monday of that day bring no new best over the best Scored Week before them, and its length counts again from that Monday, so the row reads "exercício na semana N · mantido: semana W de M".
+"Trocar" starts a new run without it.
+_Avoid_: Mais 4 semanas, extend

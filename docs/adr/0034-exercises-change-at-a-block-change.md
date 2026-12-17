@@ -7,3 +7,7 @@ A run's length stays in weeks, but it comes due only at a block change, counting
 ## Amended: blocks default to 12 weeks
 
 Since light weeks come round inside a block ([ADR-0064](0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)), a new block lasts 12 training weeks with a Light Week every 6th, and a block's length no longer sets how often the user deloads. Runs stay at 8 weeks. An 8-week run started in week 1 reaches its length mid-block, reads "troca no próximo bloco" from week 9, and comes due at week 13, the next block change.
+
+## Amended: a stall is the review trigger
+
+[ADR-0066](0066-an-exercise-comes-up-for-review-when-it-stalls.md) makes a stall the reason to review an Exercise, still only at a block change, and keeps the run length as the fallback. Accessory runs now default to 12 weeks, so a run started in week 1 runs the whole block. It comes up at week 13 either way: as "Estagnado" if it stalled, or by its length if it still progresses.

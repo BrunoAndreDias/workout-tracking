@@ -11,3 +11,7 @@ Since light weeks come round inside a block ([ADR-0064](0064-light-weeks-come-ro
 ## Amended: a stall is the review trigger
 
 [ADR-0066](0066-an-exercise-comes-up-for-review-when-it-stalls.md) makes a stall the reason to review an Exercise, still only at a block change, and keeps the run length as the fallback. Accessory runs now default to 12 weeks, so a run started in week 1 runs the whole block. It comes up at week 13 either way: as "Estagnado" if it stalled, or by its length if it still progresses.
+
+## Amended: pain reviews an Exercise mid-block
+
+An Exercise whose last two sessions both have a pain score above 5 comes up in "Exercícios a rever" at once, mid-block, Principal included ([ADR-0068](0068-pain-reviews-an-exercise-mid-block.md)). Runs still come due only at a block change.

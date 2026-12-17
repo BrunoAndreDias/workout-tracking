@@ -93,6 +93,23 @@ describe('exportCharts', () => {
     expect(query(request.to, 'SELECT rir, e1rm FROM sets')).toEqual([{ rir: 1, e1rm: 120 }, { rir: 0, e1rm: 100 * (1 + 5 / 30) }])
   })
 
+  it('writes one pain row per session Exercise with a score, at chart format 4', () => {
+    const request = seeded()
+    const stores = openStores(request.from, () => new Date())
+    const exercises = [{ exerciseId: 'ex-bench', sets: [{ done: true, kg: 100, reps: 5, rir: null }, { done: true, kg: 100, reps: 5, rir: null }], pain: 7 }]
+    const stopped = [{ exerciseId: 'ex-bench', sets: [{ done: false, kg: 100, reps: 5, rir: null }], pain: 8 }]
+    const sessions = [{ id: 's1', date: '2026-10-06', workoutDayId: null, exercises }, { id: 's2', date: '2026-10-13', workoutDayId: null, exercises: stopped }]
+    stores.put(STORE_ADDRESS.workoutSessions, JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }), 1)
+    stores.close()
+    expect(exportCharts(request)).toBe('written')
+    expect(query(request.to, 'SELECT session_id, date, week, exercise_id, exercise, pain FROM pains')).toEqual([
+      { session_id: 's1', date: '2026-10-06', week: '2026-10-05', exercise_id: 'ex-bench', exercise: 'Flat Barbell Bench Press', pain: 7 },
+      { session_id: 's2', date: '2026-10-13', week: '2026-10-12', exercise_id: 'ex-bench', exercise: 'Flat Barbell Bench Press', pain: 8 },
+    ])
+    const [stamp] = query(request.to, "SELECT value FROM export_meta WHERE key = 'stamp'")
+    expect(JSON.parse(String(stamp?.value)).format).toBe(4)
+  })
+
   it('leaves the chart database alone when no store changed, and rebuilds it when one did', () => {
     const request = seeded()
     exportCharts(request)

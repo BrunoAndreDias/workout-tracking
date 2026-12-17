@@ -1,6 +1,6 @@
 # Progression terms
 
-The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, the Light Weeks that deload, and the Stall that brings an Exercise up for review.
+The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, the pain that holds it, the Light Weeks that deload, and the Stall that brings an Exercise up for review.
 
 ## Language
 
@@ -28,6 +28,26 @@ The session keeps the target, with the RIR Target it aimed at and whether that w
 The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
 The reason names the hardest set's resolved RIR (none when it has none), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
 Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "Semana leve: alvo RIR 4." into a Light Week, "Volta ao alvo RIR 2." out of one, and "Novo alvo: RIR 2." for any other, such as an older session's single RIR, which was never light.
+Pain above 5 in the latest session holds the load: see Dor.
+
+**Dor** (pain score):
+How much an Exercise hurt in one Workout Session, a whole number from 0 to 10, one per Exercise per session, logged with the round "Dor" button beside the RIR one on the session card.
+It can be logged as soon as the Exercise is open, before or between sets; 0 is logged as no pain, and "— nenhuma" clears it.
+Above 5 the button turns red and the Exercise reads "Dor acima de 5: pára este exercício.", text only.
+Unlike an Exercise Note or an After-effect, which are free text no rule reads, the score drives the Suggested Target and "Exercícios a rever" ([ADR-0067](adr/0067-pain-above-5-holds-the-load.md)).
+The pain rules read the Exercise's latest sessions with a done set or a score, so stopping before any set counts; the kg and reps still come from the last session with done sets.
+When the latest has pain above 5, the next Suggested Target never raises the load, bodyweight's first kilo included, and keeps the reps at most at the top of the range.
+Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8."
+The plan's row of the Exercise reads "Dor" while its latest session has pain above 5.
+When its last two sessions both have pain above 5, Treino → Registo lists it at once under "Exercícios a rever" as "Dor em 2 treinos seguidos", mid-block and Principal included, for an Exercise planned in the current block ([ADR-0068](adr/0068-pain-reviews-an-exercise-mid-block.md)).
+The row offers "Trocar", the swap of an Exercise Run, and, for an Exercise with a load, "Baixar carga", which marks the latest session so the next Suggested Target comes down one load step with its reps worked out again.
+The row goes after either, or once a later session logs 5 or less, or no score.
+It is judged as of today, also on the start card of a past date.
+Its "Trocar" lists "Mesmo movimento" first, as a swap on the plan does, not "Outro ângulo".
+An Exercise that is also stalled or past its length gets both rows, each with its own actions, so the stall row keeps "Manter" and, for a Principal, no "Trocar".
+Weeks held by pain count as Scored Weeks like any other, so a held load can bring a Stall.
+The chart database has one row per session Exercise with a score.
+_Avoid_: Pain level, injury score, RPE
 
 **Light Week** (Semana leve):
 A training week of a Training Block that deloads: every Role's RIR Target moves 2 further from failure, and each Planned Exercise starts with two thirds of its planned sets, rounded and never below 1: 3 sets start as 2, 4 as 3, 5 as 3.
@@ -56,11 +76,12 @@ An Exercise with any done set without load in the run is scored by load first, b
 **Stall** (Estagnado):
 An Exercise Run stalls when none of its last 4 Scored Weeks, the stall window, beats the best Scored Week before them; any rise counts as progress.
 A run needs 5 Scored Weeks to be judged; with fewer it stays.
-It is judged at a block change, on the weeks before the current block's first week only, so what Treino → Registo lists under "Exercícios a rever" holds for the whole block ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
+It is judged at a block change, on the weeks before the current block's first week only, so its rows under "Exercícios a rever" in Treino → Registo hold for the whole block, unlike a pain row (see Dor) ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
 A stalled run of the active plan's current block is listed as "<exercise> · Estagnado há N semanas", N being the Scored Weeks since the best one, with "Trocar" and "Manter"; the plan's row reads "Rever: estagnado há N semanas".
 A run that does not stall is listed once it reaches its length, its Exercise Run, at a block change, as "<exercise> · Há N semanas" with N the weeks done ("Rever: há N semanas"); one that reaches it mid-block reads "exercício na semana N · troca no próximo bloco" until then.
 A run both stalled and past its length reads "Estagnado".
-An Exercise that is Principal on any day of the block is never offered "Trocar" and never listed by its length: a stall lists it with "Principal estagnado: experimenta outra gama de repetições" and only "Manter".
+An Exercise that is Principal on any day of the block is never offered "Trocar" for a stall and never listed by its length: a stall lists it with "Principal estagnado: experimenta outra gama de repetições" and only "Manter".
+Pain above 5 twice in a row is the one row that offers a Principal "Trocar": see Dor.
 "Trocar" picks another Exercise for every day it is planned, its run starting today as long as the old one.
 Its list shows first, under "Outro ângulo", the catalog Exercises of another movement that share a body-map Alvo region with it, then "Mesmo movimento", then the rest; an Exercise of the user's own keeps the order of every other swap list.
 _Avoid_: Plateau, due (a run is due by its stall or its length)

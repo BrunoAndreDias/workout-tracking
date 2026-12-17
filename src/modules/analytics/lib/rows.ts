@@ -33,6 +33,15 @@ export interface MuscleRow {
   readonly sets: number
 }
 
+export interface PainRow {
+  readonly sessionId: WorkoutSessionId
+  readonly date: IsoDate
+  readonly week: IsoDate
+  readonly exerciseId: ExerciseId
+  readonly exercise: string
+  readonly pain: number
+}
+
 export interface PlannedRow {
   readonly week: IsoDate
   readonly exerciseId: ExerciseId
@@ -61,6 +70,7 @@ export interface SessionRow {
 export interface ChartRows {
   readonly sets: readonly SetRow[]
   readonly muscles: readonly MuscleRow[]
+  readonly pains: readonly PainRow[]
   readonly planned: readonly PlannedRow[]
   readonly exercises: readonly ExerciseRow[]
   readonly sessions: readonly SessionRow[]

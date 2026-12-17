@@ -17,7 +17,7 @@ const now = at('2026-10-06T21:00:00')
 const bare = on([])
 const rich: WorkoutSession = {
   ...on([
-    { exerciseId: SUPINO, sets: [done(8, 60, 2), pending(8, 60)], target: { kg: 60, reps: 8, rir: 1, rirMax: 3, light: true }, reason: 'Faz 8 com 60 kg.', note: note('Ombro'), rir: 3 },
+    { exerciseId: SUPINO, sets: [done(8, 60, 2), pending(8, 60)], target: { kg: 60, reps: 8, rir: 1, rirMax: 3, light: true }, reason: 'Faz 8 com 60 kg.', note: note('Ombro'), rir: 3, pain: 7, lowerLoad: true },
     { exerciseId: REMO, sets: [pending(null, null)] },
   ]),
   cardio: { done: true, minutes: 20, at: 1 },
@@ -58,6 +58,16 @@ const changes = {
     { type: 'setExerciseRir', ...supino, rir: 1 },
     { type: 'setExerciseRir', ...supino, rir: null },
     { type: 'setExerciseRir', ...supino, rir: 11 },
+  ],
+  setExercisePain: [
+    { type: 'setExercisePain', ...supino, pain: 6 },
+    { type: 'setExercisePain', ...supino, pain: 0 },
+    { type: 'setExercisePain', ...supino, pain: null },
+    { type: 'setExercisePain', ...supino, pain: 11 },
+  ],
+  lowerLoadAfterPain: [
+    { type: 'lowerLoadAfterPain', ...supino },
+    { type: 'lowerLoadAfterPain', ...s, exerciseId: AGACHAMENTO },
   ],
   setSetDone: [
     { type: 'setSetDone', ...supino, index: 1, done: true },

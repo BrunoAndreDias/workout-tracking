@@ -18,11 +18,17 @@ interface Logged {
   readonly aimed: RirTarget
 }
 
+interface Pain {
+  readonly score: number
+  readonly lowerLoad: boolean
+}
+
 interface ProgressionInput {
   readonly last: Logged
   readonly before: Logged | null
   readonly next: RirTarget
   readonly range: RepRange
+  readonly pain: Pain | null
 }
 
 type Effort = 'failure' | 'harder' | 'on' | 'easy'
@@ -83,25 +89,32 @@ export function progress(input: ProgressionInput): Suggestion | null {
   const logged = hardest.set.rir === null ? '' : `RIR ${hardest.set.rir}, `
   const summary = `Última: ${loadText(load)} × ${atLoad.map((s) => s.reps).join('/')} · ${logged}alvo ${rangeText(previous)}.${effortChange(previous, next)}`
 
-  const direction = reps > range.max ? 1 : reps < range.min ? -1 : 0
+  const { pain } = input
+  const lowered = pain !== null && pain.lowerLoad && load !== null
+  const natural = reps > range.max ? 1 : reps < range.min ? -1 : 0
+  const direction = lowered ? -1 : pain !== null && natural > 0 ? 0 : natural
   const stepped = direction === 0 || (load === null && direction < 0) ? null : loadStep(load ?? 0, direction)
-  const lastBelow = direction < 0 && fellBelow(input.last, range) !== null
+  const lastBelow = !lowered && direction < 0 && fellBelow(input.last, range) !== null
   const twice = lastBelow && fellBelow(input.before, range)?.load === load
   const targetLowersReps = next.min > previous.min
   const heldDrop = lastBelow && !twice && !targetLowersReps ? stepped : null
   const kg = heldDrop === null ? stepped : null
+  const painSaid = pain === null ? '' : `Dor ${pain.score} no último treino`
   if (kg === null) {
     const kept = clamp(reps, range)
     const repsUnchanged = atLoad.every((s) => s.reps === kept)
     const advice = repsUnchanged ? `mantém ${loadText(load)} × ${kept}.` : `faz ${kept} com ${loadText(load)}.`
+    const cause = CAUSE[hardest.effort]
+    const said = !painSaid ? sentence(cause, advice) : cause ? `${painSaid}. ${cause}${advice}` : `${painSaid}: ${advice}`
     const warning = heldDrop === null ? '' : ` Se o próximo treino também ficar abaixo de ${rangeText(range)}, desce para ${kgText(heldDrop)}.`
-    return { kg: load, reps: kept, note: `${summary} ${sentence(CAUSE[hardest.effort], advice)}${warning}` }
+    return { kg: load, reps: kept, note: `${summary} ${said}${warning}` }
   }
   const capacity = hardest.set.reps + (hardest.set.rir ?? previous.min)
   const oneRepMax = estimatedOneRepMax(load ?? 0, capacity)
   const nextReps = clamp(Math.floor(EPLEY_REPS * (oneRepMax / kg - 1) - next.min + 1e-6), range)
   const move =
-    direction < 0 ? `Com este esforço ficarias abaixo de ${rangeText(range)}${twice ? ' pela segunda vez' : ''}, por isso desce para ${kgText(kg)}`
+    lowered ? `${painSaid} e escolheste baixar a carga: desce para ${kgText(kg)}`
+    : direction < 0 ? `${painSaid ? `${painSaid}. ` : ''}Com este esforço ficarias abaixo de ${rangeText(range)}${twice ? ' pela segunda vez' : ''}, por isso desce para ${kgText(kg)}`
     : load === null ? `Sobram repetições acima de ${rangeText(range)}, por isso junta ${kgText(kg)} ao peso corporal`
     : `Sobram repetições acima de ${rangeText(range)}, por isso sobe para ${kgText(kg)}`
   return { kg, reps: nextReps, note: `${summary} ${move} e faz ${nextReps}.` }

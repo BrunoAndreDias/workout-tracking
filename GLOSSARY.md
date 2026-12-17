@@ -83,6 +83,7 @@ A copied block carries its runs on.
 An Exercise on several days of a block is one run with one length: changing its weeks on one day changes them on every day of the block, and every day shows the same "exercício na semana N de M".
 Adding or swapping an Exercise into a day of a block where it is already planned joins that run, its length and its weeks done; only an Exercise new to the block starts a run.
 At a block change a run comes up under "Exercícios a rever" when its Exercise stalls, or else when it reaches its length: see Stall, Scored Week and "Manter" in [docs/glossary-progression.md](docs/glossary-progression.md).
+Pain above 5 in two sessions in a row is the one review mid-block: see **Dor** there.
 _Avoid_: Rotation, expiry
 
 **Estimated 1RM** (1RM estimado):
@@ -97,7 +98,7 @@ Each Role has its RIR Target.
 An Exercise added by hand starts as Abs for core work, Secundário for a catalog compound and Isolamento otherwise.
 A Planned Exercise always has one of these four: the app ignores any other value instead of storing it, since the stored plans would no longer read.
 
-**RIR Target**, **Suggested Target**, **Light Week**, **Light Week Rhythm**, **Stall**, **Scored Week** and **Manter**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, the weeks that deload, and when an Exercise comes up for review.
+**RIR Target**, **Suggested Target**, **Dor**, **Light Week**, **Light Week Rhythm**, **Stall**, **Scored Week** and **Manter**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, the pain that holds it, the weeks that deload, and when an Exercise comes up for review.
 
 **Workout Session** (Treino):
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).

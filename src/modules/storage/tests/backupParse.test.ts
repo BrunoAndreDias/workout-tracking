@@ -50,6 +50,26 @@ describe('exporting and parsing a Backup', () => {
     expect(page.exportBackup(new Date('2026-06-01T10:00:00Z')).file.stores.workoutSessions).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] })
   })
 
+  it.each(['replace', 'merge'] as const)('restores a Backup whose sessions are version 8 into the current version with no pain (%s)', (mode) => {
+    const exercise = { exerciseId: 'e1', sets: [{ done: true, kg: 60, reps: 8, rir: null }], rir: 2, pain: 7 }
+    const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [exercise] }
+    const data = parsed({ app: 'workout-tracking', version: 1, stores: { exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', name: 'Supino' }] }, workoutSessions: { version: 8, sessions: [session] } } })
+    const storage = memoryStorage({})
+    expect(openOn(storage).restore(data, mode)).toEqual({ ok: true })
+    const { pain: _pain, ...withoutPain } = exercise
+    expect(JSON.parse(storage.data[STORE_ADDRESS.workoutSessions])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [{ ...session, exercises: [withoutPain] }] })
+  })
+
+  it('round-trips a Backup whose sessions hold a pain score and a lower-load mark', () => {
+    const exercise = { exerciseId: 'e1', sets: [{ done: true, kg: 60, reps: 8, rir: null }], pain: 7, lowerLoad: true }
+    const session = { id: 's1', date: '2026-10-06', workoutDayId: null, exercises: [exercise] }
+    const stores = { exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'e1', name: 'Supino' }] }, workoutSessions: { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] } }
+    const storage = memoryStorage({})
+    const page = openOn(storage)
+    expect(page.restore(parsed({ app: 'workout-tracking', version: 1, stores }), 'replace')).toEqual({ ok: true })
+    expect(page.exportBackup(new Date('2026-06-01T10:00:00Z')).file.stores.workoutSessions).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [session] })
+  })
+
   it('leaves out stores that are missing and accepts them missing', () => {
     const { file } = openOn(memoryStorage({})).exportBackup(new Date())
     expect(file.stores).toEqual({})

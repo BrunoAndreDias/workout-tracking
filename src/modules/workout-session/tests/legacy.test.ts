@@ -64,6 +64,14 @@ describe('an older sessions document', () => {
     expect(sessionsRead(at(V7, withRir))).toEqual([plain])
   })
 
+  it('reads a version 8 session with no pain score or lower-load mark, and ignores those keys there', () => {
+    const V8 = 8
+    const plain = session('s1', '2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60)], rir: 2 }], 'd1')
+    const withPain = { ...plain, exercises: [{ ...plain.exercises[0], pain: 7, lowerLoad: true }] }
+    expect(sessionsRead(at(V8, plain))).toEqual([plain])
+    expect(sessionsRead(at(V8, withPain))).toEqual([plain])
+  })
+
   it.each([
     ['a version 1 session without notes', at(1, { ...SESSION, note: undefined })],
     ['a version 1 session with no notes key', at(1, bare())],

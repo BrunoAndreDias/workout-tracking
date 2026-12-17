@@ -23,6 +23,15 @@ describe('the sessions document', () => {
     expect(written.sessions[0].exercises[0]).not.toHaveProperty('rir')
   })
 
+  it('writes a pain score of 0 and a lower-load mark and reads them back, and leaves both keys out when there are none', () => {
+    const none = withExercise({ pain: 0 })
+    const lowered = { ...withExercise({ pain: 7, lowerLoad: true }), id: 's2' }
+    expect(readBack(sessions(none, lowered))).toEqual([none, lowered])
+    const written = JSON.parse(JSON.stringify(sessionsToDoc(sessionsRead(sessions(SESSION)))))
+    expect(written.sessions[0].exercises[0]).not.toHaveProperty('pain')
+    expect(written.sessions[0].exercises[0]).not.toHaveProperty('lowerLoad')
+  })
+
   it('reads back a kept target that aimed at a RIR range, a light one, and one without `rirMax` as a single RIR', () => {
     const ranged = withExercise({ target: { kg: 10, reps: 12, rir: 1, rirMax: 3 } })
     const light = { ...withExercise({ target: { kg: 10, reps: 12, rir: 3, rirMax: 5, light: true } }), id: 's2' }

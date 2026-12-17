@@ -63,6 +63,20 @@ describe('a session change and a stored session that break the same rule are bot
     expect(readRefusal(stored(exerciseRir11))).toBe('RIR is whole, 0 to 10')
   })
 
+  it('a pain score out of range or not whole', () => {
+    const pain11 = on([{ exerciseId: SUPINO, sets: [pending(8, 60)], pain: 11 }])
+    for (const pain of [-1, 11, 5.5]) expect(refusal(one, { type: 'setExercisePain', sessionId: S1, exerciseId: SUPINO, pain })).toBe('a pain score is whole, 0 to 10')
+    expect(readRefusal(stored(pain11))).toBe('a pain score is whole, 0 to 10')
+  })
+
+  it('a lower-load mark on an Exercise with pain of 5 or less, or none', () => {
+    const rule = 'a lower-load mark is true, on an Exercise with pain above 5'
+    const mild = on([{ exerciseId: SUPINO, sets: [pending(8, 60)], pain: 5 }])
+    expect(refusal(one, { type: 'lowerLoadAfterPain', sessionId: S1, exerciseId: SUPINO })).toBe(rule)
+    expect(refusal(mild, { type: 'lowerLoadAfterPain', sessionId: S1, exerciseId: SUPINO })).toBe(rule)
+    expect(readRefusal(stored(on([{ exerciseId: SUPINO, sets: [], pain: 5, lowerLoad: true }])))).toBe(rule)
+  })
+
   it('any change to a session that already breaks a rule is refused, naming it', () => {
     expect(refusal(kg10000, { type: 'setSessionFeel', sessionId: S1, feel: 2 })).toBe('kg are 0 to 9999, or none')
   })
@@ -91,6 +105,11 @@ describe('a stored document refused for what no single session change can do', (
 
   it('an Exercise RIR that is not a number', () => {
     expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], rir: '2' }] }))).toBe('the stored document has the stored shape')
+  })
+
+  it('a pain score that is not a number, and a lower-load mark that is not true', () => {
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], pain: '6' }] }))).toBe('the stored document has the stored shape')
+    expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], pain: 6, lowerLoad: false }] }))).toBe('a lower-load mark is true, on an Exercise with pain above 5')
   })
 
   it('a reason that is not text, which only a start writes', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dialCentre, dialChoice, isFast, isFlick } from './rirDial.ts'
+import { dialAngle, dialCentre, dialChoice, dialRadius, dialReach, isFast, isFlick } from './dial.ts'
 
 const RIRS = [0, 1, 2, 3, 4, 5]
 const towards = (degrees: number, distance = 60) => {
@@ -29,8 +29,38 @@ describe('the RIR dial', () => {
   })
 
   it('keeps the whole dial on screen near an edge', () => {
-    expect(dialCentre(380, 20, 390, 844)).toEqual({ x: 390 - 114, y: 114 })
-    expect(dialCentre(200, 400, 390, 844)).toEqual({ x: 200, y: 400 })
+    expect(dialCentre(380, 20, 390, 844, dialRadius(RIRS.length))).toEqual({ x: 390 - 114, y: 114 })
+    expect(dialCentre(200, 400, 390, 844, dialRadius(RIRS.length))).toEqual({ x: 200, y: 400 })
+  })
+})
+
+describe('the pain dial', () => {
+  const PAINS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  const placeOf = (place: number | 'clear', radius: number) => {
+    const rad = (dialAngle(place, PAINS.length) * Math.PI) / 180
+    return { x: Math.sin(rad) * radius, y: -Math.cos(rad) * radius }
+  }
+
+  it('grows so 0 to 10 sit at least an item and a gap apart, and the clear item stays clear of 0 and 10', () => {
+    const radius = dialRadius(PAINS.length)
+    const centres = PAINS.map((_, i) => placeOf(i, radius))
+    const gaps = centres.slice(1).map((c, i) => Math.hypot(c.x - centres[i].x, c.y - centres[i].y))
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(54)
+    const clear = placeOf('clear', radius)
+    const clearHalfWidth = 40
+    for (const end of [centres[0], centres[10]]) expect(Math.abs(end.x - clear.x) - clearHalfWidth - 20).toBeGreaterThanOrEqual(20)
+  })
+
+  it('still fits whole on a 390 px wide phone', () => {
+    const radius = dialRadius(PAINS.length)
+    const { x } = dialCentre(20, 400, 390, 844, radius)
+    expect(x - dialReach(radius)).toBeGreaterThanOrEqual(0)
+    expect(x + dialReach(radius)).toBeLessThanOrEqual(390)
+  })
+
+  it('picks each score from the direction of the drag', () => {
+    expect(PAINS.map((_, i) => dialChoice(placeOf(i, 60).x, placeOf(i, 60).y, PAINS))).toEqual(PAINS)
+    expect(dialChoice(0, 60, PAINS)).toBe('clear')
   })
 })
 

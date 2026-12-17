@@ -1,0 +1,31 @@
+/* the press-and-drag dial of the RIR and pain buttons */
+.dial-btn { position: relative; isolation: isolate; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dial-btn::before { content: ''; position: absolute; z-index: -1; border-radius: var(--radius-pill); border: 1.5px dashed var(--input-border); background: var(--surface); }
+.dial-btn:disabled { opacity: 0.5; }
+.rir-lift::before { inset: 2px; }
+.rir-lift:not(.dial-none)::before { border: 2px solid var(--ink); }
+.rir-lift.dial-none, .pain-lift.dial-none { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+.pain-lift { width: auto; min-width: 44px; padding: 0 9px; font-size: 13px; }
+.pain-lift::before { inset: 2px 0; }
+.pain-lift:not(.dial-none)::before { border: 2px solid var(--ink); }
+.pain-lift.pain-alarm { color: var(--danger); }
+.pain-lift.pain-alarm::before { border: 2px solid var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
+.rir-set { justify-self: start; font-size: 13px; }
+.rir-set::before { inset: 8px; }
+.rir-from-exercise { color: var(--muted); }
+.rir-from-exercise::before { border: 1.5px solid var(--rule); background: var(--rule); }
+.rir-from-own::before { border: 2px solid var(--ink); }
+.dial { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.dial-face { position: absolute; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-raised); }
+.dial-value { position: absolute; transform: translate(-50%, -50%); font: 500 30px/1 var(--font-serif); white-space: nowrap; color: var(--ink); }
+.dial-item { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 6px; border-radius: var(--radius-pill); border: 1px solid var(--input-border); background: var(--surface); font-size: 15px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.dial-item.dial-target { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+.dial-item.dial-alarm { border-color: var(--danger); color: var(--danger); }
+.dial-item.chosen { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.dial-item.dial-target.chosen { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.dial-item.dial-alarm.chosen { border-color: var(--danger); background: var(--danger); color: var(--surface); }
+.dial-clear { font-size: 13px; font-weight: 500; padding: 0 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .dial-face, .dial-item, .dial-value { animation: dial-grow 140ms ease-out; }
+}
+@keyframes dial-grow { from { opacity: 0; scale: 0.4; } }

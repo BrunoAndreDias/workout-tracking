@@ -4,7 +4,7 @@ import { editNote } from '../../../domain/notes.ts'
 import type { Rating } from '../../../domain/rating.ts'
 import { lastDoneSets } from '../../../domain/sessions.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutSessionId } from '../../../domain/types.ts'
-import { EMPTY_SET } from '../../../domain/workouts.ts'
+import { EMPTY_SET, isPainful } from '../../../domain/workouts.ts'
 import type { Exercise, LoggedSet, PendingSet, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
 import { changeCardio } from './cardio.ts'
 import type { SessionCardioChange } from './cardio.ts'
@@ -22,6 +22,8 @@ export type SessionChange =
   | { type: 'setSetReps'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; reps: number | null }
   | { type: 'setSetRir'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; rir: number | null }
   | { type: 'setExerciseRir'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; rir: number | null }
+  | { type: 'setExercisePain'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; pain: number | null }
+  | { type: 'lowerLoadAfterPain'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
   | { type: 'setSetDone'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number; done: boolean }
   | { type: 'removeSet'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number }
   | { type: 'setExerciseNote'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; text: string; now: LocalDateTime }
@@ -83,6 +85,11 @@ function removeExercise(session: WorkoutSession, exerciseId: ExerciseId): Edited
   return edited(withOptional(withoutExercise(session, exerciseId), 'after', after?.length ? after : undefined))
 }
 
+function setPain(exercise: SessionExercise, pain: number | null): SessionExercise {
+  const scored = withOptional(exercise, 'pain', pain ?? undefined)
+  return isPainful(pain) ? scored : withOptional(scored, 'lowerLoad', undefined)
+}
+
 function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { type: 'addSessionExercise' }>): Edited<WorkoutSession> {
   switch (change.type) {
     case 'removeSessionExercise':
@@ -97,6 +104,10 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
       return updateSets(session, change.exerciseId, (sets) => setOwnRir(sets, change.index, change.rir))
     case 'setExerciseRir':
       return updateExercise(session, change.exerciseId, (e) => edited(withOptional(e, 'rir', change.rir ?? undefined)))
+    case 'setExercisePain':
+      return updateExercise(session, change.exerciseId, (e) => edited(setPain(e, change.pain)))
+    case 'lowerLoadAfterPain':
+      return updateExercise(session, change.exerciseId, (e) => edited(withOptional(e, 'lowerLoad', true)))
     case 'setSetDone':
       return updateSets(session, change.exerciseId, (sets) => setDone(sets, change.index, change.done))
     case 'removeSet':

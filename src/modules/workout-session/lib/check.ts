@@ -1,5 +1,5 @@
 import { isRole } from '../../../domain/splits.ts'
-import { afterEffectFits, afterEffectKey, isCardioPlace, isKg, isLoggedCardioMinutes, isRepRange, isReps, isRir, isSetCount } from '../../../domain/workouts.ts'
+import { afterEffectFits, afterEffectKey, isCardioPlace, isKg, isLoggedCardioMinutes, isPain, isPainful, isRepRange, isReps, isRir, isSetCount } from '../../../domain/workouts.ts'
 import type { LoggedSet, PlannedAtStart, RepRange, SessionCardio, SessionExercise, SetTarget, WorkoutSession } from '../../../domain/workouts.ts'
 import { STORED_RULES } from '../../../domain/storedRead.ts'
 import { SESSION_RULES } from './rules.ts'
@@ -22,11 +22,12 @@ export interface StoredPlanned {
   readonly reps: RepRange
 }
 
-export interface StoredExercise extends Omit<SessionExercise, 'sets' | 'target' | 'reason' | 'planned'> {
+export interface StoredExercise extends Omit<SessionExercise, 'sets' | 'target' | 'reason' | 'planned' | 'lowerLoad'> {
   readonly sets: readonly StoredSet[]
   readonly target?: StoredTarget
   readonly reason?: unknown
   readonly planned?: StoredPlanned
+  readonly lowerLoad?: unknown
 }
 
 export interface StoredCardio {
@@ -44,7 +45,9 @@ const isUnique = (keys: readonly string[]) => new Set(keys).size === keys.length
 
 const isLoggedSet = (set: StoredSet): set is LoggedSet => !set.done || set.reps !== null
 
-const isLightMark = (light: unknown): light is true | undefined => light === undefined || light === true
+const isMark = (mark: unknown): mark is true | undefined => mark === undefined || mark === true
+
+const isLowerLoadMark = ({ lowerLoad, pain }: StoredExercise): boolean => lowerLoad === undefined || (lowerLoad === true && isPainful(pain))
 
 const isReason = (reason: unknown): reason is string | undefined => reason === undefined || typeof reason === 'string'
 
@@ -52,7 +55,7 @@ const isPlannedAtStart = (planned: StoredPlanned | undefined): planned is Planne
   planned === undefined || (isRole(planned.role) && isSetCount(planned.sets) && isRepRange(planned.reps))
 
 const isSessionExercise = (exercise: StoredExercise): exercise is SessionExercise =>
-  exercise.sets.every(isLoggedSet) && isLightMark(exercise.target?.light) && isReason(exercise.reason) && isPlannedAtStart(exercise.planned)
+  exercise.sets.every(isLoggedSet) && isMark(exercise.target?.light) && isReason(exercise.reason) && isPlannedAtStart(exercise.planned) && isMark(exercise.lowerLoad)
 
 const isSessionCardio = (cardio: StoredCardio): cardio is SessionCardio => !cardio.done || cardio.minutes !== null
 
@@ -75,10 +78,12 @@ function exerciseRule(exercise: StoredExercise): SessionRule | null {
     const broken = setRule(set)
     if (broken) return broken
   }
-  const { target, reason, planned, rir } = exercise
+  const { target, reason, planned, rir, pain } = exercise
   if (rir !== undefined && !isRir(rir)) return SESSION_RULES.rir
+  if (pain !== undefined && !isPain(pain)) return SESSION_RULES.pain
+  if (!isLowerLoadMark(exercise)) return SESSION_RULES.lowerLoad
   if (target !== undefined && !isTarget(target)) return SESSION_RULES.target
-  if (!isLightMark(target?.light)) return SESSION_RULES.targetLight
+  if (!isMark(target?.light)) return SESSION_RULES.targetLight
   if (!isReason(reason)) return SESSION_RULES.reason
   return isPlannedAtStart(planned) ? null : SESSION_RULES.planned
 }

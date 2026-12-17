@@ -3,7 +3,7 @@ import { MUSCLE_GROUP_LABEL } from '../domain/anatomy.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { decimalText, MAX_TYPED, rangeText } from '../domain/numbers.ts'
 import type { WorkoutSessionId } from '../domain/types.ts'
-import { knownNames } from '../domain/workouts.ts'
+import { isPainful, knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { describeSession, foldOf, foldsAfter, NO_FOLDS } from '../modules/workout-session/sessionCard.ts'
 import type { CardFolds, ExerciseFold, ExerciseRow, FoldEvent } from '../modules/workout-session/sessionCard.ts'
@@ -14,7 +14,8 @@ import { ExercisePicker } from './ExercisePicker.tsx'
 import { formatPlanned, formatSetsDone } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
-import { RirDialButton } from './RirDial.tsx'
+import { DialButton } from './DialButton.tsx'
+import type { DialItem } from './DialButton.tsx'
 import { confirmRemoval, removeExerciseQuestion, removeSessionQuestion, removeSetQuestion } from './removals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
@@ -110,6 +111,15 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
   )
 }
 
+const rirItems = (dial: ExerciseRow['dial']): DialItem[] => {
+  const top = dial.at(-1)?.rir
+  return dial.map(({ rir, inTarget }) => ({ value: rir, text: rir === top ? `${rir}+` : String(rir), tone: inTarget ? 'target' : null }))
+}
+
+const PAIN_SCORES = 11
+
+const PAIN_ITEMS: readonly DialItem[] = Array.from({ length: PAIN_SCORES }, (_, pain) => ({ value: pain, text: String(pain), tone: isPainful(pain) ? 'alarm' : null }))
+
 interface LiftProps {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
@@ -119,7 +129,8 @@ interface LiftProps {
 
 function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
   const { dispatch } = useWorkouts()
-  const { exerciseId, name, sets, done, complete, rir, rirTarget, dial, dialStart, planned: plan, reason: note } = lift
+  const { exerciseId, name, sets, done, complete, rir, rirTarget, dial, dialStart, pain, painful, planned: plan, reason: note } = lift
+  const rirDial = rirItems(dial)
   const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
   const readOnly = useReadOnly()
   const noteId = useId()
@@ -129,7 +140,11 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
       <div className="lift lift-done" role="group" aria-label={name}>
         <button type="button" className="lift-summary" aria-expanded="false" onClick={() => onFold({ type: 'reopen', exerciseId })}>
           <span className="lift-name">{name}</span>
-          <span className="lift-check"><CheckIcon inline />{setCount(sets.length)}</span>
+          <span className="lift-check">
+            {pain !== null && <span className={painful ? 'lift-pain lift-pain-alarm' : 'lift-pain'}>Dor {pain}</span>}
+            <CheckIcon inline />
+            {setCount(sets.length)}
+          </span>
         </button>
       </div>
     )
@@ -139,34 +154,48 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
     <div className="lift" role="group" aria-label={name}>
       <div className="lift-head">
         <h3 className="lift-name">{name}</h3>
-        <RirDialButton
-          className="rir-lift"
-          label={`RIR de ${name}`}
-          text={rir === null ? 'RIR' : String(rir)}
-          value={rir}
-          start={dialStart}
-          dial={dial}
-          clearText="— nenhum"
-          disabled={readOnly}
-          onPick={(picked) => dispatch({ type: 'setExerciseRir', sessionId, exerciseId, rir: picked })}
-        />
-        <span className="lift-count">
-          {done}/{sets.length}
-        </span>
-        {complete && (
-          <button
-            type="button"
-            className="quiet-btn"
-            aria-expanded="true"
-            onClick={() => onFold({ type: 'close', exerciseId })}
-          >
-            Fechar
+        <span className="lift-controls">
+          <DialButton
+            className="rir-lift"
+            label={`RIR de ${name}`}
+            text={rir === null ? 'RIR' : String(rir)}
+            value={rir}
+            start={dialStart}
+            items={rirDial}
+            clearText="— nenhum"
+            disabled={readOnly}
+            onPick={(picked) => dispatch({ type: 'setExerciseRir', sessionId, exerciseId, rir: picked })}
+          />
+          <DialButton
+            className={painful ? 'pain-lift pain-alarm' : 'pain-lift'}
+            label={`Dor de ${name}`}
+            text={pain === null ? 'Dor' : `Dor ${pain}`}
+            value={pain}
+            start={0}
+            items={PAIN_ITEMS}
+            clearText="— nenhuma"
+            disabled={readOnly}
+            onPick={(picked) => dispatch({ type: 'setExercisePain', sessionId, exerciseId, pain: picked })}
+          />
+          <span className="lift-count">
+            {done}/{sets.length}
+          </span>
+          {complete && (
+            <button
+              type="button"
+              className="quiet-btn"
+              aria-expanded="true"
+              onClick={() => onFold({ type: 'close', exerciseId })}
+            >
+              Fechar
+            </button>
+          )}
+          <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
+            <CloseIcon size={16} />
           </button>
-        )}
-        <button type="button" className="icon-btn" aria-label={`Remover ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })}>
-          <CloseIcon size={16} />
-        </button>
+        </span>
       </div>
+      {painful && <p className="lift-stop" role="status">Dor acima de 5: pára este exercício.</p>}
       {(plan || note) && (
         <p className="lift-note">
           {plan && <span className="lift-target">Plano {formatPlanned(plan)}{rirTarget && ` · alvo RIR ${rangeText(rirTarget)}`}{note ? '. ' : ''}</span>}
@@ -184,13 +213,13 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
             <label className="set-field">
               <CountField placeholder={null} value={set.reps} required={false} decimal={false} min={0} max={MAX_TYPED} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
             </label>
-            <RirDialButton
+            <DialButton
               className={`rir-set rir-from-${set.rirFrom}`}
               label={`RIR da série ${index + 1} de ${name}`}
               text={set.resolvedRir === null ? '' : String(set.resolvedRir)}
               value={set.resolvedRir}
               start={dialStart}
-              dial={dial}
+              items={rirDial}
               clearText="= exercício"
               disabled={readOnly}
               onPick={(picked) => dispatch({ type: 'setSetRir', sessionId, exerciseId, index, rir: picked })}

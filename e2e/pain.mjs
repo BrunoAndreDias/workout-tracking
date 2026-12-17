@@ -1,0 +1,115 @@
+import { chromium } from 'playwright'
+import { addDays, fromIsoDate } from '../src/domain/dates.ts'
+import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { pressRir, rollPain } from './_dial.mjs'
+const URL = await appUrl()
+const browser = await chromium.launch()
+const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: true, expectErrors: [] })
+await openFresh(page, URL + '#treino')
+
+const BENCH = 'Flat Barbell Bench Press'
+const STOP = 'Dor acima de 5: pára este exercício.'
+const session = page.getByRole('region', { name: 'Upper', exact: true })
+const bench = session.getByRole('group', { name: BENCH })
+const painButton = bench.getByRole('button', { name: `Dor de ${BENCH}` })
+const notice = page.getByRole('region', { name: 'Exercícios a rever' })
+const kgs = () => bench.getByLabel(/^Kg da série/).evaluateAll((els) => els.map((e) => e.value))
+async function benchStored(date) {
+  const stored = await readStored(page)
+  const id = stored.exercises.exercises.find((e) => e.name === BENCH).id
+  return stored.workoutSessions.sessions.find((s) => s.date === date).exercises.find((e) => e.exerciseId === id)
+}
+
+async function goTo(daysBefore) {
+  const date = addDays(FIXED_TODAY, -daysBefore)
+  await loadApp(page, `${URL}#treino/${date}`)
+  await page.locator('.date-stepper h2', { hasText: longDate.format(fromIsoDate(date)) }).waitFor()
+  return date
+}
+
+async function doBench(kg) {
+  const count = await bench.locator('.set-row').count()
+  for (let i = 1; i <= count; i++) {
+    if (kg !== null) await bench.getByLabel(`Kg da série ${i} de ${BENCH}`).fill(kg)
+    await bench.getByLabel(`Repetições da série ${i} de ${BENCH}`).fill('8')
+  }
+  for (let i = 1; i <= count; i++) await bench.getByRole('button', { name: `Série ${i} de ${BENCH} feita` }).click()
+}
+
+await openWorkoutTab(page, 'Plano de treino')
+await createWorkoutPlan(page, { name: 'Força', days: 3 })
+await openWorkoutTab(page, 'Registo')
+
+const first = await goTo(3)
+await page.getByRole('button', { name: 'Começar Upper' }).click()
+assert(await painButton.textContent() === 'Dor' && await bench.getByText(STOP).count() === 0, 'an open Exercise shows an empty Dor button beside its RIR one')
+const head = await bench.locator('.lift-head').boundingBox()
+const name = await bench.locator('h3.lift-name').boundingBox()
+assert(name.height < 30, `at 390 px the long name keeps one line, with the controls wrapping below it (name ${name.height} px tall, head ${head.height} px)`)
+assert(await noHorizontalScroll(page, []), 'the session card has no horizontal scroll at 390 px')
+
+let items = []
+await pressRir(page, painButton, async () => {
+  items = await page.locator('.dial .dial-item').evaluateAll((els) => els.map((e) => ({ text: e.textContent, alarm: e.classList.contains('dial-alarm'), ...e.getBoundingClientRect().toJSON() })))
+  await page.screenshot({ path: `${SHOTS}/pain-dial-mobile.png` })
+})
+assert(items.map((i) => i.text).join(' ') === '0 1 2 3 4 5 6 7 8 9 10 — nenhuma', `the pain dial holds 0 to 10 and the clear item (got ${items.map((i) => i.text).join(' ')})`)
+assert(items.filter((i) => i.alarm).map((i) => i.text).join(' ') === '6 7 8 9 10', 'and marks the scores above 5')
+const apart = (a, b) => {
+  const round = (i) => i.text !== '— nenhuma'
+  if (!round(a) && !round(b)) return true
+  if (round(a) && round(b)) return Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2) - (a.width + b.width) / 2 >= 6
+  return a.left >= b.right + 6 || b.left >= a.right + 6 || a.top >= b.bottom + 6 || b.top >= a.bottom + 6
+}
+const overlaps = items.flatMap((a, i) => items.slice(i + 1).filter((b) => !apart(a, b)).map((b) => `${a.text}/${b.text}`))
+assert(overlaps.length === 0, `every dial item sits at least 6 px from the next (overlapping: ${overlaps.join(', ')})`)
+assert(items.every((i) => i.left >= 0 && i.right <= 390), 'and the whole dial stays on the phone screen')
+assert(await painButton.textContent() === 'Dor', 'a press with no movement changes nothing')
+
+await rollPain(page, painButton, 6)
+assert(await painButton.textContent() === 'Dor 6' && await bench.getByText(STOP).isVisible(), 'rolling the dial to 6 before any set shows the score and the stop line')
+await page.screenshot({ path: `${SHOTS}/pain-stop-mobile.png`, fullPage: true })
+await doBench('60')
+await reloadApp(page)
+await bench.locator('.lift-summary').click()
+assert(await painButton.textContent() === 'Dor 6' && await bench.getByText(STOP).isVisible(), 'the score and the stop line stay after a reload')
+assert((await readStored(page)).workoutSessions.version === WORKOUT_SESSIONS_SCHEMA_VERSION && (await benchStored(first)).pain === 6, 'the score is stored as 6 on the Exercise, at the current version')
+
+await goTo(2)
+await page.getByRole('button', { name: 'Upper', exact: true }).click()
+assert((await kgs()).every((kg) => kg === '60'), `the next session holds 60 kg instead of 62,5 kg (got ${(await kgs()).join(', ')})`)
+assert((await bench.locator('.lift-note').textContent()).endsWith('Dor 6 no último treino: mantém 60 kg × 8.'), `and its reason names the pain (got ${await bench.locator('.lift-note').textContent()})`)
+await rollPain(page, painButton, 7)
+await doBench(null)
+
+await openWorkoutTab(page, 'Plano de treino')
+const upper = await workoutDay(page, 'Upper')
+const benchRow = upper.locator('.planned', { has: page.locator('.planned-name', { hasText: BENCH }) })
+assert(await benchRow.locator('.pain-flag').textContent() === 'Dor', 'the plan row of the Exercise reads Dor')
+await openWorkoutTab(page, 'Registo')
+
+await goTo(0)
+await notice.waitFor()
+assert(await notice.locator('.run-row > span:first-child').allTextContents().then((rows) => rows.join('|')) === `${BENCH} · Dor em 2 treinos seguidos`, 'two sessions in a row above 5 put the Principal on Exercícios a rever, mid-block')
+assert(await notice.getByRole('button', { name: `Trocar ${BENCH} pela dor` }).count() === 1 && await notice.getByRole('button', { name: /^Manter/ }).count() === 0, 'with Trocar, even for a Principal, and no Manter')
+await page.screenshot({ path: `${SHOTS}/pain-review-mobile.png`, fullPage: true })
+await notice.getByRole('button', { name: `Baixar carga de ${BENCH}` }).click()
+assert(await notice.count() === 0, 'Baixar carga takes the row away')
+await page.getByRole('button', { name: 'Upper', exact: true }).click()
+assert((await kgs()).every((kg) => kg === '57,5'), `and the next session starts one step lower (got ${(await kgs()).join(', ')})`)
+await rollPain(page, painButton, 3)
+assert(await painButton.textContent() === 'Dor 3' && await bench.getByText(STOP).count() === 0, 'a score of 5 or less shows no stop line')
+await openWorkoutTab(page, 'Plano de treino')
+assert(await benchRow.locator('.pain-flag').count() === 0, 'and the plan row drops Dor')
+await openWorkoutTab(page, 'Registo')
+
+await goTo(2)
+await bench.locator('.lift-summary').click()
+await rollPain(page, painButton, 'clear')
+await rollPain(page, painButton, 7)
+assert((await benchStored(addDays(FIXED_TODAY, -2))).lowerLoad === undefined, 'clearing a score drops its lower-load mark, so pain 6 then 7 stands again')
+await goTo(1)
+assert(await notice.count() === 0, 'an empty date between the two painful sessions and today, whose score is 3, lists no pain row: pain is judged as of today')
+
+noErrors()
+await browser.close()

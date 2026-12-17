@@ -3,7 +3,7 @@ import { isWorkoutBlockId, newId } from '../domain/ids.ts'
 import { blocksOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId, WorkoutPlanId } from '../domain/types.ts'
 import type { WorkoutAction } from '../modules/page-data/pageData.ts'
-import { blockState } from '../modules/block-state/index.ts'
+import { blockState, painStates } from '../modules/block-state/index.ts'
 import { BlockEditor } from './BlockEditor.tsx'
 import { splitDayNames } from './format.ts'
 import { confirmRemoval, removePlanQuestion } from './removals.ts'
@@ -35,6 +35,7 @@ export function WorkoutPlanEditor({ today }: Props) {
 
   const planId = plan.id
   const { block: current, position, runs } = blockState(plan, state.sessions, today)
+  const pains = painStates(plan, state.sessions, today)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const dayIndex = selectedDay?.planId === planId ? selectedDay.index : 0
@@ -123,7 +124,7 @@ export function WorkoutPlanEditor({ today }: Props) {
             {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa {quoted(START_HERE)} no primeiro bloco.</p>}
           </section>
 
-          <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} today={today} dayIndex={dayIndex} onDayChange={(index) => setSelectedDay({ planId, index })} />
+          <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} pains={block.id === current.id ? pains : []} today={today} dayIndex={dayIndex} onDayChange={(index) => setSelectedDay({ planId, index })} />
         </>
       )}
     </>

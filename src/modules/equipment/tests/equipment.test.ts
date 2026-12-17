@@ -15,6 +15,14 @@ describe('material an Exercise needs', () => {
     expect(CATALOG.every((e) => needsOf(state, e.name).every((id) => isKnownEquipment(state.custom, id)))).toBe(true)
   })
 
+  it('needs the cable plus its own EZ-bar or rope for the two triceps pushdowns', () => {
+    const state = freshEquipment()
+    expect(needsOf(state, 'EZ-Bar Triceps Pushdown')).toEqual(['cable', 'cable-ez-bar'])
+    expect(needsOf(state, 'Rope Triceps Pushdown')).toEqual(['cable', 'cable-rope'])
+    expect(equipmentLabel(state, 'cable-ez-bar')).toBe('Barra EZ da polia')
+    expect(equipmentLabel(state, 'cable-rope')).toBe('Corda da polia')
+  })
+
   it('takes the user’s correction, even to nothing, and Repor goes back to the guess', () => {
     const corrected = material({ type: 'setNeeds', name: 'Hanging Leg Raises', needs: [] })
     expect(needsOf(corrected, 'Hanging Leg Raises')).toEqual([])

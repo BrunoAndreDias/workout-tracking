@@ -147,6 +147,8 @@ export const CATALOG_MUSCLES: Readonly<Record<CatalogId, Activation>> = {
   'overhead-dumbbell-triceps-extensions': extension,
   'overhead-cable-triceps-extensions': extension,
   'cable-press-downs': extension,
+  'ez-bar-triceps-pushdown': extension,
+  'rope-triceps-pushdown': extension,
   'bench-dips': a(['triceps'], ['delt-front', 'chest']),
   'cable-crunches': crunch,
   'hanging-leg-raises': a(['abs'], ['obliques', 'forearms']),

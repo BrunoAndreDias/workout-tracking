@@ -17,6 +17,7 @@ export const CARDIO_MINUTES = 'Minutos de cardio'
 export const EXERCISE = 'Exercício'
 export const NO_EQUIPMENT = 'Sem material'
 export const NAME_TAKEN = 'Esse nome já existe.'
+export const startTitle = (sessionsOnDate: number) => (sessionsOnDate > 0 ? 'Outro treino' : 'Sem treino registado')
 export const NO_SETS = 'sem séries'
 export const setCount = (n: number) => `${decimalText(n)} ${n === 1 ? 'série' : 'séries'}`
 export const weeksDone = (n: number) => plural(n, 'semana feita', 'semanas feitas')

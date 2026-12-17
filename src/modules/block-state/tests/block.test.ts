@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../../../domain/dates.ts'
-import { block, cycle, date, REMO, SUPINO, trained } from '../../../domain/workoutFixtures.ts'
+import { block, cycle, date, pending, REMO, SUPINO, trained } from '../../../domain/workoutFixtures.ts'
 import type { PlanOf } from '../../../domain/workouts.ts'
 import { blockState, lightWeeksOf, startingSets } from '../index.ts'
 import { BLOCK_A, BLOCK_B, BLOCKS_AB, MONDAY } from './blockFixtures.ts'
@@ -10,25 +10,47 @@ const changes = (plan: ReturnType<typeof cycle>, sessions: ReturnType<typeof tra
   return position.kind === 'inBlock' ? position.entered?.changes ?? null : null
 }
 
-const nextDay = (plan: ReturnType<typeof cycle>, sessions: ReturnType<typeof trained>[], on: string) => blockState(plan, sessions, date(on)).nextDay.id
+const selectedDay = (plan: ReturnType<typeof cycle>, sessions: ReturnType<typeof trained>[], on: string) => blockState(plan, sessions, date(on)).selectedDay.id
+const sinceOf = (plan: ReturnType<typeof cycle>, sessions: ReturnType<typeof trained>[], on: string) => blockState(plan, sessions, date(on)).days.map((d) => d.since)
+const NOON = '2026-10-20'
+const A = cycle(null, BLOCKS_AB, 'A')
 
-describe('the next Workout Day', () => {
+describe('the selected Workout Day', () => {
+  it('is the day longest without a session with a done set', () => {
+    const sessions = [trained('2026-10-11', 'a1'), trained('2026-10-12', 'a2'), trained('2026-10-17', 'a3')]
+    expect(selectedDay(A, sessions, NOON)).toBe('a1')
+    expect(sinceOf(A, sessions, NOON)).toEqual([9, 8, 3])
+  })
+
+  it('does not follow the rotation when a day is trained out of order', () => {
+    const sessions = [trained('2026-10-11', 'a1'), trained('2026-10-12', 'a2'), trained('2026-10-13', 'a3'), trained('2026-10-18', 'a3')]
+    expect(selectedDay(A, sessions, NOON)).toBe('a1')
+    expect(selectedDay(A, [trained('2026-10-11', 'a1'), trained('2026-10-13', 'a3'), trained('2026-10-18', 'a1')], NOON)).toBe('a2')
+  })
+
+  it('takes a day never trained as the longest, the first of them on a tie', () => {
+    expect(selectedDay(A, [trained('2026-10-11', 'a1')], NOON)).toBe('a2')
+    expect(sinceOf(A, [trained('2026-10-11', 'a1')], NOON)).toEqual([9, null, null])
+  })
+
+  it('picks the earlier day in the block on a tie, and the first day for a plan with no sessions', () => {
+    expect(selectedDay(A, [trained('2026-10-11', 'a1'), trained('2026-10-11', 'a2'), trained('2026-10-17', 'a3')], NOON)).toBe('a1')
+    expect(selectedDay(A, [], NOON)).toBe('a1')
+  })
+
+  it('ignores a session with no done set, a Treino livre, a session of another plan and one after the date', () => {
+    const noneDone = { ...trained('2026-10-19', 'a1'), exercises: [{ exerciseId: trained('2026-10-01').exercises[0].exerciseId, sets: [pending(5, 100)] }] }
+    const sessions = [trained('2026-10-11', 'a1'), noneDone, trained('2026-10-19'), trained('2026-10-19', 'other-plan-day'), trained('2026-10-25', 'a1')]
+    expect(sinceOf(A, sessions, NOON)).toEqual([9, null, null])
+  })
+
+  it('counts a day by its place in the block, so a new block carries over', () => {
+    const plan = cycle(MONDAY, BLOCKS_AB, 'A')
+    expect(selectedDay(plan, [trained(MONDAY, 'a1'), trained('2026-10-13', 'a2'), trained('2026-10-14', 'a3'), trained('2026-10-15', 'b1')], '2026-10-19')).toBe('b2')
+  })
+
   it('before the Cycle Start is a day of the start block, not of the first', () => {
-    expect(nextDay(cycle('2026-10-12', BLOCKS_AB, 'B'), [], MONDAY)).toBe('b1')
-  })
-
-  it('is the first day before any session of the plan', () => {
-    expect(nextDay(cycle(null, BLOCKS_AB, 'A'), [trained('2026-10-01')], '2026-10-06')).toBe('a1')
-  })
-
-  it('is the day after the latest session’s day, wrapping after the last', () => {
-    expect(nextDay(cycle(null, BLOCKS_AB, 'A'), [trained('2026-10-01', 'a2'), trained('2026-10-03', 'a1')], '2026-10-06')).toBe('a2')
-    expect(nextDay(cycle(null, BLOCKS_AB, 'A'), [trained('2026-10-03', 'a3')], '2026-10-06')).toBe('a1')
-  })
-
-  it('ignores sessions after the date, and carries the rotation into a new block by the day’s place', () => {
-    expect(nextDay(cycle(null, BLOCKS_AB, 'A'), [trained('2026-10-01', 'a1'), trained('2026-10-09', 'a2')], '2026-10-06')).toBe('a2')
-    expect(nextDay(cycle(MONDAY, BLOCKS_AB, 'A'), [trained(MONDAY, 'a1'), trained('2026-10-13', 'a2')], '2026-10-19')).toBe('b3')
+    expect(selectedDay(cycle('2026-10-12', BLOCKS_AB, 'B'), [], MONDAY)).toBe('b1')
   })
 })
 

@@ -2,10 +2,9 @@ import { useId, useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
-import { daysOf } from '../domain/splits.ts'
 import { knownNames } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
-import type { BlockChange, BlockState } from '../modules/block-state/index.ts'
+import type { BlockChange } from '../modules/block-state/index.ts'
 import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
 import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
@@ -15,9 +14,11 @@ import { RecentSessions } from './RecentSessions.tsx'
 import { RestBar } from './RestBar.tsx'
 import { useRest } from './useRest.ts'
 import { useSidebarWidth } from './useMedia.ts'
-import { CheckIcon, PlusIcon } from './icons.tsx'
+import { PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
+import { StartPicker } from './StartPicker.tsx'
+import { startTitle } from './texts.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
 import { WorkoutSessionCard } from './WorkoutSessionCard.tsx'
 import { useWorkouts, WorkoutStoreContext } from './workoutStoreContext.ts'
@@ -29,17 +30,6 @@ interface Props {
   restRecord: RestRecord
   tab: WorkoutTab
   onTab: (tab: WorkoutTab) => void
-}
-
-function lightWeekNote({ light, nextLight }: BlockState): string[] {
-  if (light) return ['semana leve']
-  return nextLight ? ['próxima semana leve'] : []
-}
-
-function blockLine(now: BlockState): string {
-  const { block, position } = now
-  const week = position.kind === 'inBlock' ? [`semana ${position.week} de ${block.weeks}`] : []
-  return [block.name, ...week, ...lightWeekNote(now)].join(' · ')
 }
 
 function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
@@ -71,8 +61,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
   const sessions = sessionsOn(state.sessions, date)
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
   const now = activePlan && blockState(activePlan, state.sessions, date)
-  const next = now?.nextDay
-  const days = now ? daysOf(now.block) : []
+  const days = now?.days ?? []
   const goTo = (to: IsoDate) => {
     setAdding(false)
     onDate(to)
@@ -96,7 +85,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
 
             <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
               {sessions.map((s) => {
-                const light = now?.light === true && days.some((d) => d.id === s.workoutDayId)
+                const light = now?.light === true && days.some(({ day }) => day.id === s.workoutDayId)
                 return <WorkoutSessionCard key={s.id} session={s} plans={state.plans} light={light} title={sessionTitle(s, state.plans)} />
               })}
             </WorkoutStoreContext>
@@ -112,37 +101,13 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
                 {date <= today && activePlan && now && (
                   <ExerciseRunsNotice plan={activePlan} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} today={today} />
                 )}
-                {date <= today && now && <p className="block-line">{blockLine(now)}</p>}
-                <h2 id={titleId} className="session-title">
-                  {sessions.length > 0 ? 'Outro treino' : 'Sem treino registado'}
-                </h2>
                 {date > today ? (
-                  <p className="muted">Dia futuro. Só podes registar até hoje.</p>
-                ) : (
                   <>
-                    <p className="muted">
-                      {activePlan && next
-                        ? <>As séries vêm com o alvo sugerido a partir da última vez. Um toque em <CheckIcon inline /> marca cada série feita.</>
-                        : 'Ainda não tens plano de treino. Cria um em Plano de treino, ou regista um treino livre.'}
-                    </p>
-                    <div className="day-start">
-                      {next && (
-                        <button type="button" className="primary" disabled={readOnly} onClick={() => start(next)}>
-                          Começar {next.name}
-                        </button>
-                      )}
-                      {days
-                        .filter((d) => d.id !== next?.id)
-                        .map((d) => (
-                          <button key={d.id} type="button" className="secondary" disabled={readOnly} onClick={() => start(d)}>
-                            {d.name}
-                          </button>
-                        ))}
-                      <button type="button" className="secondary" disabled={readOnly} onClick={() => start(null)}>
-                        Treino livre
-                      </button>
-                    </div>
+                    <h2 id={titleId} className="session-title">{startTitle(sessions.length)}</h2>
+                    <p className="muted">Dia futuro. Só podes registar até hoje.</p>
                   </>
+                ) : (
+                  <StartPicker key={date} date={date} titleId={titleId} level={2} onStart={start} />
                 )}
               </section>
             )}

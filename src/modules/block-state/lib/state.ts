@@ -1,5 +1,6 @@
 import type { ExerciseId, WorkoutDayId } from '../../../domain/types.ts'
 import type { WorkoutBlock, WorkoutDay } from '../../../domain/workouts.ts'
+import type { DayAge } from './selectedDay.ts'
 
 export interface BlockChange {
   readonly entering: readonly ExerciseId[]
@@ -37,6 +38,7 @@ export interface BlockState {
   readonly block: WorkoutBlock
   readonly light: boolean
   readonly nextLight: boolean
-  readonly nextDay: WorkoutDay
+  readonly days: readonly DayAge[]
+  readonly selectedDay: WorkoutDay
   readonly runs: readonly RunState[]
 }

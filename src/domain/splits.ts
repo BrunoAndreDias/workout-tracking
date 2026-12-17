@@ -130,11 +130,13 @@ export const ROLE_REPS: { readonly [R in Role]: RepRange } = {
   abs: { min: 10, max: 15 },
 }
 
+export const ACCESSORY_WEEKS = 12
+
 export const ROLE_WEEKS: { readonly [R in Role]: number | null } = {
   main: null,
-  secondary: 8,
-  isolation: 8,
-  abs: 8,
+  secondary: ACCESSORY_WEEKS,
+  isolation: ACCESSORY_WEEKS,
+  abs: ACCESSORY_WEEKS,
 }
 
 export const ROLE_LABEL: { readonly [R in Role]: string } = {

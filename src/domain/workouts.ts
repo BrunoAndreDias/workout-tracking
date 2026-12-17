@@ -53,6 +53,7 @@ export interface ExerciseRun {
   readonly exerciseId: ExerciseId
   readonly weeks: number | null
   readonly since: IsoDate
+  readonly kept?: IsoDate
 }
 
 export interface PlannedCardio {

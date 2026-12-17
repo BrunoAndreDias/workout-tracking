@@ -30,7 +30,7 @@ export const removeCardioQuestion = (minutes: number | null): string | null => (
 
 export function removePlannedQuestion(name: string, day: { readonly id: WorkoutDayId; readonly name: string }, run: RunState | undefined): string | null {
   if (!run || run.done === 0 || run.dayIds.some((id) => id !== day.id)) return null
-  return `Remover ${quoted(name)} de ${day.name}? Perdes a contagem de ${weeksDone(run.done)} até trocar.`
+  return `Remover ${quoted(name)} de ${day.name}? Perdes a contagem de ${weeksDone(run.done)}.`
 }
 
 export const removeSessionQuestion = (title: string): string => `Eliminar o treino ${quoted(title)}?`

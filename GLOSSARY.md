@@ -76,15 +76,13 @@ An Exercise in a Workout Day with its role, number of sets, a rep range, such as
 Removing it from its run's last day asks first once the run has weeks done.
 
 **Exercise Run** (semanas do exercício):
-How long an Exercise stays in its place before the app asks to review it: a length in training weeks, 1 to 52, or no limit, counted from the date it was added or swapped in, or the plan was created.
-Main lifts (Principal) have no limit by default and every other role 8 weeks, since an accessory keeps giving gains for 8 to 10 weeks and then rotates; changing the role does not change it.
+How long at most an Exercise stays in its place before the app asks to review it: a length in training weeks, 1 to 52, or no limit, counted from the date it was added or swapped in, or the plan was created.
+Main lifts (Principal) have no limit by default and every other role 12 weeks, one default block; changing the role does not change it.
 The weeks count as a Training Block's do, calendar weeks holding a Workout Session with a done set, so a week without training pauses the run, and the week of a date is "exercício na semana N de M".
 A copied block carries its runs on.
 An Exercise on several days of a block is one run with one length: changing its weeks on one day changes them on every day of the block, and every day shows the same "exercício na semana N de M".
 Adding or swapping an Exercise into a day of a block where it is already planned joins that run, its length and its weeks done; only an Exercise new to the block starts a run.
-A run comes due only at a block change: once the weeks it ran before the current block's first week reach its length. A run that reaches its length mid-block reads "exercício na semana N · troca no próximo bloco" until then.
-Once a run of the active plan's current block is due, Treino → Registo lists it under "Exercícios a rever" with two ways out: "Trocar", for another Exercise (the same movement lists first, so the same muscle at another angle), on every day it is planned, or "Mais 4 semanas", four more weeks from now, up to 52 in all; a run with 52 weeks done starts again from today for 4 weeks.
-The plan's row reads "Rever: N semanas feitas".
+At a block change a run comes up under "Exercícios a rever" when its Exercise stalls, or else when it reaches its length: see Stall, Scored Week and "Manter" in [docs/glossary-progression.md](docs/glossary-progression.md).
 _Avoid_: Rotation, expiry
 
 **Estimated 1RM** (1RM estimado):
@@ -99,7 +97,7 @@ Each Role has its RIR Target.
 An Exercise added by hand starts as Abs for core work, Secundário for a catalog compound and Isolamento otherwise.
 A Planned Exercise always has one of these four: the app ignores any other value instead of storing it, since the stored plans would no longer read.
 
-**RIR Target**, **Suggested Target**, **Light Week** and **Light Week Rhythm**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, and the weeks that deload.
+**RIR Target**, **Suggested Target**, **Light Week**, **Light Week Rhythm**, **Stall**, **Scored Week** and **Manter**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, the weeks that deload, and when an Exercise comes up for review.
 
 **Workout Session** (Treino):
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).

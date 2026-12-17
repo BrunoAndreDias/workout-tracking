@@ -32,6 +32,14 @@ describe('logging sets', () => {
     expect(sets(log(start, [chip(0, 2), reps(0, 6)]))[0]).toEqual(pending(6, 60, 2))
   })
 
+  it('typing kg or reps carries on to the untouched pending sets after it, skipping a set already changed or done', () => {
+    const empty = on([{ exerciseId: SUPINO, sets: [pending(null, null), pending(null, null), pending(null, null)] }])
+    expect(sets(log(empty, [kg(0, 70), reps(0, 6)]))).toEqual([pending(6, 70), pending(6, 70), pending(6, 70)])
+    expect(sets(log(empty, [kg(1, 70)]))).toEqual([pending(null, null), pending(null, 70), pending(null, 70)])
+    expect(sets(log(empty, [kg(1, 65), kg(0, 70)]))).toEqual([pending(null, 70), pending(null, 65), pending(null, 65)])
+    expect(sets(log(start, [tick(1), reps(0, 6)]))).toEqual([pending(6, 60), done(8, 60), pending(6, 60)])
+  })
+
   it('keeps kg to two decimals', () => {
     expect(sets(log(start, [kg(0, 61.257)]))[0]).toEqual(pending(8, 61.26))
   })

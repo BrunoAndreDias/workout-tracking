@@ -37,7 +37,7 @@ describe('fileFeedback', () => {
       { command: 'git', args: ['remote', 'get-url', 'origin'] },
       {
         command: 'gh',
-        args: ['issue', 'create', '--repo', 'alice/treino', '--title', 'O registo perdeu uma série', '--body', '_Sent from the feedback button on `#treino/2026-10-06`._\n\nMarquei a série 3 e desapareceu.\n', '--label', 'agent:explore'],
+        args: ['issue', 'create', '--repo', 'alice/treino', '--title', 'O registo perdeu uma série', '--body', '_Sent from the feedback button on `#treino/2026-10-06`._\n\nMarquei a série 3 e desapareceu.\n'],
       },
     ])
   })
@@ -88,13 +88,58 @@ describe('fileFeedback', () => {
   })
 
   it.each([
-    ["could not add label: 'agent:explore' not found", "O gh não criou a issue: could not add label: 'agent:explore' not found Cria a etiqueta: `gh label create agent:explore`."],
     ['To get started with GitHub CLI, please run:  gh auth login', 'O gh não criou a issue: To get started with GitHub CLI, please run:  gh auth login Corre `gh auth status` no Mac.'],
     ['HTTP 502: Bad Gateway', 'O gh não criou a issue: HTTP 502: Bad Gateway'],
   ])("answers 502 with gh's error for %j", async (stderr, error) => {
     const { run } = fakeRun('git@github.com:alice/treino.git', failing('Command failed: gh issue create', `${stderr}\n`))
 
     expect(await fileFeedback({ enabled: true, run }, valid)).toEqual({ status: 502, body: { error } })
+  })
+})
+
+describe('fileFeedback with a GitHub token', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const deps = (run: RunCommand) => ({ enabled: true, run, github: { token: 'tok', repo: 'alice/treino' } })
+
+  it('creates the issue through the API without git, gh or a label', async () => {
+    const { run, calls } = fakeRun('unused')
+    const seen: { url: string; init: RequestInit | undefined }[] = []
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      seen.push({ url, init })
+      return Response.json({ html_url: ISSUE_URL }, { status: 201 })
+    })
+
+    expect(await fileFeedback(deps(run), valid)).toEqual({ status: 201, body: { issueUrl: ISSUE_URL } })
+
+    expect(calls).toEqual([])
+    expect(seen).toHaveLength(1)
+    expect(seen[0].url).toBe('https://api.github.com/repos/alice/treino/issues')
+    expect(new Headers(seen[0].init?.headers).get('authorization')).toBe('Bearer tok')
+    expect(JSON.parse(String(seen[0].init?.body))).toEqual({ title: valid.title, body: '_Sent from the feedback button on `#treino/2026-10-06`._\n\nMarquei a série 3 e desapareceu.\n' })
+  })
+
+  it('answers 502 with the API message and a token hint on a 401', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ message: 'Bad credentials' }, { status: 401 }))
+
+    const reply = await fileFeedback(deps(fakeRun('unused').run), valid)
+
+    expect(reply).toEqual({ status: 502, body: { error: 'O GitHub não criou a issue: Bad credentials Confirma que o token tem acesso de escrita às issues deste repositório.' } })
+  })
+
+  it('answers 502 when GitHub cannot be reached', async () => {
+    vi.stubGlobal('fetch', async () => { throw new Error('fetch failed') })
+
+    const reply = await fileFeedback(deps(fakeRun('unused').run), valid)
+
+    expect(reply).toEqual({ status: 502, body: { error: 'O GitHub não respondeu: fetch failed' } })
+  })
+
+  it('still answers 400 for invalid input without calling the API', async () => {
+    const api = vi.fn()
+    vi.stubGlobal('fetch', api)
+
+    expect((await fileFeedback(deps(fakeRun('unused').run), { ...valid, title: '' })).status).toBe(400)
+    expect(api).not.toHaveBeenCalled()
   })
 })
 
@@ -107,8 +152,15 @@ describe('githubRepoFromRemote', () => {
 
 describe('feedbackDeps', () => {
   it('is off under WORKOUT_TEST=1 and on otherwise', () => {
-    expect(feedbackDeps({ test: true, fakeGh: undefined }).enabled).toBe(false)
-    expect(feedbackDeps({ test: false, fakeGh: undefined }).enabled).toBe(true)
+    expect(feedbackDeps({ test: true, fakeGh: undefined, githubToken: undefined, githubRepo: undefined }).enabled).toBe(false)
+    expect(feedbackDeps({ test: false, fakeGh: undefined, githubToken: undefined, githubRepo: undefined }).enabled).toBe(true)
+  })
+
+  it('uses the API only with a token and repo, and never under WORKOUT_TEST=1', () => {
+    const both = { githubToken: 'tok', githubRepo: 'alice/treino' }
+    expect(feedbackDeps({ test: false, fakeGh: undefined, ...both }).github).toEqual({ token: 'tok', repo: 'alice/treino' })
+    expect(feedbackDeps({ test: false, fakeGh: undefined, githubToken: 'tok', githubRepo: undefined }).github).toBeUndefined()
+    expect(feedbackDeps({ test: true, fakeGh: '/x/gh', ...both }).github).toBeUndefined()
   })
 
   it('runs gh from PATH outside WORKOUT_TEST=1, even with WORKOUT_FAKE_GH set', async () => {
@@ -117,7 +169,7 @@ describe('feedbackDeps', () => {
       writeFileSync(join(dir, 'gh'), '#!/bin/sh\necho "path gh"\n', { mode: 0o755 })
       writeFileSync(join(dir, 'fake'), '#!/bin/sh\necho "fake gh"\n', { mode: 0o755 })
       vi.stubEnv('PATH', dir)
-      expect(await feedbackDeps({ test: false, fakeGh: join(dir, 'fake') }).run('gh', [])).toBe('path gh\n')
+      expect(await feedbackDeps({ test: false, fakeGh: join(dir, 'fake'), githubToken: undefined, githubRepo: undefined }).run('gh', [])).toBe('path gh\n')
     } finally {
       vi.unstubAllEnvs()
       rmSync(dir, { recursive: true, force: true })
@@ -129,7 +181,7 @@ describe('feedbackDeps', () => {
     try {
       const fakeGh = join(dir, 'gh')
       writeFileSync(fakeGh, '#!/bin/sh\necho "fake $1"\n', { mode: 0o755 })
-      const deps = feedbackDeps({ test: true, fakeGh })
+      const deps = feedbackDeps({ test: true, fakeGh, githubToken: undefined, githubRepo: undefined })
       expect(deps.enabled).toBe(true)
       expect(await deps.run('gh', ['issue'])).toBe('fake issue\n')
     } finally {

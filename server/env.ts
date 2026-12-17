@@ -38,7 +38,7 @@ export function testMode(raw: NodeJS.ProcessEnv): boolean {
 export function serverConfig(raw: NodeJS.ProcessEnv): ServerConfig {
   const env = withoutEmpty(raw)
   const test = testMode(env)
-  return { test, db: dbPath({ test, db: env.WORKOUT_DB }), feedback: feedbackDeps({ test, fakeGh: env.WORKOUT_FAKE_GH }) }
+  return { test, db: dbPath({ test, db: env.WORKOUT_DB }), feedback: feedbackDeps({ test, fakeGh: env.WORKOUT_FAKE_GH, githubToken: env.WORKOUT_GITHUB_TOKEN, githubRepo: env.WORKOUT_GITHUB_REPO }) }
 }
 
 export function envOf(raw: NodeJS.ProcessEnv): ServeConfig {

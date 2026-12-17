@@ -40,7 +40,7 @@ A local composite action loads from the checkout, so in an agent job on a pull r
 
 ## The feedback button
 
-`Enviar feedback` files an issue with `gh` on the Mac that runs the server, as whoever ran `gh auth login`. The issue gets `agent:explore`, and because the label comes from a person's `gh`, it starts explore, which passes on only the easy calls. Under `WORKOUT_TEST=1` the button is absent and `POST /api/feedback` answers 404, so no test or agent files a real issue.
+`Enviar feedback` files an issue with the GitHub API token on goku (Issues write on this repo only) or with `gh` on the Mac that runs the server. The issue gets no label, so it starts no agent: a person reads it and adds `agent:explore` or `agent:implement` later. Under `WORKOUT_TEST=1` the button is absent and `POST /api/feedback` answers 404, so no test or agent files a real issue.
 
 The label lets an issue skip a collaborator, so `POST /api/feedback` takes only a JSON `content-type` with an `Origin` that names the host the request was sent to. The iPhone loads the app from the same server, so its button passes. A page on another site cannot send JSON cross-origin without a CORS preflight the server never answers, and it cannot forge `Origin`. A LAN device under `npm run serve:phone` can still write the request by hand. Such a device can already change every stored document through the store API, which has no login either (README, Same Wi-Fi), so `serve:phone` belongs on a trusted network. A body over 64 KiB gets 413.
 

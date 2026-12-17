@@ -7,17 +7,22 @@ const run = (doneWeeks: number, dayIds = [PEITO.id]): RunState => ({ exerciseId:
 
 describe('which removals ask first', () => {
   it('removes an Exercise with nothing logged on one tap', () => {
-    expect(removeExerciseQuestion('Supino', { sets: [pending(null, null), pending(null, null)], note: undefined, afterEffects: 0 })).toBeNull()
+    expect(removeExerciseQuestion('Supino', { sets: [pending(null, null), pending(null, null)], note: undefined, pain: null, afterEffects: 0 })).toBeNull()
   })
 
   it('asks before removing an Exercise and names the sets logged for it', () => {
-    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60), pending(7, 60), pending(null, null)], note: undefined, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 2 séries registadas.')
-    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60)], note: undefined, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 1 série registada.')
+    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60), pending(7, 60), pending(null, null)], note: undefined, pain: null, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 2 séries registadas.')
+    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60)], note: undefined, pain: null, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 1 série registada.')
   })
 
   it('counts the Exercise Note and its After-effects as logged too', () => {
-    expect(removeExerciseQuestion('Supino', { sets: [pending(null, null)], note: note('Ombro'), afterEffects: 2 })).toBe('Remover “Supino”? Perdes a nota e 2 notas de depois do treino.')
-    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60)], note: note('Ombro'), afterEffects: 1 })).toBe('Remover “Supino”? Perdes 1 série registada, a nota e 1 nota de depois do treino.')
+    expect(removeExerciseQuestion('Supino', { sets: [pending(null, null)], note: note('Ombro'), pain: null, afterEffects: 2 })).toBe('Remover “Supino”? Perdes a nota e 2 notas de depois do treino.')
+    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60)], note: note('Ombro'), pain: null, afterEffects: 1 })).toBe('Remover “Supino”? Perdes 1 série registada, a nota e 1 nota de depois do treino.')
+  })
+
+  it('counts a pain score as logged, 0 included', () => {
+    expect(removeExerciseQuestion('Supino', { sets: [pending(null, null)], note: undefined, pain: 0, afterEffects: 0 })).toBe('Remover “Supino”? Perdes a dor registada (0).')
+    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60)], note: note('Ombro'), pain: 7, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 1 série registada, a nota e a dor registada (7).')
   })
 
   it('removes an empty set on one tap', () => {

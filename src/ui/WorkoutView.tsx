@@ -110,7 +110,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
               <section className="card day-empty" aria-labelledby={titleId}>
                 {date <= today && now?.position.kind === 'inBlock' && now.position.entered && <BlockNotice block={now.block} changes={now.position.entered.changes} exercises={state.exercises} />}
                 {date <= today && activePlan && now && (
-                  <ExerciseRunsNotice planId={activePlan.id} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} today={today} />
+                  <ExerciseRunsNotice planId={activePlan.id} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} pains={now.pains} today={today} />
                 )}
                 {date <= today && now && <p className="block-line">{blockLine(now)}</p>}
                 <h2 id={titleId} className="session-title">

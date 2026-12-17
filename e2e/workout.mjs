@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, flickRir, openWorkoutTab, pressRir, readStored, reloadApp, rollRir, SHOTS, toIsoDate, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, toIsoDate, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { flickRir, pressRir, rollRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: false, expectErrors: [] })

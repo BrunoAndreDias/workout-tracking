@@ -1,7 +1,9 @@
 export type DialChoice = number | 'clear'
 
-export const DIAL_RADIUS = 84
-const DIAL_EDGE = DIAL_RADIUS + 22 + 8
+const MIN_RADIUS = 84
+const ITEM_SPACING = 54
+const ITEM_REACH = 22
+const SCREEN_MARGIN = 8
 const DEAD_ZONE = 14
 const SWEEP_START = 225
 const SWEEP = 270
@@ -15,12 +17,19 @@ const angleGap = (a: number, b: number) => {
 export const dialAngle = (place: number | 'clear', count: number): number =>
   place === 'clear' ? CLEAR_ANGLE : (SWEEP_START + (place * SWEEP) / (count - 1)) % 360
 
-export function dialChoice(dx: number, dy: number, rirs: readonly number[]): DialChoice | null {
+export const dialRadius = (count: number): number => {
+  const step = ((SWEEP / (count - 1)) * Math.PI) / 180
+  return Math.max(MIN_RADIUS, Math.ceil(ITEM_SPACING / (2 * Math.sin(step / 2))))
+}
+
+export const dialReach = (radius: number): number => radius + ITEM_REACH + SCREEN_MARGIN
+
+export function dialChoice(dx: number, dy: number, values: readonly number[]): DialChoice | null {
   if (Math.hypot(dx, dy) < DEAD_ZONE) return null
   const angle = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360
-  const gap = (place: number | 'clear') => angleGap(angle, dialAngle(place, rirs.length))
-  const nearest = rirs.reduce((best, _, i) => (gap(i) < gap(best) ? i : best), 0)
-  return gap('clear') < gap(nearest) ? 'clear' : rirs[nearest]
+  const gap = (place: number | 'clear') => angleGap(angle, dialAngle(place, values.length))
+  const nearest = values.reduce((best, _, i) => (gap(i) < gap(best) ? i : best), 0)
+  return gap('clear') < gap(nearest) ? 'clear' : values[nearest]
 }
 
 const MIN_HOLD_MS = 200
@@ -39,7 +48,7 @@ export const isFlick = (motion: Motion, releasedAt: number): boolean =>
 
 const clamp = (n: number, low: number, high: number) => (high < low ? (low + high) / 2 : Math.min(Math.max(n, low), high))
 
-export const dialCentre = (x: number, y: number, width: number, height: number): { readonly x: number; readonly y: number } => ({
-  x: clamp(x, DIAL_EDGE, width - DIAL_EDGE),
-  y: clamp(y, DIAL_EDGE, height - DIAL_EDGE),
-})
+export const dialCentre = (x: number, y: number, width: number, height: number, radius: number): { readonly x: number; readonly y: number } => {
+  const edge = dialReach(radius)
+  return { x: clamp(x, edge, width - edge), y: clamp(y, edge, height - edge) }
+}

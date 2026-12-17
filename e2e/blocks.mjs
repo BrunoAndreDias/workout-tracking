@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, pressRir, putSessions, putStore, readStored, reloadApp, SHOTS, synced, todayIso, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, synced, todayIso, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
+import { pressRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -129,7 +130,7 @@ assert((await liftNote('Flat Barbell Bench Press')).endsWith('Última: 60 kg × 
 assert((await liftNote('Cable Press-Downs')).endsWith('Última: 20 kg × 12 · RIR 1, alvo 0–3. Semana leve: alvo RIR 2–5. Faz 11 com 20 kg.'), `a session that kept no target is read against Isolamento’s 0–3, then two reps come off for the light week (got ${await liftNote('Cable Press-Downs')})`)
 const targetChips = async (name) => {
   let green = []
-  await pressRir(page, session.getByRole('button', { name: `RIR de ${name}` }), async () => { green = await page.locator('.rir-dial .rir-target').allTextContents() })
+  await pressRir(page, session.getByRole('button', { name: `RIR de ${name}` }), async () => { green = await page.locator('.dial .dial-target').allTextContents() })
   return green
 }
 assert((await targetChips('Flat Barbell Bench Press')).join(' ') === '4', 'the bench press’s RIR dial marks its light target, RIR 4')

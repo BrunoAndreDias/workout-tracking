@@ -1,4 +1,4 @@
-import type { ExerciseId, WorkoutDayId } from '../../../domain/types.ts'
+import type { ExerciseId, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
 import type { WorkoutBlock, WorkoutDay } from '../../../domain/workouts.ts'
 
 export interface BlockChange {
@@ -23,6 +23,18 @@ export type DueRun = RunFields & { readonly status: 'due'; readonly extended: Ru
 
 export type RunState = (RunFields & { readonly status: 'running' | 'nextBlock' }) | DueRun
 
+interface PainReview {
+  readonly dayIds: readonly WorkoutDayId[]
+  readonly sessionId: WorkoutSessionId
+  readonly canLower: boolean
+}
+
+export interface PainState {
+  readonly exerciseId: ExerciseId
+  readonly pain: number
+  readonly review: PainReview | null
+}
+
 interface BlockEntry {
   readonly from: WorkoutBlock
   readonly changes: BlockChange
@@ -40,4 +52,5 @@ export interface BlockState {
   readonly nextLight: boolean
   readonly nextDay: WorkoutDay
   readonly runs: readonly RunState[]
+  readonly pains: readonly PainState[]
 }

@@ -8,8 +8,13 @@
 .session-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; }
 .session-title { font: 500 26px/1.15 var(--font-serif); min-width: 0; }
 .lift { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px solid var(--rule); }
-.lift-head { display: flex; align-items: center; gap: 4px 12px; }
-.lift-name { font-size: 16px; font-weight: 600; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.lift-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.lift-name { font-size: 16px; font-weight: 600; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.lift-controls { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.lift-controls .lift-count { margin: 0 6px; }
+.lift-stop { font-size: 13px; font-weight: 600; color: var(--danger); margin-left: 26px; }
+.lift-pain { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.lift-pain-alarm { color: var(--danger); }
 .lift-target { font-size: 13px; color: var(--muted); }
 .sets { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; list-style: none; }
 .set-row { display: grid; grid-template-columns: 20px auto auto minmax(0, 1fr) 44px 32px; align-items: center; gap: 6px; max-width: 460px; }
@@ -19,29 +24,6 @@
 .set-done .count-input { background: var(--accent-tint); border-color: transparent; }
 .set-tick { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--input-border); background: var(--surface); font-size: 18px; color: var(--faint); }
 .set-tick[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.rir-btn { position: relative; isolation: isolate; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.rir-btn::before { content: ''; position: absolute; z-index: -1; border-radius: var(--radius-pill); border: 1.5px dashed var(--input-border); background: var(--surface); }
-.rir-btn:disabled { opacity: 0.5; }
-.rir-lift::before { inset: 2px; }
-.rir-lift:not(.rir-none)::before { border: 2px solid var(--ink); }
-.rir-lift.rir-none { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
-.rir-set { justify-self: start; font-size: 13px; }
-.rir-set::before { inset: 8px; }
-.rir-from-exercise { color: var(--muted); }
-.rir-from-exercise::before { border: 1.5px solid var(--rule); background: var(--rule); }
-.rir-from-own::before { border: 2px solid var(--ink); }
-.rir-dial { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
-.rir-dial::before { content: ''; position: absolute; left: -114px; top: -114px; width: 228px; height: 228px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-raised); }
-.rir-dial-value { position: absolute; transform: translate(-50%, -50%); font: 500 30px/1 var(--font-serif); white-space: nowrap; color: var(--ink); }
-.rir-dial-item { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 6px; border-radius: var(--radius-pill); border: 1px solid var(--input-border); background: var(--surface); font-size: 15px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.rir-dial-item.rir-target { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
-.rir-dial-item.chosen { border-color: var(--ink); background: var(--ink); color: var(--surface); }
-.rir-dial-item.rir-target.chosen { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.rir-dial-clear { font-size: 13px; font-weight: 500; padding: 0 10px; }
-@media (prefers-reduced-motion: no-preference) {
-  .rir-dial::before, .rir-dial-item, .rir-dial-value { animation: rir-dial-grow 140ms ease-out; }
-}
-@keyframes rir-dial-grow { from { opacity: 0; scale: 0.4; } }
 .lift-count { font-size: 13px; font-weight: 600; color: var(--muted); }
 .lift-note { font-size: 13px; color: var(--ink-2); margin-left: 26px; }
 .lift-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
@@ -149,6 +131,7 @@
 .need-add-item svg { position: absolute; left: 10px; color: var(--ink-2); pointer-events: none; }
 .need-add { max-width: 140px; min-height: 32px; padding: 0 8px 0 26px; border-radius: var(--radius-pill); border: 1px dashed var(--input-border); background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; }
 .missing-line { font-size: 12px; font-weight: 500; color: var(--under-fg); }
+.pain-flag { font-size: 12px; font-weight: 600; color: var(--danger); }
 .result.is-missing { border-left: 3px solid var(--under); }
 .result.is-missing .result-name { color: var(--ink-2); }
 .picker-hint { padding: 0 4px; }

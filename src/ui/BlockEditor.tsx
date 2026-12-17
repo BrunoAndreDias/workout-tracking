@@ -5,7 +5,7 @@ import { blockExercises } from '../domain/exerciseRuns.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { MAX_BLOCK_WEEKS } from '../domain/workouts.ts'
 import type { WorkoutBlock, WorkoutPlan } from '../domain/workouts.ts'
-import type { RunState } from '../modules/block-state/index.ts'
+import type { PainState, RunState } from '../modules/block-state/index.ts'
 import { BlockMuscles } from './BlockMuscles.tsx'
 import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
@@ -20,12 +20,13 @@ interface BlockProps {
   plan: WorkoutPlan
   block: WorkoutBlock
   runs: readonly RunState[] | null
+  pains: readonly PainState[]
   today: IsoDate
   dayIndex: number
   onDayChange: (index: number) => void
 }
 
-export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }: BlockProps) {
+export function BlockEditor({ plan, block, runs, pains, today, dayIndex, onDayChange }: BlockProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const titleId = useId()
   const readOnly = useReadOnly()
@@ -97,7 +98,7 @@ export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }:
           ))}
         </nav>
       </div>
-      {days.map((d, i) => i === dayIndex && <DayEditor key={d.id} planId={planId} block={block} day={d} before={before} runs={runs} today={today} />)}
+      {days.map((d, i) => i === dayIndex && <DayEditor key={d.id} planId={planId} block={block} day={d} before={before} runs={runs} pains={pains} today={today} />)}
       <BlockMuscles days={days} exercises={exercises} />
     </>
   )

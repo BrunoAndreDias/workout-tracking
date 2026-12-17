@@ -97,6 +97,17 @@ describe('the rows of the session card', () => {
     expect(squat.dialStart).toBe(2)
   })
 
+  it('shows the pain score, 0 included, and flags it above 5 so the card can tell the user to stop', () => {
+    const scored = (pain: number | undefined) => lift(card(on([{ exerciseId: SUPINO, sets: [pending(8, 60)], ...(pain !== undefined && { pain }) }])).rows, SUPINO)
+    expect([undefined, 0, 5, 6, 10].map((pain) => [scored(pain).pain, scored(pain).painful])).toEqual([
+      [null, false],
+      [0, false],
+      [5, false],
+      [6, true],
+      [10, true],
+    ])
+  })
+
   it('carries the Planned Exercise, the saved reason and the Exercise Note', () => {
     const { rows } = card(mid)
     expect(lift(rows, REMO)).toMatchObject({ planned: PEITO.exercises[1], reason, note: note('Ombro') })

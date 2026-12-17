@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { DIAL_RADIUS, dialAngle, dialCentre, dialChoice, isFast, isFlick } from './rirDial.ts'
-import type { DialChoice, Motion } from './rirDial.ts'
+import { dialAngle, dialCentre, dialChoice, dialRadius, dialReach, isFast, isFlick } from './dial.ts'
+import type { DialChoice, Motion } from './dial.ts'
 
-interface DialRir {
-  readonly rir: number
-  readonly inTarget: boolean
+export interface DialItem {
+  readonly value: number
+  readonly text: string
+  readonly tone: 'target' | 'alarm' | null
 }
 
 interface Props {
@@ -15,10 +16,10 @@ interface Props {
   text: string
   value: number | null
   start: number
-  dial: readonly DialRir[]
+  items: readonly DialItem[]
   clearText: string
   disabled: boolean
-  onPick: (rir: number | null) => void
+  onPick: (value: number | null) => void
 }
 
 interface Pressed extends Motion {
@@ -30,13 +31,12 @@ interface Pressed extends Motion {
   readonly last: { readonly t: number; readonly x: number; readonly y: number }
 }
 
-const rirText = (rir: number, top: number) => (rir >= top ? `${top}+` : String(rir))
-
-export function RirDialButton({ className, label, text, value, start, dial, clearText, disabled, onPick }: Props) {
+export function DialButton({ className, label, text, value, start, items, clearText, disabled, onPick }: Props) {
   const held = useRef<Pressed | null>(null)
   const [pressed, setPressed] = useState<Pressed | null>(null)
-  const rirs = dial.map((d) => d.rir)
-  const top = rirs[rirs.length - 1]
+  const values = items.map((d) => d.value)
+  const top = values[values.length - 1]
+  const radius = dialRadius(items.length)
   const shown: DialChoice = pressed?.choice ?? Math.min(value ?? start, top)
   const hold = (next: Pressed | null) => {
     const shownChanged = next?.choice !== held.current?.choice || (next === null) !== (held.current === null)
@@ -49,14 +49,14 @@ export function RirDialButton({ className, label, text, value, start, dial, clea
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     const at = { t: e.timeStamp, x: e.clientX, y: e.clientY }
-    hold({ pointerId: e.pointerId, x: at.x, y: at.y, centre: dialCentre(at.x, at.y, window.innerWidth, window.innerHeight), choice: null, last: at, pressedAt: at.t, fastAt: null })
+    hold({ pointerId: e.pointerId, x: at.x, y: at.y, centre: dialCentre(at.x, at.y, window.innerWidth, window.innerHeight, radius), choice: null, last: at, pressedAt: at.t, fastAt: null })
   }
   const roll = (e: PointerEvent<HTMLButtonElement>) => {
     const now = held.current
     if (now?.pointerId !== e.pointerId) return
     const at = { t: e.timeStamp, x: e.clientX, y: e.clientY }
     const fast = isFast(Math.hypot(at.x - now.last.x, at.y - now.last.y), at.t - now.last.t)
-    hold({ ...now, choice: dialChoice(at.x - now.x, at.y - now.y, rirs), last: at, fastAt: fast ? at.t : now.fastAt })
+    hold({ ...now, choice: dialChoice(at.x - now.x, at.y - now.y, values), last: at, fastAt: fast ? at.t : now.fastAt })
   }
   const release = (e: PointerEvent<HTMLButtonElement>) => {
     const now = held.current
@@ -75,7 +75,7 @@ export function RirDialButton({ className, label, text, value, start, dial, clea
     <>
       <button
         type="button"
-        className={`rir-btn ${className}${value === null ? ' rir-none' : ''}`}
+        className={`dial-btn ${className}${value === null ? ' dial-none' : ''}`}
         aria-label={label}
         aria-keyshortcuts="ArrowUp ArrowDown Delete"
         disabled={disabled}
@@ -89,14 +89,15 @@ export function RirDialButton({ className, label, text, value, start, dial, clea
       </button>
       {pressed &&
         createPortal(
-          <div className="rir-dial" style={{ left: pressed.centre.x, top: pressed.centre.y }} aria-hidden="true">
-            <span className="rir-dial-value">{shown === 'clear' ? clearText : rirText(shown, top)}</span>
-            {dial.map(({ rir, inTarget }, i) => (
-              <span key={rir} className={['rir-dial-item', inTarget && 'rir-target', shown === rir && 'chosen'].filter(Boolean).join(' ')} style={at(dialAngle(i, dial.length))}>
-                {rirText(rir, top)}
+          <div className="dial" style={{ left: pressed.centre.x, top: pressed.centre.y }} aria-hidden="true">
+            <span className="dial-face" style={face(dialReach(radius))} />
+            <span className="dial-value">{shown === 'clear' ? clearText : items.find((d) => d.value === shown)?.text}</span>
+            {items.map(({ value: item, text: itemText, tone }, i) => (
+              <span key={item} className={['dial-item', tone && `dial-${tone}`, shown === item && 'chosen'].filter(Boolean).join(' ')} style={at(dialAngle(i, items.length), radius)}>
+                {itemText}
               </span>
             ))}
-            <span className={shown === 'clear' ? 'rir-dial-item rir-dial-clear chosen' : 'rir-dial-item rir-dial-clear'} style={at(dialAngle('clear', dial.length))}>
+            <span className={shown === 'clear' ? 'dial-item dial-clear chosen' : 'dial-item dial-clear'} style={at(dialAngle('clear', items.length), radius)}>
               {clearText}
             </span>
           </div>,
@@ -122,7 +123,9 @@ function keyed(key: string, from: number, top: number): number | null | undefine
   }
 }
 
-function at(angle: number) {
+const face = (reach: number) => ({ left: -reach, top: -reach, width: 2 * reach, height: 2 * reach })
+
+function at(angle: number, radius: number) {
   const rad = (angle * Math.PI) / 180
-  return { transform: `translate(-50%, -50%) translate(${Math.sin(rad) * DIAL_RADIUS}px, ${-Math.cos(rad) * DIAL_RADIUS}px)` }
+  return { transform: `translate(-50%, -50%) translate(${Math.sin(rad) * radius}px, ${-Math.cos(rad) * radius}px)` }
 }

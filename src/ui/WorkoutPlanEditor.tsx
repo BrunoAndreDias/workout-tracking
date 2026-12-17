@@ -34,7 +34,7 @@ export function WorkoutPlanEditor({ today }: Props) {
   if (!plan) return <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={null} />
 
   const planId = plan.id
-  const { block: current, position, runs } = blockState(plan, state.sessions, today)
+  const { block: current, position, runs, pains } = blockState(plan, state.sessions, today)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const dayIndex = selectedDay?.planId === planId ? selectedDay.index : 0
@@ -123,7 +123,7 @@ export function WorkoutPlanEditor({ today }: Props) {
             {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa {quoted(START_HERE)} no primeiro bloco.</p>}
           </section>
 
-          <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} today={today} dayIndex={dayIndex} onDayChange={(index) => setSelectedDay({ planId, index })} />
+          <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} pains={block.id === current.id ? pains : []} today={today} dayIndex={dayIndex} onDayChange={(index) => setSelectedDay({ planId, index })} />
         </>
       )}
     </>

@@ -11,7 +11,7 @@ import { MAX_BLOCK_WEEKS, knownNames, ROLES } from '../domain/workouts.ts'
 import type { PlannedCardio, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { cardioRows } from '../domain/cardioRows.ts'
 import type { DayAddress } from '../modules/workout-plan/planChange.ts'
-import type { RunState } from '../modules/block-state/index.ts'
+import type { PainState, RunState } from '../modules/block-state/index.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { CountField } from './CountField.tsx'
 import { useEquipment } from './equipmentContext.ts'
@@ -51,6 +51,7 @@ interface DayProps {
   day: WorkoutDay
   before: ReadonlySet<ExerciseId> | null
   runs: readonly RunState[] | null
+  pains: readonly PainState[]
   today: IsoDate
 }
 
@@ -84,7 +85,7 @@ function CardioRow({ cardio, at, dayName }: { cardio: PlannedCardio; at: DayAddr
   )
 }
 
-export function DayEditor({ planId, block, day, before, runs, today }: DayProps) {
+export function DayEditor({ planId, block, day, before, runs, pains, today }: DayProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState<{ swapping: ExerciseId | null } | null>(null)
   const { state: equipment } = useEquipment()
@@ -144,6 +145,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
                   </span>
                   {missing.length > 0 && <MissingLine as="span" material={materialText(equipment, missing)} />}
                   {run && <RunLine run={run} />}
+                  {pains.some((pain) => pain.exerciseId === p.exerciseId) && <span className="pain-flag">Dor</span>}
                 </span>
                 <span className="planned-fields">
                   <CountField placeholder={null} value={p.sets} required decimal={false} label={`Séries de ${name}`} min={1} max={MAX_TYPED} onCommit={(sets) => set({ sets })} />

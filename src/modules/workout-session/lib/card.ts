@@ -5,7 +5,7 @@ import type { DayMuscle } from '../../../domain/muscles.ts'
 import type { TimedNote } from '../../../domain/notes.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
-import { doneSets, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
+import { doneSets, isPainful, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
 import type { LoggedSet, PlannedAtStart, RirTarget, SessionExercise, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
 import { originOf, plannedOf } from './kept.ts'
@@ -35,6 +35,8 @@ export interface ExerciseRow {
   readonly rirTarget: RirTarget | null
   readonly dial: readonly DialRir[]
   readonly dialStart: number
+  readonly pain: number | null
+  readonly painful: boolean
   readonly planned: PlannedAtStart | null
   readonly reason: string | null
   readonly note: TimedNote | undefined
@@ -81,6 +83,8 @@ function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: bo
     rirTarget,
     dial: DIAL_RIRS.map((rir) => ({ rir, inTarget: rirTarget !== null && rirInTarget(rir, rirTarget) })),
     dialStart: rirTarget === null ? START_WITH_NO_TARGET : Math.min(rirTarget.max, TOP_RIR),
+    pain: exercise.pain ?? null,
+    painful: isPainful(exercise.pain),
     planned,
     reason: exercise.reason ?? null,
     note: exercise.note,

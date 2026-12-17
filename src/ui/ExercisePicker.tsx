@@ -3,6 +3,7 @@ import { activationByName } from '../domain/anatomy.ts'
 import { activeGym, missingAt, needsOf, readyFirst } from '../modules/equipment/equipment.ts'
 import type { CatalogEntry, Muscle } from '../domain/catalogEntries.ts'
 import { catalogEntry, MUSCLE_LABEL, pickerList } from '../domain/exerciseCatalog.ts'
+import type { SwapOrder } from '../domain/exerciseCatalog.ts'
 import { MUSCLES } from '../domain/catalogEntries.ts'
 import { nameKey, nameMatcher } from '../domain/names.ts'
 import type { Exercise } from '../domain/workouts.ts'
@@ -10,6 +11,8 @@ import { useEquipment } from './equipmentContext.ts'
 import { materialText } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
 import { ALREADY_ADDED, CREATED_BY_YOU, nothingFound, plural, quoted, YOURS } from './texts.ts'
+
+const OTHER_ANGLE = 'Outro ângulo'
 import { BodySprite, BodyThumb } from './BodyMap.tsx'
 import { ChevronIcon, PlusIcon } from './icons.tsx'
 import { MuscleDetail } from './MuscleDetail.tsx'
@@ -19,18 +22,20 @@ import { SearchField } from './SearchField.tsx'
 interface Props {
   eyebrow: string
   current: string | null
+  order: SwapOrder
   exercises: readonly Exercise[]
   taken: readonly string[]
   onPick: (name: string) => void
   onClose: () => void
 }
 
-export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onClose }: Props) {
+export function ExercisePicker({ eyebrow, current, order, exercises, taken, onPick, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<Muscle | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
   const { state: equipment, dispatch: dispatchEquipment } = useEquipment()
-  const listed = pickerList(query, muscle, current)
+  const listed = pickerList(query, muscle, current, order)
+  const angle = readyFirst(equipment, listed.angle, (e) => e.name)
   const same = readyFirst(equipment, listed.same, (e) => e.name)
   const others = readyFirst(equipment, listed.others, (e) => e.name)
   const matches = nameMatcher(query)
@@ -39,7 +44,7 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
   const takenKeys = new Set(taken.map(nameKey))
   const q = query.trim()
   const exact = q !== '' && (catalogEntry(q) !== undefined || exercises.some((e) => nameKey(e.name) === nameKey(q)))
-  const first = [...same, ...others].find((e) => !takenKeys.has(nameKey(e.name)))?.name ?? own.find((e) => !takenKeys.has(nameKey(e.name)))?.name
+  const first = [...angle, ...same, ...others].find((e) => !takenKeys.has(nameKey(e.name)))?.name ?? own.find((e) => !takenKeys.has(nameKey(e.name)))?.name
   const pick = (name: string) => {
     onPick(name)
     onClose()
@@ -145,6 +150,12 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
             <div className="swap-card-name">{current}</div>
           </div>
         )}
+        {angle.length > 0 && (
+          <section aria-label={OTHER_ANGLE}>
+            <h3 className="results-count">{OTHER_ANGLE}</h3>
+            <ul className="results">{angle.map(catalogRow)}</ul>
+          </section>
+        )}
         {same.length > 0 && (
           <section aria-label="Mesmo movimento">
             <h3 className="results-count">Mesmo movimento</h3>
@@ -158,10 +169,10 @@ export function ExercisePicker({ eyebrow, current, exercises, taken, onPick, onC
           </section>
         )}
         <section aria-label="Catálogo">
-          <h3 className="results-count">{same.length > 0 ? 'Outros' : plural(others.length, 'exercício', 'exercícios')}</h3>
+          <h3 className="results-count">{same.length + angle.length > 0 ? 'Outros' : plural(others.length, 'exercício', 'exercícios')}</h3>
           <ul className="results">{others.map(catalogRow)}</ul>
         </section>
-        {q && same.length + others.length + own.length === 0 && <p className="results-hint">{nothingFound(q)}</p>}
+        {q && angle.length + same.length + others.length + own.length === 0 && <p className="results-hint">{nothingFound(q)}</p>}
         {q && !exact && (
           <button type="button" className="create-btn" onClick={() => pick(q)}>
             <PlusIcon size={16} />

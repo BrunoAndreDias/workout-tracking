@@ -85,10 +85,10 @@ describe('a 3-day plan stored as Push, Pull and Full body', () => {
     expect(block.runs.map((r) => r.exerciseId).toSorted()).toEqual(blockExercises(block).toSorted())
     expect([runOf('old-bench'), runOf('old-raises'), runOf('old-squats')]).toEqual([
       { exerciseId: 'old-bench', weeks: null, since: '2026-09-07' },
-      { exerciseId: 'old-raises', weeks: 8, since: '2026-09-07' },
-      { exerciseId: 'old-squats', weeks: 8, since: '2026-09-07' },
+      { exerciseId: 'old-raises', weeks: 12, since: '2026-09-07' },
+      { exerciseId: 'old-squats', weeks: 12, since: '2026-09-07' },
     ])
-    expect(runOf('upper-lower-leg-press')).toEqual({ exerciseId: 'upper-lower-leg-press', weeks: 8, since: '2026-12-13' })
+    expect(runOf('upper-lower-leg-press')).toEqual({ exerciseId: 'upper-lower-leg-press', weeks: 12, since: '2026-12-13' })
     expect([runOf('supino'), runOf('old-flyes')]).toEqual([undefined, undefined])
   })
 

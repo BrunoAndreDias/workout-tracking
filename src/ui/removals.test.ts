@@ -3,7 +3,7 @@ import type { RunState } from '../modules/block-state/index.ts'
 import { done, ids, note, PEITO, pending, SUPINO } from '../domain/workoutFixtures.ts'
 import { removeBlockQuestion, removeCardioQuestion, removeExerciseQuestion, removeGymQuestion, removeOwnEquipmentQuestion, removePlannedQuestion, removePlanQuestion, removeSessionQuestion, removeSetQuestion } from './removals.ts'
 
-const run = (doneWeeks: number, dayIds = [PEITO.id]): RunState => ({ exerciseId: SUPINO, dayIds, weeks: 6, done: doneWeeks, week: doneWeeks + 1, status: 'running' })
+const run = (doneWeeks: number, dayIds = [PEITO.id]): RunState => ({ exerciseId: SUPINO, dayIds, weeks: 6, done: doneWeeks, week: doneWeeks + 1, keptWeek: null, principal: false, status: 'running' })
 
 describe('which removals ask first', () => {
   it('removes an Exercise with nothing logged on one tap', () => {
@@ -44,7 +44,7 @@ describe('which removals ask first', () => {
   })
 
   it('asks before removing a planned Exercise whose weeks done would be lost', () => {
-    expect(removePlannedQuestion('Supino', PEITO, run(3))).toBe('Remover “Supino” de Peito? Perdes a contagem de 3 semanas feitas até trocar.')
+    expect(removePlannedQuestion('Supino', PEITO, run(3))).toBe('Remover “Supino” de Peito? Perdes a contagem de 3 semanas feitas.')
   })
 
   it('removes a planned Exercise on one tap while another day keeps its count', () => {

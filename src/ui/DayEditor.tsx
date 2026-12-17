@@ -22,7 +22,7 @@ import { CaretIcon, CloseIcon, SwapIcon } from './icons.tsx'
 import { RangeField } from './RangeField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { confirmRemoval, removePlannedQuestion } from './removals.ts'
-import { CARDIO, CARDIO_MINUTES, EXERCISE, setCount, swapOf, weeksDone } from './texts.ts'
+import { CARDIO, CARDIO_MINUTES, EXERCISE, midSentence, reviewText, setCount, swapOf } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle[] }) {
@@ -57,12 +57,19 @@ interface DayProps {
 function RunLine({ run }: { run: RunState }) {
   switch (run.status) {
     case 'due':
-      return <span className="missing-line">Rever: {weeksDone(run.done)}</span>
+      return <span className="missing-line">Rever: {midSentence(reviewText(run.review, run.done))}</span>
     case 'nextBlock':
       return <span className="run-line">{`exercício na semana ${run.week} · troca no próximo bloco`}</span>
     case 'running':
-      return <span className="run-line">{run.weeks === null ? `exercício na semana ${run.week} · sem limite` : `exercício na semana ${run.week} de ${run.weeks}`}</span>
+      return <span className="run-line">{runningText(run)}</span>
   }
+}
+
+function runningText(run: RunState): string {
+  if (run.weeks === null) return `exercício na semana ${run.week} · sem limite`
+  if (run.principal) return `exercício na semana ${run.week}`
+  if (run.keptWeek !== null) return `exercício na semana ${run.week} · mantido: semana ${run.keptWeek} de ${run.weeks}`
+  return `exercício na semana ${run.week} de ${run.weeks}`
 }
 
 function CardioRow({ cardio, at, dayName }: { cardio: PlannedCardio; at: DayAddress; dayName: string }) {
@@ -160,7 +167,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
                     label={`Semanas de ${name}`}
                     onCommit={(next) => dispatch({ type: 'setExerciseRunWeeks', planId, blockId, exerciseId: p.exerciseId, weeks: next })}
                   />
-                  <span className="unit">semanas até trocar</span>
+                  <span className="unit">semanas até rever</span>
                 </span>
                 <button type="button" className="icon-btn planned-swap" aria-label={swapOf(name)} disabled={readOnly} onClick={() => setPicking({ swapping: p.exerciseId })}>
                   <SwapIcon />
@@ -183,6 +190,7 @@ export function DayEditor({ planId, block, day, before, runs, today }: DayProps)
         <ExercisePicker
           eyebrow={day.name}
           current={picking.swapping === null ? null : nameOf(picking.swapping)}
+          order="sameMovement"
           exercises={exercises}
           taken={day.exercises.map((p) => nameOf(p.exerciseId))}
           onPick={onPick}

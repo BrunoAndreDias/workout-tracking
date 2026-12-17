@@ -3,19 +3,23 @@ import { isExerciseId, isWorkoutBlockId, isWorkoutDayId, isWorkoutPlanId } from 
 import { defaultBlockName, defaultDayName, defaultPlanName, withDefaultNames } from '../../../domain/names.ts'
 import { isRecord } from '../../../domain/records.ts'
 import { acceptedVersion, latestVersion } from '../../../domain/schemaVersions.ts'
-import { forSplit, hasSplitDays, isRole, isSplit } from '../../../domain/splits.ts'
-import type { WorkoutBlockId, WorkoutPlanId } from '../../../domain/types.ts'
+import { ACCESSORY_WEEKS, forSplit, hasSplitDays, isRole, isSplit } from '../../../domain/splits.ts'
+import type { IsoDate, WorkoutBlockId, WorkoutPlanId } from '../../../domain/types.ts'
 import { parseList } from '../../../domain/workoutStorage.ts'
 import type { BlockOf, CycleStart, ExerciseRun, PlannedCardio, PlannedExercise, PlanOf, RepRange, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { brokenPlanRule } from './check.ts'
 import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
 import type { StoredRead } from '../../../domain/storedRead.ts'
 
-const PLAN_VERSIONS = [5, 6, 7, 8] as const
+const PLAN_VERSIONS = [5, 6, 7, 8, 9] as const
 
 export const UPPER_LOWER_SINCE = 7
 
 const LIGHT_EVERY_SINCE = 8
+
+const STALL_REVIEW_SINCE = 9
+
+const OLD_ACCESSORY_WEEKS = 8
 
 export const WORKOUT_PLANS_SCHEMA_VERSION = latestVersion(PLAN_VERSIONS)
 
@@ -31,13 +35,22 @@ function parsePlanned(raw: unknown): PlannedExercise | null {
   return reps && { exerciseId: raw.exerciseId, role: raw.role, sets: raw.sets, reps }
 }
 
-function parseRun(raw: unknown): ExerciseRun | null {
-  if (!isRecord(raw) || !isExerciseId(raw.exerciseId) || !(raw.weeks === null || isNumber(raw.weeks)) || typeof raw.since !== 'string') return null
-  const since = parseIsoDate(raw.since)
-  return since && { exerciseId: raw.exerciseId, weeks: raw.weeks, since }
+type PlanVersion = (typeof PLAN_VERSIONS)[number]
+
+function parseKept(raw: unknown, version: PlanVersion): IsoDate | null | undefined {
+  if (version < STALL_REVIEW_SINCE || raw === undefined) return undefined
+  return typeof raw === 'string' ? parseIsoDate(raw) : null
 }
 
-type PlanVersion = (typeof PLAN_VERSIONS)[number]
+const runWeeks = (weeks: number | null, version: PlanVersion): number | null => (version < STALL_REVIEW_SINCE && weeks === OLD_ACCESSORY_WEEKS ? ACCESSORY_WEEKS : weeks)
+
+function parseRun(raw: unknown, version: PlanVersion): ExerciseRun | null {
+  if (!isRecord(raw) || !isExerciseId(raw.exerciseId) || !(raw.weeks === null || isNumber(raw.weeks)) || typeof raw.since !== 'string') return null
+  const since = parseIsoDate(raw.since)
+  const kept = parseKept(raw.kept, version)
+  if (!since || kept === null) return null
+  return { exerciseId: raw.exerciseId, weeks: runWeeks(raw.weeks, version), since, ...(kept && { kept }) }
+}
 
 export const isRetiredPlans = (raw: unknown): boolean => isRecord(raw) && typeof raw.version === 'number' && raw.version < PLAN_VERSIONS[0]
 
@@ -82,7 +95,7 @@ function parseBlock(raw: unknown, version: PlanVersion): ReadBlock | null {
   if (!isRecord(raw) || !isWorkoutBlockId(raw.id) || typeof raw.name !== 'string' || !isNumber(raw.weeks)) return null
   const lightEvery = parseLightEvery(raw, version)
   const days = parseList(raw.days, (r) => parseDay(r, version))
-  const runs = parseList(raw.runs, parseRun)
+  const runs = parseList(raw.runs, (r) => parseRun(r, version))
   if (lightEvery === undefined || !days || !runs) return null
   return { id: raw.id, name: raw.name, weeks: raw.weeks, lightEvery, days: withDefaultNames(days, defaultDayName), runs }
 }

@@ -10,7 +10,7 @@ const P2 = ids.plan('p2')
 const B2 = ids.block('b2')
 const LOWER = day(created, 1)
 
-const state = plansAfter(
+const before = plansAfter(
   [
     { type: 'createPlan', planId: P2, blockId: ids.block('b3'), name: 'Outro', split: 'ul', today: TODAY },
     { type: 'activatePlan', planId: P },
@@ -21,8 +21,10 @@ const state = plansAfter(
   created,
 )
 
+const run = expectPresent(before.plans[0].blocks[0].runs.find((r) => r.weeks !== null))
+const KEPT_ON = date('2026-10-12')
+const state = plansAfter([{ type: 'keepExerciseRun', planId: P, blockId: B, exerciseId: run.exerciseId, today: KEPT_ON }], before)
 const planned = expectPresent(day(state).exercises.find((e) => e.exerciseId === BENCH))
-const run = expectPresent(state.plans[0].blocks[0].runs.find((r) => r.weeks !== null))
 const at = { planId: P, blockId: B, dayId: UPPER.id }
 const block = { planId: P, blockId: B }
 
@@ -50,11 +52,11 @@ const cases: { readonly [T in PlanChange['type']]: { readonly sameValue: Extract
   },
   setExerciseRunWeeks: {
     sameValue: { type: 'setExerciseRunWeeks', ...block, exerciseId: run.exerciseId, weeks: run.weeks },
-    changes: { type: 'setExerciseRunWeeks', ...block, exerciseId: run.exerciseId, weeks: 12 },
+    changes: { type: 'setExerciseRunWeeks', ...block, exerciseId: run.exerciseId, weeks: 10 },
   },
-  extendExerciseRun: {
-    sameValue: { type: 'extendExerciseRun', ...block, exerciseId: run.exerciseId, weeks: expectPresent(run.weeks), restart: false, today: TODAY },
-    changes: { type: 'extendExerciseRun', ...block, exerciseId: run.exerciseId, weeks: 12, restart: false, today: TODAY },
+  keepExerciseRun: {
+    sameValue: { type: 'keepExerciseRun', ...block, exerciseId: run.exerciseId, today: KEPT_ON },
+    changes: { type: 'keepExerciseRun', ...block, exerciseId: run.exerciseId, today: TODAY },
   },
   swapExerciseRun: { sameValue: null, changes: { type: 'swapExerciseRun', ...block, exerciseId: run.exerciseId, name: 'Supino', newExerciseId: SUPINO, today: TODAY } },
   removePlannedExercise: {

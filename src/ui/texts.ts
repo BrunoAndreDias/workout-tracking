@@ -1,4 +1,5 @@
 import { decimalText } from '../domain/numbers.ts'
+import type { RunReview } from '../modules/block-state/index.ts'
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 export const quoted = (name: string) => `“${name}”`
@@ -19,7 +20,9 @@ export const NAME_TAKEN = 'Esse nome já existe.'
 export const NO_SETS = 'sem séries'
 export const setCount = (n: number) => `${decimalText(n)} ${n === 1 ? 'série' : 'séries'}`
 export const weeksDone = (n: number) => plural(n, 'semana feita', 'semanas feitas')
-export const noteOf = (name: string) => `Nota de ${name}`
+export const reviewText = (review: RunReview, done: number) => (review.kind === 'stalled' ? `Estagnado há ${plural(review.weeks, 'semana', 'semanas')}` : `Há ${plural(done, 'semana', 'semanas')}`)
+export const PRINCIPAL_STALLED = 'Principal estagnado: experimenta outra gama de repetições'
+export const noteOf =(name: string) => `Nota de ${name}`
 export const swapOf = (name: string) => `Trocar ${name}`
 export const END_FEEL = 'No fim do treino'
 export const BODY_FEEL = 'Como está o corpo'

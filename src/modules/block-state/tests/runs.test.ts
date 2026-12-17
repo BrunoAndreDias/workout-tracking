@@ -58,36 +58,28 @@ describe('Exercise Runs', () => {
   it('an Exercise on two days is the block’s one run, read the same on both days', () => {
     const plan = runPlan([exerciseRun(REMO, 2, MONDAY)], [REMO], null)
     const [remo] = blockState(plan, [trained(MONDAY), trained('2026-10-12')], date('2026-10-19')).runs
-    expect(remo).toEqual({ exerciseId: REMO, dayIds: ['r1', 'r2'], weeks: 2, done: 2, week: 3, status: 'due', extended: { weeks: 6, restart: false } })
+    expect(remo).toEqual({ exerciseId: REMO, dayIds: ['r1', 'r2'], weeks: 2, done: 2, week: 3, keptWeek: null, principal: false, status: 'due', review: { kind: 'length' } })
   })
 
-  it('gives a due run the length “Mais 4 semanas” sets, four weeks past what it has run, at most 52', () => {
-    const [remo] = blockState(runPlan([exerciseRun(REMO, 1, MONDAY)], [], null), WEEKS, date('2026-10-26')).runs
-    expect(remo.status === 'due' && remo.extended).toEqual({ weeks: 7, restart: false })
-    const [capped] = blockState(runPlan([exerciseRun(REMO, 1, '2025-10-06')], [], null), weeklyFrom('2025-10-06', 50), date('2026-10-05')).runs
-    expect(capped.status === 'due' && capped.done).toBe(50)
-    expect(capped.status === 'due' && capped.extended).toEqual({ weeks: 52, restart: false })
+  it('“Manter” takes a due run off the list, and its length counts again from that day', () => {
+    const plan = { ...runPlan([exerciseRun(REMO, 2, MONDAY)], [], null), id: P }
+    const today = date('2026-10-26')
+    const [due] = blockState(plan, WEEKS, today).runs
+    expect(due.status).toBe('due')
+    const after = plansAfter([{ type: 'keepExerciseRun', planId: P, blockId: ids.block('R'), exerciseId: REMO, today }], { ...emptyWorkouts(), plans: [plan], activePlanId: P, sessions: WEEKS })
+    const [kept] = blockState(after.plans[0], after.sessions, today).runs
+    expect([kept.status, kept.week, kept.keptWeek, kept.weeks]).toEqual(['running', 4, 1, 2])
+    const twoMore = [...WEEKS, trained('2026-10-26'), trained('2026-11-02')]
+    expect(blockState(after.plans[0], twoMore, date('2026-11-09')).runs.map((r) => [r.status, r.keptWeek])).toEqual([['due', 3]])
   })
 
-  it('“Mais 4 semanas” on a run with 52 weeks done starts it again, four weeks from today', () => {
-    const plan = { ...runPlan([exerciseRun(REMO, 52, '2025-10-06')], [], null), id: P }
-    const sessions = weeklyFrom('2025-10-06', 53)
-    const today = date('2026-10-12')
-    const [due] = blockState(plan, sessions, today).runs
-    expect(due.status === 'due' && [due.done, due.extended]).toEqual([53, { weeks: 4, restart: true }])
-    if (due.status !== 'due') return
-    const after = plansAfter([{ type: 'extendExerciseRun', planId: P, blockId: ids.block('R'), exerciseId: REMO, ...due.extended, today }], { ...emptyWorkouts(), plans: [plan], activePlanId: P, sessions })
-    const [remo] = blockState(after.plans[0], after.sessions, today).runs
-    expect([remo.status, remo.week, remo.weeks]).toEqual(['running', 1, 4])
-  })
-
-  it('with a new plan’s 12-week block, an 8-week accessory run started in week 1 changes at the next block and comes due at week 13', () => {
+  it('with a new plan’s 12-week block, a 12-week accessory run started in week 1 runs the whole block and comes due at week 13', () => {
     const made = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: date('2026-08-31') }], emptyWorkouts())
     const raises = made.plans[0].blocks[0].days[0].exercises[4].exerciseId
     const sessions = weeklyFrom('2026-08-31', 12)
     const raisesOn = (on: string) => blockState(made.plans[0], sessions, date(on)).runs.filter((r) => r.exerciseId === raises).map((r) => [r.weeks, r.week, r.status])
-    expect(raisesOn('2026-10-26')).toEqual([[8, 9, 'nextBlock']])
-    expect(raisesOn('2026-11-23')).toEqual([[8, 13, 'due']])
+    expect(raisesOn('2026-10-26')).toEqual([[12, 9, 'running']])
+    expect(raisesOn('2026-11-23')).toEqual([[12, 13, 'due']])
   })
 
   it('swapping an Exercise that is due starts a new run, and a copied block carries the run on', () => {

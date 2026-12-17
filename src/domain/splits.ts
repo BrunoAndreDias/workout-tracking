@@ -121,8 +121,7 @@ export const SPLITS = {
 
 export type SplitTemplates = typeof SPLITS
 
-export const PLAN_LAYOUTS = ['varied', 'repeated'] as const
-export type PlanLayout = (typeof PLAN_LAYOUTS)[number]
+export type PlanLayout = 'varied' | 'repeated'
 
 export const templateDays = (split: Split, layout: PlanLayout): readonly DaySpec[] => {
   const days: readonly DaySpec[] = SPLITS[split].days

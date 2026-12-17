@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { block, cycle, date, done, HISTORY, ids, PEITO, planned, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import { emptyWorkouts } from '../../../domain/workouts.ts'
-import type { WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
+import type { BlockOf, WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
 import { newSession } from '../../workout-session/newSession.ts'
 import { startPreview } from '../index.ts'
 
 const ON = date('2026-10-06')
 
 function stateOf(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY, lightEvery: number | null = null, startOn: string | null = null): WorkoutState {
-  const days = [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }]
+  const days: BlockOf<'ulf'>['days'] = [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }]
   const plan = cycle(startOn, [{ ...block('b', 8, days), lightEvery }], 'b')
   return { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions: [...sessions] }
 }

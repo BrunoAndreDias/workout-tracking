@@ -160,6 +160,10 @@ How I got the sources:
 
 In [light-weeks-in-a-block.md](./light-weeks-in-a-block.md): Coleman 2024, Baz-Valle 2019, Kassiano 2025 and Fonseca 2014 read for a 12-week block with a light week every 6th.
 
+### A5. When an accessory has stalled
+
+In [stall-window.md](./stall-window.md), checked 2026-12-17: no trial tests a stall window, and coaching sources use about 2 to 4 weeks, most often 3 to 4. Trials kept exercises fixed for 8 to 12 weeks with continued growth (Baz-Valle 2019, Kassiano 2025, Fonseca 2014), and none studied longer, so a 24-week fallback has no source.
+
 ---
 
 

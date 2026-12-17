@@ -80,6 +80,7 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
           <ExercisePicker
             eyebrow={title}
             current={null}
+            order="sameMovement"
             exercises={exercises}
             taken={session.exercises.map((e) => nameOf(e.exerciseId))}
             onPick={(name) => dispatch({ type: 'addSessionExercise', sessionId, name, newExerciseId: newId(isExerciseId) })}

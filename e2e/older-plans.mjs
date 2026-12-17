@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, exactly, loadApp, mondayWeeksAgo, openPage, openWorkoutTab, planTabs, readStored, seedStored, synced, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { appUrl, assert, exactly, loadApp, mondayWeeksAgo, openPage, openWorkoutTab, planTabs, readServerStore, readStored, seedStored, synced, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page: fresh, noErrors: freshNoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -49,6 +49,30 @@ assert(v7Stored.version === WORKOUT_PLANS_SCHEMA_VERSION && JSON.stringify(v7Sto
 const v7Aside = await v7Page.evaluate((prefix) => Object.keys(localStorage).filter((k) => k.startsWith(prefix)).map((k) => localStorage.getItem(k)), `${STORE_ADDRESS.workoutPlans}:migrated:`)
 assert(v7Aside.length === 1 && JSON.parse(v7Aside[0]).version === V7_PLANS && JSON.stringify(JSON.parse(v7Aside[0]).plans) === JSON.stringify(v7Plans.plans), `the version 7 text is kept aside under :migrated: (got ${JSON.stringify(v7Aside)})`)
 
+await v7Page.close()
+const { page: v8Page, noErrors: v8NoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const V8_PLANS = 8
+const v8Ids = ['x1', 'x2', 'x3']
+const v8Names = ['Leg Curls', 'Leg Extensions', 'Agachamento']
+const v8Runs = [8, 5, null].map((weeks, i) => ({ exerciseId: v8Ids[i], weeks, since: '2026-10-05' }))
+const v8Block = { id: 'b8', name: 'Bloco A', weeks: 12, lightEvery: 6, days: [1, 2, 3].map((n) => ({ id: `b8-d${n}`, name: ['Upper', 'Lower', 'Full body'][n - 1], exercises: n === 1 ? v8Ids.map((exerciseId) => ({ ...v7Row, exerciseId, role: 'isolation' })) : [] })), runs: v8Runs }
+const v8Plans = { version: V8_PLANS, plans: [{ id: 'p8', name: 'Antes', split: 'ulf', blocks: [v8Block], start: null }], activePlanId: 'p8' }
+await seedStored(v8Page, URL, { exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: v8Ids.map((id, i) => ({ id, name: v8Names[i] })) }, workoutPlans: v8Plans })
+await loadApp(v8Page, URL + '#treino')
+await openWorkoutTab(v8Page, 'Plano de treino')
+const v8Weeks = []
+for (const name of v8Names) v8Weeks.push(await v8Page.getByLabel(`Semanas de ${name}`).inputValue())
+assert(v8Weeks.join('|') === '12|5|', `a version 8 run of 8 weeks opens at 12, and other lengths and no limit stay (got ${v8Weeks.join('|')})`)
+await synced(v8Page)
+const v8Weeks9 = (plans) => JSON.stringify(plans.plans[0].blocks[0].runs.map((r) => r.weeks))
+const v8Stored = (await readStored(v8Page)).workoutPlans
+assert(v8Stored.version === WORKOUT_PLANS_SCHEMA_VERSION && v8Weeks9(v8Stored) === '[12,5,null]', `the plans are saved at the current version with the new lengths (got ${JSON.stringify(v8Stored)})`)
+const v8Server = await readServerStore(v8Page, URL, 'workoutPlans')
+assert(v8Server.version === WORKOUT_PLANS_SCHEMA_VERSION && v8Weeks9(v8Server) === '[12,5,null]', `and so is the server’s copy (got ${JSON.stringify(v8Server)})`)
+const v8Aside = await v8Page.evaluate((prefix) => Object.keys(localStorage).filter((k) => k.startsWith(prefix)).map((k) => localStorage.getItem(k)), `${STORE_ADDRESS.workoutPlans}:migrated:`)
+assert(v8Aside.length === 1 && v8Aside[0] === JSON.stringify(v8Plans), `the version 8 text is kept aside under :migrated: (got ${JSON.stringify(v8Aside)})`)
+
 freshNoErrors()
 v7NoErrors()
+v8NoErrors()
 await browser.close()

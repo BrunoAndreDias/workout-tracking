@@ -4,10 +4,9 @@ import type { IsoDate, WorkoutPlanId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import { daysOf } from '../domain/splits.ts'
 import type { WorkoutBlock } from '../domain/workouts.ts'
-import { RUN_EXTENSION } from '../modules/block-state/index.ts'
 import type { DueRun } from '../modules/block-state/index.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { swapOf, weeksDone } from './texts.ts'
+import { PRINCIPAL_STALLED, reviewText, swapOf } from './texts.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -26,7 +25,7 @@ export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
   const nameOf = knownNames(exercises)
   const blockId = block.id
   const runDays = (run: DueRun) => daysOf(block).filter((d) => run.dayIds.includes(d.id))
-  const extend = (run: DueRun) => dispatch({ type: 'extendExerciseRun', planId, blockId, exerciseId: run.exerciseId, ...run.extended, today })
+  const keep = (run: DueRun) => dispatch({ type: 'keepExerciseRun', planId, blockId, exerciseId: run.exerciseId, today })
   const swap = (run: DueRun, name: string) => dispatch({ type: 'swapExerciseRun', planId, blockId, exerciseId: run.exerciseId, name, newExerciseId: newId(isExerciseId), today })
 
   return (
@@ -37,15 +36,20 @@ export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
           const name = nameOf(run.exerciseId)
           return (
             <li key={run.exerciseId} className="run-row">
-              <span>
-                {name} · {weeksDone(run.done)}
+              <span className="run-why">
+                <span>
+                  {name} · {reviewText(run.review, run.done)}
+                </span>
+                {run.principal && <span className="muted run-hint">{PRINCIPAL_STALLED}</span>}
               </span>
               <span className="run-actions">
-                <button type="button" className="secondary" aria-label={swapOf(name)} disabled={readOnly} onClick={() => setSwapping(run)}>
-                  Trocar
-                </button>
-                <button type="button" className="secondary" aria-label={`Mais ${RUN_EXTENSION} semanas de ${name}`} disabled={readOnly} onClick={() => extend(run)}>
-                  Mais {RUN_EXTENSION} semanas
+                {!run.principal && (
+                  <button type="button" className="secondary" aria-label={swapOf(name)} disabled={readOnly} onClick={() => setSwapping(run)}>
+                    Trocar
+                  </button>
+                )}
+                <button type="button" className="secondary" aria-label={`Manter ${name}`} disabled={readOnly} onClick={() => keep(run)}>
+                  Manter
                 </button>
               </span>
             </li>
@@ -56,6 +60,7 @@ export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
         <ExercisePicker
           eyebrow={swapOf(nameOf(swapping.exerciseId))}
           current={nameOf(swapping.exerciseId)}
+          order="otherAngle"
           exercises={exercises}
           taken={runDays(swapping).flatMap((d) => d.exercises.map((p) => nameOf(p.exerciseId)))}
           onPick={(name) => swap(swapping, name)}

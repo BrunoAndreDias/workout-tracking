@@ -14,12 +14,12 @@ describe('a new plan’s block comes from its split’s template', () => {
     expect(block.days[0].exercises.map((p) => [p.role, block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks])).toEqual([
       ['main', null],
       ['main', null],
-      ['secondary', 8],
-      ['secondary', 8],
-      ['isolation', 8],
-      ['isolation', 8],
-      ['isolation', 8],
-      ['abs', 8],
+      ['secondary', 12],
+      ['secondary', 12],
+      ['isolation', 12],
+      ['isolation', 12],
+      ['isolation', 12],
+      ['abs', 12],
     ])
     expect(block.lightEvery).toBe(6)
     expect(block.weeks).toBe(12)

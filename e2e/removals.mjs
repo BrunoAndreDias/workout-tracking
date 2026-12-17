@@ -24,7 +24,7 @@ await openWorkoutTab(page, 'Plano de treino')
 
 const upper = await workoutDay(page, 'Upper')
 const before = await names(upper)
-confirmNext(page, `Remover “${RAISES}” de Upper? Perdes a contagem de 4 semanas feitas até trocar.`, { accept: false })
+confirmNext(page, `Remover “${RAISES}” de Upper? Perdes a contagem de 4 semanas feitas.`, { accept: false })
 await upper.getByRole('button', { name: `Remover ${RAISES} de Upper` }).click()
 assert(JSON.stringify(await names(upper)) === JSON.stringify(before), 'removing a planned Exercise with weeks done asks first, and cancelling keeps it')
 await upper.getByRole('button', { name: 'Remover Cable Crunches de Upper' }).click()

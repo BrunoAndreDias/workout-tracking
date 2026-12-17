@@ -6,12 +6,14 @@ The `GLOSSARY.md` terms for the free-text notes on a Workout Session and its Exe
 
 **Exercise Note** (Nota):
 A Timed Note on one Exercise of one Workout Session, for pain, discomfort or anything else about how that Exercise went. Starting a session never copies one.
+No rule reads it; the score the Suggested Target reads is Dor ([docs/glossary-progression.md](glossary-progression.md)).
 
 **After-effect** (Depois do treino):
 A Timed Note about how a Workout Session feels on a later date: soreness, pain or recovery that shows a day or two after training.
 It is about the session as a whole or about one of its Exercises, and a session has at most one per date and Exercise.
 It is written on Treino → Registo, in the "Treinos anteriores" card of the date it is felt, which lists each session from one to three days before that date.
 The session's own card lists its After-effects read only by day ("Dia seguinte", "2 dias depois"), so an injury can be followed across days.
+No rule reads it: pain during the session goes in Dor ([docs/glossary-progression.md](glossary-progression.md)), and a next-morning pain rule is left out on purpose.
 Removing an Exercise from the session removes its After-effects.
 _Avoid_: Injury log, pain entry, follow-up
 

@@ -1,6 +1,6 @@
 # Progression terms
 
-The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, and the Light Weeks that deload.
+The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, the pain that holds it, and the Light Weeks that deload.
 
 ## Language
 
@@ -28,6 +28,22 @@ The session keeps the target, with the RIR Target it aimed at and whether that w
 The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
 The reason names the hardest set's resolved RIR (none when it has none), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
 Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "Semana leve: alvo RIR 4." into a Light Week, "Volta ao alvo RIR 2." out of one, and "Novo alvo: RIR 2." for any other, such as an older session's single RIR, which was never light.
+Pain above 5 in the latest session holds the load: see Dor.
+
+**Dor** (pain score):
+How much an Exercise hurt in one Workout Session, a whole number from 0 to 10, one per Exercise per session, logged with the round "Dor" button beside the RIR one on the session card.
+It can be logged as soon as the Exercise is open, before or between sets; 0 is logged as no pain, and "— nenhuma" clears it.
+Above 5 the button turns red and the Exercise reads "Dor acima de 5: pára este exercício.", text only.
+Unlike an Exercise Note or an After-effect, which are free text no rule reads, the score drives the Suggested Target and "Exercícios a rever" ([ADR-0066](adr/0066-pain-above-5-holds-the-load.md)).
+The pain rules read the Exercise's latest sessions with a done set or a score, so stopping before any set counts; the kg and reps still come from the last session with done sets.
+When the latest has pain above 5, the next Suggested Target never raises the load, bodyweight's first kilo included, and keeps the reps at most at the top of the range.
+Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8."
+The plan's row of the Exercise reads "Dor" while its latest session has pain above 5.
+When its last two sessions both have pain above 5, Treino → Registo lists it at once under "Exercícios a rever" as "Dor em 2 treinos seguidos", mid-block and Principal included, for an Exercise planned in the current block ([ADR-0067](adr/0067-pain-reviews-an-exercise-mid-block.md)).
+The row offers "Trocar", the swap of an Exercise Run, and, for an Exercise with a load, "Baixar carga", which marks the latest session so the next Suggested Target comes down one load step with its reps worked out again.
+The row goes after either, or once a later session logs 5 or less, or no score.
+The chart database has one row per session Exercise with a score.
+_Avoid_: Pain level, injury score, RPE
 
 **Light Week** (Semana leve):
 A training week of a Training Block that deloads: every Role's RIR Target moves 2 further from failure, and each Planned Exercise starts with two thirds of its planned sets, rounded and never below 1: 3 sets start as 2, 4 as 3, 5 as 3.

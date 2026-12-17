@@ -85,6 +85,7 @@ Adding or swapping an Exercise into a day of a block where it is already planned
 A run comes due only at a block change: once the weeks it ran before the current block's first week reach its length. A run that reaches its length mid-block reads "exercício na semana N · troca no próximo bloco" until then.
 Once a run of the active plan's current block is due, Treino → Registo lists it under "Exercícios a rever" with two ways out: "Trocar", for another Exercise (the same movement lists first, so the same muscle at another angle), on every day it is planned, or "Mais 4 semanas", four more weeks from now, up to 52 in all; a run with 52 weeks done starts again from today for 4 weeks.
 The plan's row reads "Rever: N semanas feitas".
+Pain above 5 in two sessions in a row is the one review mid-block: see **Dor** in [docs/glossary-progression.md](docs/glossary-progression.md).
 _Avoid_: Rotation, expiry
 
 **Estimated 1RM** (1RM estimado):
@@ -99,7 +100,7 @@ Each Role has its RIR Target.
 An Exercise added by hand starts as Abs for core work, Secundário for a catalog compound and Isolamento otherwise.
 A Planned Exercise always has one of these four: the app ignores any other value instead of storing it, since the stored plans would no longer read.
 
-**RIR Target**, **Suggested Target**, **Light Week** and **Light Week Rhythm**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, and the weeks that deload.
+**RIR Target**, **Suggested Target**, **Dor**, **Light Week** and **Light Week Rhythm**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, and the weeks that deload.
 
 **Workout Session** (Treino):
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).

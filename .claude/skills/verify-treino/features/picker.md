@@ -10,7 +10,7 @@ The panel the user picks an Exercise from, under a Workout Day in `Plano de trei
 ## How to get to it (user POV)
 
 - `Adicionar`, then `Exercício`, under a day's card in `Plano de treino` or in a started session on `Registo`.
-- `Trocar <exercise>` (swap-arrows icon) on a Planned Exercise, or `Trocar` in `Exercícios a rever`.
+- `Trocar <exercise>` (swap-arrows icon) on a Planned Exercise, or `Trocar` in `Exercícios a rever`, on a due run or on a pain row (`Dor em 2 treinos seguidos`, [pain](./pain.md)), which swaps the same way.
 - In the open picker, `Ver músculos de <exercise>` on a catalog row.
 
 ## Driving it with session.mjs

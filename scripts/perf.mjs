@@ -150,7 +150,7 @@ async function measureOnce(browser, url, expected) {
   const stored = (await readStored(page)).workoutSessions.sessions.length
   if (stored !== expected.sessions) errors.push(`expected ${expected.sessions} sessions in the page, got ${stored}`)
 
-  const startSession = await timed(page, () => document.querySelector('.day-empty').querySelector('button.primary, button').click(), () => document.querySelectorAll('.set-row').length > 0)
+  const startSession = await timed(page, () => document.querySelector('.day-empty .day-start .primary').click(), () => document.querySelectorAll('.set-row').length > 0)
   const ticks = []
   for (let i = 0; i < 6; i++) {
     ticks.push(await timed(page,
@@ -212,7 +212,7 @@ async function profileRun(url) {
   await profile(page, cdp, 'first visit', true, async () => { await page.goto(url + '#treino'); await shown(cdp); await settled(page) })
   await profile(page, cdp, 'reopen', true, async () => { await page.reload(); await shown(cdp); await settled(page) })
   await profile(page, cdp, 'Começar', false, async () => {
-    await page.getByRole('region', { name: 'Sem treino registado' }).getByRole('button').first().click()
+    await page.getByRole('region', { name: 'Sem treino registado' }).getByRole('button', { name: /^Começar / }).click()
     await page.locator('.set-row').first().waitFor()
   })
   const kg = page.locator('input[aria-label^="Kg da série"]').first()

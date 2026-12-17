@@ -151,6 +151,9 @@ assert(JSON.stringify(await ticks(supino)) === '["true","false","false","false"]
 await rollRir(page, ohp.getByRole('button', { name: `RIR de ${OHP}` }), 3, null)
 await rollRir(page, supino.getByRole('button', { name: 'RIR de Supino' }), 1, null)
 assert(await ohpRir.textContent() === '3' && JSON.stringify(await circles(ohp)) === '["3:exercise","3:exercise","3:exercise"]', `with Supino unfinished, ${OHP} takes an Exercise RIR that every set without its own reads (got ${JSON.stringify(await circles(ohp))})`)
+let heldStill = []
+await pressRir(page, ohpRir, async () => { heldStill = [await page.locator('.dial .dial-value').textContent(), ...(await page.locator('.dial .chosen').allTextContents())] })
+assert(JSON.stringify(heldStill) === '["3","3"]' && await ohpRir.textContent() === '3', `held still, the dial shows the stored RIR, which letting go keeps (got ${JSON.stringify(heldStill)})`)
 assert(JSON.stringify(await circles(supino)) === '["1:exercise","1:exercise","1:exercise","1:exercise"]', 'and so does Supino, done set included')
 await rollRir(page, supino.getByRole('button', { name: 'RIR da série 2 de Supino' }), 0, null)
 await rollRir(page, supino.getByRole('button', { name: 'RIR da série 3 de Supino' }), 'clear', null)

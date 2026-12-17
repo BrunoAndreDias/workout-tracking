@@ -37,7 +37,7 @@ export function DialButton({ className, label, text, value, start, items, clearT
   const values = items.map((d) => d.value)
   const top = values[values.length - 1]
   const radius = dialRadius(items.length)
-  const shown: DialChoice = pressed?.choice ?? Math.min(value ?? start, top)
+  const shown: DialChoice | null = pressed?.choice ?? (value === null ? null : Math.min(value, top))
   const hold = (next: Pressed | null) => {
     const shownChanged = next?.choice !== held.current?.choice || (next === null) !== (held.current === null)
     held.current = next

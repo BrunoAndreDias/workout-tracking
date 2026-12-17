@@ -49,8 +49,10 @@ assert(name.height < 30, `at 390 px the long name keeps one line, with the contr
 assert(await noHorizontalScroll(page, []), 'the session card has no horizontal scroll at 390 px')
 
 let items = []
+let heldStill = null
 await pressRir(page, painButton, async () => {
-  items = await page.locator('.dial .dial-item').evaluateAll((els) => els.map((e) => ({ text: e.textContent, alarm: e.classList.contains('dial-alarm'), ...e.getBoundingClientRect().toJSON() })))
+  heldStill = { centre: await page.locator('.dial .dial-value').textContent(), chosen: await page.locator('.dial .chosen').count() }
+  items =await page.locator('.dial .dial-item').evaluateAll((els) => els.map((e) => ({ text: e.textContent, alarm: e.classList.contains('dial-alarm'), ...e.getBoundingClientRect().toJSON() })))
   await page.screenshot({ path: `${SHOTS}/pain-dial-mobile.png` })
 })
 assert(items.map((i) => i.text).join(' ') === '0 1 2 3 4 5 6 7 8 9 10 — nenhuma', `the pain dial holds 0 to 10 and the clear item (got ${items.map((i) => i.text).join(' ')})`)
@@ -64,6 +66,7 @@ const apart = (a, b) => {
 const overlaps = items.flatMap((a, i) => items.slice(i + 1).filter((b) => !apart(a, b)).map((b) => `${a.text}/${b.text}`))
 assert(overlaps.length === 0, `every dial item sits at least 6 px from the next (overlapping: ${overlaps.join(', ')})`)
 assert(items.every((i) => i.left >= 0 && i.right <= 390), 'and the whole dial stays on the phone screen')
+assert(heldStill.centre === '' && heldStill.chosen === 0, `held still with no score, the dial shows no value and picks no item (got ${JSON.stringify(heldStill)})`)
 assert(await painButton.textContent() === 'Dor', 'a press with no movement changes nothing')
 
 await rollPain(page, painButton, 6)

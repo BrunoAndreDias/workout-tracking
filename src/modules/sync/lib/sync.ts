@@ -249,7 +249,8 @@ export async function startSync({ storage, warning, server, debounceMs, retryMs,
     const held: StoreRevs = {}
     for (const address of STORE_ADDRESSES) {
       const base = baseOf(stateOf(address))
-      if (base !== null && readText(address) !== null) held[address] = base.rev
+      const local = readText(address)
+      if (base !== null && local !== null && isSyncedText(base, local)) held[address] = base.rev
     }
     const answer = await server.list(held)
     switch (answer.kind) {

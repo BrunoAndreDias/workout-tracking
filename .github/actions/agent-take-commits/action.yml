@@ -1,5 +1,5 @@
 name: Agent take commits
-description: In a job that holds the token, fetches the commits an agent job handed over as a git bundle and names the one to push. It checks the commits build on a base this job knows apart from the agent, and that none of them changes .github/. It runs nothing from them, and writes the failure reason when a check fails.
+description: In a job that holds the token, fetches the commits an agent job handed over as a git bundle and names the one to push. It checks the commits build on a base this job knows apart from the agent, and that every file under .github/ in the pushed commit is the base's or main's own. It runs nothing from them, and writes the failure reason when a check fails.
 
 inputs:
   bundle:
@@ -41,18 +41,21 @@ runs:
           || fail "Fetching the agent's commits from its bundle failed."
         commit="$(git rev-parse "refs/agent/handed-over^{commit}")"
         git merge-base --is-ancestor "$BASE" "$commit" || fail "The agent's commits do not build on \`${BASE}\`."
-        for c in $(git rev-list "$commit" --not "$BASE" refs/remotes/origin/main); do
-          words="$(git rev-list --parents -n 1 "$c" | wc -w)"
-          if [ "$words" -lt 2 ]; then
-            fail "The agent's commit \`${c:0:7}\` has no parent."
-          elif [ "$words" -eq 2 ]; then
-            changed="$(git diff-tree -r --name-only --no-commit-id "$c" -- .github)"
-          else
-            changed="$(git diff-tree -r --cc --name-only --no-commit-id "$c" -- .github)"
+        main="refs/remotes/origin/main"
+        blob() { git rev-parse -q --verify "$1:$2" 2> /dev/null || echo none; }
+        changed=()
+        while IFS= read -r file; do
+          [ -n "$file" ] || continue
+          now="$(blob "$commit" "$file")"
+          [ "$now" = "$(blob "$BASE" "$file")" ] || [ "$now" = "$(blob "$main" "$file")" ] || changed+=("$file")
+        done < <({ git ls-tree -r --name-only "$commit" -- .github; git ls-tree -r --name-only "$BASE" -- .github; git ls-tree -r --name-only "$main" -- .github; } | sort -u)
+        if [ "${#changed[@]}" -gt 0 ]; then
+          files="$(printf '`%s`, ' "${changed[@]}")"
+          files="${files%, }"
+          if [ -z "$(git log --no-merges --format=%H "$commit" --not "$BASE" "$main" -- "${changed[@]}")" ]; then
+            fail "Merging \`main\` into this branch changes ${files} under \`.github/\`, so it is neither the branch's copy nor \`main\`'s. Merge \`main\` in by hand."
           fi
-          if [ -n "$changed" ]; then
-            fail "The agent's commit \`${c:0:7}\` changes $(printf '%s\n' "$changed" | sed 's/.*/`&`/' | paste -sd, - | sed 's/,/, /g'). The factory never pushes a change under \`.github/\`, because a workflow on a pushed branch runs with the repository's secrets, so a person makes it."
-          fi
-        done
-        git log --oneline "$commit" --not "$BASE" refs/remotes/origin/main
+          fail "The agent's commits change ${files} under \`.github/\`. The factory never pushes a change there, because a workflow on a pushed branch runs with the repository's secrets, so a person makes it."
+        fi
+        git log --oneline "$commit" --not "$BASE" "$main"
         echo "commit=$commit" >> "$GITHUB_OUTPUT"

@@ -8,7 +8,7 @@ The flow: the button files an issue with `agent:explore`. Explore hands an easy 
 
 Every agent job installs Matt Pocock's `code-review` skill into `~/.claude/skills` on the runner, pinned, and checks that verify-treino can start the app on port 5190 and screenshot it before the agent starts. Every agent runs at most four subagents at once, none of which can spawn its own.
 
-No job that runs an agent holds a GitHub write token. The agent's commits and files go to a later job on a fresh runner, which pushes, comments and labels with `FACTORY_PAT` and runs nothing from the agent's branch ([how a factory run is split](factory-jobs.md)). That job refuses an agent commit that changes `.github/`, blocks the run and pushes nothing, because a workflow on a pushed branch runs with the repository's secrets. Change the workflows by hand.
+No job that runs an agent holds a GitHub write token. The agent's commits and files go to a later job on a fresh runner, which pushes, comments and labels with `FACTORY_PAT` and runs nothing from the agent's branch ([how a factory run is split](factory-jobs.md)). That job refuses a commit whose `.github/` files are neither the branch's nor `main`'s, blocks the run and pushes nothing, because a workflow on a pushed branch runs with the repository's secrets. Change the workflows by hand.
 
 ## Labels
 

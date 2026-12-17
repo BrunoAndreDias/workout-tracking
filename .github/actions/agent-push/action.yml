@@ -1,12 +1,15 @@
 name: Agent push
-description: Pushes HEAD to a branch with the factory's token and no repository hooks, and writes the failure reason when the push fails.
+description: Pushes a commit to a branch with the factory's token and no repository hooks, and writes the failure reason when the push fails.
 
 inputs:
   token:
     description: A token that can push to this repository.
     required: true
   branch:
-    description: The branch to push HEAD to.
+    description: The branch to push to.
+    required: true
+  commit:
+    description: The commit to push, which agent-take-commits names.
     required: true
   lease:
     description: The commit the branch must still be at, for --force-with-lease. Empty pushes without a lease, so only a fast-forward goes through.
@@ -32,6 +35,7 @@ runs:
       env:
         TOKEN: ${{ inputs.token }}
         BRANCH: ${{ inputs.branch }}
+        COMMIT: ${{ inputs.commit }}
         LEASE: ${{ inputs.lease }}
         MOVED_REASON: ${{ inputs.moved-reason }}
         FAIL_WHEN_MOVED: ${{ inputs.fail-when-moved }}
@@ -44,7 +48,7 @@ runs:
         error="$RUNNER_TEMP/push-error.txt"
         if git -c core.hooksPath=/dev/null \
           -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-          push "${lease[@]}" "https://github.com/${REPO}.git" "HEAD:refs/heads/$BRANCH" 2> "$error"; then
+          push "${lease[@]}" "https://github.com/${REPO}.git" "$COMMIT:refs/heads/$BRANCH" 2> "$error"; then
           exit 0
         fi
         cat "$error" >&2

@@ -1,0 +1,42 @@
+name: Agent hand over
+description: Uploads what an agent job made as the agent-handoff artifact, for the job that holds the token. That is the new commits as a git bundle, the files the token job posts and the screenshots in /tmp/evidence. The agent job holds no GitHub write token, so this artifact is the only way its work leaves the runner.
+
+inputs:
+  not:
+    description: Space-separated commits the token job already has. The bundle holds HEAD without them, and is left out when HEAD adds nothing to them. Empty uploads no bundle.
+    default: ""
+  files:
+    description: The files to hand over, one per line. A missing file is skipped.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Collect the commits and files
+      shell: bash
+      env:
+        NOT: ${{ inputs.not }}
+        FILES: ${{ inputs.files }}
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/handoff"
+        rm -rf "$out"
+        mkdir -p "$out/evidence"
+        while IFS= read -r file; do
+          if [ -n "$file" ] && [ -f "$file" ]; then cp "$file" "$out/"; fi
+        done <<< "$FILES"
+        shopt -s nullglob
+        for png in /tmp/evidence/*.png; do cp "$png" "$out/evidence/"; done
+        read -ra not <<< "$NOT"
+        if [ "${#not[@]}" -gt 0 ] && count="$(git rev-list --count HEAD --not "${not[@]}" 2> /dev/null)" && [ "$count" != "0" ]; then
+          git bundle create "$out/commits.bundle" HEAD --not "${not[@]}"
+        fi
+        ls -R "$out"
+
+    - name: Upload the handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: agent-handoff
+        path: ${{ runner.temp }}/handoff
+        if-no-files-found: ignore
+        retention-days: 14

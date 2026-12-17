@@ -16,7 +16,7 @@ One component starts a Workout Session from `Início`'s `Hoje` card and from `Tr
 
 Preconditions and helpers are those of [Workouts](./workouts.md). `dayPick(page, 'Upper')`, `dayPicks(page)` and `startDay(page, 'Upper')` from `e2e/_driver.mjs` find a day button, list the days with their `hoje` / `ontem` / `há N dias` / `ainda não` and start a day. Seed done sessions with `putSessions` to set the days since.
 
-- **Past date.** `Dia anterior` three times: the days count from that date and ignore later sessions; `Começar <day>` stores the session on that date; `Outro treino neste dia` opens the picker under `Outro treino`. A future date (`#treino/<tomorrow>`) shows `Dia futuro` and no picker.
+- **Past date.** `Dia anterior` three times: the days count from that date and ignore later sessions; `Começar <day>` stores the session on that date; `Outro treino neste dia` opens the picker under `Outro treino`, and any new session closes it again: a start from it, or one from `Início` while it was left open (back in `Registo`, the button shows, not the picker). Changing the date closes it too. A future date (`#treino/<tomorrow>`) shows `Dia futuro` and no picker.
 - **Read-only.** With storage blocked every button of the picker is disabled and nothing is written.
 - **Proof.** `app.shot('start-picker')` at 390 px with `{ mobile: true }`, light and dark, and at 1280 px; `noHorizontalScroll(page, [])`; every button at least 44 × 44. `e2e/start-picker.mjs` and `e2e/home.mjs` drive it.
 

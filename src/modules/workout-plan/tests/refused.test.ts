@@ -9,7 +9,7 @@ import { BENCH, UPPER, created } from './planFixtures.ts'
 import { plansAfter } from '../plansAfter.ts'
 import type { PlansAndExercises } from '../planChange.ts'
 
-const second: PlanChange = { type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', today: TODAY }
+const second: PlanChange = { type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', layout: 'varied', today: TODAY }
 const two = plansAfter([second], created)
 const OTHER = UPPER.exercises[1].exerciseId
 const BENCH_NAME = expectPresent(created.exercises.find((e) => e.id === BENCH)).name
@@ -27,7 +27,7 @@ describe('a plan change refuses a new id already taken, and says why', () => {
 
   it('a plan whose template would mint an Exercise id already taken', () => {
     const planted: PlansAndExercises = { plans: [], activePlanId: null, exercises: [{ id: BENCH, name: 'Outro nome' }] }
-    expectRefused(planted, { type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }, 'a new Exercise id is not taken')
+    expectRefused(planted, { type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', layout: 'varied', today: TODAY }, 'a new Exercise id is not taken')
   })
 
   it('a block whose id any plan holds', () => {

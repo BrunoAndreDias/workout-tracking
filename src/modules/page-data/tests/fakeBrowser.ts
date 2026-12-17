@@ -32,8 +32,8 @@ export const P2 = ids.plan('p2')
 export const GINASIO = ids.gym('gym-ginasio')
 
 const twoPlans = plansAfter([
-  { type: 'createPlan', planId: P1, blockId: B, name: 'Força', split: 'ulf', today: TODAY },
-  { type: 'createPlan', planId: P2, blockId: ids.block('b2'), name: 'Volume', split: 'ulf', today: TODAY },
+  { type: 'createPlan', planId: P1, blockId: B, name: 'Força', split: 'ulf', layout: 'varied', today: TODAY },
+  { type: 'createPlan', planId: P2, blockId: ids.block('b2'), name: 'Volume', split: 'ulf', layout: 'varied', today: TODAY },
   { type: 'activatePlan', planId: P1 },
 ], NO_PLANS)
 

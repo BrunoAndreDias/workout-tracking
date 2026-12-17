@@ -12,7 +12,7 @@ const LOWER = day(created, 1)
 
 const before = plansAfter(
   [
-    { type: 'createPlan', planId: P2, blockId: ids.block('b3'), name: 'Outro', split: 'ul', today: TODAY },
+    { type: 'createPlan', planId: P2, blockId: ids.block('b3'), name: 'Outro', split: 'ul', layout: 'varied', today: TODAY },
     { type: 'activatePlan', planId: P },
     { type: 'addBlock', planId: P, blockId: B2, copyOf: B },
     { type: 'setCycleStart', planId: P, blockId: B, since: date('2026-10-05') },
@@ -31,7 +31,7 @@ const block = { planId: P, blockId: B }
 const SUPINO = ids.exercise('e-supino')
 
 const cases: { readonly [T in PlanChange['type']]: { readonly sameValue: Extract<PlanChange, { type: T }> | null; readonly changes: Extract<PlanChange, { type: T }> } } = {
-  createPlan: { sameValue: null, changes: { type: 'createPlan', planId: ids.plan('p3'), blockId: ids.block('b4'), name: 'Terceiro', split: 'ulf', today: TODAY } },
+  createPlan: { sameValue: null, changes: { type: 'createPlan', planId: ids.plan('p3'), blockId: ids.block('b4'), name: 'Terceiro', split: 'ulf', layout: 'varied', today: TODAY } },
   renamePlan: { sameValue: { type: 'renamePlan', planId: P, name: ' Força ' }, changes: { type: 'renamePlan', planId: P, name: 'Hipertrofia' } },
   deletePlan: { sameValue: null, changes: { type: 'deletePlan', planId: P2 } },
   activatePlan: { sameValue: { type: 'activatePlan', planId: P }, changes: { type: 'activatePlan', planId: P2 } },

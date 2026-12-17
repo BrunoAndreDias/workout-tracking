@@ -121,6 +121,18 @@ export const SPLITS = {
 
 export type SplitTemplates = typeof SPLITS
 
+export const PLAN_LAYOUTS = ['varied', 'repeated'] as const
+export type PlanLayout = (typeof PLAN_LAYOUTS)[number]
+
+export const templateDays = (split: Split, layout: PlanLayout): readonly DaySpec[] => {
+  const days: readonly DaySpec[] = SPLITS[split].days
+  if (split !== 'ul' || layout === 'varied') return days
+  return days.map((day, i) => {
+    const first = days[i - 2]
+    return first ? { name: day.name, slots: first.slots } : day
+  })
+}
+
 export const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
 export const ROLE_REPS: { readonly [R in Role]: RepRange } = {

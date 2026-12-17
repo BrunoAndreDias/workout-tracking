@@ -1,0 +1,23 @@
+import { chromium } from 'playwright'
+import { appUrl, assert, openFresh, openPage, openWorkoutTab, workoutDay } from './_driver.mjs'
+const URL = await appUrl()
+const browser = await chromium.launch()
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+await openFresh(page, URL + '#treino')
+
+await openWorkoutTab(page, 'Plano de treino')
+const layouts = page.getByRole('group', { name: 'Dias A e B' })
+assert((await layouts.count()) === 0, 'the 3-day split offers no layout')
+await page.getByRole('button', { name: /^4 dias/ }).click()
+assert((await layouts.locator('.layout-tile').allTextContents()).join('|') === 'Dias diferentesO B treina os mesmos músculos com outros exercíciosDias iguaisO B repete os exercícios do A', 'the 4-day split offers different or repeated days')
+assert((await layouts.getByRole('button', { name: /^Dias diferentes/ }).getAttribute('aria-pressed')) === 'true', 'different days is the default')
+await layouts.getByRole('button', { name: /^Dias iguais/ }).click()
+await page.getByRole('button', { name: 'Criar plano' }).click()
+await page.getByRole('region', { name: 'Blocos' }).waitFor()
+const names = async (day) => (await (await workoutDay(page, day)).locator('.planned-name').allTextContents()).join('|')
+const upperA = await names('Upper A')
+assert(upperA !== '' && (await names('Upper B')) === upperA, 'Upper B repeats Upper A')
+const lowerA = await names('Lower A')
+assert(lowerA !== '' && (await names('Lower B')) === lowerA, 'Lower B repeats Lower A')
+noErrors()
+await browser.close()

@@ -23,7 +23,7 @@ const OTHER = UPPER.exercises[1].exerciseId
 
 const rich = plansAfter(
   [
-    { type: 'createPlan', planId: P2, blockId: B3, name: 'Volume', split: 'ul', today: TODAY },
+    { type: 'createPlan', planId: P2, blockId: B3, name: 'Volume', split: 'ul', layout: 'varied', today: TODAY },
     { type: 'activatePlan', planId: P },
     { type: 'addBlock', planId: P, blockId: B2, copyOf: B },
     { type: 'addPlannedCardio', ...where },
@@ -34,10 +34,10 @@ const rich = plansAfter(
 
 const changes = {
   createPlan: [
-    { type: 'createPlan', planId: ids.plan('p7'), blockId: ids.block('b7'), name: ' Nova ', split: 'ulf', today: TODAY },
-    { type: 'createPlan', planId: P, blockId: ids.block('b7'), name: 'Nova', split: 'ul', today: TODAY },
-    { type: 'createPlan', planId: ids.plan('p7'), blockId: B, name: 'Nova', split: 'ul', today: TODAY },
-    { type: 'createPlan', planId: ids.plan('p7'), blockId: ids.block('b7'), name: ' ', split: 'ul', today: TODAY },
+    { type: 'createPlan', planId: ids.plan('p7'), blockId: ids.block('b7'), name: ' Nova ', split: 'ulf', layout: 'varied', today: TODAY },
+    { type: 'createPlan', planId: P, blockId: ids.block('b7'), name: 'Nova', split: 'ul', layout: 'varied', today: TODAY },
+    { type: 'createPlan', planId: ids.plan('p7'), blockId: B, name: 'Nova', split: 'ul', layout: 'varied', today: TODAY },
+    { type: 'createPlan', planId: ids.plan('p7'), blockId: ids.block('b7'), name: ' ', split: 'ul', layout: 'varied', today: TODAY },
   ],
   renamePlan: [
     { type: 'renamePlan', planId: P, name: ' Outro ' },

@@ -12,15 +12,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  implement-spec:
+  prepare:
     if: github.event.label.name == 'agent:implement' && !github.event.issue.pull_request
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
+    outputs:
+      is_spec: ${{ steps.spec.outputs.is_spec }}
+      proceed: ${{ steps.select.outputs.proceed }}
+      sub_issue: ${{ steps.select.outputs.sub_issue }}
+      branch: ${{ steps.select.outputs.branch }}
+      resume: ${{ steps.select.outputs.resume }}
+      remote: ${{ steps.select.outputs.remote }}
+      reason: ${{ steps.reason.outputs.text }}
 
     env:
       GH_REPO: ${{ github.repository }}
       SPEC_NUMBER: ${{ github.event.issue.number }}
-      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
       - name: Create the factory's labels
@@ -77,16 +84,23 @@ jobs:
           gh issue edit "$SPEC_NUMBER" --remove-label "agent:blocked"
           gh issue edit "$SPEC_NUMBER" --add-label "agent:in-progress"
 
-      - name: Checkout
+      - name: Checkout main
         if: steps.spec.outputs.is_spec == 'true'
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up the agent
+      - name: Setup Node.js 24
         if: steps.spec.outputs.is_spec == 'true'
-        uses: ./.github/actions/agent-setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        if: steps.spec.outputs.is_spec == 'true'
+        run: npm ci --ignore-scripts
 
       - name: Choose the sub-issue
         id: select
@@ -101,11 +115,18 @@ jobs:
             exit 0
           fi
           selection="$RUNNER_TEMP/implement-spec-selection.json"
+          branch="$(jq -r .branch "$selection")"
+          resume="$(jq -r .resume "$selection")"
+          remote=""
+          if [ "$resume" = "true" ]; then
+            remote="$(git rev-parse "origin/$branch")"
+          fi
           {
             echo "proceed=true"
             echo "sub_issue=$(jq -r .subIssue "$selection")"
-            echo "branch=$(jq -r .branch "$selection")"
-            echo "resume=$(jq -r .resume "$selection")"
+            echo "branch=$branch"
+            echo "resume=$resume"
+            echo "remote=$remote"
           } >> "$GITHUB_OUTPUT"
           cat /tmp/implement-spec/ticket.md
 
@@ -121,12 +142,54 @@ jobs:
           gh issue edit "$SPEC_NUMBER" --add-label "agent:blocked" || rc=1
           exit "$rc"
 
+      - name: Hand the ticket to the agent job
+        if: steps.select.outputs.proceed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-input
+          path: /tmp/implement-spec
+          retention-days: 14
+
+      - name: Hand the failure reason to the finish job
+        id: reason
+        if: failure()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+
+  implement-spec:
+    needs: prepare
+    if: needs.prepare.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      state: ${{ steps.main.outputs.state }}
+      conflicts: ${{ steps.main.outputs.conflicts }}
+      reason: ${{ steps.reason.outputs.text }}
+
+    env:
+      SPEC_NUMBER: ${{ github.event.issue.number }}
+      BRANCH: ${{ needs.prepare.outputs.branch }}
+      SUB_ISSUE_NUMBER: ${{ needs.prepare.outputs.sub_issue }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the agent
+        uses: ./.github/actions/agent-setup
+
+      - name: Take the ticket from the prepare job
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-input
+          path: /tmp/implement-spec
+
       - name: Open the branch
         id: branch
-        if: steps.select.outputs.proceed == 'true'
         env:
-          BRANCH: ${{ steps.select.outputs.branch }}
-          RESUME: ${{ steps.select.outputs.resume }}
+          RESUME: ${{ needs.prepare.outputs.resume }}
         run: |
           set -euo pipefail
           git checkout -B main origin/main
@@ -147,19 +210,18 @@ jobs:
               echo "Renumbering the ADRs that \`main\` took failed on \`${BRANCH}\`. See the logs. Nothing was pushed." > "$RUNNER_TEMP/failure_reason.txt"
               exit 1
             }
+            echo "known=origin/main origin/${BRANCH}" >> "$GITHUB_OUTPUT"
           else
             git checkout -b "$BRANCH"
+            echo "known=origin/main" >> "$GITHUB_OUTPUT"
           fi
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Build the sub-issue
-        if: steps.select.outputs.proceed == 'true'
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
-          BRANCH: ${{ steps.select.outputs.branch }}
           BASE: ${{ steps.branch.outputs.base }}
-          SUB_ISSUE_NUMBER: ${{ steps.select.outputs.sub_issue }}
         run: node .sandcastle/agent-workflows/implement-spec/implement-spec.ts
 
       - name: Keep the agent's transcript
@@ -170,10 +232,8 @@ jobs:
           token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
       - name: Check the agent committed
-        if: steps.select.outputs.proceed == 'true'
         env:
           BASE: ${{ steps.branch.outputs.base }}
-          SUB_ISSUE_NUMBER: ${{ steps.select.outputs.sub_issue }}
         run: |
           set -euo pipefail
           if [ "$(git rev-list --count "$BASE..HEAD")" -eq 0 ]; then
@@ -192,36 +252,81 @@ jobs:
 
       - name: Merge the latest main in
         id: main
-        if: steps.select.outputs.proceed == 'true'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-merge-main@main
 
       - name: Run npm run check
-        if: steps.select.outputs.proceed == 'true'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
         with:
           trust-stamp: "true"
           failure-reason: "`npm run check` failed on the agent's commits. The run logs name the failing step."
 
+      - name: Hand the failure reason to the finish job
+        id: reason
+        if: failure()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+
+      - name: Hand the commits and the body to the finish job
+        if: always()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-hand-over@main
+        with:
+          not: ${{ steps.branch.outputs.known }}
+          files: /tmp/pr-body.md
+
+  finish:
+    needs: [prepare, implement-spec]
+    if: always() && needs.prepare.outputs.is_spec == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      SPEC_NUMBER: ${{ github.event.issue.number }}
+      BRANCH: ${{ needs.prepare.outputs.branch }}
+      SUB_ISSUE_NUMBER: ${{ needs.prepare.outputs.sub_issue }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Take the handoff from the agent job
+        uses: actions/download-artifact@v4
+        with:
+          pattern: agent-handoff
+          path: ${{ runner.temp }}/handoff
+          merge-multiple: true
+
+      - name: Take the agent's commits
+        id: take
+        if: needs.implement-spec.result == 'success'
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-take-commits@main
+        with:
+          bundle: ${{ runner.temp }}/handoff/commits.bundle
+          base: ${{ needs.prepare.outputs.remote || github.sha }}
+
       - name: Push
-        if: steps.select.outputs.proceed == 'true'
+        if: needs.implement-spec.result == 'success'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
         with:
           token: ${{ secrets.FACTORY_PAT }}
-          branch: ${{ steps.select.outputs.branch }}
-          moved-reason: "The push of `${{ steps.select.outputs.branch }}` was rejected. Someone may have pushed to it during the run."
+          branch: ${{ needs.prepare.outputs.branch }}
+          commit: ${{ steps.take.outputs.commit }}
+          moved-reason: "The push of `${{ needs.prepare.outputs.branch }}` was rejected. Someone may have pushed to it during the run."
 
       - name: Open or update the draft pull request
         id: pr
-        if: steps.select.outputs.proceed == 'true'
+        if: needs.implement-spec.result == 'success'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          BRANCH: ${{ steps.select.outputs.branch }}
-          SUB_ISSUE_NUMBER: ${{ steps.select.outputs.sub_issue }}
-          MAIN_STATE: ${{ steps.main.outputs.state }}
-          CONFLICTS: ${{ steps.main.outputs.conflicts }}
+          MAIN_STATE: ${{ needs.implement-spec.outputs.state }}
+          CONFLICTS: ${{ needs.implement-spec.outputs.conflicts }}
         run: |
           set -euo pipefail
           body_file=/tmp/pr-body.md
+          cp "$RUNNER_TEMP/handoff/pr-body.md" "$body_file"
           if [ "$MAIN_STATE" = "conflict" ]; then
             files="$(printf '%s' "$CONFLICTS" | sed 's/,/`, `/g')"
             {
@@ -231,7 +336,7 @@ jobs:
           fi
           shopt -s nullglob
           attach=()
-          for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          for png in "$RUNNER_TEMP/handoff"/evidence/*.png; do attach+=(--attach "$png"); done
           url="$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty')"
           if [ -z "$url" ]; then
             title="$(gh issue view "$SPEC_NUMBER" --json title --jq .title)"
@@ -262,21 +367,20 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Close the sub-issue
-        if: steps.select.outputs.proceed == 'true'
+        if: needs.implement-spec.result == 'success'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          BRANCH: ${{ steps.select.outputs.branch }}
-          SUB_ISSUE_NUMBER: ${{ steps.select.outputs.sub_issue }}
+          COMMIT: ${{ steps.take.outputs.commit }}
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
           set -euo pipefail
           gh issue comment "$SUB_ISSUE_NUMBER" \
-            --body "Built in $(git rev-parse HEAD) on \`${BRANCH}\`, pull request ${PR_URL}. Part of #${SPEC_NUMBER}."
+            --body "Built in ${COMMIT} on \`${BRANCH}\`, pull request ${PR_URL}. Part of #${SPEC_NUMBER}."
           gh issue close "$SUB_ISSUE_NUMBER"
 
       - name: Chain the next sub-issue, or hand the pull request to the reviewer
         id: next
-        if: steps.select.outputs.proceed == 'true'
+        if: needs.implement-spec.result == 'success'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           PR_URL: ${{ steps.pr.outputs.url }}
@@ -294,22 +398,22 @@ jobs:
 
       - name: Read the failure reason
         id: reason
-        if: failure()
+        if: failure() || needs.prepare.result == 'failure' || needs.implement-spec.result == 'failure'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        with:
+          text: ${{ needs.implement-spec.result == 'failure' && needs.implement-spec.outputs.reason || needs.prepare.outputs.reason || '' }}
 
       - name: Mark blocked on failure
-        if: failure() && steps.spec.outputs.is_spec == 'true'
+        if: failure() || needs.prepare.result == 'failure' || needs.implement-spec.result == 'failure'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh issue edit "$SPEC_NUMBER" --add-label "agent:blocked"
 
       - name: Report back on the spec
-        if: always() && steps.spec.outputs.is_spec == 'true' && steps.select.outputs.proceed != 'false'
+        if: always() && needs.prepare.outputs.proceed != 'false'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          JOB_STATUS: ${{ job.status }}
-          BRANCH: ${{ steps.select.outputs.branch }}
-          SUB_ISSUE_NUMBER: ${{ steps.select.outputs.sub_issue }}
+          JOB_STATUS: ${{ (needs.prepare.result == 'failure' || needs.implement-spec.result == 'failure') && 'failure' || needs.implement-spec.result == 'cancelled' && 'cancelled' || job.status }}
           PR_URL: ${{ steps.pr.outputs.url }}
           NEXT: ${{ steps.next.outputs.next }}
           REASON: ${{ steps.reason.outputs.markdown }}
@@ -340,7 +444,7 @@ jobs:
           gh issue comment "$SPEC_NUMBER" --body-file /tmp/report.md
 
       - name: Remove in-progress
-        if: always() && steps.spec.outputs.is_spec == 'true'
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh issue edit "$SPEC_NUMBER" --remove-label "agent:in-progress"

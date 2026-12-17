@@ -23,6 +23,12 @@ describe('material an Exercise needs', () => {
     expect(equipmentLabel(state, 'cable-rope')).toBe('Corda da polia')
   })
 
+  it('ships a V-handle for the cable as Material', () => {
+    const state = freshEquipment()
+    expect(isKnownEquipment(state.custom, 'cable-v-handle')).toBe(true)
+    expect(equipmentLabel(state, 'cable-v-handle')).toBe('Pega em V da polia')
+  })
+
   it('takes the user’s correction, even to nothing, and Repor goes back to the guess', () => {
     const corrected = material({ type: 'setNeeds', name: 'Hanging Leg Raises', needs: [] })
     expect(needsOf(corrected, 'Hanging Leg Raises')).toEqual([])

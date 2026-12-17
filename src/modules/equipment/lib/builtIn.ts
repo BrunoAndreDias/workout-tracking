@@ -10,6 +10,7 @@ export const EQUIPMENT = [
   { id: 'cable', label: 'Polia' },
   { id: 'cable-ez-bar', label: 'Barra EZ da polia' },
   { id: 'cable-rope', label: 'Corda da polia' },
+  { id: 'cable-v-handle', label: 'Pega em V da polia' },
   { id: 'pull-up-bar', label: 'Barra de elevações' },
   { id: 'dip-bars', label: 'Paralelas' },
   { id: 'box', label: 'Caixa ou step' },

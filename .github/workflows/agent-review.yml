@@ -12,19 +12,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  review:
+  prepare:
     if: github.event.label.name == 'agent:review' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
 
     env:
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
-      BRANCH: ${{ github.event.pull_request.head.ref }}
-      FALLBACK_BRANCH: ${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
-      BASE_REF: ${{ github.event.pull_request.base.ref }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
       - name: Create the factory's labels
@@ -40,6 +35,61 @@ jobs:
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked"
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Collect the spec
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/agent-input"
+          mkdir -p "$dir"
+          gh pr view "$PR_NUMBER" --json body --jq .body > "$dir/pr-body.md"
+          issue="$(gh pr view "$PR_NUMBER" --json closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty')"
+          if [ -n "$issue" ]; then
+            gh issue view "$issue" --json number,title,body,comments \
+              | node .sandcastle/agent-workflows/shared/ticket-cli.ts > "$dir/review-spec.md"
+          else
+            echo "No spec available: this PR does not say which ticket it closes." \
+              > "$dir/review-spec.md"
+          fi
+          cat "$dir/review-spec.md"
+
+      - name: Hand the spec to the review job
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-input
+          path: ${{ runner.temp }}/agent-input
+          retention-days: 14
+
+  review:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      count: ${{ steps.commits.outputs.count }}
+      reviewed: ${{ steps.reviewed.outputs.reviewed }}
+      reason: ${{ steps.reason.outputs.text }}
+
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+    steps:
       - name: Checkout the pull request
         uses: actions/checkout@v4
         with:
@@ -50,22 +100,17 @@ jobs:
       - name: Set up the agent
         uses: ./.github/actions/agent-setup
 
-      - name: Collect the spec
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      - name: Take the spec from the prepare job
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-input
+          path: ${{ runner.temp }}/agent-input
+
+      - name: Put the spec where the agent reads it
         run: |
           set -euo pipefail
-          gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
-          cp /tmp/pr-body.md "$RUNNER_TEMP/pr-body-before.md"
-          issue="$(gh pr view "$PR_NUMBER" --json closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty')"
-          if [ -n "$issue" ]; then
-            gh issue view "$issue" --json number,title,body,comments \
-              | node .sandcastle/agent-workflows/shared/ticket-cli.ts > /tmp/review-spec.md
-          else
-            echo "No spec available: this PR does not say which ticket it closes." \
-              > /tmp/review-spec.md
-          fi
-          cat /tmp/review-spec.md
+          cp "$RUNNER_TEMP/agent-input/pr-body.md" /tmp/pr-body.md
+          cp "$RUNNER_TEMP/agent-input/review-spec.md" /tmp/review-spec.md
 
       - name: Open the branch
         run: |
@@ -86,6 +131,11 @@ jobs:
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-transcript@main
         with:
           token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+      - name: Say the verdict is written
+        id: reviewed
+        if: always() && steps.review.outcome == 'success'
+        run: echo "reviewed=true" >> "$GITHUB_OUTPUT"
 
       - name: Check what the review left
         id: commits
@@ -108,13 +158,74 @@ jobs:
           base: ${{ env.HEAD_SHA }}
           failure-reason: "`npm run check` failed on the review's fixes. Nothing was pushed."
 
+      - name: Hand the failure reason to the finish job
+        id: reason
+        if: failure()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+
+      - name: Hand the fixes and the verdict to the finish job
+        if: always()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-hand-over@main
+        with:
+          not: ${{ env.HEAD_SHA }} origin/main
+          files: |
+            /tmp/review-verdict.md
+            /tmp/pr-body.md
+            ${{ runner.temp }}/review-payload.json
+            ${{ runner.temp }}/review-shots.md
+
+  finish:
+    needs: [prepare, review]
+    if: always() && needs.prepare.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      FALLBACK_BRANCH: ${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Checkout the base branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Take the handoff from the review job
+        uses: actions/download-artifact@v4
+        with:
+          pattern: agent-handoff
+          path: ${{ runner.temp }}/handoff
+          merge-multiple: true
+
+      - name: Take the spec the prepare job fetched
+        uses: actions/download-artifact@v4
+        with:
+          pattern: agent-input
+          path: ${{ runner.temp }}/agent-input
+          merge-multiple: true
+
+      - name: Take the review's fixes
+        id: take
+        if: needs.review.result == 'success' && needs.review.outputs.count != '0'
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-take-commits@main
+        with:
+          bundle: ${{ runner.temp }}/handoff/commits.bundle
+          base: ${{ env.HEAD_SHA }}
+
       - name: Push the review's fixes
         id: push
-        if: steps.commits.outputs.count != '0'
+        if: needs.review.result == 'success' && needs.review.outputs.count != '0'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
         with:
           token: ${{ secrets.FACTORY_PAT }}
           branch: ${{ env.BRANCH }}
+          commit: ${{ steps.take.outputs.commit }}
           fail-when-moved: "false"
 
       - name: Push the fixes to a branch of their own
@@ -124,6 +235,7 @@ jobs:
         with:
           token: ${{ secrets.FACTORY_PAT }}
           branch: ${{ env.FALLBACK_BRANCH }}
+          commit: ${{ steps.take.outputs.commit }}
           moved-reason: "The push to `${{ env.BRANCH }}` was rejected, and so was the push of the fixes to `${{ env.FALLBACK_BRANCH }}`."
 
       - name: Open a pull request for the rejected push
@@ -150,7 +262,7 @@ jobs:
           echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
 
       - name: Post the review
-        if: always() && steps.review.outcome == 'success'
+        if: always() && needs.review.outputs.reviewed == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           FALLBACK: ${{ steps.fallback-push.outcome == 'success' }}
@@ -158,6 +270,7 @@ jobs:
           TARGET: ${{ steps.fallback.outputs.number || github.event.pull_request.number }}
         run: |
           set -euo pipefail
+          cp "$RUNNER_TEMP/handoff/review-verdict.md" /tmp/review-verdict.md
           if [ "$FALLBACK" = "true" ]; then
             {
               echo ""
@@ -175,18 +288,20 @@ jobs:
           } >> /tmp/review-verdict.md
           shopt -s nullglob
           attach=()
-          for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          for png in "$RUNNER_TEMP/handoff"/evidence/*.png; do attach+=(--attach "$png"); done
           if [ "${#attach[@]}" -gt 0 ]; then
             {
               printf 'Screenshots from the review run, see the [logs](%s). <!-- factory:review -->\n\n' "$RUN_URL"
-              cat "$RUNNER_TEMP/review-shots.md"
+              cat "$RUNNER_TEMP/handoff/review-shots.md"
               echo ""
             } > /tmp/review-shots.md
             gh pr comment "$TARGET" --body-file /tmp/review-shots.md "${attach[@]}"
           fi
-          payload="$RUNNER_TEMP/review-payload.json"
+          payload="$RUNNER_TEMP/handoff/review-payload.json"
           if [ -s "$payload" ]; then
-            jq --rawfile body /tmp/review-verdict.md ".body = \$body" "$payload" > /tmp/review.json
+            jq --rawfile body /tmp/review-verdict.md \
+              '{commit_id, event: "COMMENT", body: $body, comments: [(.comments // [])[] | {path, line, side, body}]}' \
+              "$payload" > /tmp/review.json
             if ! gh api --method POST "repos/$GH_REPO/pulls/$TARGET/reviews" --input /tmp/review.json --silent; then
               gh pr comment "$TARGET" --body-file /tmp/review-verdict.md
               [ -s "$RUNNER_TEMP/failure_reason.txt" ] || \
@@ -200,12 +315,12 @@ jobs:
           if [ "$TARGET" != "$PR_NUMBER" ]; then
             gh pr comment "$PR_NUMBER" --body-file /tmp/review-verdict.md
           fi
-          if [ -s /tmp/pr-body.md ] && ! cmp -s /tmp/pr-body.md "$RUNNER_TEMP/pr-body-before.md"; then
-            gh pr edit "$PR_NUMBER" --body-file /tmp/pr-body.md
+          if [ -s "$RUNNER_TEMP/handoff/pr-body.md" ] && ! cmp -s "$RUNNER_TEMP/handoff/pr-body.md" "$RUNNER_TEMP/agent-input/pr-body.md"; then
+            gh pr edit "$PR_NUMBER" --body-file "$RUNNER_TEMP/handoff/pr-body.md"
           fi
 
       - name: Mark the pull request ready
-        if: steps.push.outputs.moved != 'true'
+        if: needs.review.result == 'success' && steps.push.outputs.moved != 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -214,14 +329,16 @@ jobs:
 
       - name: Read the failure reason
         id: reason
-        if: failure()
+        if: failure() || needs.review.result == 'failure' || needs.review.result == 'skipped'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        with:
+          text: ${{ needs.review.result != 'success' && needs.review.outputs.reason || '' }}
 
       - name: Mark blocked on failure or a rejected push
-        if: failure() || steps.push.outputs.moved == 'true'
+        if: failure() || needs.review.result == 'failure' || needs.review.result == 'skipped' || steps.push.outputs.moved == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          JOB_STATUS: ${{ job.status }}
+          JOB_STATUS: ${{ needs.review.result == 'success' && job.status || needs.review.result == 'cancelled' && 'cancelled' || 'failure' }}
           REASON: ${{ steps.reason.outputs.markdown }}
         run: |
           rc=0

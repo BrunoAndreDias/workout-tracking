@@ -76,20 +76,8 @@ jobs:
             echo "proceed=true" >> "$GITHUB_OUTPUT"
           fi
 
-  implement:
-    needs: shape
-    if: needs.shape.outputs.proceed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-
-    env:
-      GH_REPO: ${{ github.repository }}
-      ISSUE_NUMBER: ${{ github.event.issue.number }}
-      BRANCH: agent/issue-${{ github.event.issue.number }}-${{ github.run_id }}
-      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-    steps:
       - name: Transition labels
+        if: steps.shape.outputs.proceed == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -97,6 +85,39 @@ jobs:
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:blocked"
           gh issue edit "$ISSUE_NUMBER" --add-label "agent:in-progress"
 
+      - name: Fetch the ticket
+        if: steps.shape.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/agent-input"
+          gh issue view "$ISSUE_NUMBER" --json number,title,body,comments > "$RUNNER_TEMP/agent-input/issue.json"
+
+      - name: Hand the ticket to the agent job
+        if: steps.shape.outputs.proceed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-input
+          path: ${{ runner.temp }}/agent-input
+          retention-days: 14
+
+  implement:
+    needs: shape
+    if: needs.shape.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      built: ${{ steps.built.outputs.built }}
+      state: ${{ steps.main.outputs.state }}
+      conflicts: ${{ steps.main.outputs.conflicts }}
+      reason: ${{ steps.reason.outputs.text }}
+
+    env:
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      BRANCH: agent/issue-${{ github.event.issue.number }}-${{ github.run_id }}
+
+    steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -105,6 +126,12 @@ jobs:
 
       - name: Set up the agent
         uses: ./.github/actions/agent-setup
+
+      - name: Take the ticket from the shape job
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-input
+          path: ${{ runner.temp }}/agent-input
 
       - name: Open the branch
         id: branch
@@ -115,12 +142,9 @@ jobs:
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Read the ticket
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          gh issue view "$ISSUE_NUMBER" --json number,title,body,comments \
-            | node .sandcastle/agent-workflows/shared/ticket-cli.ts > /tmp/ticket.md
+          node .sandcastle/agent-workflows/shared/ticket-cli.ts < "$RUNNER_TEMP/agent-input/issue.json" > /tmp/ticket.md
           cat /tmp/ticket.md
 
       - name: Build the ticket
@@ -156,20 +180,6 @@ jobs:
             echo "built=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Hand an unbuilt ticket to a human
-        if: steps.built.outputs.built == 'false'
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: |
-          set -euo pipefail
-          {
-            echo "The implementer changed no file, so no pull request was opened. Its notes:"
-            echo ""
-            cat /tmp/pr-body.md
-          } > /tmp/handoff.md
-          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/handoff.md
-          gh issue edit "$ISSUE_NUMBER" --add-label "needs-a-human"
-
       - name: Merge the latest main in
         id: main
         if: steps.built.outputs.built == 'true'
@@ -182,8 +192,60 @@ jobs:
           trust-stamp: "true"
           failure-reason: "`npm run check` failed on the agent's commits. The run logs name the failing step."
 
+      - name: Hand the failure reason to the finish job
+        id: reason
+        if: failure()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+
+      - name: Hand the commits and the body to the finish job
+        if: always()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-hand-over@main
+        with:
+          not: ${{ steps.branch.outputs.base }} origin/main
+          files: /tmp/pr-body.md
+
+  finish:
+    needs: [shape, implement]
+    if: always() && needs.shape.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      BRANCH: agent/issue-${{ github.event.issue.number }}-${{ github.run_id }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Take the handoff from the agent job
+        uses: actions/download-artifact@v4
+        with:
+          pattern: agent-handoff
+          path: ${{ runner.temp }}/handoff
+          merge-multiple: true
+
+      - name: Hand an unbuilt ticket to a human
+        if: needs.implement.result == 'success' && needs.implement.outputs.built == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          {
+            echo "The implementer changed no file, so no pull request was opened. Its notes:"
+            echo ""
+            cat "$RUNNER_TEMP/handoff/pr-body.md"
+          } > /tmp/handoff.md
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/handoff.md
+          gh issue edit "$ISSUE_NUMBER" --add-label "needs-a-human"
+
       - name: Check nobody built the ticket meanwhile
-        if: steps.built.outputs.built == 'true'
+        if: needs.implement.result == 'success' && needs.implement.outputs.built == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -196,25 +258,35 @@ jobs:
             *) echo "Could not check whether #${ISSUE_NUMBER} was built meanwhile. Nothing was pushed." > "$RUNNER_TEMP/failure_reason.txt"; exit 1 ;;
           esac
 
+      - name: Take the agent's commits
+        id: take
+        if: needs.implement.result == 'success' && needs.implement.outputs.built == 'true'
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-take-commits@main
+        with:
+          bundle: ${{ runner.temp }}/handoff/commits.bundle
+          base: ${{ github.sha }}
+
       - name: Push
-        if: steps.built.outputs.built == 'true'
+        if: needs.implement.result == 'success' && needs.implement.outputs.built == 'true'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
         with:
           token: ${{ secrets.FACTORY_PAT }}
           branch: ${{ env.BRANCH }}
+          commit: ${{ steps.take.outputs.commit }}
           moved-reason: "The push of `${{ env.BRANCH }}` was rejected."
 
       - name: Open the draft pull request
         id: pr
-        if: steps.built.outputs.built == 'true'
+        if: needs.implement.result == 'success' && needs.implement.outputs.built == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          MAIN_STATE: ${{ steps.main.outputs.state }}
-          CONFLICTS: ${{ steps.main.outputs.conflicts }}
+          MAIN_STATE: ${{ needs.implement.outputs.state }}
+          CONFLICTS: ${{ needs.implement.outputs.conflicts }}
         run: |
           set -euo pipefail
           title="$(gh issue view "$ISSUE_NUMBER" --json title --jq .title)"
           body_file=/tmp/pr-body.md
+          cp "$RUNNER_TEMP/handoff/pr-body.md" "$body_file"
           {
             echo ""
             echo "---"
@@ -228,7 +300,7 @@ jobs:
           } >> "$body_file"
           shopt -s nullglob
           attach=()
-          for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          for png in "$RUNNER_TEMP/handoff"/evidence/*.png; do attach+=(--attach "$png"); done
           url="$(gh pr create \
             --draft \
             --base main \
@@ -239,7 +311,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Hand the pull request to the reviewer
-        if: steps.built.outputs.built == 'true'
+        if: needs.implement.result == 'success' && needs.implement.outputs.built == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           PR_URL: ${{ steps.pr.outputs.url }}
@@ -249,11 +321,13 @@ jobs:
 
       - name: Read the failure reason
         id: reason
-        if: failure()
+        if: failure() || needs.implement.result == 'failure' || needs.implement.result == 'skipped'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        with:
+          text: ${{ needs.implement.result != 'success' && needs.implement.outputs.reason || '' }}
 
       - name: Mark blocked on failure
-        if: failure()
+        if: failure() || needs.implement.result == 'failure' || needs.implement.result == 'skipped'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked"
@@ -262,9 +336,9 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          JOB_STATUS: ${{ job.status }}
+          JOB_STATUS: ${{ needs.implement.result == 'success' && job.status || needs.implement.result == 'cancelled' && 'cancelled' || 'failure' }}
           PR_URL: ${{ steps.pr.outputs.url }}
-          BUILT: ${{ steps.built.outputs.built }}
+          BUILT: ${{ needs.implement.outputs.built }}
           REASON: ${{ steps.reason.outputs.markdown }}
         run: |
           set -euo pipefail

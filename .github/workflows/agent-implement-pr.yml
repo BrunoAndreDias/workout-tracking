@@ -9,8 +9,20 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: >-
+    ${{ ((github.event_name == 'pull_request_target' && github.event.label.name == 'agent:implement')
+         || (github.event_name == 'issue_comment' && github.event.issue.pull_request
+             && github.event.comment.author_association == 'OWNER'
+             && !contains(github.event.comment.body, '<!-- factory:')
+             && (contains(github.event.comment.body, 'comment') || contains(github.event.comment.body, 'review')
+                 || contains(github.event.comment.body, 'feedback') || contains(github.event.comment.body, 'thread'))))
+        && format('agent-pr-{0}', github.event.pull_request.number || github.event.issue.number)
+        || format('ignore-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
-  implement-pr:
+  prepare:
     if: >-
       (github.event_name == 'pull_request_target' && github.event.label.name == 'agent:implement')
       || (github.event_name == 'issue_comment' && github.event.issue.pull_request
@@ -18,17 +30,18 @@ jobs:
           && !contains(github.event.comment.body, '<!-- factory:')
           && (contains(github.event.comment.body, 'comment') || contains(github.event.comment.body, 'review')
               || contains(github.event.comment.body, 'feedback') || contains(github.event.comment.body, 'thread')))
-    concurrency:
-      group: agent-pr-${{ github.event.pull_request.number || github.event.issue.number }}
-      cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
+    outputs:
+      gate: ${{ steps.gate.outputs.proceed }}
+      proceed: ${{ steps.select.outputs.proceed }}
+      branch: ${{ steps.gate.outputs.branch }}
+      head: ${{ steps.gate.outputs.head }}
 
     env:
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
       REQUEST_COMMENT_ID: ${{ github.event.comment.node_id }}
-      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
       - name: Create the factory's labels
@@ -59,9 +72,9 @@ jobs:
           gh pr view "$PR_NUMBER" --json state,isCrossRepository,headRefName,headRefOid > /tmp/pr.json
           PR_STATE="$(jq -r .state /tmp/pr.json)"
           {
-            echo "BRANCH=$(jq -r .headRefName /tmp/pr.json)"
-            echo "HEAD_SHA=$(jq -r .headRefOid /tmp/pr.json)"
-          } >> "$GITHUB_ENV"
+            echo "branch=$(jq -r .headRefName /tmp/pr.json)"
+            echo "head=$(jq -r .headRefOid /tmp/pr.json)"
+          } >> "$GITHUB_OUTPUT"
           refuse() {
             printf "Refused to address the comments: %s <!-- factory:status -->\n" "$1" > /tmp/refusal.md
             gh pr comment "$PR_NUMBER" --body-file /tmp/refusal.md
@@ -118,17 +131,22 @@ jobs:
           fi
           echo "Reviews: $(jq length "$dir/reviews.json"), threads: $(jq length "$dir/threads.json")"
 
-      - name: Checkout the pull request
+      - name: Checkout main
         if: steps.gate.outputs.proceed == 'true'
         uses: actions/checkout@v4
         with:
-          ref: ${{ env.HEAD_SHA }}
-          fetch-depth: 0
+          ref: main
           persist-credentials: false
 
-      - name: Set up the agent
+      - name: Setup Node.js 24
         if: steps.gate.outputs.proceed == 'true'
-        uses: ./.github/actions/agent-setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        if: steps.gate.outputs.proceed == 'true'
+        run: npm ci --ignore-scripts
 
       - name: Add the closed issue to the ticket
         if: steps.gate.outputs.proceed == 'true'
@@ -173,15 +191,67 @@ jobs:
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked"
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
-      - name: Open the branch
+      - name: Collect the agent's inputs
         if: steps.select.outputs.proceed == 'true'
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/agent-input"
+          mkdir -p "$dir"
+          cp -R /tmp/implement-pr "$dir/implement-pr"
+          cp "$RUNNER_TEMP/implement-pr-selection.json" "$dir/"
+
+      - name: Hand the threads to the agent job
+        if: steps.select.outputs.proceed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-input
+          path: ${{ runner.temp }}/agent-input
+          retention-days: 14
+
+  implement-pr:
+    needs: prepare
+    if: needs.prepare.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      count: ${{ steps.commits.outputs.count }}
+      reason: ${{ steps.reason.outputs.text }}
+
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+      BRANCH: ${{ needs.prepare.outputs.branch }}
+      HEAD_SHA: ${{ needs.prepare.outputs.head }}
+
+    steps:
+      - name: Checkout the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the agent
+        uses: ./.github/actions/agent-setup
+
+      - name: Take the threads from the prepare job
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-input
+          path: ${{ runner.temp }}/agent-input
+
+      - name: Put the threads where the agent reads them
+        run: |
+          set -euo pipefail
+          cp -R "$RUNNER_TEMP/agent-input/implement-pr" /tmp/implement-pr
+          cp "$RUNNER_TEMP/agent-input/implement-pr-selection.json" "$RUNNER_TEMP/"
+
+      - name: Open the branch
         run: |
           set -euo pipefail
           git branch -f main "origin/main"
           git checkout -B "$BRANCH"
 
       - name: Implement the review
-        if: steps.select.outputs.proceed == 'true'
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
@@ -196,7 +266,6 @@ jobs:
 
       - name: Check what the agent left
         id: commits
-        if: steps.select.outputs.proceed == 'true'
         run: |
           set -euo pipefail
           if [ -n "$(git status --porcelain)" ]; then
@@ -209,43 +278,99 @@ jobs:
           git log --oneline "$HEAD_SHA..HEAD"
 
       - name: Run npm run check
-        if: steps.select.outputs.proceed == 'true' && steps.commits.outputs.count != '0'
+        if: steps.commits.outputs.count != '0'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-check@main
         with:
           trust-stamp: "true"
           failure-reason: "`npm run check` failed on the agent's commits. Nothing was pushed and no thread was answered."
 
+      - name: Hand the failure reason to the finish job
+        id: reason
+        if: failure()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+
+      - name: Hand the commits, the replies and the summary to the finish job
+        if: always()
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-hand-over@main
+        with:
+          not: ${{ env.HEAD_SHA }} origin/main
+          files: |
+            ${{ runner.temp }}/implement-pr-replies.json
+            ${{ runner.temp }}/implement-pr-summary.md
+
+  finish:
+    needs: [prepare, implement-pr]
+    if: always() && needs.prepare.outputs.gate == 'true' && needs.prepare.outputs.proceed != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+      BRANCH: ${{ needs.prepare.outputs.branch }}
+      HEAD_SHA: ${{ needs.prepare.outputs.head }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Take the handoff from the agent job
+        uses: actions/download-artifact@v4
+        with:
+          pattern: agent-handoff
+          path: ${{ runner.temp }}/handoff
+          merge-multiple: true
+
+      - name: Take the agent's commits
+        id: take
+        if: needs.implement-pr.result == 'success' && needs.implement-pr.outputs.count != '0'
+        uses: BrunoAndreDias/workout-tracking/.github/actions/agent-take-commits@main
+        with:
+          bundle: ${{ runner.temp }}/handoff/commits.bundle
+          base: ${{ env.HEAD_SHA }}
+          nothing-done: Nothing was pushed and no thread was answered.
+
       - name: Push
-        if: steps.select.outputs.proceed == 'true' && steps.commits.outputs.count != '0'
+        if: needs.implement-pr.result == 'success' && needs.implement-pr.outputs.count != '0'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-push@main
         with:
           token: ${{ secrets.FACTORY_PAT }}
           branch: ${{ env.BRANCH }}
+          commit: ${{ steps.take.outputs.commit }}
           lease: ${{ env.HEAD_SHA }}
           moved-reason: "`${{ env.BRANCH }}` moved during the run: it is no longer at `${{ env.HEAD_SHA }}`. Nothing was pushed and no thread was answered. Ask again to run on the new head."
 
       - name: Answer the threads
-        if: steps.select.outputs.proceed == 'true'
+        if: needs.implement-pr.result == 'success'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          replies="$RUNNER_TEMP/implement-pr-replies.json"
+          replies="$RUNNER_TEMP/handoff/implement-pr-replies.json"
           for i in $(jq -r 'keys[]' "$replies"); do
-            { jq -r ".[$i].body" "$replies"; echo ""; echo "<!-- factory:reply -->"; } > /tmp/reply.md
             id="$(jq -r ".[$i].replyTo" "$replies")"
+            if ! [[ "$id" =~ ^[0-9]+$ ]]; then
+              echo "Reply $i names \`${id}\`, which is not a comment id, so it was not posted." > "$RUNNER_TEMP/failure_reason.txt"
+              exit 1
+            fi
+            { jq -r ".[$i].body" "$replies"; echo ""; echo "<!-- factory:reply -->"; } > /tmp/reply.md
             gh api --method POST "repos/$GH_REPO/pulls/$PR_NUMBER/comments/$id/replies" \
               -F body=@/tmp/reply.md --silent
           done
 
       - name: Post the summary
-        if: steps.select.outputs.proceed == 'true'
+        if: needs.implement-pr.result == 'success'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          COMMITS: ${{ steps.commits.outputs.count }}
+          COMMITS: ${{ needs.implement-pr.outputs.count }}
         run: |
           set -euo pipefail
-          summary="$RUNNER_TEMP/implement-pr-summary.md"
+          summary=/tmp/implement-pr-summary.md
+          cp "$RUNNER_TEMP/handoff/implement-pr-summary.md" "$summary"
           {
             echo ""
             echo "---"
@@ -260,16 +385,18 @@ jobs:
           } >> "$summary"
           shopt -s nullglob
           attach=()
-          for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          for png in "$RUNNER_TEMP/handoff"/evidence/*.png; do attach+=(--attach "$png"); done
           gh pr comment "$PR_NUMBER" --body-file "$summary" "${attach[@]}"
 
       - name: Read the failure reason
         id: reason
-        if: failure()
+        if: failure() || needs.implement-pr.result == 'failure' || needs.implement-pr.result == 'skipped'
         uses: BrunoAndreDias/workout-tracking/.github/actions/agent-failure-reason@main
+        with:
+          text: ${{ needs.implement-pr.result != 'success' && needs.implement-pr.outputs.reason || '' }}
 
       - name: Mark blocked on failure
-        if: failure() && steps.gate.outputs.proceed == 'true'
+        if: failure() || needs.implement-pr.result == 'failure' || needs.implement-pr.result == 'skipped'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           REASON: ${{ steps.reason.outputs.markdown }}
@@ -287,7 +414,7 @@ jobs:
           exit "$rc"
 
       - name: Remove in-progress
-        if: always() && steps.select.outputs.proceed == 'true'
+        if: always() && needs.prepare.outputs.proceed == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress"

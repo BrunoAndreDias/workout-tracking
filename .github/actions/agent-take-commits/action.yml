@@ -1,0 +1,58 @@
+name: Agent take commits
+description: In a job that holds the token, fetches the commits an agent job handed over as a git bundle and names the one to push. It checks the commits build on a base this job knows apart from the agent, and that none of them changes .github/. It runs nothing from them, and writes the failure reason when a check fails.
+
+inputs:
+  bundle:
+    description: The bundle from the agent-handoff artifact.
+    required: true
+  base:
+    description: The commit the agent's work must build on, read from the event or an earlier job, never from the agent job.
+    required: true
+  nothing-done:
+    description: The sentence that ends a failure reason and says what the run did not do.
+    default: Nothing was pushed.
+
+outputs:
+  commit:
+    description: The commit the bundle hands over.
+    value: ${{ steps.take.outputs.commit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Take the agent's commits
+      id: take
+      shell: bash
+      env:
+        BUNDLE: ${{ inputs.bundle }}
+        BASE: ${{ inputs.base }}
+        NOTHING_DONE: ${{ inputs.nothing-done }}
+      run: |
+        set -euo pipefail
+        fail() {
+          echo "::error::$1"
+          printf '%s %s\n' "$1" "$NOTHING_DONE" > "$RUNNER_TEMP/failure_reason.txt"
+          exit 1
+        }
+        [ -s "$BUNDLE" ] || fail "The agent job handed over no commits."
+        git rev-parse -q --verify "${BASE}^{commit}" > /dev/null || fail "The base \`${BASE}\` is not in this checkout."
+        git bundle verify -q "$BUNDLE" || fail "The agent job's bundle does not fit this repository."
+        git -c core.hooksPath=/dev/null fetch -q --no-tags "$BUNDLE" "HEAD:refs/agent/handed-over" \
+          || fail "Fetching the agent's commits from its bundle failed."
+        commit="$(git rev-parse "refs/agent/handed-over^{commit}")"
+        git merge-base --is-ancestor "$BASE" "$commit" || fail "The agent's commits do not build on \`${BASE}\`."
+        for c in $(git rev-list "$commit" --not "$BASE" refs/remotes/origin/main); do
+          words="$(git rev-list --parents -n 1 "$c" | wc -w)"
+          if [ "$words" -lt 2 ]; then
+            fail "The agent's commit \`${c:0:7}\` has no parent."
+          elif [ "$words" -eq 2 ]; then
+            changed="$(git diff-tree -r --name-only --no-commit-id "$c" -- .github)"
+          else
+            changed="$(git diff-tree -r --cc --name-only --no-commit-id "$c" -- .github)"
+          fi
+          if [ -n "$changed" ]; then
+            fail "The agent's commit \`${c:0:7}\` changes $(printf '%s\n' "$changed" | sed 's/.*/`&`/' | paste -sd, - | sed 's/,/, /g'). The factory never pushes a change under \`.github/\`, because a workflow on a pushed branch runs with the repository's secrets, so a person makes it."
+          fi
+        done
+        git log --oneline "$commit" --not "$BASE" refs/remotes/origin/main
+        echo "commit=$commit" >> "$GITHUB_OUTPUT"

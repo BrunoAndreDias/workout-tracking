@@ -19,8 +19,8 @@ describe('material an Exercise needs', () => {
     const state = freshEquipment()
     expect(needsOf(state, 'EZ-Bar Triceps Pushdown')).toEqual(['cable', 'cable-ez-bar'])
     expect(needsOf(state, 'Rope Triceps Pushdown')).toEqual(['cable', 'cable-rope'])
-    expect(equipmentLabel(state.custom, 'cable-ez-bar')).toBe('Barra EZ da polia')
-    expect(equipmentLabel(state.custom, 'cable-rope')).toBe('Corda da polia')
+    expect(equipmentLabel(state, 'cable-ez-bar')).toBe('Barra EZ da polia')
+    expect(equipmentLabel(state, 'cable-rope')).toBe('Corda da polia')
   })
 
   it('takes the user’s correction, even to nothing, and Repor goes back to the guess', () => {

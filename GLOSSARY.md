@@ -126,6 +126,7 @@ _Avoid_: Workout (as a type name), training log
 One set of a Workout Session: the load in kg, to two decimals at most (typing more rounds them, [ADR-0007](docs/adr/0007-kg-to-two-decimals.md)), or no load for a bodyweight set, the reps, an optional RIR of its own, and whether it is done.
 Only a done set counts, everywhere: in the session's counts, the training weeks, the muscle groups trained and the next Suggested Target.
 A set becomes done only by the user's tap, and only with reps; typing kg or reps never marks it.
+Typing kg or reps in a set carries on to the pending sets after it that still held the value replaced, so one entry fills the rest.
 A set stays pending until then, kept with what was suggested or typed, and clearing a done set's reps makes it pending again.
 Its RIR, reps in reserve, is the set's own when it has one, else its Exercise's: that resolved RIR is what the card, the Suggested Target and the charts read ([ADR-0061](docs/adr/0061-rir-is-held-per-exercise.md)).
 Sets logged before done sets existed count as done when they have reps.

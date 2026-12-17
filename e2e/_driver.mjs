@@ -303,6 +303,15 @@ export async function workoutDay(page, name) {
   return page.getByRole('region', { name, exact: true })
 }
 
+const DAY_SINCE = '(hoje|ontem|há \\d+ dias|ainda não)'
+export const dayPick = (page, name) => page.getByRole('group', { name: 'Dia de treino' }).getByRole('button', { name: new RegExp(`^${name} ${DAY_SINCE}$`) })
+export const dayPicks = (page) => page.getByRole('group', { name: 'Dia de treino' }).getByRole('button').allTextContents()
+
+export async function startDay(page, name) {
+  await dayPick(page, name).click()
+  await page.getByRole('button', { name: `Começar ${name}`, exact: true }).click()
+}
+
 export const onNextLoad = (page, script, arg) => {
   const once = `e2e-once-${Math.random()}`
   return page.addInitScript({ content: `if (!sessionStorage.getItem(${JSON.stringify(once)})) { sessionStorage.setItem(${JSON.stringify(once)}, '1'); (${script})(${JSON.stringify(arg)}) }` })

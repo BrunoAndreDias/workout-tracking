@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, synced, todayIso, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, synced, todayIso, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
 import { pressRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -82,7 +82,7 @@ await workoutDay(page, 'Upper A')
 
 await openWorkoutTab(page, 'Registo')
 assert(await startCard().locator('.block-line').textContent() === 'Bloco A · semana 1 de 1 · próxima semana leve', `Registo names the block and week, and that next week, Bloco B’s first, is light (got ${await startCard().locator('.block-line').textContent()})`)
-assert((await startButtons()).join('|') === 'Começar Upper A|Lower A|Upper B|Lower B|Treino livre', 'and starts from the current block’s days')
+assert((await startButtons()).join('|') === 'Começar Upper A|Treino livre' && (await dayPicks(page)).join('|') === 'Upper A ainda não|Lower A ainda não|Upper B ainda não|Lower B ainda não', 'and starts from the current block’s days, all equal')
 assert(await page.getByRole('region', { name: 'Novo bloco' }).count() === 0, 'the cycle’s first week has no new-block notice')
 
 const startedOnA = (await readStored(page)).workoutPlans
@@ -113,12 +113,12 @@ await reloadApp(page)
 const notice = page.getByRole('region', { name: 'Novo bloco' })
 assert((await notice.locator('p').allTextContents()).join('|') === 'Começa o Bloco B esta semana.|Entram: Cable Curls|Saem: Standing Barbell Curls', 'after a week without training and one with, Bloco B starts with what comes in and goes')
 assert(await startCard().locator('.block-line').textContent() === 'Bloco B · semana 1 de 4 · semana leve', 'Registo names Bloco B, its week 1, and that it is a light week')
-assert((await startButtons()).join('|') === 'Começar Lower A|Upper A|Upper B|Lower B|Treino livre', 'the rotation carries into Bloco B: after Upper A comes Lower A')
+assert((await startButtons()).join('|') === 'Começar Lower A|Treino livre' && (await dayPicks(page))[0].startsWith('Upper A há '), 'the days carry into Bloco B by their place: Upper A shows its last session and Lower A, not yet trained, is selected')
 await page.screenshot({ path: `${SHOTS}/blocks-registo-desktop.png`, fullPage: true })
 await page.setViewportSize({ width: 390, height: 844 })
 assert(await noHorizontalScroll(page, []), 'Registo with the notice has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/blocks-registo-mobile.png`, fullPage: true })
-await startCard().getByRole('button', { name: 'Upper A', exact: true }).click()
+await startDay(page, 'Upper A')
 const session = page.getByRole('region', { name: 'Upper A', exact: true })
 assert((await session.locator('.lift-name').allTextContents()).at(-1) === 'Cable Curls', 'starting Upper A logs Bloco B’s exercises')
 assert(await session.getByLabel('Kg da série 1 de Flat Barbell Bench Press').inputValue() === '60', 'the bench press is suggested from the last time it was done')

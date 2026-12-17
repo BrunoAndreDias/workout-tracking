@@ -37,9 +37,9 @@ describe('one Exercise Run per Exercise per Training Block', () => {
     expect(runsOf(created, 0).map((r) => r.exerciseId).toSorted()).toEqual(blockExercises(created.plans[0].blocks[0]).toSorted())
     expect([BENCH, PRESS, ROWS, PULL_UPS].map((e) => runOf(created, e))).toEqual([
       { exerciseId: BENCH, weeks: null, since: TODAY },
-      { exerciseId: PRESS, weeks: 8, since: TODAY },
+      { exerciseId: PRESS, weeks: 12, since: TODAY },
       { exerciseId: ROWS, weeks: null, since: TODAY },
-      { exerciseId: PULL_UPS, weeks: 8, since: TODAY },
+      { exerciseId: PULL_UPS, weeks: 12, since: TODAY },
     ])
   })
 
@@ -49,16 +49,18 @@ describe('one Exercise Run per Exercise per Training Block', () => {
     for (const weeks of [0, 53, 2.5]) expect(changePlans(created, setWeeks(PRESS, weeks)).kind).toBe('refused')
   })
 
-  it('extending a run sets its length and keeps its start, and restarting it also starts it today', () => {
-    const extend = (weeks: number, restart: boolean): PlanChange => ({ type: 'extendExerciseRun', planId: P, blockId: B, exerciseId: PRESS, weeks, restart, today: LATER })
-    expect(runOf(plansAfter([extend(12, false)], created), PRESS)).toEqual({ exerciseId: PRESS, weeks: 12, since: TODAY })
-    expect(runOf(plansAfter([extend(4, true)], created), PRESS)).toEqual({ exerciseId: PRESS, weeks: 4, since: LATER })
-    expect(changePlans(created, extend(53, false)).kind).toBe('refused')
+  it('Manter keeps the run’s length and start and stores the day it was tapped; a swap starts a new run without it', () => {
+    const keep: PlanChange = { type: 'keepExerciseRun', planId: P, blockId: B, exerciseId: PRESS, today: LATER }
+    const kept = plansAfter([keep], created)
+    expect(runOf(kept, PRESS)).toEqual({ exerciseId: PRESS, weeks: 12, since: TODAY, kept: LATER })
+    const trocar: PlanChange = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PRESS, name: 'Arnold Press', newExerciseId: ids.exercise('arnold'), today: LATER }
+    const swapped = plansAfter([trocar], kept)
+    expect(runOf(swapped, idOf(swapped, 'Arnold Press'))).toEqual({ exerciseId: idOf(swapped, 'Arnold Press'), weeks: 12, since: LATER })
   })
 
   it('adding an Exercise new to the block starts its run today at its role’s length; adding one planned on another day joins its run', () => {
     const s = plansAfter([add(UPPER.id, 'Hammer Curls'), setWeeks(CURLS, 5), add(LOWER.id, 'Standing Barbell Curls')], created)
-    expect(runOf(s, idOf(s, 'Hammer Curls'))).toEqual({ exerciseId: idOf(s, 'Hammer Curls'), weeks: 8, since: LATER })
+    expect(runOf(s, idOf(s, 'Hammer Curls'))).toEqual({ exerciseId: idOf(s, 'Hammer Curls'), weeks: 12, since: LATER })
     expect(runOf(s, CURLS)).toEqual({ exerciseId: CURLS, weeks: 5, since: TODAY })
   })
 
@@ -108,7 +110,7 @@ describe('one Exercise Run per Exercise per Training Block', () => {
     expect(runOf(one, PRESS)).toEqual({ exerciseId: PRESS, weeks: 3, since: TODAY })
     const gone = plansAfter([remove(FULL.id, PRESS)], one)
     expect(runOf(gone, PRESS)).toBeUndefined()
-    expect(runOf(plansAfter([add(LOWER.id, 'Standing Overhead Barbell Press')], gone), PRESS)).toEqual({ exerciseId: PRESS, weeks: 8, since: LATER })
+    expect(runOf(plansAfter([add(LOWER.id, 'Standing Overhead Barbell Press')], gone), PRESS)).toEqual({ exerciseId: PRESS, weeks: 12, since: LATER })
   })
 
   it('a block never keeps a run for an Exercise none of its days plans, and never lacks one for an Exercise they plan', () => {

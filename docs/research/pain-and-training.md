@@ -1,6 +1,6 @@
 # Training with pain: what the evidence says
 
-Researched 2026-12-17, for the pain score of issue #502 ([ADR-0066](../adr/0066-pain-above-5-holds-the-load.md), [ADR-0067](../adr/0067-pain-reviews-an-exercise-mid-block.md)).
+Researched 2026-12-17, for the pain score of issue #502 ([ADR-0067](../adr/0067-pain-above-5-holds-the-load.md), [ADR-0068](../adr/0068-pain-reviews-an-exercise-mid-block.md)).
 
 ## Bottom line
 

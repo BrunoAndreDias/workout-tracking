@@ -34,7 +34,7 @@ describe('the text each store writes', () => {
     const plans: WorkoutPlan[] = [{ id: ids.plan('wp1'), name: 'Força', split: 'ulf', blocks, start: { blockId: ids.block('wb1'), since: date('2026-10-05') } }]
     expect(written((page) => saveStore(page, 'workoutPlans', { plans, activePlanId: ids.plan('wp1') }))).toMatchInlineSnapshot(`
       {
-        "workout-tracking:workout-plans": "{"version":8,"plans":[{"id":"wp1","name":"Força","split":"ulf","blocks":[{"id":"wb1","name":"Bloco A","weeks":2,"lightEvery":6,"days":[{"id":"Upper","name":"Upper","exercises":[{"exerciseId":"x1","role":"main","sets":3,"reps":{"min":6,"max":8}}],"cardio":{"minutes":20,"at":0}},{"id":"Lower","name":"Lower","exercises":[]},{"id":"Full body","name":"Full body","exercises":[]}],"runs":[{"exerciseId":"x1","weeks":null,"since":"2026-10-05"}]}],"start":{"blockId":"wb1","since":"2026-10-05"}}],"activePlanId":"wp1"}",
+        "workout-tracking:workout-plans": "{"version":9,"plans":[{"id":"wp1","name":"Força","split":"ulf","blocks":[{"id":"wb1","name":"Bloco A","weeks":2,"lightEvery":6,"days":[{"id":"Upper","name":"Upper","exercises":[{"exerciseId":"x1","role":"main","sets":3,"reps":{"min":6,"max":8}}],"cardio":{"minutes":20,"at":0}},{"id":"Lower","name":"Lower","exercises":[]},{"id":"Full body","name":"Full body","exercises":[]}],"runs":[{"exerciseId":"x1","weeks":null,"since":"2026-10-05"}]}],"start":{"blockId":"wb1","since":"2026-10-05"}}],"activePlanId":"wp1"}",
       }
     `)
   })

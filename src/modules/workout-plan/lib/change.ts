@@ -35,7 +35,7 @@ export type PlanChange =
   | ({ type: 'swapPlannedExercise'; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate } & DayAddress)
   | ({ type: 'setPlannedExercise'; planned: PlannedExercise } & DayAddress)
   | { type: 'setExerciseRunWeeks'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number | null }
-  | { type: 'extendExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; weeks: number; restart: boolean; today: IsoDate }
+  | { type: 'keepExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; today: IsoDate }
   | { type: 'swapExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | ({ type: 'removePlannedExercise'; exerciseId: ExerciseId } & DayAddress)
   | ({ type: 'addPlannedCardio' } & DayAddress)
@@ -244,13 +244,8 @@ function applyChange(state: PlansAndExercises, change: PlanChange): Applied {
       return bringIn(state, change, (id) => replaceIn(change.exerciseId, id), swappedRun(change.exerciseId, change.today))
     case 'setExerciseRunWeeks':
       return applied(updateBlock(state, change.planId, change.blockId, settingRun(change.exerciseId, (r) => (r.weeks === change.weeks ? r : { ...r, weeks: change.weeks }))))
-    case 'extendExerciseRun': {
-      const extend = (r: ExerciseRun): ExerciseRun => {
-        const since = change.restart ? change.today : r.since
-        return r.weeks === change.weeks && r.since === since ? r : { ...r, weeks: change.weeks, since }
-      }
-      return applied(updateBlock(state, change.planId, change.blockId, settingRun(change.exerciseId, extend)))
-    }
+    case 'keepExerciseRun':
+      return applied(updateBlock(state, change.planId, change.blockId, settingRun(change.exerciseId, (r) => (r.kept === change.today ? r : { ...r, kept: change.today }))))
     case 'setPlannedExercise':
       return applied(updateBlockDays(state, change.planId, change.blockId, onDay(change.dayId, settingPlanned(change.planned)), noFreshRuns))
     case 'removePlannedExercise':

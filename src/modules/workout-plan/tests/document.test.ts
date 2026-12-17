@@ -4,6 +4,7 @@ import { storedPlans } from './planFixtures.ts'
 import { readValue } from '../../../domain/workoutFixtures.ts'
 
 const V7_PLANS = 7
+const V8_PLANS = 8
 const ROW = { exerciseId: 'e1', role: 'main', sets: 4, reps: { min: 6, max: 6 } }
 const RUN = { exerciseId: 'e1', weeks: 10, since: '2026-09-28' }
 const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises })
@@ -52,6 +53,9 @@ describe('the plans document', () => {
     ['an exercise run since a bad date', withBlock({ runs: [{ ...RUN, since: '2026-02-30' }] })],
     ['an exercise run since a number', withBlock({ runs: [{ ...RUN, since: 20261005 }] })],
     ['an exercise run with no start', withBlock({ runs: [{ ...RUN, since: null }] })],
+    ['an exercise run kept on a bad date', withBlock({ runs: [{ ...RUN, kept: '2026-02-30' }] })],
+    ['an exercise run kept on null', withBlock({ runs: [{ ...RUN, kept: null }] })],
+    ['an exercise run kept on a number', withBlock({ runs: [{ ...RUN, kept: 20261005 }] })],
     ['a block with no runs key', plans({ ...PLAN, blocks: [{ id: 'b1', name: 'Bloco A', weeks: 2, lightEvery: 6, days: DAYS }] })],
     ['no run for a planned Exercise', withBlock({ runs: [] })],
     ['a run for an Exercise no day plans', withBlock({ runs: [RUN, { ...RUN, exerciseId: 'e2' }] })],
@@ -101,6 +105,27 @@ describe('a block’s light weeks', () => {
     }
     expect(readValue(parseWorkoutPlans(v7(true))).plans[0].blocks[0].lightEvery).toBe(1)
     expect(readValue(parseWorkoutPlans(v7(false))).plans[0].blocks[0].lightEvery).toBe(null)
+  })
+})
+
+describe('an Exercise Run’s length and kept day', () => {
+  const runs = (raw: unknown) => readValue(parseWorkoutPlans(raw)).plans[0].blocks[0].runs
+  const withRuns = (weeks: readonly (number | null)[]) => {
+    const exercises = weeks.map((_, i) => ({ ...ROW, exerciseId: `e${i + 1}` }))
+    return withBlock({ days: [day('d1', exercises), DAYS[1], DAYS[2]], runs: weeks.map((w, i) => ({ ...RUN, exerciseId: `e${i + 1}`, weeks: w })) })
+  }
+
+  it('reads the day “Manter” was tapped, and a run without one has no kept key', () => {
+    expect(runs(withBlock({ runs: [{ ...RUN, kept: '2026-12-07' }] }))).toEqual([{ ...RUN, kept: '2026-12-07' }])
+    expect('kept' in runs(withBlock({ runs: [RUN] }))[0]).toBe(false)
+  })
+
+  it('reads a version 8 run of exactly 8 weeks as 12, and keeps every other length and no limit', () => {
+    expect(runs({ ...withRuns([8, 5, null, 12, 9]), version: V8_PLANS }).map((r) => r.weeks)).toEqual([12, 5, null, 12, 9])
+  })
+
+  it('keeps a run of 8 weeks saved at the current version, since the user chose it', () => {
+    expect(runs(withRuns([8])).map((r) => r.weeks)).toEqual([8])
   })
 })
 

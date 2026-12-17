@@ -23,7 +23,7 @@ try {
 
   const calls = readFileSync(join(dirname(server.env.WORKOUT_FAKE_GH), 'gh-calls.log'), 'utf8').split('\n')
   assert(calls[0] === 'issue' && calls[1] === 'create', 'Criar issue runs the fake gh issue create')
-  assert(calls.includes('Teste do gh falso') && calls.includes('agent:explore'), 'the fake gh gets the title and the agent:explore label')
+  assert(calls.includes('Teste do gh falso') && !calls.includes('--label'), 'the fake gh gets the title and no label')
   await page.screenshot({ path: `${SHOTS}/feedback-file-filed.png` })
 
   noErrors()

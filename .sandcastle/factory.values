@@ -142,12 +142,12 @@ the user's database
 @@ hooks_dir
 .githooks
 @@ intake
-`Enviar feedback`, the round button floating in the bottom-right corner of every Treino tab under `npm run dev` and `npm run serve`, files a GitHub issue on this repo with `gh issue create`, as whoever ran `gh auth login` on the Mac, labelled `agent:explore`. It is hidden under `WORKOUT_TEST=1`.
+`Enviar feedback`, the round button floating in the bottom-right corner of every Treino tab under `npm run dev` and `npm run serve`, files a GitHub issue on this repo and starts nothing: the issue has no label, so no agent touches it until you read it and add one. On goku it files the issue through the GitHub API with the token in `WORKOUT_GITHUB_TOKEN` (an issues-only token for this repo, with the repo in `WORKOUT_GITHUB_REPO`); without them it runs `gh issue create` as whoever ran `gh auth login`. It is hidden under `WORKOUT_TEST=1`.
 
 @@ intake_flow
-the button files
+the button files a plain issue that waits for you, and you start the factory by hand: you label
 @@ labels_note
- The button fails to file an issue while `agent:explore` is missing.
+
 @@ adr_security_link
 [ADR-0009](adr/0009-software-factory-security-model.md)
 @@ adr_security

@@ -9,13 +9,15 @@ import type { Endpoint } from './json.ts'
 
 export type RunCommand = (command: string, args: readonly string[]) => Promise<string>
 
-export type FeedbackDeps = { readonly enabled: boolean; readonly run: RunCommand }
+export type GithubApi = { readonly token: string; readonly repo: string }
+
+export type FeedbackDeps = { readonly enabled: boolean; readonly run: RunCommand; readonly github?: GithubApi }
 
 type FeedbackReply = { readonly status: number; readonly body: { readonly issueUrl: string } | { readonly error: string } }
 
 const MAX_BODY_BYTES = 64 * 1024
 
-const EXPLORE_LABEL = 'agent:explore'
+const GITHUB_TIMEOUT_MS = 15_000
 
 const FEEDBACK_OFF = 'O feedback está desligado neste servidor.'
 
@@ -23,12 +25,19 @@ const execFileAsync = promisify(execFile)
 
 const runCommand: RunCommand = async (command, args) => (await execFileAsync(command, [...args])).stdout
 
-type FeedbackSource = { readonly test: boolean; readonly fakeGh: string | undefined }
+type FeedbackSource = {
+  readonly test: boolean
+  readonly fakeGh: string | undefined
+  readonly githubToken: string | undefined
+  readonly githubRepo: string | undefined
+}
 
-export function feedbackDeps({ test, fakeGh }: FeedbackSource): FeedbackDeps {
+export function feedbackDeps({ test, fakeGh, githubToken, githubRepo }: FeedbackSource): FeedbackDeps {
   const gh = test ? fakeGh ?? null : 'gh'
   if (gh === null) return { enabled: false, run: runCommand }
-  return { enabled: true, run: (command, args) => runCommand(command === 'gh' ? gh : command, args) }
+  const run: RunCommand = (command, args) => runCommand(command === 'gh' ? gh : command, args)
+  if (test || !githubToken || !githubRepo) return { enabled: true, run }
+  return { enabled: true, run, github: { token: githubToken, repo: githubRepo } }
 }
 
 export function githubRepoFromRemote(remoteUrl: string): string | null {
@@ -57,9 +66,27 @@ function commandOutput(error: unknown): string {
 }
 
 function ghHint(output: string): string {
-  if (/label/i.test(output) && /not found/i.test(output)) return ` Cria a etiqueta: \`gh label create ${EXPLORE_LABEL}\`.`
   if (/auth|logged in|log ?in|token/i.test(output)) return ' Corre `gh auth status` no Mac.'
   return ''
+}
+
+async function createIssueWithToken({ token, repo }: GithubApi, feedback: Feedback): Promise<FeedbackReply> {
+  let response: Response
+  try {
+    response = await fetch(`https://api.github.com/repos/${repo}/issues`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'content-type': 'application/json', 'user-agent': 'treino', 'x-github-api-version': '2022-11-28' },
+      body: JSON.stringify({ title: feedback.title, body: issueBody(feedback) }),
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    })
+  } catch (e) {
+    return { status: 502, body: { error: `O GitHub não respondeu: ${commandOutput(e)}` } }
+  }
+  const reply: unknown = await response.json().catch(() => null)
+  if (response.ok && isRecord(reply) && typeof reply.html_url === 'string') return { status: 201, body: { issueUrl: reply.html_url } }
+  const message = isRecord(reply) && typeof reply.message === 'string' ? reply.message : `HTTP ${response.status}`
+  const hint = response.status === 401 || response.status === 403 || response.status === 404 ? ' Confirma que o token tem acesso de escrita às issues deste repositório.' : ''
+  return { status: 502, body: { error: `O GitHub não criou a issue: ${message}${hint}` } }
 }
 
 export async function fileFeedback(deps: FeedbackDeps, input: unknown): Promise<FeedbackReply> {
@@ -67,6 +94,7 @@ export async function fileFeedback(deps: FeedbackDeps, input: unknown): Promise<
   const parsed = parseFeedback(input)
   if (!parsed.ok) return { status: 400, body: { error: parsed.error } }
   const feedback = parsed.value
+  if (deps.github) return createIssueWithToken(deps.github, feedback)
   let remote: string
   try {
     remote = await deps.run('git', ['remote', 'get-url', 'origin'])
@@ -76,7 +104,7 @@ export async function fileFeedback(deps: FeedbackDeps, input: unknown): Promise<
   const repo = githubRepoFromRemote(remote)
   if (!repo) return { status: 500, body: { error: `O origin não é um repositório do GitHub: ${remote.trim()}` } }
   try {
-    const stdout = await deps.run('gh', ['issue', 'create', '--repo', repo, '--title', feedback.title, '--body', issueBody(feedback), '--label', EXPLORE_LABEL])
+    const stdout = await deps.run('gh', ['issue', 'create', '--repo', repo, '--title', feedback.title, '--body', issueBody(feedback)])
     return { status: 201, body: { issueUrl: stdout.trim() } }
   } catch (e) {
     const output = commandOutput(e)

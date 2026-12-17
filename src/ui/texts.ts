@@ -16,6 +16,7 @@ export const CARDIO = 'Cardio'
 export const CARDIO_MINUTES = 'Minutos de cardio'
 export const EXERCISE = 'Exercício'
 export const NO_EQUIPMENT = 'Sem material'
+export const NOTHING_TO_CHANGE = 'Nada a mudar'
 export const NAME_TAKEN = 'Esse nome já existe.'
 export const startTitle = (sessionsOnDate: number) => (sessionsOnDate > 0 ? 'Outro treino' : 'Sem treino registado')
 export const NO_SETS = 'sem séries'

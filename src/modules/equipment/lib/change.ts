@@ -5,7 +5,7 @@ import type { GymId } from '../../../domain/types.ts'
 import { brokenEquipmentRule, EQUIPMENT_RULES } from './check.ts'
 import type { EquipmentRule } from './check.ts'
 import { allEquipment, defaultNeeds } from './state.ts'
-import type { CustomEquipmentId, EquipmentId, EquipmentState, Gym } from './state.ts'
+import type { CustomEquipment, CustomEquipmentId, EquipmentId, EquipmentState, Gym } from './state.ts'
 
 export type EquipmentAction =
   | { type: 'addGym'; gymId: GymId; name: string }
@@ -20,6 +20,7 @@ export type EquipmentAction =
   | { type: 'removeCustom'; id: CustomEquipmentId }
   | { type: 'setNeeds'; name: string; needs: readonly EquipmentId[] }
   | { type: 'resetNeeds'; name: string }
+  | { type: 'replaceHas'; gymId: GymId; createAs: string | null; custom: readonly CustomEquipment[]; has: readonly EquipmentId[] }
 
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x))
 
@@ -102,6 +103,18 @@ function applyChange(state: EquipmentState, action: EquipmentAction): Applied {
       const needs = [...new Set(action.needs)]
       if (sameSet(needs, defaultNeeds(action.name))) return applied(key in state.needs ? { ...state, needs: withoutKey(state.needs, key) } : state)
       return applied({ ...state, needs: { ...state.needs, [key]: needs } })
+    }
+    case 'replaceHas': {
+      const ownIds = action.custom.map((c) => c.id)
+      if (new Set(ownIds).size !== ownIds.length || ownIds.some((id) => allEquipment(state).some((e) => e.id === id))) return refusedBy(EQUIPMENT_RULES.ids)
+      const creating = action.createAs !== null
+      if (creating && hasId(state.gyms, action.gymId)) return refusedBy(EQUIPMENT_RULES.ids)
+      const gyms = action.createAs === null ? state.gyms : [...state.gyms, { id: action.gymId, name: action.createAs.trim(), has: [] }]
+      const gym = gyms.find((g) => g.id === action.gymId)
+      if (!gym) return refusedBy(EQUIPMENT_RULES.knownGym)
+      const next = sameSet(gym.has, action.has) ? gym : { ...gym, has: action.has }
+      if (next === gym && !creating && action.custom.length === 0) return applied(state)
+      return applied({ ...state, custom: [...state.custom, ...action.custom], gyms: gyms.map((g) => (g === gym ? next : g)), activeGymId: creating ? action.gymId : state.activeGymId })
     }
     case 'resetNeeds':
       return applied(nameKey(action.name) in state.needs ? { ...state, needs: withoutKey(state.needs, nameKey(action.name)) } : state)

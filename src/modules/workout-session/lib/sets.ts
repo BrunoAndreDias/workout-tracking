@@ -14,9 +14,7 @@ function changeAt(sets: Sets, index: number, fn: (set: LoggedSet) => LoggedSet):
   return edited(next === old ? sets : sets.map((s, i) => (i === index ? next : s)))
 }
 
-// Typing into a set carries on to the pending sets after it that still held the value it replaced,
-// so one entry fills the rest of the Exercise's untouched sets (a set the user changed or ticked stays).
-function followingPending(sets: Sets, index: number, field: 'kg' | 'reps', value: number | null, fn: (s: LoggedSet) => LoggedSet): Edited<Sets> {
+function carryToUntouchedPending(sets: Sets, index: number, field: 'kg' | 'reps', value: number | null, fn: (s: LoggedSet) => LoggedSet): Edited<Sets> {
   const old = sets[index]
   if (!old) return refusedBy(SESSION_RULES.knownSet)
   const before = old[field]
@@ -29,11 +27,11 @@ function followingPending(sets: Sets, index: number, field: 'kg' | 'reps', value
 
 export function setKg(sets: Sets, index: number, kg: number | null): Edited<Sets> {
   const rounded = kg === null ? null : roundKg(kg)
-  return followingPending(sets, index, 'kg', rounded, (s) => (s.kg === rounded ? s : { ...s, kg: rounded }))
+  return carryToUntouchedPending(sets, index, 'kg', rounded, (s) => (s.kg === rounded ? s : { ...s, kg: rounded }))
 }
 
 export function setReps(sets: Sets, index: number, reps: number | null): Edited<Sets> {
-  return followingPending(sets, index, 'reps', reps, (s): LoggedSet => {
+  return carryToUntouchedPending(sets, index, 'reps', reps, (s): LoggedSet => {
     if (s.done && reps !== null) return s.reps === reps ? s : { ...s, reps }
     return !s.done && s.reps === reps ? s : { ...s, done: false, reps }
   })

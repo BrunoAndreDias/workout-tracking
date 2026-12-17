@@ -74,7 +74,7 @@ describe('Exercise Runs', () => {
   })
 
   it('with a new plan’s 12-week block, a 12-week accessory run started in week 1 runs the whole block and comes due at week 13', () => {
-    const made = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', layout: 'varied', today: date('2026-08-31') }], emptyWorkouts())
+    const made = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: date('2026-08-31') }], emptyWorkouts())
     const raises = made.plans[0].blocks[0].days[0].exercises[4].exerciseId
     const sessions = weeklyFrom('2026-08-31', 12)
     const raisesOn = (on: string) => blockState(made.plans[0], sessions, date(on)).runs.filter((r) => r.exerciseId === raises).map((r) => [r.weeks, r.week, r.status])
@@ -83,7 +83,7 @@ describe('Exercise Runs', () => {
   })
 
   it('swapping an Exercise that is due starts a new run, and a copied block carries the run on', () => {
-    const created = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', layout: 'varied', today: date('2026-09-01') }], emptyWorkouts())
+    const created = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: date('2026-09-01') }], emptyWorkouts())
     const made = plansAfter([{ type: 'setBlockWeeks', planId: P, blockId: B, weeks: 8 }], created)
     const upper = made.plans[0].blocks[0].days[0]
     const raises = upper.exercises[4].exerciseId

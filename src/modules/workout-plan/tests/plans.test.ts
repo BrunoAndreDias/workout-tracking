@@ -22,7 +22,7 @@ describe('Workout Plans', () => {
   })
 
   it('trims a new plan’s name and refuses a blank one', () => {
-    const create = (name: string): PlanChange => ({ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name, split: 'ul', layout: 'varied', today: TODAY })
+    const create = (name: string): PlanChange => ({ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name, split: 'ul', today: TODAY })
     expect(changePlans(created, create(' \t ')).kind).toBe('refused')
     expect(plansAfter([create('  Outro ')], created).plans[1].name).toBe('Outro')
   })
@@ -40,7 +40,7 @@ describe('Workout Plans', () => {
   })
 
   it('a second plan reuses the Exercises the first one created', () => {
-    const two = plansAfter([{ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', layout: 'varied', today: TODAY }], created)
+    const two = plansAfter([{ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', today: TODAY }], created)
     expect(two.plans[1].blocks[0].days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B'])
     expect(two.plans[1].blocks[0].days[0].exercises[0].exerciseId).toBe(BENCH)
     expect(new Set(two.exercises.map((e) => e.name)).size).toBe(two.exercises.length)
@@ -84,7 +84,7 @@ describe('Workout Plans', () => {
   })
 
   it('deleting the active plan activates the next one, and the last leaves none', () => {
-    const two = plansAfter([{ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', layout: 'varied', today: TODAY }], created)
+    const two = plansAfter([{ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name: 'Outro', split: 'ul', today: TODAY }], created)
     expect(two.activePlanId).toBe('p2')
     const one = plansAfter([{ type: 'deletePlan', planId: ids.plan('p2') }], two)
     expect(one.activePlanId).toBe('p1')

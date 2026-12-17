@@ -3,7 +3,7 @@ import type { PlansAndExercises } from '../planChange.ts'
 import { WORKOUT_PLANS_SCHEMA_VERSION } from '../plansDocument.ts'
 import { NO_PLANS, plansAfter } from '../plansAfter.ts'
 
-export const created = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', layout: 'varied', today: TODAY }], NO_PLANS)
+export const created = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }], NO_PLANS)
 
 export const UPPER = created.plans[0].blocks[0].days[0]
 

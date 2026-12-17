@@ -2,7 +2,6 @@ import { withoutExercise } from '../../../domain/cardioRows.ts'
 import { mint } from '../../../domain/brands.ts'
 import { isExerciseId } from '../../../domain/ids.ts'
 import { defaultBlockName, resolveExercise } from '../../../domain/names.ts'
-import type { PlanLayout } from '../../../domain/splits.ts'
 import { DEFAULT_SETS, forSplit, mapDays, ROLE_REPS, ROLE_WEEKS, withPlan } from '../../../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../../../domain/types.ts'
 import type { BlockOf, Exercise, ExerciseRun, PlannedExercise, PlanOf, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
@@ -22,7 +21,7 @@ export interface DayAddress {
 }
 
 export type PlanChange =
-  | { type: 'createPlan'; planId: WorkoutPlanId; blockId: WorkoutBlockId; name: string; split: Split; layout: PlanLayout; today: IsoDate }
+  | { type: 'createPlan'; planId: WorkoutPlanId; blockId: WorkoutBlockId; name: string; split: Split; today: IsoDate }
   | { type: 'renamePlan'; planId: WorkoutPlanId; name: string }
   | { type: 'deletePlan'; planId: WorkoutPlanId }
   | { type: 'activatePlan'; planId: WorkoutPlanId }
@@ -100,7 +99,7 @@ function newPlan(change: Extract<PlanChange, { type: 'createPlan' }>, name: stri
   const { planId, blockId } = change
   const exerciseId = (catalogId: string) => mint(`${blockId}-${catalogId}`, isExerciseId)
   const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } | null => {
-    const made = templateBlock(split, change.layout, blockId, nextBlockName([]), change.today, exercises, exerciseId)
+    const made = templateBlock(split, blockId, nextBlockName([]), change.today, exercises, exerciseId)
     return made && { plan: { id: planId, name, split, blocks: [made.block], start: { blockId, since: change.today } }, exercises: made.exercises }
   }
   return forSplit(change.split, make)

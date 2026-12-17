@@ -114,23 +114,18 @@ const UL_DAYS = [
   },
 ] as const satisfies readonly DaySpec[]
 
+const UL2_DAYS = [
+  { name: 'Upper', slots: UL_DAYS[0].slots },
+  { name: 'Lower', slots: UL_DAYS[1].slots },
+] as const satisfies readonly DaySpec[]
+
 export const SPLITS = {
   ulf: { label: '3 dias', days: ULF_DAYS },
   ul: { label: '4 dias', days: UL_DAYS },
+  ul2: { label: '4 dias', days: UL2_DAYS },
 } as const satisfies { readonly [S in Split]: { readonly label: string; readonly days: readonly DaySpec[] } }
 
 export type SplitTemplates = typeof SPLITS
-
-export type PlanLayout = 'varied' | 'repeated'
-
-export const templateDays = (split: Split, layout: PlanLayout): readonly DaySpec[] => {
-  const days: readonly DaySpec[] = SPLITS[split].days
-  if (split !== 'ul' || layout === 'varied') return days
-  return days.map((day, i) => {
-    const first = days[i - 2]
-    return first ? { name: day.name, slots: first.slots } : day
-  })
-}
 
 export const isSplit = (v: unknown): v is Split => typeof v === 'string' && Object.hasOwn(SPLITS, v)
 
@@ -187,6 +182,8 @@ export function forSplit<R>(split: Split, make: <S extends Split>(split: S) => R
       return make('ulf')
     case 'ul':
       return make('ul')
+    case 'ul2':
+      return make('ul2')
   }
 }
 
@@ -195,6 +192,8 @@ export function withPlan(plan: WorkoutPlan, fn: <S extends Split>(plan: PlanOf<S
     case 'ulf':
       return fn(plan)
     case 'ul':
+      return fn(plan)
+    case 'ul2':
       return fn(plan)
   }
 }

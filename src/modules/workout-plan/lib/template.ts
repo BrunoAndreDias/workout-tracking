@@ -3,8 +3,8 @@ import type { CatalogId } from '../../../domain/catalogEntries.ts'
 import { catalogById } from '../../../domain/exerciseCatalog.ts'
 import { isWorkoutDayId } from '../../../domain/ids.ts'
 import { resolveExercise } from '../../../domain/names.ts'
-import { DEFAULT_BLOCK_WEEKS, DEFAULT_LIGHT_EVERY, DEFAULT_SETS, hasSplitDays, ROLE_REPS, ROLE_WEEKS, templateDays } from '../../../domain/splits.ts'
-import type { PlanLayout } from '../../../domain/splits.ts'
+import { DEFAULT_BLOCK_WEEKS, DEFAULT_LIGHT_EVERY, DEFAULT_SETS, hasSplitDays, ROLE_REPS, ROLE_WEEKS, SPLITS } from '../../../domain/splits.ts'
+import type { DaySpec } from '../../../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId } from '../../../domain/types.ts'
 import type { BlockOf, Exercise, Split } from '../../../domain/workouts.ts'
 import { syncRuns } from './runs.ts'
@@ -13,7 +13,6 @@ export const blockDayId = (blockId: WorkoutBlockId, index: number): WorkoutDayId
 
 export function templateBlock<S extends Split>(
   split: S,
-  layout: PlanLayout,
   blockId: WorkoutBlockId,
   name: string,
   since: IsoDate,
@@ -32,7 +31,7 @@ export function templateBlock<S extends Split>(
     known = resolved.exercises
     return resolved.id
   }
-  const specs = templateDays(split, layout)
+  const specs: readonly DaySpec[] = SPLITS[split].days
   const days = specs.map((spec, i) => ({
     id: blockDayId(blockId, i),
     name: spec.name,

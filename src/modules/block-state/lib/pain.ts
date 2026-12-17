@@ -1,10 +1,11 @@
 import { latestSessions, loggedOf } from '../../../domain/sessions.ts'
 import { daysOf } from '../../../domain/splits.ts'
-import type { ExerciseId, IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
+import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
 import { isPainful } from '../../../domain/workouts.ts'
 import type { WorkoutBlock, WorkoutSession } from '../../../domain/workouts.ts'
 
 interface PainReview {
+  readonly blockId: WorkoutBlockId
   readonly dayIds: readonly WorkoutDayId[]
   readonly sessionId: WorkoutSessionId
   readonly canLower: boolean
@@ -16,7 +17,7 @@ export interface PainState {
   readonly review: PainReview | null
 }
 
-export function painStates(block: WorkoutBlock, sessions: readonly WorkoutSession[], today: IsoDate): PainState[] {
+export function painsIn(block: WorkoutBlock, sessions: readonly WorkoutSession[], today: IsoDate): PainState[] {
   const days = daysOf(block)
   const planned = new Set(days.flatMap((d) => d.exercises.map((p) => p.exerciseId)))
   const latest = latestSessions(sessions, today, (id) => planned.has(id))
@@ -26,6 +27,6 @@ export function painStates(block: WorkoutBlock, sessions: readonly WorkoutSessio
     if (!isPainful(before?.pain) || last.lowerLoad) return [{ exerciseId, pain: last.pain, review: null }]
     const load = lastDone?.sets.at(-1)?.kg ?? null
     const dayIds = days.flatMap((d) => (d.exercises.some((p) => p.exerciseId === exerciseId) ? [d.id] : []))
-    return [{ exerciseId, pain: last.pain, review: { dayIds, sessionId: last.sessionId, canLower: load !== null && load > 0 } }]
+    return [{ exerciseId, pain: last.pain, review: { blockId: block.id, dayIds, sessionId: last.sessionId, canLower: load !== null && load > 0 } }]
   })
 }

@@ -35,7 +35,7 @@ export function WorkoutPlanEditor({ today }: Props) {
 
   const planId = plan.id
   const { block: current, position, runs } = blockState(plan, state.sessions, today)
-  const pains = painStates(current, state.sessions, today)
+  const pains = painStates(plan, state.sessions, today)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const dayIndex = selectedDay?.planId === planId ? selectedDay.index : 0

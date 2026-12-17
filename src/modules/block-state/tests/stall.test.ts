@@ -119,9 +119,9 @@ describe('reviewing an Exercise when it stalls', () => {
   it('counts weeks held by pain as Scored Weeks, and a stalled Exercise with pain twice in a row has both its stall review and its pain review', () => {
     const weeks = [...RISING, ...FLAT]
     const sessions = weekly(REMO, weeks).map((s, i) => (i < weeks.length - 2 ? s : { ...s, exercises: s.exercises.map((e) => (e.exerciseId === REMO ? { ...e, pain: 7 } : e)) }))
-    const state = blockState(planWith(exerciseRun(REMO, 12, FIRST), 'main', weeks.length), sessions, mondayAfter(weeks.length))
-    expect(due(state.runs[0])).toEqual({ kind: 'stalled', weeks: 5 })
-    expect(painStates(state.block, sessions, mondayAfter(weeks.length)).map((p) => [p.exerciseId, p.review !== null])).toEqual([[REMO, true]])
+    const plan = planWith(exerciseRun(REMO, 12, FIRST), 'main', weeks.length)
+    expect(due(blockState(plan, sessions, mondayAfter(weeks.length)).runs[0])).toEqual({ kind: 'stalled', weeks: 5 })
+    expect(painStates(plan, sessions, mondayAfter(weeks.length)).map((p) => [p.exerciseId, p.review !== null])).toEqual([[REMO, true]])
   })
 
   it('after Manter a stall is listed again only once 4 scored weeks since that day bring no new best, and the length counts again from that day', () => {

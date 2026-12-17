@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, startDay, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 import { pressRir, rollPain } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -79,7 +79,7 @@ assert(await painButton.textContent() === 'Dor 6' && await bench.getByText(STOP)
 assert((await readStored(page)).workoutSessions.version === WORKOUT_SESSIONS_SCHEMA_VERSION && (await benchStored(first)).pain === 6, 'the score is stored as 6 on the Exercise, at the current version')
 
 await goTo(2)
-await page.getByRole('button', { name: 'Upper', exact: true }).click()
+await startDay(page, 'Upper')
 assert((await kgs()).every((kg) => kg === '60'), `the next session holds 60 kg instead of 62,5 kg (got ${(await kgs()).join(', ')})`)
 assert((await bench.locator('.lift-note').textContent()).endsWith('Dor 6 no último treino: mantém 60 kg × 8.'), `and its reason names the pain (got ${await bench.locator('.lift-note').textContent()})`)
 await rollPain(page, painButton, 7)
@@ -98,7 +98,7 @@ assert(await notice.getByRole('button', { name: `Trocar ${BENCH} pela dor` }).co
 await page.screenshot({ path: `${SHOTS}/pain-review-mobile.png`, fullPage: true })
 await notice.getByRole('button', { name: `Baixar carga de ${BENCH}` }).click()
 assert(await notice.count() === 0, 'Baixar carga takes the row away')
-await page.getByRole('button', { name: 'Upper', exact: true }).click()
+await startDay(page, 'Upper')
 assert((await kgs()).every((kg) => kg === '57,5'), `and the next session starts one step lower (got ${(await kgs()).join(', ')})`)
 await rollPain(page, painButton, 3)
 assert(await painButton.textContent() === 'Dor 3' && await bench.getByText(STOP).count() === 0, 'a score of 5 or less shows no stop line')

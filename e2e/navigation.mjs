@@ -54,9 +54,9 @@ await page.waitForFunction(() => window.scrollY === 0)
 assert(await current(tabs.getByRole('button', { name: 'Material' })), 'tapping Treino on Treino scrolls to the top and keeps the tab')
 
 await section('Início').click()
-await page.getByRole('button', { name: 'Abrir o registo' }).click()
+await page.getByRole('button', { name: 'Treino livre' }).click()
 await tabs.waitFor()
-assert(await current(tabs.getByRole('button', { name: 'Registo' })) && await dateTitle() === longDate.format(new Date()), 'Abrir o registo opens Registo on today')
+assert(await current(tabs.getByRole('button', { name: 'Registo' })) && await dateTitle() === longDate.format(new Date()), 'starting a session from Início opens Registo on today')
 
 noErrors()
 await browser.close()

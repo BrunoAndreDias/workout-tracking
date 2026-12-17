@@ -40,7 +40,7 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
   const { done, total, cardioMinutes, muscles } = tally
   const sessionId = session.id
   return (
-    <section className="card session" aria-label={title}>
+    <section id={`session-${sessionId}`} className="card session" aria-label={title}>
       <header className="session-head">
         <h2 className="session-title">{title}</h2>
         <button

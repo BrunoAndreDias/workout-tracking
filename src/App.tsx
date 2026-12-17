@@ -3,7 +3,7 @@ import { parseIsoDate, toIsoDate } from './domain/dates.ts'
 import { EQUIPMENT_UNCHANGED } from './modules/equipment/equipmentChange.ts'
 import type { EquipmentAction, EquipmentChanged } from './modules/equipment/equipmentChange.ts'
 import type { PageData } from './modules/page-data/pageData.ts'
-import type { IsoDate } from './domain/types.ts'
+import type { IsoDate, WorkoutSessionId } from './domain/types.ts'
 import type { WorkoutAction } from './modules/page-data/pageData.ts'
 import type { SettingsChange } from './modules/settings/settings.ts'
 import { BackupSection } from './ui/BackupSection.tsx'
@@ -71,6 +71,7 @@ export default function App({ page }: { page: PageData }) {
   const [section, setSection] = useState<Section>(() => routeFromHash().section)
   const [routeDate, setRouteDate] = useState(() => routeDateOf(routeFromHash()))
   const [tab, setTab] = useState<WorkoutTab>('log')
+  const [reveal, setReveal] = useState<WorkoutSessionId | null>(null)
   const today = useToday()
   const sidebar = useSidebarWidth()
   const date = routeDate ?? today
@@ -132,11 +133,11 @@ export default function App({ page }: { page: PageData }) {
 
                 {section === 'home' && (
                   <main className="main">
-                    <HomeView today={today} onOpenLog={() => openTab('log', null)} onOpenPlan={() => openTab('plan', routeDate)} />
+                    <HomeView today={today} onOpenLog={(sessionId) => { setReveal(sessionId); openTab('log', null) }} onOpenPlan={() => openTab('plan', routeDate)} />
                   </main>
                 )}
                 <main className="main" hidden={section !== 'workout'}>
-                  <WorkoutView date={date} today={today} onDate={onDate} restRecord={page.rest} tab={tab} onTab={onTab} />
+                  <WorkoutView date={date} today={today} onDate={onDate} restRecord={page.rest} tab={tab} onTab={onTab} reveal={section === 'workout' ? reveal : null} onRevealed={() => setReveal(null)} />
                 </main>
                 {section === 'workout' && <BackupSection page={page} />}
                 <FeedbackButton />

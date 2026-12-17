@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, toIsoDate, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, startDay, toIsoDate, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 import { flickRir, pressRir, rollRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -31,7 +31,7 @@ const yesterday = toIsoDate(dayBefore(1))
 assert(page.url().endsWith(`#treino/${yesterday}`), 'the logged date is in the URL hash')
 await page.locator('.date-stepper h2', { hasText: longDate.format(dayBefore(1)) }).waitFor()
 const starts = () => page.locator('.day-start button').allTextContents()
-assert((await starts()).join('|') === 'Começar Upper|Lower|Full body|Treino livre', `with no session yet, Registo starts with the first day (got ${(await starts()).join('|')})`)
+assert((await starts()).join('|') === 'Começar Upper|Treino livre' && (await dayPicks(page)).join('|') === 'Upper ainda não|Lower ainda não|Full body ainda não', `with no session yet, Registo offers the first day, every day equal and not yet trained (got ${(await starts()).join('|')} and ${(await dayPicks(page)).join('|')})`)
 await page.getByRole('button', { name: 'Começar Upper' }).click()
 const session = region('Upper')
 const supino = session.getByRole('group', { name: 'Supino' })
@@ -136,8 +136,8 @@ const items = await afterList.locator('.after-item').evaluateAll((lis) => lis.ma
 assert(JSON.stringify(items) === JSON.stringify(['Dia seguinteTreino / Peito dorido', 'Dia seguinteSupino / Ombro esq. dói ao levantar o braço']), `the original session card shows them read only (got ${JSON.stringify(items)})`)
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
 await page.locator('.date-stepper h2', { hasText: longDate.format(dayBefore(0)) }).waitFor()
-assert((await starts()).join('|') === 'Começar Lower|Upper|Full body|Treino livre', `after Upper, Registo leads with Lower (got ${(await starts()).join('|')})`)
-await page.getByRole('button', { name: 'Upper', exact: true }).click()
+assert((await starts()).join('|') === 'Começar Lower|Treino livre' && (await dayPicks(page)).join('|') === 'Upper ontem|Lower ainda não|Full body ainda não', `after Upper yesterday, Registo selects the first day not yet trained (got ${(await starts()).join('|')} and ${(await dayPicks(page)).join('|')})`)
+await startDay(page, 'Upper')
 assert(JSON.stringify(await values(supino, 'Kg')) === '["61,25","61,25","61,25","61,25"]' && JSON.stringify(await values(supino, 'Repetições')) === '["8","8","8","8"]', 'a second session suggests Supino at the last set’s load, one rep more')
 assert((await supino.locator('.lift-note').textContent()).endsWith('Última: 61,25 kg × 7 · alvo 2. Faz 8 com 61,25 kg.'), `and says why (got ${await supino.locator('.lift-note').textContent()})`)
 assert(JSON.stringify(await ticks(supino)) === '["false","false","false","false"]', 'suggested sets start pending')

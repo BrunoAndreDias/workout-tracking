@@ -29,7 +29,7 @@ _Avoid_: Voice note (that would be a stored recording; none is kept), voice inpu
 **Workout Plan** (Plano de treino):
 A named training program of one Training Split, made of Training Blocks.
 It starts from the split's template, every day filled with catalog Exercises, and the user swaps, adds and removes them.
-The user may keep several and one is active: the days of its current block are the ones a Workout Session can start from, and the day after the last one trained, by its place in the block, comes first.
+The user may keep several and one is active: the days of its current block are the ones a Workout Session can start from, and the one longest without a session with a done set, by its place in the block, comes selected ([ADR-0069](docs/adr/0069-the-selected-day-is-the-one-longest-without-a-done-set.md)).
 Plans saved before version 5 are put aside with their stored text, not converted ([ADR-0037](docs/adr/0037-older-workout-plans-are-put-aside-not-converted.md)); later versions are read forward.
 A plan or block name is trimmed and never blank. A blank one stored by an older build reads as its default name, such as "Plano de treino 2" or "Bloco B" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
 A blank Exercise, Material or Local name reads as "Exercício 1", "Material 1" or "Local 1", and an Exercise or Material named like an earlier one, ignoring case, reads as "Supino (2)" ([ADR-0026](docs/adr/0026-the-reducer-owns-a-name-and-a-stored-blank-name-loads.md)).
@@ -59,7 +59,8 @@ Each group is placed against the Reference Range, and notes point at untrained g
 _Avoid_: Mesocycle, phase, cycle (that is the order of the blocks), program
 
 **Block State** (Estado do bloco):
-Where a Workout Plan stands on a date: its current Training Block and week of it, whether that week starts the block and which Exercises come in and go out, whether the week is a Light Week and whether the next one is, how many sets each Planned Exercise starts with, the next Workout Day, and each Exercise Run's week and whether it is due or changes at the next block.
+Where a Workout Plan stands on a date: its current Training Block and week of it, whether that week starts the block and which Exercises come in and go out, whether the week is a Light Week and whether the next one is, how many sets each Planned Exercise starts with, the selected Workout Day and how long each day of the block has gone untrained,
+and each Exercise Run's week and whether it is due or changes at the next block.
 It is worked out from the plan and the Workout Sessions each time, never stored, and every screen that shows any of it reads it from here, so they cannot disagree.
 _Avoid_: Cycle position, plan status; state alone (the app's stored workout state is something else)
 
@@ -98,7 +99,9 @@ Each Role has its RIR Target.
 An Exercise added by hand starts as Abs for core work, Secundário for a catalog compound and Isolamento otherwise.
 A Planned Exercise always has one of these four: the app ignores any other value instead of storing it, since the stored plans would no longer read.
 
-**RIR Target**, **Suggested Target**, **Dor**, **Light Week**, **Light Week Rhythm**, **Stall**, **Scored Week** and **Manter**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, the pain that holds it, the weeks that deload, and when an Exercise comes up for review.
+**RIR Target**, **Suggested Target**, **Start picker**, **Dor**, **Light Week**, **Light Week Rhythm**, **Stall**, **Scored Week** and **Manter**: see [docs/glossary-progression.md](docs/glossary-progression.md),
+the terms for the effort a set aims at, the kg × reps a session suggests from the last one and its preview before a start,
+the pain that holds it, the weeks that deload, and when an Exercise comes up for review.
 
 **Workout Session** (Treino):
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).
@@ -151,7 +154,7 @@ None starts after the session's last pending set, for Cardio, on an earlier date
 At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows. A reload keeps it, with no late beep.
 _Avoid_: Timer, interval, break
 
-**Home** (Início): the page the app opens on, beside Treino in the bottom bar or the sidebar, showing today's Workout Session or next Workout Day, this week's sessions, the last session and the active Workout Plan.
+**Home** (Início): the page the app opens on, beside Treino in the bottom bar or the sidebar, showing the start picker for today, or today's unfinished Workout Session (a pending set, or nothing done; a session with only its Cardio done counts as finished) with its progress and `Continuar o treino`, this week's sessions and the active Workout Plan.
 
 **Settings** (Definições):
 The user's choices, in a Store of their own: the Rest length of each Role, 0:15 to 10:00 in 15 s steps, and whether a Rest beeps (Som, on by default).

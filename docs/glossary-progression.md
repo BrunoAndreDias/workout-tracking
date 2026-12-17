@@ -12,6 +12,7 @@ _Avoid_: Effort target, RPE
 
 **Suggested Target** (alvo sugerido):
 The kg and reps a Workout Session started from a day fills into each set of an Exercise, by double progression from the done sets of the latest earlier session that has any, at its last set's load.
+The start picker previews it for each Planned Exercise of the selected day before the session starts, from the same function, so the preview and the started session never disagree.
 Each such set's RIR is its resolved one, its own or else its Exercise RIR ([ADR-0062](adr/0062-an-exercise-rir-counts-as-logged.md)).
 It is read against the RIR Target it aimed at (a session that kept none, from before RIR Targets, against its Role's, never a light one): inside it, or no resolved RIR, gives one more rep; above it (easy) two more; below it but short of failure the same reps; failure (RIR 0) below it one fewer, all at the same load.
 For Isolamento, RIR 0 is inside its normal target, so a set to failure gives one more rep.
@@ -29,6 +30,12 @@ The card shows only the saved reason, so it never changes when the plan or an ea
 The reason names the hardest set's resolved RIR (none when it has none), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
 Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "Semana leve: alvo RIR 4." into a Light Week, "Volta ao alvo RIR 2." out of one, and "Novo alvo: RIR 2." for any other, such as an older session's single RIR, which was never light.
 Pain above 5 in the latest session holds the load: see Dor.
+
+**Start picker** (Começar um treino):
+The one component, on Início's Hoje card and Treino → Registo on a date with no session or through "Outro treino neste dia", that starts a Workout Session.
+Every day of the current block is an equal button saying when its place was last trained (`hoje`, `ontem`, `há N dias`, `ainda não`), the selected day is Block State's, and under them come a preview of that day, `Começar <day>` and `Treino livre`.
+The preview shows each Planned Exercise's sets and its Suggested Target, worked out by the same function the started session uses, Light Weeks included, and the change since the last done set.
+_Avoid_: Next day, rotation
 
 **Dor** (pain score):
 How much an Exercise hurt in one Workout Session, a whole number from 0 to 10, one per Exercise per session, logged with the round "Dor" button beside the RIR one on the session card.
@@ -54,7 +61,7 @@ A training week of a Training Block that deloads: every Role's RIR Target moves 
 The plan, the muscle sets and the session's "Plano 3 × 8–12" line keep the full count.
 Which weeks were light is worked out from the plan, never stored ([ADR-0064](adr/0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)).
 Only a Stall reads a past week's lightness from its sessions instead: a session started in a Light Week keeps `light` on each target it fills ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
-The week before one, including when it is the next block's first week, Treino → Registo's block line reads "Bloco A · semana 5 de 12 · próxima semana leve" and Início reads "Semana 5 de 12 · próxima semana leve" under "Próximo: …".
+The week before one, including when it is the next block's first week, Treino → Registo's block line reads "Bloco A · semana 5 de 12 · próxima semana leve" and Início's Hoje card reads the same line.
 During one they read "Bloco A · semana 6 de 12 · semana leve" and "Semana leve".
 _Avoid_: Deload block, light block (a whole block is light only when its rhythm is every week)
 

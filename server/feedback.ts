@@ -9,7 +9,7 @@ import type { Endpoint } from './json.ts'
 
 export type RunCommand = (command: string, args: readonly string[]) => Promise<string>
 
-export type GithubApi = { readonly token: string; readonly repo: string }
+type GithubApi = { readonly token: string; readonly repo: string }
 
 export type FeedbackDeps = { readonly enabled: boolean; readonly run: RunCommand; readonly github?: GithubApi }
 

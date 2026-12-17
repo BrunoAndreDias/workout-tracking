@@ -5,6 +5,7 @@ import { recentSessions } from '../domain/sessions.ts'
 import type { AfterEffect, WorkoutSession } from '../domain/workouts.ts'
 import { AfterEffects } from './AfterEffects.tsx'
 import { formatDaysAgo, formatEndFeel, sessionTitle } from './format.ts'
+import { DeleteSessionButton } from './DeleteSessionButton.tsx'
 import { BODY_FEEL, noteOf, setCount } from './texts.ts'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useWorkouts } from './workoutStoreContext.ts'
@@ -46,13 +47,16 @@ function Recent({ session, title, date, nameOf }: RecentProps) {
   const feel = formatEndFeel(session)
   return (
     <div className="recent-session" role="group" aria-label={`${title}, ${ago}`}>
-      <h3 className="recent-head">
-        <span className="lift-name">{title}</span>
-        <span className="recent-meta">
-          {ago}
-          {feel !== null && ` · ${feel}`}
-        </span>
-      </h3>
+      <div className="recent-top">
+        <h3 className="recent-head">
+          <span className="lift-name">{title}</span>
+          <span className="recent-meta">
+            {ago}
+            {feel !== null && ` · ${feel}`}
+          </span>
+        </h3>
+        <DeleteSessionButton sessionId={session.id} title={title} />
+      </div>
       <span className="rating-label" aria-hidden="true">{BODY_FEEL}</span>
       <TimedNoteField id={null} note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />
       {session.exercises.map((e) => (

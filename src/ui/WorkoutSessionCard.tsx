@@ -16,7 +16,8 @@ import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { DialButton } from './DialButton.tsx'
 import type { DialItem } from './DialButton.tsx'
-import { confirmRemoval, removeExerciseQuestion, removeSessionQuestion, removeSetQuestion } from './removals.ts'
+import { DeleteSessionButton } from './DeleteSessionButton.tsx'
+import { confirmRemoval, removeExerciseQuestion, removeSetQuestion } from './removals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -34,7 +35,6 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const [folds, setFolds] = useState<CardFolds>(NO_FOLDS)
-  const readOnly = useReadOnly()
   const nameOf = knownNames(exercises)
   const { rows, tally } = describeSession(session, plans, light, nameOf)
   const { done, total, cardioMinutes, muscles } = tally
@@ -43,16 +43,7 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
     <section id={`session-${sessionId}`} className="card session" aria-label={title}>
       <header className="session-head">
         <h2 className="session-title">{title}</h2>
-        <button
-          type="button"
-          className="link-btn danger"
-          disabled={readOnly}
-          onClick={() => {
-            if (confirmRemoval(removeSessionQuestion(title))) dispatch({ type: 'deleteSession', sessionId })
-          }}
-        >
-          Eliminar treino
-        </button>
+        <DeleteSessionButton sessionId={sessionId} title={title} />
       </header>
 
       {rows.map((row) =>

@@ -3,7 +3,7 @@ import { addDays } from '../../../domain/dates.ts'
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
 import { block, cycle, date, done, exerciseRun, ids, planned, REMO, session, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { ExerciseRun, LoggedSet, Role, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
-import { blockState } from '../index.ts'
+import { blockState, painStates } from '../index.ts'
 import type { RunState } from '../index.ts'
 
 const FIRST = date('2026-06-01')
@@ -121,7 +121,7 @@ describe('reviewing an Exercise when it stalls', () => {
     const sessions = weekly(REMO, weeks).map((s, i) => (i < weeks.length - 2 ? s : { ...s, exercises: s.exercises.map((e) => (e.exerciseId === REMO ? { ...e, pain: 7 } : e)) }))
     const state = blockState(planWith(exerciseRun(REMO, 12, FIRST), 'main', weeks.length), sessions, mondayAfter(weeks.length))
     expect(due(state.runs[0])).toEqual({ kind: 'stalled', weeks: 5 })
-    expect(state.pains.map((p) => [p.exerciseId, p.review !== null])).toEqual([[REMO, true]])
+    expect(painStates(state.block, sessions, mondayAfter(weeks.length)).map((p) => [p.exerciseId, p.review !== null])).toEqual([[REMO, true]])
   })
 
   it('after Manter a stall is listed again only once 4 scored weeks since that day bring no new best, and the length counts again from that day', () => {

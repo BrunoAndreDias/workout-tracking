@@ -1,7 +1,6 @@
 import type { IsoDate } from '../../domain/types.ts'
 import type { WorkoutPlan, WorkoutSession } from '../../domain/workouts.ts'
 import { nextDay } from './lib/nextDay.ts'
-import { painStates } from './lib/pain.ts'
 import { exerciseRuns } from './lib/runs.ts'
 import { isLightWeek, isNextWeekLight } from './lib/lightWeeks.ts'
 import { blockPosition, plannedBlock } from './lib/position.ts'
@@ -9,7 +8,9 @@ import type { BlockState } from './lib/state.ts'
 import { trainingWeeks } from './lib/trainingWeeks.ts'
 
 export { lightWeeksOf, startingSets } from './lib/lightWeeks.ts'
-export type { BlockChange, BlockState, DueRun, PainState, RunReview, RunState } from './lib/state.ts'
+export { painStates } from './lib/pain.ts'
+export type { PainState } from './lib/pain.ts'
+export type { BlockChange, BlockState, DueRun, RunReview, RunState } from './lib/state.ts'
 
 export function blockState(plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): BlockState {
   const trained = trainingWeeks(sessions, date)
@@ -22,6 +23,5 @@ export function blockState(plan: WorkoutPlan, sessions: readonly WorkoutSession[
     nextLight: isNextWeekLight(plan, position),
     nextDay: nextDay(plan, block, sessions, date),
     runs: exerciseRuns(block, sessions, trained, position.kind === 'inBlock' ? position.week : 1),
-    pains: painStates(block, sessions, date),
   }
 }

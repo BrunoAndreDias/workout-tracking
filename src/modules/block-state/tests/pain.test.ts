@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { block, cycle, date, done, ids, pending, planned, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { LoggedSet, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
-import { blockState } from '../index.ts'
+import { painStates } from '../index.ts'
 
 const UPPER = ids.day('u1')
 const LOWER = ids.day('u2')
@@ -16,7 +16,7 @@ const plan = cycle('2026-10-05', [
 type Logged = Partial<Pick<SessionExercise, 'pain' | 'lowerLoad'>> & { readonly sets?: readonly LoggedSet[] }
 
 const on = (id: string, day: string, exercise: Logged, exerciseId = SUPINO): WorkoutSession => session(id, day, [{ exerciseId, sets: [done(8, 60)], ...exercise }])
-const pains = (sessions: WorkoutSession[], day = '2026-10-20') => blockState(plan, sessions, date(day)).pains
+const pains = (sessions: WorkoutSession[], today = '2026-10-20') => painStates(plan.blocks[0], sessions, date(today))
 
 describe('pain on the Exercises of the current block', () => {
   it('flags an Exercise whose latest session has pain above 5, with no review after one session', () => {
@@ -48,6 +48,12 @@ describe('pain on the Exercises of the current block', () => {
   it('offers no lower load for a bodyweight Exercise', () => {
     const body = (id: string, day: string) => on(id, day, { sets: [done(8, null)], pain: 7 })
     expect(pains([body('s1', '2026-10-13'), body('s2', '2026-10-15')])[0]?.review?.canLower).toBe(false)
+  })
+
+  it('is judged as of today, so a later low score clears the review whatever earlier date is viewed', () => {
+    const sessions = [on('mon', '2026-10-12', { pain: 7 }), on('tue', '2026-10-13', { pain: 7 }), on('fri', '2026-10-16', { pain: 2 })]
+    expect(pains(sessions, '2026-10-17')).toEqual([])
+    expect(pains(sessions, '2026-10-14')[0]?.review?.sessionId).toBe(ids.session('tue'))
   })
 
   it('leaves out an Exercise the block does not plan, which still gets the hold', () => {

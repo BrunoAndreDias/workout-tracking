@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { SwapOrder } from '../domain/exerciseCatalog.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import type { ExerciseId, IsoDate, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import { daysOf } from '../domain/splits.ts'
 import type { WorkoutBlock } from '../domain/workouts.ts'
-import type { DueRun, PainState } from '../modules/block-state/index.ts'
+import { painStates } from '../modules/block-state/index.ts'
+import type { DueRun } from '../modules/block-state/index.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { PRINCIPAL_STALLED, reviewText, swapOf } from './texts.ts'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -15,7 +16,6 @@ interface Props {
   planId: WorkoutPlanId
   block: WorkoutBlock
   due: readonly DueRun[]
-  pains: readonly PainState[]
   today: IsoDate
 }
 
@@ -25,10 +25,11 @@ interface Swapping {
   readonly order: SwapOrder
 }
 
-export function ExerciseRunsNotice({ planId, block, due, pains, today }: Props) {
-  const { state: { exercises }, dispatch } = useWorkouts()
+export function ExerciseRunsNotice({ planId, block, due, today }: Props) {
+  const { state: { exercises, sessions }, dispatch } = useWorkouts()
   const [swapping, setSwapping] = useState<Swapping | null>(null)
   const readOnly = useReadOnly()
+  const pains = useMemo(() => painStates(block, sessions, today), [block, sessions, today])
   const painRows = pains.flatMap(({ exerciseId, review }) => (review ? [{ exerciseId, ...review }] : []))
   if (due.length === 0 && painRows.length === 0) return null
   const nameOf = knownNames(exercises)

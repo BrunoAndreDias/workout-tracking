@@ -3,7 +3,7 @@ import { isWorkoutBlockId, newId } from '../domain/ids.ts'
 import { blocksOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId, WorkoutPlanId } from '../domain/types.ts'
 import type { WorkoutAction } from '../modules/page-data/pageData.ts'
-import { blockState } from '../modules/block-state/index.ts'
+import { blockState, painStates } from '../modules/block-state/index.ts'
 import { BlockEditor } from './BlockEditor.tsx'
 import { splitDayNames } from './format.ts'
 import { confirmRemoval, removePlanQuestion } from './removals.ts'
@@ -34,7 +34,8 @@ export function WorkoutPlanEditor({ today }: Props) {
   if (!plan) return <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={null} />
 
   const planId = plan.id
-  const { block: current, position, runs, pains } = blockState(plan, state.sessions, today)
+  const { block: current, position, runs } = blockState(plan, state.sessions, today)
+  const pains = painStates(current, state.sessions, today)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const dayIndex = selectedDay?.planId === planId ? selectedDay.index : 0

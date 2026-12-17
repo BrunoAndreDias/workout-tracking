@@ -32,7 +32,7 @@ describe('chartRows: Exercises', () => {
 
 describe('chartRows: stored documents', () => {
   it('gives empty rows when nothing is stored yet', () => {
-    expect(chartRows({ exercises: null, workoutPlans: null, workoutSessions: null }, date('2026-10-21'))).toEqual({ sets: [], muscles: [], sessions: [], planned: [], exercises: [] })
+    expect(chartRows({ exercises: null, workoutPlans: null, workoutSessions: null }, date('2026-10-21'))).toEqual({ sets: [], muscles: [], pains: [], sessions: [], planned: [], exercises: [] })
   })
 
   it('reads empty stored text as an absent store, as Treino does', () => {

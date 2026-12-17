@@ -26,6 +26,18 @@ describe('chartRows: one row per done Logged Set', () => {
     expect(sets.map((s) => [s.rir, s.oneRepMax])).toEqual([[1, 120], [0, 100 * (1 + 5 / 30)]])
   })
 
+  it('writes one pain row per session Exercise with a score, 0 and no done set included, never one per set', () => {
+    const { pains, sets } = rowsOf([
+      session('s1', '2026-10-06', [{ exerciseId: BENCH, sets: [done(5, 100), done(5, 100)], pain: 6 }, { exerciseId: PULL, sets: [done(10, null)] }]),
+      session('s2', '2026-10-12', [{ exerciseId: BENCH, sets: [pending(5, 100)], pain: 0 }]),
+    ])
+    expect(sets).toHaveLength(3)
+    expect(pains).toEqual([
+      { sessionId: 's1', date: '2026-10-06', week: '2026-10-05', exerciseId: BENCH, exercise: 'Flat Barbell Bench Press', pain: 6 },
+      { sessionId: 's2', date: '2026-10-12', week: '2026-10-12', exerciseId: BENCH, exercise: 'Flat Barbell Bench Press', pain: 0 },
+    ])
+  })
+
   it('gives a bodyweight set no kg and no 1RM', () => {
     const { sets } = rowsOf([session('s1', '2026-10-06', [{ exerciseId: PULL, sets: [done(10, null, 2)] }])])
     expect(sets).toEqual([expect.objectContaining({ kg: null, reps: 10, oneRepMax: null })])

@@ -71,6 +71,16 @@ assert(await today.getByRole('heading').textContent() === 'Outro treino' && awai
 assert((await dayPicks(page))[0] === 'Upper hoje' && await todayStart.textContent() === 'Começar Lower', 'with Upper trained today and Lower, longest without a session, selected')
 await page.screenshot({ path: `${SHOTS}/home-logged.png`, fullPage: true })
 
+const inView = (name) => page.getByRole('region', { name, exact: true }).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && r.bottom > 0 })
+await todayStart.click()
+await page.getByRole('region', { name: 'Lower', exact: true }).waitFor()
+assert(await inView('Lower') && await page.evaluate(() => scrollY) > 0, 'a second session started from Início under Outro treino opens Registo with it in view, not the finished Upper card first')
+await goHome()
+await carryOn.click()
+await page.getByRole('region', { name: 'Lower', exact: true }).waitFor()
+assert(await inView('Lower'), 'Continuar o treino brings the second session of the day into view')
+await goHome()
+
 const { workoutPlans, exercises } = await readStored(page)
 const plan = workoutPlans.plans[0]
 const [upper] = plan.blocks[0].days

@@ -1,6 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
-import type { IsoDate } from '../domain/types.ts'
+import type { IsoDate, WorkoutSessionId } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
 import { knownNames } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
@@ -30,6 +30,8 @@ interface Props {
   restRecord: RestRecord
   tab: WorkoutTab
   onTab: (tab: WorkoutTab) => void
+  reveal: WorkoutSessionId | null
+  onRevealed: () => void
 }
 
 function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
@@ -51,7 +53,7 @@ const TABS = [
 
 export type WorkoutTab = (typeof TABS)[number]['id']
 
-export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Props) {
+export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, reveal, onRevealed }: Props) {
   const { state, dispatch } = useWorkouts()
   const titleId = useId()
   const [adding, setAdding] = useState(false)
@@ -70,6 +72,14 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab }: Pro
     dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId: day?.id ?? null })
     setAdding(false)
   }
+
+  useEffect(() => {
+    if (reveal === null || tab !== 'log') return
+    const card = document.getElementById(`session-${reveal}`)
+    if (!card) return
+    card.scrollIntoView({ block: 'start' })
+    onRevealed()
+  }, [reveal, tab, date, state.sessions, onRevealed])
 
   const view = () => {
     switch (tab) {

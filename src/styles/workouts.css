@@ -220,3 +220,4 @@
 .add-choice-options { display: inline-flex; gap: 8px; }
 .planned-cardio > .icon-btn { grid-column: -2; }
 .cardio-row { display: flex; align-items: center; gap: 12px; margin-left: 26px; }
+.session { scroll-margin-top: 72px; }

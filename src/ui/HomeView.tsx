@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
 import { decimalText } from '../domain/numbers.ts'
-import type { IsoDate } from '../domain/types.ts'
+import type { IsoDate, WorkoutSessionId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutDay } from '../domain/workouts.ts'
 import { homeFigures } from '../modules/home/index.ts'
@@ -14,7 +14,7 @@ import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   today: IsoDate
-  onOpenLog: () => void
+  onOpenLog: (sessionId: WorkoutSessionId) => void
   onOpenPlan: () => void
 }
 
@@ -32,8 +32,9 @@ export function HomeView({ today, onOpenLog, onOpenPlan }: Props) {
   const figures = homeFigures(state, today)
   const now = figures.today
   const start = (day: WorkoutDay | null) => {
-    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date: today, dayId: day?.id ?? null })
-    onOpenLog()
+    const sessionId = newId(isWorkoutSessionId)
+    dispatch({ type: 'startSession', sessionId, date: today, dayId: day?.id ?? null })
+    onOpenLog(sessionId)
   }
   return (
     <>
@@ -46,7 +47,7 @@ export function HomeView({ today, onOpenLog, onOpenPlan }: Props) {
             <p className="muted">{formatSetsDone(now.done, now.total)}</p>
             <progress className="home-progress" max={Math.max(now.total, 1)} value={now.done} aria-label="Séries feitas" />
             {now.next && <p>{nextLine(now.next, knownNames(state.exercises))}</p>}
-            <button type="button" className="primary" onClick={onOpenLog}>
+            <button type="button" className="primary" onClick={() => onOpenLog(now.session.id)}>
               Continuar o treino
             </button>
           </>

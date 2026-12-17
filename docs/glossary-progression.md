@@ -42,6 +42,7 @@ The plan's row of the Exercise reads "Dor" while its latest session has pain abo
 When its last two sessions both have pain above 5, Treino → Registo lists it at once under "Exercícios a rever" as "Dor em 2 treinos seguidos", mid-block and Principal included, for an Exercise planned in the current block ([ADR-0068](adr/0068-pain-reviews-an-exercise-mid-block.md)).
 The row offers "Trocar", the swap of an Exercise Run, and, for an Exercise with a load, "Baixar carga", which marks the latest session so the next Suggested Target comes down one load step with its reps worked out again.
 The row goes after either, or once a later session logs 5 or less, or no score.
+It is judged as of today, also on the start card of a past date.
 Its "Trocar" lists "Mesmo movimento" first, as a swap on the plan does, not "Outro ângulo".
 An Exercise that is also stalled or past its length gets both rows, each with its own actions, so the stall row keeps "Manter" and, for a Principal, no "Trocar".
 Weeks held by pain count as Scored Weeks like any other, so a held load can bring a Stall.
@@ -75,7 +76,7 @@ An Exercise with any done set without load in the run is scored by load first, b
 **Stall** (Estagnado):
 An Exercise Run stalls when none of its last 4 Scored Weeks, the stall window, beats the best Scored Week before them; any rise counts as progress.
 A run needs 5 Scored Weeks to be judged; with fewer it stays.
-It is judged at a block change, on the weeks before the current block's first week only, so what Treino → Registo lists under "Exercícios a rever" holds for the whole block ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
+It is judged at a block change, on the weeks before the current block's first week only, so its rows under "Exercícios a rever" in Treino → Registo hold for the whole block, unlike a pain row (see Dor) ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
 A stalled run of the active plan's current block is listed as "<exercise> · Estagnado há N semanas", N being the Scored Weeks since the best one, with "Trocar" and "Manter"; the plan's row reads "Rever: estagnado há N semanas".
 A run that does not stall is listed once it reaches its length, its Exercise Run, at a block change, as "<exercise> · Há N semanas" with N the weeks done ("Rever: há N semanas"); one that reaches it mid-block reads "exercício na semana N · troca no próximo bloco" until then.
 A run both stalled and past its length reads "Estagnado".

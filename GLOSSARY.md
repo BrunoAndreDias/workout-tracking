@@ -82,7 +82,8 @@ The weeks count as a Training Block's do, calendar weeks holding a Workout Sessi
 A copied block carries its runs on.
 An Exercise on several days of a block is one run with one length: changing its weeks on one day changes them on every day of the block, and every day shows the same "exercício na semana N de M".
 Adding or swapping an Exercise into a day of a block where it is already planned joins that run, its length and its weeks done; only an Exercise new to the block starts a run.
-**RIR Target**, **Suggested Target**, **Dor**, **Light Week**, **Light Week Rhythm**, **Stall**, **Scored Week** and **Manter**: see [docs/glossary-progression.md](docs/glossary-progression.md), the terms for the effort a set aims at, the kg × reps a session suggests from the last one, the pain that holds it, the weeks that deload, and when an Exercise comes up for review.
+At a block change a run comes up under "Exercícios a rever" when its Exercise stalls, or else when it reaches its length: see Stall, Scored Week and "Manter" in [docs/glossary-progression.md](docs/glossary-progression.md).
+Pain above 5 in two sessions in a row is the one review mid-block: see **Dor** there.
 _Avoid_: Rotation, expiry
 
 **Estimated 1RM** (1RM estimado):

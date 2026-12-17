@@ -76,6 +76,8 @@ describe('the sessions on a page', () => {
     page.changeWorkouts({ type: 'setSetKg', sessionId: EARLIER, exerciseId: BENCH, index: 0, kg: 100 })
     page.changeWorkouts({ type: 'setSetRir', sessionId: EARLIER, exerciseId: BENCH, index: 0, rir: 4 })
     page.changeWorkouts({ type: 'setExerciseRir', sessionId: EARLIER, exerciseId: BENCH, rir: 0 })
+    page.changeWorkouts({ type: 'setExercisePain', sessionId: EARLIER, exerciseId: BENCH, pain: 8 })
+    page.changeWorkouts({ type: 'lowerLoadAfterPain', sessionId: EARLIER, exerciseId: BENCH })
     page.changeWorkouts({ type: 'setPlannedExercise', ...day, planned: { ...UPPER.exercises[0], reps: { min: 3, max: 5 } } })
     page.changeWorkouts({ type: 'addPlannedCardio', ...day })
     page.changeWorkouts({ type: 'setPlannedCardio', ...day, minutes: 50 })
@@ -83,6 +85,16 @@ describe('the sessions on a page', () => {
     expect(sessionOf(page, NEW)).toBe(logged)
     expect(logged?.exercises[0]).toMatchObject({ target: { kg: 60, reps: 8, rir: 2 }, reason: REASON })
     expect(logged?.cardio?.minutes).toBe(40)
+  })
+
+  it('a pain score given to an earlier session changes the next session started, not one already started', async () => {
+    const { page } = await startedPage()
+    const started = sessionOf(page, NEW)
+    page.changeWorkouts({ type: 'setExercisePain', sessionId: EARLIER, exerciseId: BENCH, pain: 7 })
+    page.changeWorkouts({ type: 'lowerLoadAfterPain', sessionId: EARLIER, exerciseId: BENCH })
+    page.changeWorkouts({ type: 'startSession', sessionId: ids.session('s-next'), date: date('2026-10-07'), dayId: UPPER.id })
+    expect(sessionOf(page, NEW)).toBe(started)
+    expect(sessionOf(page, ids.session('s-next'))?.exercises[0].target?.kg).toBe(57.5)
   })
 })
 

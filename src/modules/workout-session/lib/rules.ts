@@ -6,6 +6,8 @@ export const SESSION_RULES = {
   kg: 'kg are 0 to 9999, or none',
   reps: 'reps are whole, 0 to 9999, or none',
   rir: 'RIR is whole, 0 to 10',
+  pain: 'a pain score is whole, 0 to 10',
+  lowerLoad: 'a lower-load mark is true, on an Exercise with pain above 5',
   doneSet: 'a done set has reps',
   cardio: 'the session has a Cardio',
   cardioMinutes: 'logged Cardio minutes are whole, 0 to 9999, or none',

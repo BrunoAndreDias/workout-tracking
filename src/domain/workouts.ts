@@ -129,6 +129,8 @@ export interface SessionExercise {
   readonly planned?: PlannedAtStart
   readonly note?: TimedNote
   readonly rir?: number
+  readonly pain?: number
+  readonly lowerLoad?: true
 }
 
 export const resolvedRir = (set: LoggedSet, exercise: SessionExercise): number | null => set.rir ?? exercise.rir ?? null
@@ -176,6 +178,8 @@ export interface WorkoutState extends WorkoutPlanState {
 export const EMPTY_SET: PendingSet = { done: false, reps: null, kg: null, rir: null }
 
 const MAX_RIR = 10
+const MAX_PAIN = 10
+const PAIN_LIMIT = 5
 export const MAX_BLOCK_WEEKS = 52
 
 export function parseRepRange(text: string): RepRange | null {
@@ -220,6 +224,10 @@ export const isKg = (v: unknown): v is number => typeof v === 'number' && Number
 export const isReps = (v: unknown): v is number => isWhole(v, 0, MAX_TYPED)
 
 export const isRir = (v: unknown): v is number => isWhole(v, 0, MAX_RIR)
+
+export const isPain = (v: unknown): v is number => isWhole(v, 0, MAX_PAIN)
+
+export const isPainful = (pain: number | null | undefined): pain is number => pain !== null && pain !== undefined && pain > PAIN_LIMIT
 
 export const isSetCount = (v: unknown): v is number => isWhole(v, 1, MAX_TYPED)
 

@@ -1,5 +1,6 @@
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
-import { lastTwoDone } from '../../../domain/sessions.ts'
+import { lastTwoDone, lastTwoPain } from '../../../domain/sessions.ts'
+import { isPainful } from '../../../domain/workouts.ts'
 import type { RepRange, RirTarget, WorkoutSession } from '../../../domain/workouts.ts'
 import { progress } from './progression.ts'
 import { withLight } from './rir.ts'
@@ -9,5 +10,7 @@ export function suggest(history: readonly WorkoutSession[], exerciseId: Exercise
   if (!last) return null
   const normal = withLight(next, false)
   const logged = (done: typeof last) => ({ sets: done.sets, aimed: done.aimed ?? normal })
-  return progress({ last: logged(last), before: before ? logged(before) : null, next, range })
+  const [latest] = lastTwoPain(history, exerciseId, date)
+  const pain = latest && isPainful(latest.pain) ? { score: latest.pain, lowerLoad: latest.lowerLoad } : null
+  return progress({ last: logged(last), before: before ? logged(before) : null, next, range, pain })
 }

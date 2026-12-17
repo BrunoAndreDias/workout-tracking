@@ -1,7 +1,7 @@
 import { addDays } from './dates.ts'
-import type { ExerciseId, IsoDate } from './types.ts'
+import type { ExerciseId, IsoDate, WorkoutSessionId } from './types.ts'
 import { aimedAt, isDone, resolvedRir } from './workouts.ts'
-import type { DoneSet, RirTarget, WorkoutSession } from './workouts.ts'
+import type { DoneSet, RirTarget, SessionExercise, WorkoutSession } from './workouts.ts'
 
 interface DoneExercise {
   readonly sets: DoneSet[]
@@ -16,18 +16,22 @@ function doneIn(session: WorkoutSession, exerciseId: ExerciseId): DoneExercise |
   return sets.length === 0 ? null : { sets, aimed: exercise.target ? aimedAt(exercise.target) : null }
 }
 
-const hasDone = (session: WorkoutSession, exerciseId: ExerciseId): boolean => session.exercises.some((e) => e.exerciseId === exerciseId && e.sets.some(isDone))
+const hasDone = (exercise: SessionExercise): boolean => exercise.sets.some(isDone)
 
-function latestWithDone(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): readonly [WorkoutSession | null, WorkoutSession | null] {
+const hasDoneOrPain = (exercise: SessionExercise): boolean => exercise.pain !== undefined || hasDone(exercise)
+
+function latestTwo(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate, counts: (exercise: SessionExercise) => boolean): readonly [WorkoutSession | null, WorkoutSession | null] {
   let last: WorkoutSession | null = null
   let before: WorkoutSession | null = null
   for (const session of sessions) {
-    if (session.date > date || (before !== null && session.date < before.date) || !hasDone(session, exerciseId)) continue
+    if (session.date > date || (before !== null && session.date < before.date) || !session.exercises.some((e) => e.exerciseId === exerciseId && counts(e))) continue
     if (last === null || session.date >= last.date) [last, before] = [session, last]
     else before = session
   }
   return [last, before]
 }
+
+const latestWithDone = (sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate) => latestTwo(sessions, exerciseId, date, hasDone)
 
 export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): DoneExercise | null {
   const [last] = latestWithDone(sessions, exerciseId, date)
@@ -37,6 +41,22 @@ export function lastDoneSets(sessions: readonly WorkoutSession[], exerciseId: Ex
 export function lastTwoDone(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): readonly [DoneExercise | null, DoneExercise | null] {
   const [last, before] = latestWithDone(sessions, exerciseId, date)
   return [last && doneIn(last, exerciseId), before && doneIn(before, exerciseId)]
+}
+
+interface PainLogged {
+  readonly sessionId: WorkoutSessionId
+  readonly pain: number | null
+  readonly lowerLoad: boolean
+}
+
+function painIn(session: WorkoutSession, exerciseId: ExerciseId): PainLogged | null {
+  const exercise = session.exercises.find((e) => e.exerciseId === exerciseId)
+  return exercise ? { sessionId: session.id, pain: exercise.pain ?? null, lowerLoad: exercise.lowerLoad === true } : null
+}
+
+export function lastTwoPain(sessions: readonly WorkoutSession[], exerciseId: ExerciseId, date: IsoDate): readonly [PainLogged | null, PainLogged | null] {
+  const [last, before] = latestTwo(sessions, exerciseId, date, hasDoneOrPain)
+  return [last && painIn(last, exerciseId), before && painIn(before, exerciseId)]
 }
 
 export const sessionsOn = (sessions: readonly WorkoutSession[], date: IsoDate): WorkoutSession[] => sessions.filter((s) => s.date === date)

@@ -5,8 +5,7 @@ import { recentSessions } from '../domain/sessions.ts'
 import type { AfterEffect, WorkoutSession } from '../domain/workouts.ts'
 import { AfterEffects } from './AfterEffects.tsx'
 import { formatDaysAgo, formatEndFeel, sessionTitle } from './format.ts'
-import { confirmRemoval, removeSessionQuestion } from './removals.ts'
-import { useReadOnly } from './readOnlyContext.ts'
+import { DeleteSessionButton } from './DeleteSessionButton.tsx'
 import { BODY_FEEL, noteOf, setCount } from './texts.ts'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useWorkouts } from './workoutStoreContext.ts'
@@ -40,7 +39,6 @@ interface RecentProps {
 
 function Recent({ session, title, date, nameOf }: RecentProps) {
   const { dispatch } = useWorkouts()
-  const readOnly = useReadOnly()
   const forDate = new Map((session.after ?? []).filter((a) => a.date === date).map((a) => [a.exerciseId, a]))
   const earlier = (session.after ?? []).filter((a) => a.date !== date)
   const edit = (exerciseId: ExerciseId | null) => (text: string, now: LocalDateTime) =>
@@ -57,16 +55,7 @@ function Recent({ session, title, date, nameOf }: RecentProps) {
             {feel !== null && ` · ${feel}`}
           </span>
         </h3>
-        <button
-          type="button"
-          className="link-btn danger"
-          disabled={readOnly}
-          onClick={() => {
-            if (confirmRemoval(removeSessionQuestion(title))) dispatch({ type: 'deleteSession', sessionId: session.id })
-          }}
-        >
-          Eliminar treino
-        </button>
+        <DeleteSessionButton sessionId={session.id} title={title} />
       </div>
       <span className="rating-label" aria-hidden="true">{BODY_FEEL}</span>
       <TimedNoteField id={null} note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />

@@ -42,18 +42,15 @@ runs:
         commit="$(git rev-parse "refs/agent/handed-over^{commit}")"
         git merge-base --is-ancestor "$BASE" "$commit" || fail "The agent's commits do not build on \`${BASE}\`."
         main="refs/remotes/origin/main"
-        blob() { git rev-parse -q --verify "$1:$2" 2> /dev/null || echo none; }
         changed=()
-        while IFS= read -r file; do
-          [ -n "$file" ] || continue
-          now="$(blob "$commit" "$file")"
-          [ "$now" = "$(blob "$BASE" "$file")" ] || [ "$now" = "$(blob "$main" "$file")" ] || changed+=("$file")
-        done < <({ git ls-tree -r --name-only "$commit" -- .github; git ls-tree -r --name-only "$BASE" -- .github; git ls-tree -r --name-only "$main" -- .github; } | sort -u)
+        while IFS= read -r -d '' file; do
+          git --literal-pathspecs diff-tree --quiet -r --no-renames "$main" "$commit" -- "$file" || changed+=("$file")
+        done < <(git diff-tree -r -z --no-renames --name-only "$BASE" "$commit" -- .github)
         if [ "${#changed[@]}" -gt 0 ]; then
           files="$(printf '`%s`, ' "${changed[@]}")"
           files="${files%, }"
-          if [ -z "$(git log --no-merges --format=%H "$commit" --not "$BASE" "$main" -- "${changed[@]}")" ]; then
-            fail "Merging \`main\` into this branch changes ${files} under \`.github/\`, so it is neither the branch's copy nor \`main\`'s. Merge \`main\` in by hand."
+          if [ -z "$(git --literal-pathspecs log --no-merges --format=%H "$commit" --not "$BASE" "$main" -- "${changed[@]}")" ]; then
+            fail "A merge commit leaves ${files} under \`.github/\` different from both the branch's and \`main\`'s copy. Merge by hand."
           fi
           fail "The agent's commits change ${files} under \`.github/\`. The factory never pushes a change there, because a workflow on a pushed branch runs with the repository's secrets, so a person makes it."
         fi

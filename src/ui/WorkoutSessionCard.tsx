@@ -15,11 +15,11 @@ import { formatPlanned, formatSetsDone } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { RirDialButton } from './RirDial.tsx'
-import { confirmRemoval, removeExerciseQuestion, removeSetQuestion } from './removals.ts'
+import { confirmRemoval, removeExerciseQuestion, removeSessionQuestion, removeSetQuestion } from './removals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
-import { CARDIO, END_FEEL, EXERCISE, noteOf, quoted, setCount } from './texts.ts'
+import { CARDIO, END_FEEL, EXERCISE, noteOf, setCount } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -47,7 +47,7 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
           className="link-btn danger"
           disabled={readOnly}
           onClick={() => {
-            if (window.confirm(`Eliminar o treino ${quoted(title)}?`)) dispatch({ type: 'deleteSession', sessionId })
+            if (confirmRemoval(removeSessionQuestion(title))) dispatch({ type: 'deleteSession', sessionId })
           }}
         >
           Eliminar treino

@@ -6,7 +6,8 @@ import type { WorkoutAction } from '../modules/page-data/pageData.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import { BlockEditor } from './BlockEditor.tsx'
 import { splitDayNames } from './format.ts'
-import { plural, quoted, SESSIONS_STAY, START_HERE } from './texts.ts'
+import { confirmRemoval, removePlanQuestion } from './removals.ts'
+import { plural, quoted, START_HERE } from './texts.ts'
 import { NewPlan } from './NewPlan.tsx'
 import { PlanTitle } from './PlanTitle.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -77,7 +78,7 @@ export function WorkoutPlanEditor({ today }: Props) {
               name={plan.name}
               onRename={(name) => dispatch({ type: 'renamePlan', planId, name })}
               onDelete={() => {
-                if (window.confirm(`Eliminar o plano de treino ${quoted(plan.name)}? ${SESSIONS_STAY}`)) dispatch({ type: 'deletePlan', planId })
+                if (confirmRemoval(removePlanQuestion(plan.name))) dispatch({ type: 'deletePlan', planId })
               }}
             />
             <p className="muted workout-plan-note">

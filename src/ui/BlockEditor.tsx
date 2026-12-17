@@ -11,7 +11,8 @@ import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
 import { InlineName } from './InlineName.tsx'
 import { LightWeeksField } from './LightWeeksField.tsx'
-import { SESSIONS_STAY, START_HERE } from './texts.ts'
+import { confirmRemoval, removeBlockQuestion } from './removals.ts'
+import { START_HERE } from './texts.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -59,7 +60,7 @@ export function BlockEditor({ plan, block, runs, today, dayIndex, onDayChange }:
               className="link-btn danger"
               disabled={readOnly}
               onClick={() => {
-                if (window.confirm(`Remover o ${block.name} e os seus dias? ${SESSIONS_STAY}`)) dispatch({ type: 'removeBlock', planId, blockId })
+                if (confirmRemoval(removeBlockQuestion(block.name))) dispatch({ type: 'removeBlock', planId, blockId })
               }}
             >
               Remover bloco

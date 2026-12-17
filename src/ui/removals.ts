@@ -3,7 +3,7 @@ import { kgText } from '../domain/numbers.ts'
 import type { WorkoutDayId } from '../domain/types.ts'
 import type { LoggedSet } from '../domain/workouts.ts'
 import type { RunState } from '../modules/block-state/index.ts'
-import { plural, quoted, weeksDone } from './texts.ts'
+import { plural, quoted, SESSIONS_STAY, weeksDone } from './texts.ts'
 
 const holdsData = (set: LoggedSet) => set.done || set.kg !== null || set.reps !== null || set.rir !== null
 
@@ -32,5 +32,15 @@ export function removePlannedQuestion(name: string, day: { readonly id: WorkoutD
   if (!run || run.done === 0 || run.dayIds.some((id) => id !== day.id)) return null
   return `Remover ${quoted(name)} de ${day.name}? Perdes a contagem de ${weeksDone(run.done)} até trocar.`
 }
+
+export const removeSessionQuestion = (title: string): string => `Eliminar o treino ${quoted(title)}?`
+
+export const removePlanQuestion = (name: string): string => `Eliminar o plano de treino ${quoted(name)}? ${SESSIONS_STAY}`
+
+export const removeBlockQuestion = (name: string): string => `Remover o ${quoted(name)} e os seus dias? ${SESSIONS_STAY}`
+
+export const removeGymQuestion = (name: string): string => `Remover o local ${quoted(name)}?`
+
+export const removeOwnEquipmentQuestion = (name: string): string => `Remover ${quoted(name)}? Sai dos locais e dos exercícios que o pedem.`
 
 export const confirmRemoval = (question: string | null): boolean => question === null || window.confirm(question)

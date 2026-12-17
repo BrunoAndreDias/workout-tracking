@@ -2,77 +2,98 @@ import { mondayOf } from '../../../domain/dates.ts'
 import { estimatedOneRepMax } from '../../../domain/oneRepMax.ts'
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
 import { isDone, resolvedRir } from '../../../domain/workouts.ts'
-import type { DoneSet, Role, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
+import type { Role, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
 import { aimedRir } from '../../suggested-target/rirInTarget.ts'
 
 const STALL_WINDOW = 4
 
 const LEAST_SCORED_WEEKS = STALL_WINDOW + 1
 
-interface ScoredSet {
-  readonly kg: number | null
-  readonly reps: number
-}
-
-interface WeekSets {
-  readonly light: boolean
-  readonly sets: ScoredSet[]
-}
-
 type Score = readonly [number, number]
 
+const NO_SCORE: Score = [-Infinity, -Infinity]
+
 const beats = (a: Score, b: Score): number => a[0] - b[0] || a[1] - b[1]
+
+const better = (a: Score, b: Score): Score => (beats(b, a) > 0 ? b : a)
+
+interface WeekBest {
+  readonly light: boolean
+  readonly done: boolean
+  readonly withoutLoad: boolean
+  readonly oneRepMax: Score
+  readonly bodyweight: Score
+}
+
+const EMPTY_WEEK: WeekBest = { light: false, done: false, withoutLoad: false, oneRepMax: NO_SCORE, bodyweight: NO_SCORE }
 
 interface StallInput {
   readonly since: IsoDate
   readonly kept: IsoDate | undefined
-  readonly role: Role
 }
 
-type ExerciseWeeks = (exerciseId: ExerciseId) => ReadonlyMap<IsoDate, WeekSets>
+type ExerciseWeeks = (exerciseId: ExerciseId) => ReadonlyMap<IsoDate, WeekBest>
 
-function scoredSets(exercise: SessionExercise, role: Role): ScoredSet[] {
-  const atStart = exercise.planned?.role ?? role
-  const lowEnd = aimedRir(exercise.target, atStart, false)?.min ?? 0
-  return exercise.sets.filter(isDone).map((set: DoneSet) => ({ kg: set.kg, reps: set.reps + (resolvedRir(set, exercise) ?? lowEnd) }))
+function exerciseBest(exercise: SessionExercise, role: Role): WeekBest {
+  const lowEnd = aimedRir(exercise.target, exercise.planned?.role ?? role, false)?.min ?? 0
+  let { done, withoutLoad, oneRepMax, bodyweight } = EMPTY_WEEK
+  for (const set of exercise.sets.filter(isDone)) {
+    const repsAndRir = set.reps + (resolvedRir(set, exercise) ?? lowEnd)
+    const kg = set.kg ?? 0
+    done = true
+    withoutLoad ||= kg === 0
+    oneRepMax = better(oneRepMax, [estimatedOneRepMax(kg, repsAndRir), 0])
+    bodyweight = better(bodyweight, [kg, repsAndRir])
+  }
+  return { light: exercise.target?.light === true, done, withoutLoad, oneRepMax, bodyweight }
 }
 
-export function exerciseWeeks(sessions: readonly WorkoutSession[], before: IsoDate, roleOf: (id: ExerciseId) => Role | undefined): ExerciseWeeks {
-  const byExercise = new Map<ExerciseId, Map<IsoDate, WeekSets>>()
+const bests = new WeakMap<SessionExercise, Map<Role, WeekBest>>()
+
+function cachedBest(exercise: SessionExercise, role: Role): WeekBest {
+  const byRole = bests.get(exercise) ?? new Map<Role, WeekBest>()
+  bests.set(exercise, byRole)
+  const best = byRole.get(role) ?? exerciseBest(exercise, role)
+  byRole.set(role, best)
+  return best
+}
+
+const joined = (a: WeekBest, b: WeekBest): WeekBest => ({
+  light: a.light || b.light,
+  done: a.done || b.done,
+  withoutLoad: a.withoutLoad || b.withoutLoad,
+  oneRepMax: better(a.oneRepMax, b.oneRepMax),
+  bodyweight: better(a.bodyweight, b.bodyweight),
+})
+
+export function exerciseWeeks(sessions: readonly WorkoutSession[], from: IsoDate, before: IsoDate, roleOf: (id: ExerciseId) => Role | undefined): ExerciseWeeks {
+  const byExercise = new Map<ExerciseId, Map<IsoDate, WeekBest>>()
   for (const session of sessions) {
-    if (session.date >= before) continue
+    if (session.date < from || session.date >= before) continue
     const week = mondayOf(session.date)
     for (const exercise of session.exercises) {
       const role = roleOf(exercise.exerciseId)
       if (role === undefined) continue
-      const weeks = byExercise.get(exercise.exerciseId) ?? new Map<IsoDate, WeekSets>()
+      const weeks = byExercise.get(exercise.exerciseId) ?? new Map<IsoDate, WeekBest>()
       byExercise.set(exercise.exerciseId, weeks)
-      const held = weeks.get(week) ?? { light: false, sets: [] }
-      weeks.set(week, { light: held.light || exercise.target?.light === true, sets: [...held.sets, ...scoredSets(exercise, role)] })
+      weeks.set(week, joined(weeks.get(week) ?? EMPTY_WEEK, cachedBest(exercise, role)))
     }
   }
-  const none = new Map<IsoDate, WeekSets>()
+  const none = new Map<IsoDate, WeekBest>()
   return (id) => byExercise.get(id) ?? none
 }
 
-const withoutLoad = (set: ScoredSet) => set.kg === null || set.kg === 0
-
-function weekScore(sets: readonly ScoredSet[], bodyweight: boolean): Score {
-  const scores = sets.map((s): Score => (bodyweight ? [s.kg ?? 0, s.reps] : [estimatedOneRepMax(s.kg ?? 0, s.reps), 0]))
-  return scores.reduce((best, s) => (beats(s, best) > 0 ? s : best))
-}
-
-export function stalledFor(weeks: ReadonlyMap<IsoDate, WeekSets>, run: StallInput): number | null {
+export function stalledFor(weeks: ReadonlyMap<IsoDate, WeekBest>, run: StallInput): number | null {
   const from = mondayOf(run.since)
-  const counted = [...weeks].filter(([week, w]) => week >= from && !w.light && w.sets.length > 0).sort(([a], [b]) => a.localeCompare(b))
+  const counted = [...weeks].filter(([week, w]) => week >= from && !w.light && w.done).sort(([a], [b]) => a.localeCompare(b))
   if (counted.length < LEAST_SCORED_WEEKS) return null
   if (run.kept !== undefined) {
     const kept = mondayOf(run.kept)
     if (counted.filter(([week]) => week >= kept).length < STALL_WINDOW) return null
   }
-  const bodyweight = counted.some(([, w]) => w.sets.some(withoutLoad))
-  const scores = counted.map(([, w]) => weekScore(w.sets, bodyweight))
-  const best = scores.slice(0, -STALL_WINDOW).reduce((a, b) => (beats(b, a) > 0 ? b : a))
+  const bodyweight = counted.some(([, w]) => w.withoutLoad)
+  const scores = counted.map(([, w]) => (bodyweight ? w.bodyweight : w.oneRepMax))
+  const best = scores.slice(0, -STALL_WINDOW).reduce(better)
   if (scores.slice(-STALL_WINDOW).some((s) => beats(s, best) > 0)) return null
   return scores.length - 1 - scores.findIndex((s) => beats(s, best) === 0)
 }

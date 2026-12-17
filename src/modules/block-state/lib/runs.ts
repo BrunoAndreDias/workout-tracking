@@ -16,7 +16,8 @@ function blockRoles(block: WorkoutBlock): (id: ExerciseId) => Role | undefined {
 
 export function exerciseRuns(block: WorkoutBlock, sessions: readonly WorkoutSession[], trained: TrainingWeeks, blockWeek: number): RunState[] {
   const roleOf = blockRoles(block)
-  const weeksOf = exerciseWeeks(sessions, trained.firstOfLast(blockWeek - 1), roleOf)
+  const firstRun = block.runs.reduce((first, r) => (r.since < first ? r.since : first), trained.firstOfLast(0))
+  const weeksOf = exerciseWeeks(sessions, mondayOf(firstRun), trained.firstOfLast(blockWeek - 1), roleOf)
   return block.runs.map((run) => {
     const done = trained.since(mondayOf(run.since))
     const counted = run.kept === undefined ? done : trained.since(mondayOf(run.kept))
@@ -24,7 +25,7 @@ export function exerciseRuns(block: WorkoutBlock, sessions: readonly WorkoutSess
     const principal = role === 'main'
     const dayIds = daysOf(block).flatMap((d) => (d.exercises.some((p) => p.exerciseId === run.exerciseId) ? [d.id] : []))
     const base = { exerciseId: run.exerciseId, dayIds, weeks: run.weeks, done, week: done + 1, keptWeek: run.kept === undefined ? null : counted + 1, principal }
-    const stalled = stalledFor(weeksOf(run.exerciseId), { since: run.since, kept: run.kept, role })
+    const stalled = stalledFor(weeksOf(run.exerciseId), { since: run.since, kept: run.kept })
     const due = (review: RunReview): RunState => ({ ...base, status: 'due', review })
     if (stalled !== null) return due({ kind: 'stalled', weeks: stalled })
     if (principal || run.weeks === null || counted < run.weeks) return { ...base, status: 'running' }

@@ -56,22 +56,20 @@ export type WorkoutTab = (typeof TABS)[number]['id']
 export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, reveal, onRevealed }: Props) {
   const { state, dispatch } = useWorkouts()
   const titleId = useId()
-  const [adding, setAdding] = useState(false)
+  const [addingAfter, setAddingAfter] = useState<{ date: IsoDate; count: number } | null>(null)
   const { rest, dispatch: logDispatch, nudge, skip } = useRest(restRecord, today)
   const readOnly = useReadOnly()
   const sidebar = useSidebarWidth()
   const sessions = sessionsOn(state.sessions, date)
+  const adding = addingAfter?.date === date && addingAfter.count === sessions.length
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
   const now = activePlan && blockState(activePlan, state.sessions, date)
   const days = now?.days ?? []
   const goTo = (to: IsoDate) => {
-    setAdding(false)
+    setAddingAfter(null)
     onDate(to)
   }
-  const start = (day: WorkoutDay | null) => {
-    dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId: day?.id ?? null })
-    setAdding(false)
-  }
+  const start = (day: WorkoutDay | null) => dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId: day?.id ?? null })
 
   useEffect(() => {
     if (reveal === null || tab !== 'log') return
@@ -101,7 +99,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
             </WorkoutStoreContext>
 
             {sessions.length > 0 && !adding ? (
-              <button type="button" className="add-session" disabled={readOnly} onClick={() => setAdding(true)}>
+              <button type="button" className="add-session" disabled={readOnly} onClick={() => setAddingAfter({ date, count: sessions.length })}>
                 <PlusIcon size={16} />
                 Outro treino neste dia
               </button>

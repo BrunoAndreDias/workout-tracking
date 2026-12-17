@@ -133,6 +133,8 @@ export const CATALOG = [
   { id: 'overhead-dumbbell-triceps-extensions', name: 'Overhead Dumbbell Triceps Extensions', muscle: 'triceps', primary: ['triceps'], pattern: 'elbow_extension', kind: 'isolation' },
   { id: 'overhead-cable-triceps-extensions', name: 'Overhead Cable Triceps Extensions', muscle: 'triceps', primary: ['triceps'], pattern: 'elbow_extension', kind: 'isolation' },
   { id: 'cable-press-downs', name: 'Cable Press-Downs', muscle: 'triceps', primary: ['triceps'], pattern: 'elbow_extension', kind: 'isolation' },
+  { id: 'ez-bar-triceps-pushdown', name: 'EZ-Bar Triceps Pushdown', muscle: 'triceps', primary: ['triceps'], pattern: 'elbow_extension', kind: 'isolation' },
+  { id: 'rope-triceps-pushdown', name: 'Rope Triceps Pushdown', muscle: 'triceps', primary: ['triceps'], pattern: 'elbow_extension', kind: 'isolation' },
   { id: 'bench-dips', name: 'Bench Dips', muscle: 'triceps', primary: ['triceps'], pattern: 'horizontal_push', kind: 'compound' },
   { id: 'cable-crunches', name: 'Cable Crunches', muscle: 'abs', primary: ['abs'], pattern: 'core', kind: 'isolation' },
   { id: 'hanging-leg-raises', name: 'Hanging Leg Raises', muscle: 'abs', primary: ['abs'], pattern: 'core', kind: 'isolation' },

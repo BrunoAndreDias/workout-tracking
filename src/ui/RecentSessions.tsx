@@ -4,7 +4,7 @@ import { doneSets, knownNames } from '../domain/workouts.ts'
 import { recentSessions } from '../domain/sessions.ts'
 import type { AfterEffect, WorkoutSession } from '../domain/workouts.ts'
 import { AfterEffects } from './AfterEffects.tsx'
-import { formatDaysAgo, sessionTitle } from './format.ts'
+import { calendarTitle, formatDaysAgo } from './format.ts'
 import { ChevronIcon } from './icons.tsx'
 import { DeleteSessionButton } from './DeleteSessionButton.tsx'
 import { BODY_FEEL, noteOf, setCount } from './texts.ts'
@@ -25,7 +25,7 @@ export function RecentSessions({ date }: Props) {
     <section className="card session" aria-labelledby={titleId}>
       <h3 id={titleId} className="session-title">Como está o corpo?</h3>
       {sessions.map((s) => (
-        <Recent key={`${s.id} ${date}`} session={s} title={sessionTitle(s, state.plans)} date={date} nameOf={nameOf} />
+        <Recent key={`${s.id} ${date}`} session={s} title={calendarTitle(s, state.plans)} date={date} nameOf={nameOf} />
       ))}
     </section>
   )

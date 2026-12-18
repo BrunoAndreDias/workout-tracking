@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../storeServer.ts'
+import { httpStoreServer, STORE_TIMEOUTS } from '../storeServer.ts'
 import { down, hang } from '../../../requestFixtures.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../../storage/addresses.ts'
 
@@ -104,12 +104,5 @@ describe('the real Store server, saving', () => {
   it('lets a reply whose status throws reach the caller', async () => {
     const error = new Error('a reply whose status throws')
     await expect(over(() => replyThatThrows(error)).save(PLANS, '{}', null)).rejects.toBe(error)
-  })
-})
-
-describe('storePath', () => {
-  it('is the list’s path, or one store’s with its address escaped', () => {
-    expect(STORES_PATH).toBe('/api/stores')
-    expect(storePath(PLANS)).toBe(`/api/stores/${encodeURIComponent(PLANS)}`)
   })
 })

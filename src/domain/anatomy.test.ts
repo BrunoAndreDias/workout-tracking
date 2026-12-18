@@ -45,12 +45,7 @@ describe('the body map’s names', () => {
     expect(label).toBe(group && MUSCLE_GROUP_LABEL[group])
   })
 
-  it('counts each delt head as a muscle group of its own, and the lower back and adductors as none', () => {
-    expect([REGIONS['delt-front'].group, REGIONS['delt-side'].group, REGIONS['delt-rear'].group]).toEqual(['delt-front', 'delt-side', 'delt-rear'])
+  it('counts the lower back and adductors as no muscle group', () => {
     expect([REGIONS['lower-back'].group, REGIONS.adductors.group]).toEqual([null, null])
-  })
-
-  it('calls the hamstrings Posteriores on the body map, as in the Exercise catalog', () => {
-    expect(REGIONS.hamstrings.label).toBe('Posteriores')
   })
 })

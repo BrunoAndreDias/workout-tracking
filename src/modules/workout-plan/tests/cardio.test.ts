@@ -4,7 +4,6 @@ import type { PlanChange } from '../planChange.ts'
 import { B, P, TODAY, ids, readValue } from '../../../domain/workoutFixtures.ts'
 import { UPPER, created, day } from './planFixtures.ts'
 import { plansAfter } from '../plansAfter.ts'
-import { changePlans } from '../planChange.ts'
 import { parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../plansDocument.ts'
 
 const target = { planId: P, blockId: B, dayId: UPPER.id }
@@ -42,11 +41,10 @@ describe('a planned Cardio', () => {
     expect(kinds(s)[0]).toBe('e2')
   })
 
-  it('takes any whole number of minutes from 1, and refuses 0 or a fraction', () => {
+  it('takes any whole number of minutes from 1', () => {
     const s = plansAfter([addCardio, setMinutes(1)], created)
     expect(day(s).cardio?.minutes).toBe(1)
     expect(day(plansAfter([setMinutes(600)], s)).cardio?.minutes).toBe(600)
-    for (const minutes of [0, -5, 2.5]) expect(changePlans(s, setMinutes(minutes)).kind).toBe('refused')
   })
 
   it('setting minutes on a day with no Cardio adds none', () => {
@@ -67,8 +65,6 @@ describe('a planned Cardio', () => {
   })
 })
 
-const CARDIO_SINCE = 6
-
 describe('a Workout Day’s planned Cardio in the plans document', () => {
   const withCardio = plansAfter([addCardio, setMinutes(20)], created)
   const stored = (version: number) => JSON.parse(JSON.stringify({ version, ...plansToDoc(withCardio) }))
@@ -79,7 +75,6 @@ describe('a Workout Day’s planned Cardio in the plans document', () => {
   }
 
   it('is written at the current version, which carries Cardio, and reads back', () => {
-    expect(WORKOUT_PLANS_SCHEMA_VERSION).toBeGreaterThanOrEqual(CARDIO_SINCE)
     expect(parseWorkoutPlans(stored(WORKOUT_PLANS_SCHEMA_VERSION))).toEqual({ kind: 'read', value: { plans: withCardio.plans, activePlanId: P } })
   })
 

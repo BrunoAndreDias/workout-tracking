@@ -33,6 +33,6 @@ describe('parsePlan', () => {
   })
 
   it('throws on a plan whose entries have the wrong shape', () => {
-    expect(() => parsePlan('<plan>{"issues": [{"number": "7"}]}</plan>', new Set([7]))).toThrow()
+    expect(() => parsePlan('<plan>{"issues": [{"number": "7"}]}</plan>', new Set([7]))).toThrow(/number/)
   })
 })

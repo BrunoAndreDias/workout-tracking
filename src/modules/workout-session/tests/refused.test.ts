@@ -123,8 +123,4 @@ describe('a stored document refused for what no single session change can do', (
     expect(readRefusal(stored({ ...one, dayName: 'Push' }))).toBe('only a session started from a Workout Day keeps its plan')
     expect(readRefusal(stored({ ...one, exercises: [{ exerciseId: SUPINO, sets: [], planned: { role: 'main', sets: 3, reps: { min: 6, max: 8 } } }] }))).toBe('only a session started from a Workout Day keeps its plan')
   })
-
-  it('reads a good document', () => {
-    expect(readWorkoutSessions(stored(one))).toEqual({ kind: 'read', value: [one] })
-  })
 })

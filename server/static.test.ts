@@ -61,13 +61,9 @@ describe('static files', () => {
     expect(await get('/..%2Fpackage.json')).toMatchObject({ status: 404, body: '' })
   })
 
-  it('answers 400 to a URL that cannot be parsed', async () => {
+  it('answers 400 to a URL that cannot be parsed or a path that cannot be decoded', async () => {
     const get = await serve()
     expect((await get('//[')).status).toBe(400)
-  })
-
-  it('answers 400 to a path that cannot be decoded', async () => {
-    const get = await serve()
     expect((await get('/%E0')).status).toBe(400)
   })
 

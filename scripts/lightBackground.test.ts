@@ -44,7 +44,7 @@ describe('lightBackground', () => {
   })
 
   it('throws when tokens.css has no light --bg', () => {
-    expect(() => lightBackground(':root { --ink: #000; }')).toThrow(Error)
+    expect(() => lightBackground(':root { --ink: #000; }')).toThrow('No light --bg in the first :root block')
   })
 })
 
@@ -55,7 +55,7 @@ describe('pngCornerColour', () => {
   })
 
   it('throws on a 16-bit icon', () => {
-    expect(() => pngCornerColour(png(2, [0xf7, 0xf7, 0xf5, 0xf5, 0xef, 0xef], 16))).toThrow(Error)
+    expect(() => pngCornerColour(png(2, [0xf7, 0xf7, 0xf5, 0xf5, 0xef, 0xef], 16))).toThrow('PNG bit depth 16 is not 8')
   })
 })
 

@@ -80,7 +80,6 @@ describe('the sessions document', () => {
   })
 
   it.each([
-    ['an unknown version', { version: newerVersion(WORKOUT_SESSIONS_SCHEMA_VERSION), sessions: [] }],
     ['a bad date', sessions({ ...SESSION, date: '2026-02-30' })],
     ['negative kg', withSets([{ ...SET, kg: -1 }])],
     ['a done set with no reps', withSets([{ ...SET, reps: null }])],

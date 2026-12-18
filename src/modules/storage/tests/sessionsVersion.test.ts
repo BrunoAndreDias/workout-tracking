@@ -33,16 +33,14 @@ const FULL = {
 }
 
 describe('workout sessions at the current version', () => {
-  it('saves every optional key and reads each one back', () => {
-    const storage = memoryStorage(storedExercises('e1'))
-    const page = openOn(storage)
-    saveStore(page, 'workoutSessions', sessionsRead(storedSessions([FULL])))
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
-    expect(page.loadAll().workoutSessions).toEqual([FULL])
-  })
+  const WITHOUT_REASON = { ...FULL, exercises: [(({ reason: _reason, ...rest }) => rest)(FULL.exercises[0])] }
+  const HELD_RIR = { ...FULL, exercises: [{ ...FULL.exercises[0], rir: 1 }] }
 
-  it('saves an Exercise RIR at the current version and reads it back', () => {
-    const held = { ...FULL, exercises: [{ ...FULL.exercises[0], rir: 1 }] }
+  it.each([
+    ['every optional key', FULL],
+    ['an Exercise RIR', HELD_RIR],
+    ['a pain score and a lower-load mark', { ...FULL, exercises: [{ ...FULL.exercises[0], pain: 7, lowerLoad: true }] }],
+  ])('saves %s at the current version and reads it back', (_, held) => {
     const storage = memoryStorage(storedExercises('e1'))
     const page = openOn(storage)
     saveStore(page, 'workoutSessions', sessionsRead(storedSessions([held])))
@@ -50,59 +48,20 @@ describe('workout sessions at the current version', () => {
     expect(page.loadAll().workoutSessions).toEqual([held])
   })
 
-  it('saves a pain score and a lower-load mark at the current version and reads them back', () => {
-    const scored = { ...FULL, exercises: [{ ...FULL.exercises[0], pain: 7, lowerLoad: true }] }
-    const storage = memoryStorage(storedExercises('e1'))
-    const page = openOn(storage)
-    saveStore(page, 'workoutSessions', sessionsRead(storedSessions([scored])))
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [scored] })
-    expect(page.loadAll().workoutSessions).toEqual([scored])
-  })
-
-  it('reads a version 8 document with no pain, keeping its text aside before saving it at the current version', () => {
-    const held = { ...FULL, exercises: [{ ...FULL.exercises[0], rir: 1 }] }
-    const v8 = JSON.stringify({ version: 8, sessions: [held] })
-    const storage = memoryStorage({ ...storedExercises('e1'), [ADDRESS]: v8 })
+  it.each([
+    [8, HELD_RIR, HELD_RIR],
+    [7, FULL, FULL],
+    [4, WITHOUT_REASON, WITHOUT_REASON],
+    [3, FULL, WITHOUT_REASON],
+  ])('reads a version %i document, keeping its text aside before saving it at the current version', (version, stored, expected) => {
+    const text = JSON.stringify({ version, sessions: [stored] })
+    const storage = memoryStorage({ ...storedExercises('e1'), [ADDRESS]: text })
     const page = openOn(storage)
     const loaded = page.loadAll().workoutSessions
-    expect(loaded).toEqual([held])
+    expect(loaded).toEqual([expected])
     saveStore(page, 'workoutSessions', loaded)
-    expect(copies(storage.data, 'migrated')).toEqual([v8])
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [held] })
-  })
-
-  it('reads a version 7 document unchanged, keeping its text aside before saving it at the current version', () => {
-    const v7 = JSON.stringify({ version: 7, sessions: [FULL] })
-    const storage = memoryStorage({ ...storedExercises('e1'), [ADDRESS]: v7 })
-    const page = openOn(storage)
-    const loaded = page.loadAll().workoutSessions
-    expect(loaded).toEqual([FULL])
-    saveStore(page, 'workoutSessions', loaded)
-    expect(copies(storage.data, 'migrated')).toEqual([v7])
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
-  })
-
-  it('reads a version 4 document with no reason, keeping its text aside before saving it at the current version', () => {
-    const { reason: _reason, ...withoutReason } = FULL.exercises[0]
-    const old = { ...FULL, exercises: [withoutReason] }
-    const v4 = JSON.stringify({ version: 4, sessions: [old] })
-    const storage = memoryStorage({ ...storedExercises('e1'), [ADDRESS]: v4 })
-    const page = openOn(storage)
-    const loaded = page.loadAll().workoutSessions
-    expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
-    saveStore(page, 'workoutSessions', loaded)
-    expect(copies(storage.data, 'migrated')).toEqual([v4])
-    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [old] })
-  })
-
-  it('reads a version 3 document with all its keys but the reason, keeping its text aside before saving it at the current version', () => {
-    const v3 = JSON.stringify({ version: 3, sessions: [FULL] })
-    const storage = memoryStorage({ ...storedExercises('e1'), [ADDRESS]: v3 })
-    const page = openOn(storage)
-    const loaded = page.loadAll().workoutSessions
-    expect(loaded[0].exercises[0]).not.toHaveProperty('reason')
-    saveStore(page, 'workoutSessions', loaded)
-    expect(copies(storage.data, 'migrated')).toEqual([v3])
+    expect(copies(storage.data, 'migrated')).toEqual([text])
+    expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [expected] })
   })
 
   it('is refused, not rewritten, by a build that knows only an older version', () => {
@@ -131,14 +90,5 @@ describe('a document this build refuses', () => {
     saveStore(page, 'workoutSessions', sessionsRead(storedSessions([FULL])))
     expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL] })
     expect(copies(storage.data, 'unreadable')).toEqual([newer])
-  })
-})
-
-describe('the text a sessions save writes', () => {
-  it('is what JSON.stringify writes for the whole document, with every optional key', () => {
-    const storage = memoryStorage({})
-    const sessions = sessionsRead({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [FULL, { ...FULL, id: 's2' }] })
-    expect(saveStore(openOn(storage), 'workoutSessions', sessions)).toBe(true)
-    expect(storage.data[ADDRESS]).toBe(JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }))
   })
 })

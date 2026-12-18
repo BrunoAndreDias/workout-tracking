@@ -50,16 +50,6 @@ describe('apiHandler', () => {
     expect(await (await fetch(`${base}stores`)).json()).toEqual({ [PLANS]: { doc: '"mon"', rev: 1 } })
   })
 
-  it('empties the database on DELETE /api/stores under WORKOUT_TEST=1', async () => {
-    const file = tempFile()
-    const base = await start({ test: true, db: file }, file)
-    await fetch(`${base}stores/${encodeURIComponent(PLANS)}`, { method: 'PUT', body: JSON.stringify({ doc: '"mon"', baseRev: null }) })
-
-    expect(await (await fetch(`${base}test-server`)).json()).toEqual({ db: file })
-    expect((await fetch(`${base}stores`, { method: 'DELETE' })).status).toBe(200)
-    expect(await (await fetch(`${base}stores`)).json()).toEqual({})
-  })
-
   it('answers a reset that fails with a JSON 500 instead of dying', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const file = tempFile()

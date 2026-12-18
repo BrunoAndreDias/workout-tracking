@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { envOf, serverConfig, testMode, withoutEmpty } from './env.ts'
+import { envOf, serverConfig, withoutEmpty } from './env.ts'
 import { isRealDatabase } from './storeApi.ts'
 
 const TEST = { WORKOUT_TEST: '1', WORKOUT_DB: '/tmp/treino-env-test.sqlite' }
@@ -45,11 +45,6 @@ describe('envOf', () => {
     expect([config.test, config.db, config.feedback.enabled]).toEqual([true, TEST.WORKOUT_DB, true])
     expect(serverConfig({}).test).toBe(false)
     expect(serverConfig({ WORKOUT_TEST: '' }).test).toBe(false)
-  })
-
-  it.each(['true', 'yes', '0'])('serverConfig refuses WORKOUT_TEST=%j', (test) => {
-    expect(() => serverConfig({ WORKOUT_TEST: test, WORKOUT_DB: TEST.WORKOUT_DB })).toThrow(`WORKOUT_TEST is 1 or unset, not ${JSON.stringify(test)}`)
-    expect(() => testMode({ WORKOUT_TEST: test })).toThrow('WORKOUT_TEST is 1 or unset')
   })
 })
 

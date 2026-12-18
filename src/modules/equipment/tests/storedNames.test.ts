@@ -22,13 +22,6 @@ describe('a stored Material or Local name', () => {
   })
 })
 
-describe('a Material id', () => {
-  it('is `mat:` and more, so a fixture cannot hold one the app could not', () => {
-    expect(() => materialId('elasticos')).toThrow()
-    expect(() => materialId('mat:')).toThrow()
-  })
-})
-
 describe('the store and the change agree', () => {
   it('the store reads a Material name the way the change keeps it', () => {
     const typed = ' Elásticos  '

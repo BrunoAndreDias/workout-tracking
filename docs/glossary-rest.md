@@ -6,10 +6,10 @@ The `GLOSSARY.md` terms for the Rest between sets and the Settings that shape it
 
 **Rest** (Descanso):
 The pause between two sets, counted down in a bar at the bottom of Treino → Registo, started by ticking a set done.
-Its length comes from the Exercise's Role, worked out at the tick ([ADR-0051](docs/adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
-The Role is the one the session Exercise kept at its start, as on the card ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)). A session saved before it kept one takes the Planned Exercise's while its day still plans the Exercise, otherwise the starting Role. An Exercise added by hand takes the starting Role, even once its day plans it.
+Its length comes from the Exercise's Role, worked out at the tick ([ADR-0051](adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
+The Role is the one the session Exercise kept at its start, as on the card ([ADR-0057](adr/0057-a-session-answers-for-its-role-and-day-name.md)). A session saved before it kept one takes the Planned Exercise's while its day still plans the Exercise, otherwise the starting Role. An Exercise added by hand takes the starting Role, even once its day plans it.
 A new tick starts a new Rest, and un-ticking the set that started it cancels it.
-None starts after the session's last pending set, for Cardio, on an earlier date, read-only, or Descanso automático off ([ADR-0070](docs/adr/0070-automatic-rest-can-be-switched-off.md)), which also ends a running Rest.
+None starts after the session's last pending set, for Cardio, on an earlier date, read-only, or Descanso automático off ([ADR-0070](adr/0070-automatic-rest-can-be-switched-off.md)), which also ends a running Rest.
 At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows. A reload keeps it, with no late beep.
 _Avoid_: Timer, interval, break
 

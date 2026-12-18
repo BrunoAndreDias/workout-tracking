@@ -232,11 +232,15 @@ export async function swapExercise(scope, from, to) {
 }
 
 export async function createWorkoutPlan(page, { name, days }) {
-  if ((await page.getByRole('heading', { name: 'Novo plano de treino' }).count()) === 0) await page.getByRole('button', { name: 'Novo plano', exact: true }).click()
+  if ((await page.getByRole('heading', { name: 'Novo plano de treino' }).count()) === 0) {
+    const newPlan = page.getByRole('button', { name: 'Novo plano', exact: true })
+    if ((await newPlan.count()) === 0) await page.getByRole('button', { name: 'Mais', exact: true }).click()
+    await newPlan.click()
+  }
   if (name !== null) await page.getByRole('textbox', { name: 'Nome', exact: true }).fill(name)
   await page.getByRole('button', { name: new RegExp(`^${days} dias`) }).click()
   await page.getByRole('button', { name: 'Criar plano' }).click()
-  await page.getByRole('region', { name: 'Blocos' }).waitFor()
+  await page.getByRole('navigation', { name: /^Dias de / }).waitFor()
 }
 
 export async function openWorkoutTab(page, name) {

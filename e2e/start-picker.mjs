@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { appUrl, assert, blockStorage, createWorkoutPlan, dayPick, dayPicks, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, readOnlyLine, readServerStore, readStored, reloadApp, seedStored, SHOTS, startDay, toIsoDate, daysAgo } from './_driver.mjs'
+import { setTheme } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
@@ -37,11 +38,11 @@ await page.screenshot({ path: `${SHOTS}/start-picker-registo-light.png`, fullPag
 const targets = await page.evaluate(() => [...document.querySelectorAll('main:not([hidden]) .start-chip, main:not([hidden]) .day-start .primary')].map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }))
 assert(targets.length === 4 && targets.every(([w, h]) => w >= 44 && h >= 44), `every target is at least 44 × 44 (got ${JSON.stringify(targets)})`)
 assert(await noHorizontalScroll(page, ['.day-empty']), 'Registo has no horizontal scroll at 390 px')
-await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()
+await setTheme(page, 'Escuro')
 await page.screenshot({ path: `${SHOTS}/start-picker-registo-dark.png`, fullPage: true })
 assert(await noHorizontalScroll(page, ['.day-empty']), 'nor in the dark theme')
-await page.getByRole('button', { name: 'Mudar para modo floresta' }).click()
-await page.getByRole('button', { name: 'Mudar para modo claro' }).click()
+await setTheme(page, 'Floresta')
+await setTheme(page, 'Claro')
 
 await back(3)
 assert(await startButton.textContent() === 'Começar Upper' && (await dayPicks(page)).join('|') === 'Lower há 2 dias|Full body ainda não', `on a past date the days count from that date, ignoring later sessions (got ${(await dayPicks(page)).join('|')})`)

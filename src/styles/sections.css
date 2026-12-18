@@ -1,7 +1,6 @@
 /* Início and Treino: the bottom bar that switches between them, the top bar, and each one's head. */
 .main[hidden] { display: none; }
 .top-bar { display: flex; justify-content: flex-end; margin: -8px 0 -12px; }
-.top-bar .theme-toggle { margin-left: 0; }
 
 .bottom-nav { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; display: flex; height: var(--nav-h); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border); }
 .bottom-nav button { flex: 1 1 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--ink-2); }
@@ -9,7 +8,12 @@
 .bottom-nav button[aria-current='page'] svg { stroke-width: 2.4; }
 
 .section-title { margin-bottom: -12px; }
-.section-tabs { position: sticky; top: 0; z-index: 30; gap: 20px; margin: 0 calc(-1 * var(--gutter)); padding: env(safe-area-inset-top) var(--gutter) 0; width: auto; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.section-tabs { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: env(safe-area-inset-top) var(--gutter) 0; width: auto; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+/* Below 900 px the tabs are the top of the page: the page's own top padding goes. */
+.page:has(.main:not([hidden]) .section-tabs) { padding-top: 0; }
+.page:has(.main:not([hidden]) .section-tabs) > .read-only-line { margin-top: 12px; }
+.section-tabs .tabs { flex: 1 1 0; gap: 20px; }
+.section-tabs .settings-toggle { margin-right: -10px; }
 
 .home-card { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .home-date { font: 500 20px/1.3 var(--font-sans); color: var(--ink-2); }

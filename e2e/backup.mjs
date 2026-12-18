@@ -2,13 +2,18 @@ import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { allowWrites, appUrl, assert, clickAndReload, confirmNext, EXERCISES_SCHEMA_VERSION, exportBackupFile, failExport, loadApp, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [/Error: export test/, /Backup could not read the file/], today: null })
 await openFresh(page, URL + '#treino')
 
+assert(await page.getByRole('button', { name: 'Exportar dados' }).count() === 0 && await page.getByRole('button', { name: 'Importar dados' }).count() === 0, 'no Treino tab shows the Backup buttons')
+await openSettings(page)
 const data = page.getByRole('region', { name: 'Dados' })
+assert(await data.getByRole('button', { name: 'Exportar dados' }).getAttribute('aria-describedby') !== null && await data.getByText('Guarda uma cópia num ficheiro').count() === 1, 'Definições offers Exportar dados with its note')
+assert(await data.getByRole('button', { name: 'Importar dados' }).count() === 1, 'and Importar dados')
 const mealApp = `${SHOTS}/backup-meal-app.json`
 writeFileSync(mealApp, JSON.stringify({ app: 'plano-alimentar', version: 1, stores: { exercises: { version: 1, exercises: [{ id: 'ex-supino', name: 'Supino' }] } } }))
 await data.getByLabel('Ficheiro de dados').setInputFiles(mealApp)
@@ -34,14 +39,16 @@ await page.evaluate(() => {
 await data.getByLabel('Ficheiro de dados').setInputFiles(unreadable)
 await rejected.filter({ hasText: 'Não foi possível ler o ficheiro. ' }).waitFor()
 assert(await rejected.textContent() === 'Não foi possível ler o ficheiro. Não foi alterado nada.', 'a file the browser cannot read says so, not that it is not JSON')
-assert(await page.getByRole('dialog').count() === 0, 'and opens no import panel')
+assert(await page.getByRole('dialog', { name: 'Cópia de segurança' }).count() === 0, 'and opens no import panel')
 
+await closeSettings(page)
 await openWorkoutTab(page, 'Material')
 await page.getByRole('textbox', { name: 'Novo material' }).fill('ELÁSTICOS')
 await page.getByRole('button', { name: 'Adicionar material' }).click()
 await page.getByRole('region', { name: 'O teu material' }).getByText('ELÁSTICOS', { exact: true }).waitFor()
+await openSettings(page)
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
-const panel = page.getByRole('dialog')
+const panel = page.getByRole('dialog', { name: 'Cópia de segurança' })
 await panel.locator('.backup-summary').waitFor()
 const summary = await panel.locator('.backup-summary').textContent()
 assert(summary === '1 plano de treino, 1 treino, 1 local de treino', `a Treino Backup reads as its stores (got ${summary})`)
@@ -75,6 +82,7 @@ writeFileSync(clash, JSON.stringify({
     workoutSessions: { version: 3, sessions: [{ id: 'ws-clash', date: '2026-05-03', workoutDayId: null, exercises: [{ exerciseId: 'ex-supino', sets: sets(40) }, { exerciseId: 'ex-outro', sets: sets(70, 70) }] }] },
   },
 }))
+await openSettings(page)
 await data.getByLabel('Ficheiro de dados').setInputFiles(clash)
 await panel.locator('.backup-summary').waitFor()
 await panel.getByRole('button', { name: 'Juntar aos meus dados' }).click()
@@ -126,6 +134,7 @@ await page.evaluate(([key, version]) => {
   const { exercises } = JSON.parse(localStorage.getItem(key))
   localStorage.setItem(key, JSON.stringify({ version, exercises: [...exercises, { id: 'ex-remada', name: 'Remada' }] }))
 }, [STORE_ADDRESS.exercises, EXERCISES_SCHEMA_VERSION])
+await openSettings(page)
 await data.getByLabel('Ficheiro de dados').setInputFiles(FIXTURE)
 await panel.locator('.backup-summary').waitFor()
 await clickAndReload(page, replaceAllButton())
@@ -138,6 +147,7 @@ await page.screenshot({ path: `${SHOTS}/backup-import-session.png`, fullPage: tr
 
 await loadApp(page, URL + '#treino')
 await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ version: 99, plans: [] })), STORE_ADDRESS.workoutPlans)
+await openSettings(page)
 const { file: exported } = await exportBackupFile(page, data)
 const skipped = data.getByRole('alert')
 await skipped.waitFor()

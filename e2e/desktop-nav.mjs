@@ -57,7 +57,7 @@ await item('Plano de treino').click()
 await page.waitForFunction(() => window.scrollY === 0)
 assert(await item('Plano de treino').getAttribute('aria-current') === 'page', 'clicking the current item scrolls to the top')
 
-const LINE = ['.side-fold', ...DESTINATIONS.map(({ name }) => `.side-item[aria-label="${name}"] svg`), '.side-foot .settings-toggle', '.side-foot .theme-toggle']
+const LINE = ['.side-fold', ...DESTINATIONS.map(({ name }) => `.side-item[aria-label="${name}"] svg`), '.side-foot .settings-toggle']
 const centres = () => page.evaluate((selectors) => selectors.map((s) => {
   const r = document.querySelector(s).getBoundingClientRect()
   return [r.x + r.width / 2, r.y + r.height / 2]
@@ -66,7 +66,8 @@ const sameLine = (a, b) => a.every(([x, y], i) => Math.abs(x - b[i][0]) <= 0.1 &
 assert(await fold.getAttribute('aria-expanded') === 'true' && await fold.getAttribute('aria-label') === 'Recolher a barra lateral', 'at 1280 px the sidebar starts open, its fold button named Recolher a barra lateral')
 assert(await width(sidebar) === 232 && await brand.isVisible(), 'it is 232 px wide and shows the logo')
 const open = await centres()
-assert(open.every(([x]) => Math.abs(x - 44) <= 0.1), 'the fold button, the four icons, Definições and the theme toggle sit on one vertical line')
+assert(open.every(([x]) => Math.abs(x - 44) <= 0.1), 'the fold button, the four icons, and Definições sit on one vertical line')
+assert(await page.locator('.side-foot').getByRole('button', { name: 'Definições' }).count() === 1 && await page.getByRole('button', { name: /Mudar para modo/ }).count() === 0, 'the sidebar shows Definições and no theme toggle')
 await page.screenshot({ path: `${SHOTS}/desktop-nav-open.png` })
 await fold.click()
 assert(await fold.getAttribute('aria-expanded') === 'false' && await fold.getAttribute('aria-label') === 'Expandir a barra lateral', 'folded, the button is named Expandir a barra lateral')
@@ -143,7 +144,7 @@ assert(start.first === 232 && start.expanded === 'true', 'a stored open choice w
 await item('Material').click()
 await page.setViewportSize({ width: 899, height: 900 })
 await bottomBar.waitFor()
-assert(await tabRow.isVisible() && (await sidebar.count()) === 0 && await pageTitle() === 'Treino', 'at 899 px the bottom bar, the Treino title and its tab row show, and the sidebar does not')
+assert(await tabRow.isVisible() && (await sidebar.count()) === 0 && await page.getByRole('heading', { name: 'Treino', level: 2, exact: true }).count() === 0, 'at 899 px the bottom bar and the tab row show with no big Treino title, and the sidebar does not')
 assert(await tabRow.getByRole('button', { name: 'Material' }).getAttribute('aria-current') === 'page', 'on the same tab')
 await page.setViewportSize({ width: 900, height: 900 })
 await sidebar.waitFor()

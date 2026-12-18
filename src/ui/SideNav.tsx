@@ -3,7 +3,6 @@ import { DEVICE_ADDRESS } from '../modules/storage/addresses.ts'
 import { ClipboardIcon, DumbbellIcon, HomeIcon, LogoMark, PlanIcon, SidebarIcon } from './icons.tsx'
 import { SettingsButton } from './SettingsButton.tsx'
 import { useStorageSession } from './storageSessionContext.ts'
-import { ThemeToggle } from './ThemeToggle.tsx'
 import { useRoomForOpenSidebar } from './useMedia.ts'
 import type { WorkoutTab } from './WorkoutView.tsx'
 
@@ -72,7 +71,6 @@ export function SideNav({ current, onPick }: Props) {
       </nav>
       <div className="side-foot">
         <SettingsButton />
-        <ThemeToggle />
       </div>
     </aside>
   )

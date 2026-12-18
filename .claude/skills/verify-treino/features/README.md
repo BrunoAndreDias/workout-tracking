@@ -49,7 +49,7 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 - [Focus view](./focus-view.md): below 900 px a session's own view with its top bar and `Mais` menu, the dock with the next set and the Rest, the finish screen with `Como correu?` and `Concluir`, `Registo`'s session cards, and the hash `#treino/<date>/<session id>`.
 - [Start picker](./start-picker.md): a card leading with the selected day of the current block (when it was last trained, its Exercises and sets, the Exercises whose Suggested Target changed, the block's notices) and `Começar <day>`, then the other days as `Outro dia` chips and `Treino livre`, on `Início` and `Registo`.
 - [Rest bar and dock](./rest-timer.md): the `Descanso` bar a ticked set starts at the bottom of `Registo`, and below 900 px the dock of the focus view that shows it with the next set, its length from the Exercise's Role, `−15`, `+15`, `Saltar`, and `Vai!` at zero.
-- [Definições](./settings.md): the ⚙ button beside the theme toggle in the top bar and its panel, with the Rest length of each Role, `Alterado` and `Repor`, kept in the Settings Store.
+- [Definições](./settings.md): the ⚙ button (top right of `Início`, right end of Treino's tabs row below 900 px, the sidebar from 900 px) and its panel: the Rest length of each Role, `Alterado` and `Repor`, kept in the Settings Store, then `Aparência` (the theme) and `Dados` (the Backup).
 - [Cardio](./cardio.md): a Workout Day's planned Cardio and a session's logged one, whole minutes, added through `Adicionar`, with `Cardio feito`, and read as `Cardio` in the calendar when it is all a session counts.
 - [Workout Plans](./plans.md): creating and renaming a plan, the 3-day and 4-day templates, the day tabs and each Planned Exercise's Role, sets, reps, run of weeks, swap and removal.
 - [Suggested Target](./suggested-target.md): the suggested sets of a started session and the text under each Exercise, one quiet `Última … · alvo … · RIR …` line with a stronger line above it when the app changes something.
@@ -64,5 +64,5 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 - [Dictation](./dictation.md): the mic button on the exercise, workout and After-effect notes, on-device Whisper small, with the status line and the appended text.
 - [Feedback](./feedback.md): `Enviar feedback`, a round button floating bottom-right above the bottom bar (from 900 px, above the bottom of the window), on `Início` and every Treino tab, which files a GitHub issue labelled `agent:explore` through `gh` under `npm run dev` and `npm run serve`, and is absent under `WORKOUT_TEST=1`.
 - [Crash page](./crash.md): what shows instead of a blank page when the app fails to start or a render throws, with `Exportar dados` read straight from the browser and `Recarregar`.
-- [Theme](./theme.md): the light, dark and floresta toggle in the top bar of `Início` and `Treino`.
+- [Theme](./theme.md): the `Claro`, `Escuro` and `Floresta` choice in `Aparência`, in Definições.
 - [Home screen app](./pwa.md): the manifest, the icons and the head tags that let the iPhone add the app to its home screen.

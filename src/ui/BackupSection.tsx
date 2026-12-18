@@ -1,4 +1,4 @@
-import { useReducer, useRef } from 'react'
+import { useId, useReducer, useRef } from 'react'
 import type { Outcome } from '../domain/outcome.ts'
 import { fail } from '../domain/outcome.ts'
 import { parseBackup } from '../modules/storage/session.ts'
@@ -8,14 +8,18 @@ import { UNCHANGED } from '../modules/storage/storageMessages.ts'
 import { backupDialogAfter, IDLE, incomingOf, noticeOf } from './backupDialog.ts'
 import { downloadBackup } from './exportFile.ts'
 import { describeBackup } from './format.ts'
+import { ChevronIcon } from './icons.tsx'
 import { Notice } from './Notice.tsx'
 import { Panel } from './Panel.tsx'
+import { usePageData } from './pageDataContext.ts'
 import { reloadPage } from './reloadPage.ts'
 import { EXPORT_DATA } from './texts.ts'
 import { useCrashOnThrow } from './useCrashOnThrow.ts'
-import type { PageData } from '../modules/page-data/pageData.ts'
 
-export function BackupSection({ page }: { page: PageData }) {
+export function BackupSection() {
+  const page = usePageData()
+  const headingId = useId()
+  const noteId = useId()
   const input = useRef<HTMLInputElement>(null)
   const [dialog, send] = useReducer(backupDialogAfter, IDLE)
   const picks = useRef(0)
@@ -43,15 +47,25 @@ export function BackupSection({ page }: { page: PageData }) {
   }
 
   return (
-    <section className="backup" aria-label="Dados">
-      <div className="backup-actions">
-        <button type="button" className="secondary" onClick={exportData}>
-          {EXPORT_DATA}
+    <section className="backup" aria-labelledby={headingId}>
+      <div className="settings-head">
+        <h3 id={headingId} className="settings-title">Dados</h3>
+      </div>
+      <div className="settings-rows">
+        <button type="button" className="settings-row" aria-label={EXPORT_DATA} aria-describedby={noteId} onClick={exportData}>
+          <span className="result-main">
+            <span className="result-name">{EXPORT_DATA}</span>
+            <span id={noteId} className="result-sub">Guarda uma cópia num ficheiro</span>
+          </span>
+          <ChevronIcon left={false} />
         </button>
         {page.allows.import && (
           <>
-            <button type="button" className="secondary" onClick={() => input.current?.click()}>
-              Importar dados
+            <button type="button" className="settings-row" aria-label="Importar dados" onClick={() => input.current?.click()}>
+              <span className="result-main">
+                <span className="result-name">Importar dados</span>
+              </span>
+              <ChevronIcon left={false} />
             </button>
             <input
               ref={input}

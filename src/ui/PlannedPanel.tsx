@@ -15,6 +15,7 @@ import { SwapIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { confirmRemoval, removePlannedQuestion } from './removals.ts'
+import { RepsField } from './RepsField.tsx'
 import { Stepper } from './Stepper.tsx'
 import { CARDIO, CARDIO_MINUTES } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
@@ -110,12 +111,12 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onSw
         </Row>
         <Row label="Repetições" note="mínimo">
           <Stepper what="repetições mínimas" canDown={p.reps.min > 1} canUp={p.reps.min < p.reps.max} onDown={() => set({ reps: { ...p.reps, min: p.reps.min - 1 } })} onUp={() => set({ reps: { ...p.reps, min: p.reps.min + 1 } })}>
-            <CountField placeholder={null} value={p.reps.min} required decimal={false} label={`Repetições mínimo de ${name}`} min={1} max={MAX_TYPED} onCommit={(min) => set({ reps: { min, max: Math.max(min, p.reps.max) } })} />
+            <RepsField edge="min" reps={p.reps} label={`Repetições mínimo de ${name}`} onCommit={(reps) => set({ reps })} />
           </Stepper>
         </Row>
         <Row label="Repetições" note="máximo">
           <Stepper what="repetições máximas" canDown={p.reps.max > p.reps.min} canUp={p.reps.max < MAX_TYPED} onDown={() => set({ reps: { ...p.reps, max: p.reps.max - 1 } })} onUp={() => set({ reps: { ...p.reps, max: p.reps.max + 1 } })}>
-            <CountField placeholder={null} value={p.reps.max} required decimal={false} label={`Repetições máximo de ${name}`} min={p.reps.min} max={MAX_TYPED} onCommit={(max) => set({ reps: { ...p.reps, max } })} />
+            <RepsField edge="max" reps={p.reps} label={`Repetições máximo de ${name}`} onCommit={(reps) => set({ reps })} />
           </Stepper>
         </Row>
         <Row label="Semanas até rever" note="conta só semanas com treino">

@@ -96,6 +96,17 @@ await editPlanned(upper, 'Supino', async (panel) => {
   await panel.getByLabel('Repetições máximo de Supino').fill('8')
 })
 assert(await figure('Supino') === '4 × 6–8', 'and the range goes back to 4 × 6–8')
+const storedReps = async () => (await readStored(page)).workoutPlans.plans[0].blocks[0].days[0].exercises.find((e) => e.reps.min === 6 || e.reps.min === 12)?.reps
+for (const edge of ['mínimo', 'máximo']) {
+  await editPlanned(upper, 'Supino', async (panel) => {
+    const field = panel.getByLabel(`Repetições ${edge} de Supino`)
+    await field.focus()
+    await field.pressSequentially('12')
+    await page.keyboard.press('Escape')
+    assert(await panel.getByLabel('Repetições mínimo de Supino').inputValue() === '6' && await panel.getByLabel('Repetições máximo de Supino').inputValue() === '8' && await panel.isVisible(), `Escape on the ${edge} after typing 12 key by key puts back the whole range 6–8`)
+  })
+  assert(await figure('Supino') === '4 × 6–8' && JSON.stringify(await storedReps()) === '{"min":6,"max":8}', `the row and the stored plan read 6–8 after Escape on the ${edge}`)
+}
 for (const name of ['Bent Over Barbell Rows', 'Pull-Ups', 'Dumbbell Lateral Raises', 'Standing Barbell Curls', 'Cable Press-Downs', 'Cable Crunches', BENCH]) await removePlanned(upper, name)
 assert((await upper.locator('.planned-name').allTextContents()).join('|') === `${OHP}|Supino`, 'Upper keeps the two exercises left')
 await page.screenshot({ path: `${SHOTS}/workout-plan-desktop.png`, fullPage: true })

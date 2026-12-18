@@ -15,6 +15,19 @@ describe('material an Exercise needs', () => {
     expect(CATALOG.every((e) => needsOf(state, e.name).every((id) => isKnownEquipment(state.custom, id)))).toBe(true)
   })
 
+  it('names the exact cable attachment of every cable Exercise, and never an attachment without the cable', () => {
+    const state = freshEquipment()
+    const attachments = ['cable-ez-bar', 'cable-rope', 'cable-v-handle', 'cable-straight-bar', 'cable-lat-bar', 'cable-single-handle', 'cable-ankle-strap']
+    const cableOnly = ['Cable Pull-Throughs', 'Cable Crossovers/Cable Flyes', 'Cable Curls', 'Cable Press-Downs'].map((name) => needsOf(state, name))
+    expect(cableOnly).toEqual([['cable', 'cable-rope'], ['cable', 'cable-single-handle'], ['cable', 'cable-straight-bar'], ['cable', 'cable-straight-bar']])
+    expect(needsOf(state, 'Cable Glute Kickbacks')).toEqual(['cable', 'cable-ankle-strap'])
+    for (const { name } of CATALOG) {
+      const needs = needsOf(state, name)
+      expect(needs.includes('cable') || !needs.some((id) => attachments.includes(id)), name).toBe(true)
+      if (needs.includes('cable')) expect(needs.some((id) => attachments.includes(id)), name).toBe(true)
+    }
+  })
+
   it('needs the cable plus its own EZ-bar or rope for the two triceps pushdowns', () => {
     const state = freshEquipment()
     expect(needsOf(state, 'EZ-Bar Triceps Pushdown')).toEqual(['cable', 'cable-ez-bar'])
@@ -70,7 +83,7 @@ describe('what the active Gym lacks', () => {
   })
 
   it('finds nothing missing for the 4-day template at a home with both benches and no machines', () => {
-    const home = (['barbell', 'adjustable-bench', 'rack', 'cable', 'pull-up-bar', 'box'] as const).map((equipmentId) => ({ type: 'toggleHas', gymId: CASA, equipmentId }) as const)
+    const home = (['barbell', 'adjustable-bench', 'rack', 'cable', 'cable-rope', 'cable-straight-bar', 'cable-v-handle', 'pull-up-bar', 'box'] as const).map((equipmentId) => ({ type: 'toggleHas', gymId: CASA, equipmentId }) as const)
     const state = CASA_FITTED(...home)
     const names = SPLITS.ul.days.flatMap((d) => d.slots.map((slot) => catalogById(slot.exercise).name))
     expect(names.filter((name) => missingAt(state, name).length > 0)).toEqual([])

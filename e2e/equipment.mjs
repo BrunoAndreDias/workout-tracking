@@ -28,7 +28,7 @@ await closePicker(page)
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Casa', ['Halteres', 'Banco plano'])
 assert(await page.getByRole('group', { name: 'Local ativo' }).getByRole('button', { name: 'Casa', pressed: true }).count() === 1, 'the new Gym Casa is the active one')
-assert(await page.locator('.equipment-exercise').count() === 16, 'Exercícios opens on Peito’s 16, not the whole catalog')
+assert(await page.locator('.equipment-exercise').count() === 30, 'Exercícios opens on Peito’s 30, not the whole catalog')
 await page.screenshot({ path: `${SHOTS}/equipment-material-tab.png`, fullPage: true })
 
 await openWorkoutTab(page, 'Plano de treino')

@@ -27,7 +27,7 @@ export function SessionDock({ next, rest, onTick, onFinish, onNudge, onSkip }: P
   const now = Math.max(useRestClock(rest), rest?.startedAt ?? 0)
   const shown = rest && restView(rest, now)
   const view = shown?.phase === 'gone' ? null : shown
-  if (rest && view) {
+  if (rest && view && next) {
     const counting = view.phase === 'counting'
     return (
       <div className="focus-dock">
@@ -58,11 +58,9 @@ export function SessionDock({ next, rest, onTick, onFinish, onNudge, onSkip }: P
           <div className="dock-progress" aria-hidden="true">
             {counting ? <ProgressFill key={`${rest.endsAt}/${rest.total}`} fraction={view.fraction} msLeft={rest.endsAt - now} /> : <div className="rest-progress-fill rest-progress-empty" />}
           </div>
-          {next && (
-            <p className="rest-next">
-              A seguir: <strong>{next.name}</strong> · série {next.setNumber} · {loadOf(next)}
-            </p>
-          )}
+          <p className="rest-next">
+            A seguir: <strong>{next.name}</strong> · série {next.setNumber} · {loadOf(next)}
+          </p>
         </section>
       </div>
     )

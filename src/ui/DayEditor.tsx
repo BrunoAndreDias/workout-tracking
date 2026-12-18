@@ -83,7 +83,7 @@ function CardioRow({ cardio, onOpen }: { cardio: PlannedCardio; onOpen: () => vo
   )
 }
 
-type Editing = { readonly kind: 'exercise'; readonly at: number } | { readonly kind: 'cardio' }
+type Editing = { readonly kind: 'exercise'; readonly exerciseId: ExerciseId } | { readonly kind: 'cardio' }
 
 export function DayEditor({ planId, block, day, before, runs, pains, today }: DayProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
@@ -95,7 +95,8 @@ export function DayEditor({ planId, block, day, before, runs, pains, today }: Da
   const nameOf = knownNames(exercises)
   const muscles = dayMuscleSets(day, nameOf)
   const onPick = (name: string) => dispatch({ type: 'addPlannedExercise', planId, blockId, dayId, name, newExerciseId: newId(isExerciseId), today })
-  const editedExercise = editing?.kind === 'exercise' ? day.exercises[editing.at] : undefined
+  const editedExercise = editing?.kind === 'exercise' ? day.exercises.find((p) => p.exerciseId === editing.exerciseId) : undefined
+  if (editing !== null && (editing.kind === 'exercise' ? editedExercise === undefined : day.cardio === undefined)) setEditing(null)
 
   return (
     <section className={muscles.length > 0 ? 'card workout-day day-trains' : 'card workout-day'} aria-label={day.name}>
@@ -112,7 +113,7 @@ export function DayEditor({ planId, block, day, before, runs, pains, today }: Da
             const missing = missingAt(equipment, name)
             return (
               <li key={p.exerciseId} className="planned">
-                <button type="button" className="planned-open" aria-label={`Editar ${name}`} onClick={() => setEditing({ kind: 'exercise', at: day.exercises.indexOf(p) })}>
+                <button type="button" className="planned-open" aria-label={`Editar ${name}`} onClick={() => setEditing({ kind: 'exercise', exerciseId: p.exerciseId })}>
                   <span className="planned-main">
                     <span className={isNew ? 'planned-name planned-new' : 'planned-name'}>
                       {name}
@@ -145,7 +146,7 @@ export function DayEditor({ planId, block, day, before, runs, pains, today }: Da
         />
       </div>
       {picking && <ExercisePicker eyebrow={day.name} current={null} order="sameMovement" exercises={exercises} taken={day.exercises.map((p) => nameOf(p.exerciseId))} onPick={onPick} onClose={() => setPicking(false)} />}
-      {editedExercise && editing?.kind === 'exercise' && <ExercisePanel key={editing.at} planId={planId} block={block} day={day} planned={editedExercise} run={runs?.find((r) => r.exerciseId === editedExercise.exerciseId)} today={today} onClose={() => setEditing(null)} />}
+      {editedExercise && editing?.kind === 'exercise' && <ExercisePanel planId={planId} block={block} day={day} planned={editedExercise} run={runs?.find((r) => r.exerciseId === editedExercise.exerciseId)} today={today} onSwap={(exerciseId) => setEditing({ kind: 'exercise', exerciseId })} onClose={() => setEditing(null)} />}
       {editing?.kind === 'cardio' && day.cardio && <CardioPanel planId={planId} block={block} day={day} cardio={day.cardio} onClose={() => setEditing(null)} />}
     </section>
   )

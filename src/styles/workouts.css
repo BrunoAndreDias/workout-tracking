@@ -217,5 +217,5 @@
 @media (max-width: 899px) {
   .panel-layer:has(> .panel > .plan-edit) { align-items: flex-end; }
   .panel:has(> .plan-edit) { width: 100%; height: auto; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); border-radius: var(--radius-xl) var(--radius-xl) 0 0; overflow: hidden; }
-  .panel:has(> .plan-edit) .panel-top::before { content: ''; align-self: center; width: 40px; height: 4px; margin-bottom: -4px; border-radius: 2px; background: var(--input-border); }
+  .panel:has(> .plan-edit) > .panel-top::before { content: ''; align-self: center; width: 40px; height: 4px; margin-bottom: -4px; border-radius: 2px; background: var(--input-border); }
 }

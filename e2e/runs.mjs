@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closePicker, closePlanned, createWorkoutPlan, editPlanned, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openPlanned, openWorkoutTab, pickExercise, putSessions, putStore, readStored, reloadApp, SHOTS, todayIso, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePlanned, createWorkoutPlan, editPlanned, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openPlanned, openWorkoutTab, pickExercise, putSessions, putStore, readStored, reloadApp, SHOTS, todayIso, workoutDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })

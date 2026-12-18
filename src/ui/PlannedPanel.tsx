@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { isExerciseId, newId } from '../domain/ids.ts'
+import { resolveExercise } from '../domain/names.ts'
 import { MAX_TYPED } from '../domain/numbers.ts'
 import { ROLE_LABEL } from '../domain/splits.ts'
-import type { IsoDate, WorkoutPlanId } from '../domain/types.ts'
+import type { ExerciseId, IsoDate, WorkoutPlanId } from '../domain/types.ts'
 import { knownNames, MAX_BLOCK_WEEKS, ROLES } from '../domain/workouts.ts'
 import type { PlannedCardio, PlannedExercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import type { DayAddress } from '../modules/workout-plan/planChange.ts'
@@ -70,9 +71,10 @@ interface ExerciseProps extends Common {
   planned: PlannedExercise
   run: RunState | undefined
   today: IsoDate
+  onSwap: (exerciseId: ExerciseId) => void
 }
 
-export function ExercisePanel({ planId, block, day, planned: p, run, today, onClose }: ExerciseProps) {
+export function ExercisePanel({ planId, block, day, planned: p, run, today, onSwap, onClose }: ExerciseProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const readOnly = useReadOnly()
   const [swapping, setSwapping] = useState(false)
@@ -83,6 +85,12 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onCl
   const weeks = block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks ?? null
   const set = (change: Partial<PlannedExercise>) => dispatch({ type: 'setPlannedExercise', planId, blockId, dayId, planned: { ...p, ...change } })
   const setWeeks = (next: number | null) => dispatch({ type: 'setExerciseRunWeeks', planId, blockId, exerciseId: p.exerciseId, weeks: next })
+  const swap = (picked: string) => {
+    const newExerciseId = newId(isExerciseId)
+    const resolved = resolveExercise(exercises, picked, newExerciseId)
+    dispatch({ type: 'swapPlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId, name: picked, newExerciseId, today })
+    if (resolved.kind === 'resolved') onSwap(resolved.id)
+  }
   const firstWeeks = Math.min(block.weeks, MAX_BLOCK_WEEKS)
 
   return (
@@ -102,7 +110,7 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onCl
         </Row>
         <Row label="Repetições" note="mínimo">
           <Stepper what="repetições mínimas" canDown={p.reps.min > 1} canUp={p.reps.min < p.reps.max} onDown={() => set({ reps: { ...p.reps, min: p.reps.min - 1 } })} onUp={() => set({ reps: { ...p.reps, min: p.reps.min + 1 } })}>
-            <CountField placeholder={null} value={p.reps.min} required decimal={false} label={`Repetições mínimo de ${name}`} min={1} max={p.reps.max} onCommit={(min) => set({ reps: { ...p.reps, min } })} />
+            <CountField placeholder={null} value={p.reps.min} required decimal={false} label={`Repetições mínimo de ${name}`} min={1} max={MAX_TYPED} onCommit={(min) => set({ reps: { min, max: Math.max(min, p.reps.max) } })} />
           </Stepper>
         </Row>
         <Row label="Repetições" note="máximo">
@@ -144,7 +152,7 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onCl
           order="sameMovement"
           exercises={exercises}
           taken={day.exercises.map((x) => nameOf(x.exerciseId))}
-          onPick={(picked) => dispatch({ type: 'swapPlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId, name: picked, newExerciseId: newId(isExerciseId), today })}
+          onPick={swap}
           onClose={() => setSwapping(false)}
         />
       )}

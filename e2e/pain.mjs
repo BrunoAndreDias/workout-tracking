@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, SHOTS, startDay, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, liftTarget, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, removeSessionExercise, SHOTS, startDay, WORKOUT_SESSIONS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
 import { pressRir, rollPain } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -43,9 +43,10 @@ await openWorkoutTab(page, 'Registo')
 const first = await goTo(3)
 await page.getByRole('button', { name: 'Começar Upper' }).click()
 assert(await painButton.textContent() === 'Dor' && await bench.getByText(STOP).count() === 0, 'an open Exercise shows an empty Dor button beside its RIR one')
-const head = await bench.locator('.lift-head').boundingBox()
-const name = await bench.locator('h3.lift-name').boundingBox()
-assert(name.height < 30, `at 390 px the long name keeps one line, with the controls wrapping below it (name ${name.height} px tall, head ${head.height} px)`)
+const name = await bench.locator('.lift-head .lift-name').boundingBox()
+const foot = await bench.locator('.lift-foot').boundingBox()
+const pain = await painButton.boundingBox()
+assert(name.height < 30 && pain.y > foot.y - 1 && pain.y + pain.height < foot.y + foot.height + 1, `at 390 px the long name keeps one line, and the Dor pill sits in the Exercise’s foot (name ${name.height} px tall)`)
 assert(await noHorizontalScroll(page, []), 'the session card has no horizontal scroll at 390 px')
 
 let items = []
@@ -74,6 +75,7 @@ assert(await painButton.textContent() === 'Dor 6' && await bench.getByText(STOP)
 await page.screenshot({ path: `${SHOTS}/pain-stop-mobile.png`, fullPage: true })
 await doBench('60')
 await reloadApp(page)
+assert((await bench.locator('.lift-summary .lift-pain-alarm').textContent()) === 'Dor 6', 'after a reload the finished Exercise is folded, its line naming Dor 6 in red')
 await bench.locator('.lift-summary').click()
 assert(await painButton.textContent() === 'Dor 6' && await bench.getByText(STOP).isVisible(), 'the score and the stop line stay after a reload')
 assert((await readStored(page)).workoutSessions.version === WORKOUT_SESSIONS_SCHEMA_VERSION && (await benchStored(first)).pain === 6, 'the score is stored as 6 on the Exercise, at the current version')
@@ -81,7 +83,8 @@ assert((await readStored(page)).workoutSessions.version === WORKOUT_SESSIONS_SCH
 await goTo(2)
 await startDay(page, 'Upper')
 assert((await kgs()).every((kg) => kg === '60'), `the next session holds 60 kg instead of 62,5 kg (got ${(await kgs()).join(', ')})`)
-assert((await bench.locator('.lift-change').textContent()) === 'Dor 6 no último treino: mantém 60 kg × 8', `and its reason names the pain (got ${await bench.locator('.lift-note').textContent()})`)
+const held = await liftTarget(session, BENCH)
+assert(held.today === 'Hoje 60 kg × 8' && held.badge === 'Dor' && held.change === 'Dor 6 no último treino: mantém 60 kg × 8', `and its target line has the badge Dor, its reason naming the pain (got ${JSON.stringify(held)})`)
 await rollPain(page, painButton, 7)
 await doBench(null)
 
@@ -102,6 +105,9 @@ await startDay(page, 'Upper')
 assert((await kgs()).every((kg) => kg === '57,5'), `and the next session starts one step lower (got ${(await kgs()).join(', ')})`)
 await rollPain(page, painButton, 3)
 assert(await painButton.textContent() === 'Dor 3' && await bench.getByText(STOP).count() === 0, 'a score of 5 or less shows no stop line')
+confirmNext(page, `Remover “${BENCH}”? Perdes 3 séries registadas e a dor registada (3).`, { accept: false })
+await removeSessionExercise(session, BENCH)
+assert(await bench.count() === 1, 'removing an Exercise with a score asks first from its ⋯ menu, naming the pain, and cancelling keeps it')
 await openWorkoutTab(page, 'Plano de treino')
 assert(await benchRow.locator('.pain-flag').count() === 0, 'and the plan row drops Dor')
 await openWorkoutTab(page, 'Registo')

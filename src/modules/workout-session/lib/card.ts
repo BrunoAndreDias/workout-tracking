@@ -5,11 +5,12 @@ import type { DayMuscle } from '../../../domain/muscles.ts'
 import type { TimedNote } from '../../../domain/notes.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
-import { rangeText } from '../../../domain/numbers.ts'
+import { kgText, rangeText, roundKg } from '../../../domain/numbers.ts'
 import { doneSets, isPainful, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
-import type { LoggedSet, PlannedAtStart, RirTarget, SessionExercise, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
+import type { LoggedSet, PlannedAtStart, RirTarget, SessionExercise, SetTarget, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
-import { readReason } from '../../suggested-target/reason.ts'
+import { readLast, readReason, reasonWord } from '../../suggested-target/reason.ts'
+import type { LastSession } from '../../suggested-target/reason.ts'
 import { originOf, plannedOf } from './kept.ts'
 import type { SessionOrigin } from './kept.ts'
 import { canTickCardio, canTickSet } from './tick.ts'
@@ -28,8 +29,11 @@ interface DialRir {
 }
 
 interface TargetLines {
+  readonly today: string | null
+  readonly badge: string | null
+  readonly last: string | null
   readonly change: string | null
-  readonly quiet: string
+  readonly aim: string | null
 }
 
 export interface ExerciseRow {
@@ -73,11 +77,26 @@ function setRow(set: LoggedSet, exercise: SessionExercise): SetRow {
   return { ...set, canTick: canTickSet(set), resolvedRir: resolvedRir(set, exercise), rirFrom }
 }
 
-function targetLines(saved: string | undefined, planned: PlannedAtStart | null, rirTarget: RirTarget | null): TargetLines | null {
-  const { change, last } = saved === undefined ? { change: null, last: null } : readReason(saved)
-  const quiet = [last, planned && `alvo ${rangeText(planned.reps)}`, rirTarget && `RIR ${rangeText(rirTarget)}`].filter((part) => part !== null && part !== '')
-  if (change === null && quiet.length === 0) return null
-  return { change, quiet: quiet.join(' · ') }
+const loadText = (kg: number | null) => (kg === null ? 'peso corporal' : kgText(kg))
+const signed = (n: number, text: string) => `${n > 0 ? '+' : '−'}${text}`
+
+function sinceLast(today: SetTarget, last: LastSession): string | null {
+  const kg = roundKg((today.kg ?? 0) - (last.kg ?? 0))
+  if (kg !== 0) return signed(kg, kgText(Math.abs(kg)))
+  const reps = today.reps - (last.reps.at(-1) ?? today.reps)
+  return reps === 0 ? null : signed(reps, Math.abs(reps) === 1 ? '1 rep' : `${Math.abs(reps)} reps`)
+}
+
+function targetLines(exercise: SessionExercise, planned: PlannedAtStart | null, rirTarget: RirTarget | null): TargetLines | null {
+  const { change, last } = exercise.reason === undefined ? { change: null, last: null } : readReason(exercise.reason)
+  const aimParts = [planned && `alvo ${rangeText(planned.reps)}`, rirTarget && `RIR ${rangeText(rirTarget)}`].filter((part) => part !== null)
+  const aim = aimParts.length > 0 ? aimParts.join(' · ') : null
+  const { target } = exercise
+  const read = last === null ? null : readLast(last)
+  const lastLine = last === null ? null : read === null ? last : `Última vez ${loadText(read.kg)} × ${read.reps.join(', ')}`
+  const badge = (target && read && sinceLast(target, read)) ?? (change === null ? null : reasonWord(change))
+  if (target === undefined && change === null && lastLine === null && aim === null) return null
+  return { today: target ? `Hoje ${loadText(target.kg)} × ${target.reps}` : null, badge: target ? badge : null, last: lastLine, change, aim }
 }
 
 function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: boolean, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
@@ -96,7 +115,7 @@ function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: bo
     dialStart: rirTarget === null ? START_WITH_NO_TARGET : Math.min(rirTarget.max, TOP_RIR),
     pain: exercise.pain ?? null,
     painful: isPainful(exercise.pain),
-    target: targetLines(exercise.reason, planned, rirTarget),
+    target: targetLines(exercise, planned, rirTarget),
     note: exercise.note,
     afterEffects,
   }
@@ -125,39 +144,50 @@ export function describeSession(session: WorkoutSession, plans: readonly Workout
   return { rows, tally: tally(session, nameOf) }
 }
 
-export type ExerciseFold = 'inProgress' | 'justFinished' | 'folded' | 'heldOpen'
+export type ExerciseFold = 'open' | 'folded'
 
-type OpenMark = 'justFinished' | 'heldOpen'
-
-export type CardFolds = ReadonlyMap<ExerciseId, OpenMark>
-
-export type FoldEvent =
-  | { readonly type: 'tick'; readonly lift: ExerciseRow; readonly index: number }
-  | { readonly type: 'reopen'; readonly exerciseId: ExerciseId }
-  | { readonly type: 'close'; readonly exerciseId: ExerciseId }
-
-export const NO_FOLDS: CardFolds = new Map()
-
-export function foldOf(folds: CardFolds, lift: ExerciseRow): ExerciseFold {
-  if (!lift.complete) return 'inProgress'
-  return folds.get(lift.exerciseId) ?? 'folded'
+export interface CardFolds {
+  readonly open: ReadonlySet<ExerciseId>
+  readonly seen: ReadonlySet<ExerciseId>
 }
 
-const without = (folds: CardFolds, drop: (id: ExerciseId, mark: OpenMark) => boolean): CardFolds => new Map([...folds].filter(([id, mark]) => !drop(id, mark)))
+export type FoldEvent =
+  | { readonly type: 'tick'; readonly exerciseId: ExerciseId; readonly index: number }
+  | { readonly type: 'open'; readonly exerciseId: ExerciseId }
+  | { readonly type: 'fold'; readonly exerciseId: ExerciseId }
 
-export function foldsAfter(folds: CardFolds, event: FoldEvent): CardFolds {
+const liftsOf = (rows: readonly CardRow[]): readonly ExerciseRow[] => rows.flatMap((row) => (row.kind === 'exercise' ? [row.exercise] : []))
+const hasPending = (lift: ExerciseRow) => lift.sets.some((set) => !set.done)
+
+export function foldsAtStart(rows: readonly CardRow[]): CardFolds {
+  const lifts = liftsOf(rows)
+  const first = lifts.find(hasPending)
+  return { open: new Set(first ? [first.exerciseId] : []), seen: new Set(lifts.map((lift) => lift.exerciseId)) }
+}
+
+export const foldOf = (folds: CardFolds, lift: ExerciseRow): ExerciseFold => (folds.open.has(lift.exerciseId) || !folds.seen.has(lift.exerciseId) ? 'open' : 'folded')
+
+export function foldsAfter(folds: CardFolds, rows: readonly CardRow[], event: FoldEvent): CardFolds {
+  const lifts = liftsOf(rows)
+  const open = new Set(lifts.filter((lift) => foldOf(folds, lift) === 'open').map((lift) => lift.exerciseId))
+  const next = (): CardFolds => ({ open, seen: new Set(lifts.map((lift) => lift.exerciseId)) })
   switch (event.type) {
-    case 'reopen':
-      return new Map(folds).set(event.exerciseId, 'heldOpen')
-    case 'close':
-      return without(folds, (id) => id === event.exerciseId)
+    case 'open':
+      open.add(event.exerciseId)
+      return next()
+    case 'fold':
+      open.delete(event.exerciseId)
+      return next()
     case 'tick': {
-      const { lift, index } = event
-      const set = lift.sets[index]
-      if (!set?.canTick) return folds
-      if (set.done) return without(folds, (id) => id === lift.exerciseId)
-      const othersFold = without(folds, (id, mark) => id !== lift.exerciseId && mark === 'justFinished')
-      return lift.done + 1 === lift.sets.length ? new Map(othersFold).set(lift.exerciseId, 'justFinished') : othersFold
+      const lift = lifts.find((l) => l.exerciseId === event.exerciseId)
+      const set = lift?.sets[event.index]
+      if (!lift || !set?.canTick) return folds
+      open.add(lift.exerciseId)
+      if (set.done) return next()
+      for (const other of lifts) if (other !== lift && other.complete) open.delete(other.exerciseId)
+      const following = lift.done + 1 === lift.sets.length ? lifts.find((l) => l !== lift && hasPending(l)) : undefined
+      if (following) open.add(following.exerciseId)
+      return next()
     }
   }
 }

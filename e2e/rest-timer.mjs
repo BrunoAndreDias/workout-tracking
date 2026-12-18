@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, leaveFocus, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, leaveFocus, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
@@ -262,7 +262,7 @@ await shows(null, 'so a reload opens no rest')
 await tick(1)
 await shows('3:00', 'a rest starts')
 confirmNext(page, new RegExp(BENCH), { accept: true })
-await page.getByRole('button', { name: `Remover ${BENCH}` }).click()
+await removeSessionExercise(page.getByRole('region', { name: 'Upper', exact: true }), BENCH)
 await shows(null, 'removing the Exercise the rest times from the session takes the bar away')
 assert((await restValue())?.rest === null, 'and clears the device value')
 

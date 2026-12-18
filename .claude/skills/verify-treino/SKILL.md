@@ -59,7 +59,7 @@ APP_URL=$APP_URL RUN_DIR=$RUN_DIR node "$RUN_DIR/workouts.mjs"
 Handles. Use accessible names, not CSS position:
 
 - A Workout Day card or a session card: `page.getByRole('region', { name: 'Upper', exact: true })`.
-- An Exercise in a session: `getByRole('group', { name: '<exercise>' })`, its fields `Kg da série <n>` and `Repetições da série <n>`, and its tick `Série <n> de <exercise> feita`.
+- An Exercise in a session: `getByRole('group', { name: '<exercise>' })`, its fields `Kg da série <n>` and `Repetições da série <n>`, and its tick `Série <n> de <exercise> feita`. Only one Exercise opens with the session: `openLift(session, '<exercise>')` from `e2e/_driver.mjs` opens a folded one, and `removeLastSet` and `removeSessionExercise` pick the removals in its ⋯ menu.
 - Panels (exercise picker, backup import): `page.getByRole('dialog')`. Close one with `Fechar` or Escape.
 - The exercise search box: `getByLabel('Pesquisar exercício')`. Result rows are `.result` buttons.
 

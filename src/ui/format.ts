@@ -36,6 +36,14 @@ export function formatSetsRun(sets: readonly { readonly kg: number | null; reado
     .join(' · ')
 }
 
+export function formatSetsAhead(sets: readonly { readonly kg: number | null; readonly reps: number | null; readonly done: boolean }[]): string {
+  const done = sets.filter((s) => s.done).length
+  const next = sets.find((s) => !s.done)
+  const load = next === undefined ? null : next.kg !== null ? `${kgText(next.kg)}${next.reps === null ? '' : ` × ${next.reps}`}` : next.reps === null ? null : `${next.reps} reps`
+  if (done > 0) return load === null ? `${done}/${sets.length}` : `${done}/${sets.length} · ${load}`
+  return load === null ? plural(sets.length, 'série', 'séries') : `${sets.length} × ${load}`
+}
+
 export const describeBackup = ({ workoutPlans, workoutSessions, equipment }: AppData): string =>
   [
     plural(workoutPlans.plans.length, 'plano de treino', 'planos de treino'),

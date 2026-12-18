@@ -17,6 +17,7 @@ export { REST_RECORD_VERSION } from '../src/modules/rest-timer/restRecord.ts'
 export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession } from './_focus.mjs'
+export { liftTarget, openLift, removeLastSet, removeSessionExercise } from './_lifts.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)

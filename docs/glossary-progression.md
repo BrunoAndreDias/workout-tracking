@@ -27,11 +27,14 @@ The reps at the new load are re-estimated with Epley, aiming at the next target'
 A bodyweight Exercise counts its load as 0 kg, since Treino does not know the user's bodyweight ([ADR-0058](adr/0058-bodyweight-counts-as-0-kg.md)): past the top of the range it takes 1 kg added at the bottom of the range, and below the bottom it stays at bodyweight with its reps kept in the range.
 The session keeps the target, with the RIR Target it aimed at and whether that was a Light Week's, and the reason with it ([ADR-0038](adr/0038-the-session-keeps-the-reason-with-the-target.md)).
 The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
-Under each Exercise the card shows one quiet line: what the last session did at this load, the rep range and the RIR Target, such as "Última 60 kg × 8 · alvo 6–8 · RIR 2". An Exercise with a plan and no earlier session shows only "alvo 6–8 · RIR 2". The set fields already hold the suggested reps and load, so the plain case says no more.
-When the app changes something or has a reason to give, one short line above the quiet line, in the stronger text colour, says it.
+Under each open Exercise's name the card shows the target line: today's target, "Hoje 50 kg × 6", with a badge, and under it what the last session did at this load, "Última vez 47,5 kg × 10, 9, 8".
+The badge is the difference from the last set of last time, in kg first ("+2,5 kg"), else in reps ("−1 rep"); with none, a short word for the reason ("Novo alvo", "Semana leve", "Dor").
+A tap on the line opens the reason in place: the change line, when there is one, and the rep range with the RIR Target, "alvo 6–8 · RIR 2".
+An Exercise with a plan and no earlier session shows only "alvo 6–8 · RIR 2".
+The change line appears only when the app changes something or has a reason to give.
 It covers a load change ("Sobram repetições acima de 6–8: sobe para 62,5 kg"), what decided ("Mais duro do que o alvo: mantém 60 kg × 8"), pain, and the warning of a held drop.
 It covers a change of target too: "Semana leve: alvo RIR 4" into a Light Week, "Volta ao alvo RIR 2" out of one, and "Novo alvo: RIR 2" for any other, such as an older session's single RIR, which was never light.
-A session saved before the quiet line keeps its one text, shown as that line.
+A session saved before the last-session line keeps its one text, shown as the change line.
 Pain above 5 in the latest session holds the load: see Dor.
 
 **Start picker** (Começar um treino):

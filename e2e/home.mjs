@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, createWorkoutPlan, loadApp, mondayWeeksAgo, dayPick, dayPicks, leaveFocus, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, todayIso } from './_driver.mjs'
+import { appUrl, assert, createWorkoutPlan, dayPick, dayPicks, leaveFocus, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, todayIso } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
@@ -119,10 +119,10 @@ await page.screenshot({ path: `${SHOTS}/home-light-week.png`, fullPage: true })
 assert(await blockLine() === 'Bloco A · semana 6 de 12 · semana leve', 'and so does Registo’s block line')
 await startDay(page, 'Upper')
 const session = page.getByRole('region', { name: 'Upper', exact: true })
-const benchRow = session.getByRole('group', { name: 'Flat Barbell Bench Press' })
 assert(await session.getByLabel(/^Kg da série \d+ de Flat Barbell Bench Press$/).count() === 2, 'a session started in the light week starts the bench press’s planned 3 sets as 2')
-assert((await benchRow.locator('.lift-target').textContent()).endsWith('alvo 6–8 · RIR 4'), `its quiet line names the light target, RIR 2 + 2 (got ${await benchRow.locator('.lift-target').textContent()})`)
-assert((await benchRow.locator('.lift-change').textContent()) === 'Semana leve: alvo RIR 4', `and its reason names the light week (got ${await benchRow.locator('.lift-note').textContent()})`)
+const benchTarget = await liftTarget(session, 'Flat Barbell Bench Press')
+assert(benchTarget.today === 'Hoje 60 kg × 6' && benchTarget.badge === '−1 rep' && benchTarget.aim === 'alvo 6–8 · RIR 4', `its target line reads 60 kg × 6, one rep less, and its reason names the light target, RIR 2 + 2 (got ${JSON.stringify(benchTarget)})`)
+assert(benchTarget.change === 'Semana leve: alvo RIR 4', `and the light week (got ${benchTarget.change})`)
 
 noErrors()
 await browser.close()

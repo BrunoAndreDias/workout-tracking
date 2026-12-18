@@ -177,7 +177,7 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
   if (fold === 'folded') {
     return (
       <div className={complete ? 'lift lift-folded lift-done' : 'lift lift-folded'} role="group" aria-label={name}>
-        <button type="button" className="lift-summary" aria-expanded="false" onClick={() => onFold({ type: 'open', exerciseId })}>
+        <button type="button" className="lift-summary" aria-expanded="false" aria-label={[name, pain === null ? null : `Dor ${pain}`, complete ? `feito, ${formatSetsRun(sets)}` : formatSetsAhead(sets)].filter((part) => part !== null).join(', ')} onClick={() => onFold({ type: 'open', exerciseId })}>
           {complete && <CheckIcon inline />}
           <span className="lift-name">{name}</span>
           <span className="lift-check">
@@ -204,7 +204,7 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
   return (
     <div className="lift lift-open" role="group" aria-label={name}>
       <h3 className="lift-head">
-        <button type="button" className="lift-head-btn" aria-expanded="true" onClick={() => onFold({ type: 'fold', exerciseId })}>
+        <button type="button" className="lift-head-btn" aria-expanded="true" aria-label={`${name}, ${done}/${sets.length}`} onClick={() => onFold({ type: 'fold', exerciseId })}>
           <span className="lift-name">{name}</span>
           <span className="lift-count">
             {done}/{sets.length}

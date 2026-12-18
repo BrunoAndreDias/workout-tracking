@@ -47,6 +47,7 @@ await lift(OHP).locator('.lift-summary').click()
 assert(await open() === `${ROWS}|${OHP}`, 'tapping a folded Exercise opens it without folding the current one')
 await lift(OHP).locator('.lift-head-btn').click()
 assert(await open() === ROWS, 'tapping an open Exercise’s name folds it')
+assert(await lift(ROWS).getByRole('button', { name: `${ROWS}, 1/3`, exact: true }).getAttribute('aria-expanded') === 'true' && await lift(BENCH).getByRole('button', { name: `${BENCH}, feito, 50 kg × 7 · 7 · 7`, exact: true }).getAttribute('aria-expanded') === 'false', 'each toggle’s accessible name separates the name from its count or sets')
 const toggles = await session.locator('.lift-summary, .lift-head-btn').evaluateAll((els) => els.map((e) => `${e.tagName}:${e.getAttribute('aria-expanded')}:${e.getBoundingClientRect().height >= 44}`))
 assert(toggles.length === 8 && toggles.every((t) => /^BUTTON:(true|false):true$/.test(t)), `every folded line and name row is a button with aria-expanded, 44 px or taller (got ${toggles.join(' ')})`)
 

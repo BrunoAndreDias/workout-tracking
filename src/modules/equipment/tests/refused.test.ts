@@ -46,12 +46,13 @@ describe('a Material or Local change says why it is refused', () => {
   it('only a Material named like another is a taken name', () => {
     expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: 'Barra' }))).toBe(true)
     expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: '' }))).toBe(false)
-    expect(isNameTaken(changeEquipment(state, { type: 'addGym', gymId: GINASIO, name: 'casa' }))).toBe(false)
     expect(isNameTaken(changeEquipment(state, { type: 'renameCustom', id: ELASTICOS, name: 'Elásticos' }))).toBe(false)
   })
 
-  it('a Local named like another is accepted, since Locais may share a name', () => {
-    expect(changeEquipment(state, { type: 'addGym', gymId: GINASIO, name: 'casa' }).kind).toBe('accepted')
+  it('a Local named like another is accepted, and is no taken name, since Locais may share a name', () => {
+    const change = changeEquipment(state, { type: 'addGym', gymId: GINASIO, name: 'casa' })
+    expect(change.kind).toBe('accepted')
+    expect(isNameTaken(change)).toBe(false)
   })
 
   it('switching to a Local that is not there', () => {

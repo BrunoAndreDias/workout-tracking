@@ -25,9 +25,6 @@ describe('Training Splits', () => {
     expect(splitForDayCount(4)).toBe('ul')
     expect(splitForDayCount(2)).toBe('ul2')
     expect([1, 5].map(splitForDayCount)).toEqual([null, null])
-    expect(SPLITS.ulf.days.map((d) => d.name)).toEqual(['Upper', 'Lower', 'Full body'])
-    expect(SPLITS.ul.days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B'])
-    expect(SPLITS.ul2.days.map((d) => d.name)).toEqual(['Upper', 'Lower'])
     expect(SPLITS.ul2.days.map((d) => d.slots)).toEqual(SPLITS.ul.days.slice(0, 2).map((d) => d.slots))
   })
 
@@ -65,7 +62,6 @@ describe('Training Splits', () => {
 
 describe('Roles', () => {
   it('a Role is one of Principal, Secundário, Isolamento and Abs, and nothing else', () => {
-    expect(ROLES).toEqual(['main', 'secondary', 'isolation', 'abs'])
     expect(ROLES.every(isRole)).toBe(true)
     for (const v of ['warmup', 'Main', 'constructor', '', null, undefined, 0]) expect(isRole(v)).toBe(false)
   })

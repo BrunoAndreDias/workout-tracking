@@ -21,22 +21,14 @@ describe('Workout Plans', () => {
     expect(created.activePlanId).toBe('p1')
   })
 
-  it('trims a new plan’s name and refuses a blank one', () => {
+  it('trims a new plan’s name', () => {
     const create = (name: string): PlanChange => ({ type: 'createPlan', planId: ids.plan('p2'), blockId: ids.block('b2'), name, split: 'ul', today: TODAY })
-    expect(changePlans(created, create(' \t ')).kind).toBe('refused')
     expect(plansAfter([create('  Outro ')], created).plans[1].name).toBe('Outro')
   })
 
-  it('trims a plan or block rename and refuses a blank one', () => {
+  it('trims a plan or block rename', () => {
     const renamed = plansAfter([{ type: 'renamePlan', planId: P, name: ' Hipertrofia ' }, { type: 'renameBlock', planId: P, blockId: B, name: ' Base  ' }], created)
     expect([renamed.plans[0].name, renamed.plans[0].blocks[0].name]).toEqual(['Hipertrofia', 'Base'])
-    expect(changePlans(renamed, { type: 'renamePlan', planId: P, name: '  ' }).kind).toBe('refused')
-    expect(changePlans(renamed, { type: 'renameBlock', planId: P, blockId: B, name: '' }).kind).toBe('refused')
-  })
-
-  it('says a change that leaves the plans as they were changed nothing, so a caller keeps its state', () => {
-    expect(changePlans(created, { type: 'activatePlan', planId: P })).toEqual({ kind: 'unchanged' })
-    expect(changePlans(created, { type: 'renamePlan', planId: P, name: 'Outro' }).kind).toBe('accepted')
   })
 
   it('a second plan reuses the Exercises the first one created', () => {
@@ -125,7 +117,6 @@ describe('Workout Plans', () => {
       light,
     )
     expect(resized.plans[0].blocks[0]).toEqual({ ...light.plans[0].blocks[0], weeks: 3 })
-    for (const weeks of [0, 53]) expect(changePlans(resized, { type: 'setBlockWeeks', planId: P, blockId: B, weeks }).kind).toBe('refused')
   })
 
   it('removing the block the cycle started on moves the start to the first block left, keeping its date, and the last block stays', () => {

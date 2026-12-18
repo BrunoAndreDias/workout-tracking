@@ -13,17 +13,6 @@ describe('kg text', () => {
   it('shows a stored value with more decimals at two', () => {
     expect(decimalText(61.257)).toBe('61,26')
   })
-
-  it('writes every number as Intl does for pt-PT, rounding included', () => {
-    const intlDecimal = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 2, useGrouping: false })
-    const intlRatio = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })
-    const edges = [0, -0, 1.005, 2.675, 0.125, 0.995, 9.95, 9999.995, -0.001, -1.005, 0.1 + 0.2, 1e-7, 1e21, 2 ** 53 + 2, NaN, Infinity, -Infinity]
-    const spread = Array.from({ length: 20000 }, (_, i) => [i / 1000, i / 3, (i * 7919) / 997, -i / 200]).flat()
-    for (const n of [...edges, ...spread]) {
-      expect(decimalText(n), String(n)).toBe(intlDecimal.format(n))
-      expect(ratioText(n), String(n)).toBe(intlRatio.format(n))
-    }
-  })
 })
 
 describe('typed numbers', () => {

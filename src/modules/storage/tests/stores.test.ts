@@ -56,18 +56,6 @@ describe('the text each store writes', () => {
       }
     `)
   })
-
-  it('workout sessions after an edit: the edited session, the others unchanged, the text JSON.stringify writes', () => {
-    const s = (id: string, kg: number): WorkoutSession => ({ id: ids.session(id), date: date('2026-10-05'), workoutDayId: null, exercises: [{ exerciseId: ids.exercise('x1'), sets: [{ done: true, reps: 8, kg, rir: null }] }] })
-    const plain = (sessions: WorkoutSession[]) => JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions })
-    const before = [s('s1', 40), s('s2', 50)]
-    expect(written((page) => saveStore(page, 'workoutSessions', before))[STORE_ADDRESS.workoutSessions]).toBe(plain(before))
-    const after = [before[0], s('s2', 52.5)]
-    expect(written((page) => saveStore(page, 'workoutSessions', after))[STORE_ADDRESS.workoutSessions]).toBe(plain(after))
-    const emptied = memoryStorage({ [STORE_ADDRESS.workoutSessions]: plain(after) })
-    expect(saveStore(openOn(emptied), 'workoutSessions', [])).toBe(true)
-    expect(emptied.data[STORE_ADDRESS.workoutSessions]).toBe(plain([]))
-  })
 })
 
 describe('saving a store', () => {

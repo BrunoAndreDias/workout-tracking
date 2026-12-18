@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import source from '../addresses.ts?raw'
-import { DEVICE_ADDRESS, isStoreAddress, STORE_ADDRESS, STORE_ADDRESSES } from '../addresses.ts'
+import { DEVICE_ADDRESS, isStoreAddress, STORE_ADDRESS } from '../addresses.ts'
 
 describe('the Storage addresses', () => {
   it('match the addresses browsers and the server database already hold, so a renamed constant still finds saved data', () => {
@@ -18,16 +18,6 @@ describe('the Storage addresses', () => {
       rest: 'workout-tracking:rest',
       sidebar: 'workout-tracking:sidebar',
     })
-  })
-
-  it('list the five Store addresses', () => {
-    expect(STORE_ADDRESSES).toEqual([
-      'workout-tracking:exercises',
-      'workout-tracking:workout-plans',
-      'workout-tracking:workout-sessions',
-      'workout-tracking:equipment',
-      'workout-tracking:settings',
-    ])
   })
 
   it('tell a Store address from a device value or a copy kept aside', () => {

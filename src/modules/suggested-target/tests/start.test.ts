@@ -214,7 +214,8 @@ describe('the Suggested Target’s rep range', () => {
   const last = [session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(8, 60, 2), done(8, 60, 2)] }])]
 
   it('uses the Planned Exercise’s own range', () => {
-    expect(startFor('main', { min: 8, max: 12 }, last)).not.toEqual(startFor('main', MAIN, last))
+    expect(startFor('main', { min: 8, max: 12 }, last)).toEqual({ kg: 60, reps: 9 })
+    expect(startFor('main', MAIN, last)).toEqual({ kg: 62.5, reps: 6 })
   })
 })
 

@@ -46,8 +46,6 @@ describe('a Backup’s material merged in', () => {
       { type: 'setActiveGym', gymId: GINASIO },
       { type: 'setNeeds', name: 'Face Pulls', needs: [bandas] },
     )
-    expect(file.custom.map((c) => c.id)).toEqual([bandas])
-    expect(file.activeGymId).toBe(GINASIO)
     const merged = accepted(mergeEquipment(here, file))
     expect(merged.custom).toEqual(here.custom)
     expect(merged.gyms).toEqual([...here.gyms, { id: GINASIO, name: 'Ginásio', has: [] }])

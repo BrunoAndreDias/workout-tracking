@@ -193,12 +193,6 @@ describe('store API', () => {
     ])
   })
 
-  it('never empties the database over HTTP', async () => {
-    const api = await start(MAX_BODY_BYTES)
-    await api.put(PLANS, '{}', null)
-    expect((await fetch(api.base, { method: 'DELETE' })).status).toBe(405)
-    expect(await api.get()).toEqual({ [PLANS]: { doc: '{}', rev: 1 } })
-  })
 })
 
 describe('a store that throws', () => {

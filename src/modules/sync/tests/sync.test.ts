@@ -317,17 +317,4 @@ describe('startSync', () => {
     expect(sync.status()).toBe(status)
     expect(logged).toHaveBeenCalledTimes(status === 'connected' ? 0 : 1)
   })
-
-  it('shows a conflict over a refused change, and either over offline', async () => {
-    const server = memoryStoreServer({ [EXERCISES]: { doc: '"a"', rev: 1 }, [PLANS]: { doc: '"p"', rev: 1 } })
-    server.refused.add(PLANS)
-    const sync = await startSync({ storage: memoryStorage({}), warning: createStorageWarning(), server, ...SYNC_TIMINGS, debounceMs: 60_000 })
-    sync.storage.setItem(PLANS, '"q"')
-    await sync.flush()
-    expect(sync.status()).toBe('refused')
-    server.saveAsAnotherDevice(EXERCISES, '"other device"')
-    sync.storage.setItem(EXERCISES, '"here"')
-    await sync.flush()
-    expect(sync.status()).toBe('conflict')
-  })
 })

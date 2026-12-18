@@ -2,6 +2,7 @@ import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { describeSession } from '../modules/workout-session/sessionCard.ts'
 import { formatEndFeel, formatSetsDone } from './format.ts'
+import { useSettings } from './settingsContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -13,7 +14,8 @@ interface Props {
 
 export function SessionSummaryCard({ session, plans, title, onOpen }: Props) {
   const { state: { exercises } } = useWorkouts()
-  const { tally: { done, total, cardioMinutes } } = describeSession(session, plans, false, knownNames(exercises))
+  const { state: { progression } } = useSettings()
+  const { tally: { done, total, cardioMinutes } } = describeSession(session, plans, false, progression.rir, knownNames(exercises))
   const feel = formatEndFeel(session)
   const pending = done < total
   return (

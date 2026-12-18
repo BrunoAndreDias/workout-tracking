@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { freshEquipment } from '../../equipment/equipment.ts'
 import type { PlannedExercise, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import type { StorageSession } from '../session.ts'
@@ -170,7 +171,7 @@ describe('loadAll', () => {
       workoutPlans: { plans: [], activePlanId: null },
       workoutSessions: [],
       equipment: freshEquipment(),
-      settings: { rest: { main: 180, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true },
+      settings: { rest: { main: 180, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true, progression: DEFAULT_PROGRESSION },
     })
   })
 

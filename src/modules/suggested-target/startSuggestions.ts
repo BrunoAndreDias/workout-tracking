@@ -1,7 +1,8 @@
+import type { Progression } from '../../domain/progression.ts'
 import type { ExerciseId, IsoDate } from '../../domain/types.ts'
 import type { SetTarget, WorkoutDay, WorkoutSession } from '../../domain/workouts.ts'
 import { saveReason } from './reason.ts'
-import { roleRir } from './lib/rir.ts'
+import { fixedRoleRir, roleRir } from './lib/rir.ts'
 import { suggest } from './lib/suggest.ts'
 
 interface ExerciseSuggestion {
@@ -10,10 +11,10 @@ interface ExerciseSuggestion {
   readonly reason: string
 }
 
-export function startSuggestions(sessions: readonly WorkoutSession[], day: WorkoutDay, light: boolean, date: IsoDate): ExerciseSuggestion[] {
+export function startSuggestions(sessions: readonly WorkoutSession[], day: WorkoutDay, light: boolean, date: IsoDate, progression: Progression): ExerciseSuggestion[] {
   return day.exercises.flatMap((p) => {
-    const rir = roleRir(p.role, light)
-    const s = suggest(sessions, p.exerciseId, date, rir, p.reps)
+    const rir = roleRir(p.role, light, progression.rir)
+    const s = suggest(sessions, p.exerciseId, date, rir, fixedRoleRir(p.role, false), p.reps, progression.bands)
     if (!s) return []
     const target: SetTarget = { kg: s.kg, reps: s.reps, rir: rir.min, ...(rir.max > rir.min && { rirMax: rir.max }), ...(rir.light && { light: true as const }) }
     return [{ exerciseId: p.exerciseId, target, reason: saveReason(s) }]

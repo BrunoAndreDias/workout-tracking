@@ -1,3 +1,4 @@
+import type { Progression } from '../../../domain/progression.ts'
 import { cardioFromPlan } from '../../../domain/sessionCardio.ts'
 import { daysOf } from '../../../domain/splits.ts'
 import type { IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
@@ -23,8 +24,8 @@ function currentBlockDay(state: WorkoutState, dayId: WorkoutDayId, date: IsoDate
   return day && { day, light }
 }
 
-function plannedSession(sessions: readonly WorkoutSession[], { day, light }: BlockDay, date: IsoDate, id: WorkoutSessionId): WorkoutSession {
-  const suggestions = startSuggestions(sessions, day, light, date)
+function plannedSession(sessions: readonly WorkoutSession[], { day, light }: BlockDay, date: IsoDate, id: WorkoutSessionId, progression: Progression): WorkoutSession {
+  const suggestions = startSuggestions(sessions, day, light, date, progression)
   const exercises = day.exercises.map((p): SessionExercise => {
     const planned = { role: p.role, sets: p.sets, reps: p.reps }
     const count = startingSets(p.sets, light)
@@ -36,9 +37,9 @@ function plannedSession(sessions: readonly WorkoutSession[], { day, light }: Blo
   return { id, date, workoutDayId: day.id, dayName: day.name, exercises, ...(day.cardio && { cardio: cardioFromPlan(day.cardio) }) }
 }
 
-export function newSession(state: WorkoutState, dayId: WorkoutDayId | null, date: IsoDate, id: WorkoutSessionId): Started {
+export function newSession(state: WorkoutState, dayId: WorkoutDayId | null, date: IsoDate, id: WorkoutSessionId, progression: Progression): Started {
   if (dayId === null) return { kind: 'started', session: { id, date, workoutDayId: null, exercises: [] } }
   const blockDay = currentBlockDay(state, dayId, date)
   if (!blockDay) return { kind: 'refused', rule: SESSION_RULES.startedDay }
-  return { kind: 'started', session: plannedSession(state.sessions, blockDay, date, id) }
+  return { kind: 'started', session: plannedSession(state.sessions, blockDay, date, id, progression) }
 }

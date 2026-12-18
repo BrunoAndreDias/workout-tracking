@@ -3,7 +3,7 @@ import { estimatedOneRepMax } from '../../../domain/oneRepMax.ts'
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
 import { isDone, resolvedRir } from '../../../domain/workouts.ts'
 import type { Role, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
-import { aimedRir } from '../../suggested-target/rirInTarget.ts'
+import { keptOrFixedRir } from '../../suggested-target/rirInTarget.ts'
 
 const STALL_WINDOW = 4
 
@@ -35,7 +35,7 @@ interface StallInput {
 type ExerciseWeeks = (exerciseId: ExerciseId) => ReadonlyMap<IsoDate, WeekBest>
 
 function exerciseBest(exercise: SessionExercise, role: Role): WeekBest {
-  const lowEnd = aimedRir(exercise.target, exercise.planned?.role ?? role, false)?.min ?? 0
+  const lowEnd = keptOrFixedRir(exercise.target, exercise.planned?.role ?? role)?.min ?? 0
   let { done, withoutLoad, oneRepMax, bodyweight } = EMPTY_WEEK
   for (const set of exercise.sets.filter(isDone)) {
     const repsAndRir = set.reps + (resolvedRir(set, exercise) ?? lowEnd)

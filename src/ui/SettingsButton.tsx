@@ -8,6 +8,7 @@ import { defaultRestLength, isRestChanged, isSectionChanged, offersResetAll, RES
 import { BackupSection } from './BackupSection.tsx'
 import { GearIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
+import { ProgressionSection } from './ProgressionSection.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { resetAllQuestion, resetSectionQuestion } from './resets.ts'
 import { useSettings } from './settingsContext.ts'
@@ -137,6 +138,7 @@ export function SettingsButton() {
         <Panel eyebrow="Treino" title="Definições" onClose={() => setOpen(false)} head={null} onEscape={null}>
           <div className="panel-body settings">
             <RestSection />
+            <ProgressionSection />
             <ThemeChoice />
             <BackupSection />
             <ResetAll />

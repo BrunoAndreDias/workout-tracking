@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { STORE_ADDRESS } from '../../storage/addresses.ts'
 import { ids } from '../../../domain/workoutFixtures.ts'
 import { EQUIPMENT_DOC, GINASIO, open, openPage, P1, P2, PLANS_DOC, serverWithData } from './fakeBrowser.ts'
@@ -19,7 +20,7 @@ describe('a read-only page', () => {
     expect(workouts.plans.map((plan) => plan.name)).toEqual(['Força', 'Volume'])
     expect(equipment.activeGymId).toBe(GINASIO)
     expect(equipment.gyms).toHaveLength(2)
-    expect(settings).toEqual({ rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true })
+    expect(settings).toEqual({ rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true, progression: DEFAULT_PROGRESSION })
     expect(server.saves).toEqual([])
     expect(page.exportable?.getItem(STORE_ADDRESS.workoutPlans)).toBe(PLANS_DOC)
     expect(page.exportable?.getItem(STORE_ADDRESS.equipment)).toBe(EQUIPMENT_DOC)

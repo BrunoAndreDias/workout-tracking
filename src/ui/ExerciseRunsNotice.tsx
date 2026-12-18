@@ -10,6 +10,7 @@ import type { DueRun } from '../modules/block-state/index.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { PRINCIPAL_STALLED, reviewText, swapOf } from './texts.ts'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useSettings } from './settingsContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -30,7 +31,8 @@ export function ExerciseRunsNotice({ plan, block, due, today }: Props) {
   const { state: { exercises, sessions }, dispatch } = useWorkouts()
   const [swapping, setSwapping] = useState<Swapping | null>(null)
   const readOnly = useReadOnly()
-  const pains = useMemo(() => painStates(plan, sessions, today), [plan, sessions, today])
+  const { state: { progression } } = useSettings()
+  const pains = useMemo(() => painStates(plan, sessions, today, progression.bands), [plan, sessions, today, progression.bands])
   const painRows = pains.flatMap(({ exerciseId, review }) => (review ? [{ exerciseId, ...review }] : []))
   if (due.length === 0 && painRows.length === 0) return null
   const nameOf = knownNames(exercises)

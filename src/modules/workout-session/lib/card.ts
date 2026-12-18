@@ -4,6 +4,7 @@ import { doneMuscleSets } from '../../../domain/muscles.ts'
 import type { DayMuscle } from '../../../domain/muscles.ts'
 import type { TimedNote } from '../../../domain/notes.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
+import type { RirTargets } from '../../../domain/progression.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { kgText, rangeText, roundKg } from '../../../domain/numbers.ts'
 import { doneSets, isPainful, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
@@ -99,11 +100,11 @@ function targetLines(exercise: SessionExercise, planned: PlannedAtStart | null, 
   return { today: target ? `Hoje ${loadText(target.kg)} × ${target.reps}` : null, badge: target ? badge : null, last: lastLine, change, aim }
 }
 
-function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: boolean, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
+function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: boolean, rir: RirTargets, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
   const { exerciseId, sets } = exercise
   const done = doneSets(exercise)
   const planned = plannedOf(origin, exercise)
-  const rirTarget = aimedRir(exercise.target, planned?.role ?? null, light)
+  const rirTarget = aimedRir(exercise.target, planned?.role ?? null, light, rir)
   return {
     exerciseId,
     name: nameOf(exerciseId),
@@ -134,12 +135,12 @@ function tally(session: WorkoutSession, nameOf: (id: ExerciseId) => string): Tal
   }
 }
 
-export function describeSession(session: WorkoutSession, plans: readonly WorkoutPlan[], light: boolean, nameOf: (id: ExerciseId) => string): SessionCard {
+export function describeSession(session: WorkoutSession, plans: readonly WorkoutPlan[], light: boolean, rir: RirTargets, nameOf: (id: ExerciseId) => string): SessionCard {
   const origin = originOf(session, plans)
   const rows = cardioRows(session.exercises, session.cardio).map((row): CardRow => {
     if (row.kind === 'cardio') return { kind: 'cardio', cardio: { done: row.cardio.done, minutes: row.cardio.minutes, canTick: canTickCardio(row.cardio) } }
     const { exercise } = row
-    return { kind: 'exercise', exercise: exerciseRow(origin, exercise, light, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
+    return { kind: 'exercise', exercise: exerciseRow(origin, exercise, light, rir, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
   })
   return { rows, tally: tally(session, nameOf) }
 }

@@ -160,6 +160,11 @@ describe('merging a Backup', () => {
     expect(mergedInto(filled(), parsed({ ...file, stores: withoutSettings })).settings).toEqual(MY_SETTINGS)
   })
 
+  it('keeps the user’s progression when the file’s differs', () => {
+    const theirs = settingsAfter({ type: 'setNivel', nivel: 'advanced' }, { type: 'setLoadBands', bands: [{ from: 0, step: 2 }] })
+    expect(mergedInto(filled(), { ...EMPTY, settings: theirs }).settings.progression).toEqual(MY_SETTINGS.progression)
+  })
+
   it('keeps the user’s automatic rest switch when the file’s differs', () => {
     const theirs = settingsAfter({ type: 'setAutomaticRest', on: false })
     expect(mergedInto(filled(), { ...EMPTY, settings: theirs }).settings.automaticRest).toBe(true)

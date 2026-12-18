@@ -1,6 +1,7 @@
 import { lastDoneSets } from '../../../domain/sessions.ts'
 import { roundKg } from '../../../domain/numbers.ts'
 import { daysOf } from '../../../domain/splits.ts'
+import type { Progression } from '../../../domain/progression.ts'
 import type { ExerciseId, IsoDate, WorkoutDayId } from '../../../domain/types.ts'
 import type { SetTarget, WorkoutState } from '../../../domain/workouts.ts'
 import { blockState, startingSets } from '../../block-state/index.ts'
@@ -35,13 +36,13 @@ function changeOf(state: WorkoutState, exerciseId: ExerciseId, date: IsoDate, ta
   return reps !== 0 ? { kind: 'reps', by: reps } : { kind: 'same' }
 }
 
-export function startPreview(state: WorkoutState, dayId: WorkoutDayId, date: IsoDate): StartPreview | null {
+export function startPreview(state: WorkoutState, dayId: WorkoutDayId, date: IsoDate, progression: Progression): StartPreview | null {
   const plan = state.plans.find((p) => p.id === state.activePlanId)
   if (!plan) return null
   const { block, light } = blockState(plan, state.sessions, date)
   const day = daysOf(block).find((d) => d.id === dayId)
   if (!day) return null
-  const suggestions = startSuggestions(state.sessions, day, light, date)
+  const suggestions = startSuggestions(state.sessions, day, light, date, progression)
   const all = day.exercises.map((p) => {
     const target = suggestions.find((s) => s.exerciseId === p.exerciseId)?.target ?? null
     return { exerciseId: p.exerciseId, target, change: changeOf(state, p.exerciseId, date, target) }

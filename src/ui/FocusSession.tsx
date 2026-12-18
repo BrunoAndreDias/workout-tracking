@@ -11,6 +11,7 @@ import { FocusBar } from './FocusBar.tsx'
 import { confirmRemoval, removeSessionQuestion } from './removals.ts'
 import { SessionDock } from './SessionDock.tsx'
 import { SessionAdd, SessionLifts, SetsTally } from './WorkoutSessionCard.tsx'
+import { useSettings } from './settingsContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -27,8 +28,9 @@ interface Props {
 
 export function FocusSession({ session, light, title, rest, onNudge, onSkip, onBack, onDeleted, onConclude }: Props) {
   const { state, dispatch } = useWorkouts()
+  const { state: { progression } } = useSettings()
   const nameOf = knownNames(state.exercises)
-  const { rows, tally } = describeSession(session, state.plans, light, nameOf)
+  const { rows, tally } = describeSession(session, state.plans, light, progression.rir, nameOf)
   const [folds, setFolds] = useState<CardFolds>(() => foldsAtStart(rows))
   const [lastTicked, setLastTicked] = useState<ExerciseId | null>(null)
   const [picking, setPicking] = useState(false)

@@ -183,14 +183,13 @@ function Nivel() {
   )
 }
 
-export function ProgressionSection() {
+export function ProgressionSection({ resets, onReset }: { resets: number; onReset: () => void }) {
   const { state, dispatch } = useSettings()
   const readOnly = useReadOnly()
   const headingId = useId()
-  const [resets, setResets] = useState(0)
   const reset = () => {
     if (!window.confirm(resetSectionQuestion('progression'))) return
-    setResets(resets + 1)
+    onReset()
     dispatch({ type: 'resetSection', section: 'progression' })
   }
   return (

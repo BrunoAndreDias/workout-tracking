@@ -167,7 +167,7 @@ async function measureOnce(browser, url, expected) {
   }
   await page.getByRole('button', { name: 'Voltar', exact: true }).click()
   const tab = (name) => [...document.querySelectorAll('nav[aria-label="Treino"] button')].find((b) => b.textContent.trim() === name).click()
-  const planTab = await timed(page, tab, () => !!document.querySelector('.block-card'), 'Plano de treino')
+  const planTab = await timed(page, tab, () => !!document.querySelector('.plan-row'), 'Plano de treino')
   const registoTab = await timed(page, tab, () => document.querySelectorAll('.session-summary').length > 0, 'Registo')
   const today = todayIso()
   const doneSets = (await readStored(page)).workoutSessions.sessions.filter((s) => s.date === today).flatMap((s) => s.exercises.flatMap((e) => e.sets)).filter((s) => s.done).length
@@ -220,7 +220,7 @@ async function profileRun(url) {
   await profile(page, cdp, '20 kg keystrokes', false, async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
   const tab = (name) => page.locator('nav[aria-label="Treino"]').getByRole('button', { name, exact: true }).click()
   await page.getByRole('button', { name: 'Voltar', exact: true }).click()
-  await profile(page, cdp, 'open Plano de treino', false, async () => { await tab('Plano de treino'); await page.locator('.block-card').first().waitFor() })
+  await profile(page, cdp, 'open Plano de treino', false, async () => { await tab('Plano de treino'); await page.locator('.plan-row').first().waitFor() })
   await profile(page, cdp, 'back to Registo', false, async () => { await tab('Registo'); await page.locator('.session-summary').first().waitFor() })
   await browser.close()
 }

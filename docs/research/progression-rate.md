@@ -97,6 +97,14 @@ Part B of [block-length-and-progression.md](./block-length-and-progression.md), 
   - Confidence: **primary, but narrative/low-evidence**.
 - **Implication:** any app cap, such as warning above a 10% jump or when reps fall below the range, is a conservative heuristic grounded in ACSM's 2–10% band and Nippard's "without compromising technique". It is not an injury threshold from data.
 
+### B5. Fixed kg steps against the 2–10% band
+
+Added 2026-12-18, in [consensus-check.md](./consensus-check.md).
+
+- **A fixed step is a different percentage at every load.** A 1 kg step on a 10 kg dumbbell is 10%, the top of ACSM's band. A 2,5 kg step on a 150 kg bar is 1,7%, below the band. Fixed steps of 1 kg under 25 kg and 2,5 kg from 25 kg stay inside 2–10% only for loads from 10 kg to 125 kg: 1 kg is 10% at 10 kg and 4,2% at 24 kg, and 2,5 kg is 10% at 25 kg and 2% at 125 kg. Below 10 kg the step is above the band, and above 125 kg it is below it. Confidence: **primary** (arithmetic on the ACSM rule).
+- **The step is set by the equipment, not by the percentage.** Dumbbells and weight stacks jump 2–5 kg, and Alpha Progression lets users enter the weights they have (https://alphaprogression.com/en/glossary/available-weights). No source gives one set of steps that suits every gym. Confidence: **secondary**.
+- **So the steps are a default, not a consensus.** ACSM's band describes how big a rise should be as a share of the load. It does not say which kg steps to use.
+
 ---
 
 ## Gaps / not confirmed

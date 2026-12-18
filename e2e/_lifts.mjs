@@ -1,4 +1,3 @@
-// An Exercise of a session: only one opens with the session, so these open a folded one first.
 export async function openLift(session, name) {
   const lift = session.getByRole('group', { name, exact: true })
   const folded = lift.locator('.lift-summary')

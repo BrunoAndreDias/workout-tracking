@@ -1,30 +1,53 @@
 # Progression terms
 
-The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, the pain that holds it, the Light Weeks that deload, and the Stall that brings an Exercise up for review.
+The `GLOSSARY.md` terms for the effort a set aims at, the Suggested Target that moves the kg and reps from one session to the next, the Progressão settings (Nível, Passo de carga, Faixa) that shape it, the pain that holds it, the Light Weeks that deload, and the Stall that brings an Exercise up for review.
 
 ## Language
 
 **RIR Target** (alvo de RIR):
-How many reps in reserve a set aims to finish with, about 80% of the reps it could do: 2 for Principal and Secundário, 0 to 3 for Isolamento, whose last set may go to failure, and 1 to 3 for Abs (`docs/research/rir-and-volume.md`, [ADR-0060](adr/0060-isolamento-aims-at-rir-0-to-3.md)), each 2 more in a Light Week.
+How many reps in reserve a set aims to finish with, about 80% of the reps it could do at the default Nível: 2 for Principal and Secundário, 0 to 3 for Isolamento, whose last set may go to failure, and 1 to 3 for Abs (`docs/research/rir-and-volume.md`, [ADR-0060](adr/0060-isolamento-aims-at-rir-0-to-3.md)), each 2 more in a Light Week.
+The user's Nível sets each Role's target ([ADR-0072](adr/0072-nivel-presets-set-the-rir-targets.md)).
 A recommendation, never a limit: the plan line names it ("Plano 3 × 6–8 · alvo RIR 2"), the RIR dial marks its values green, and any RIR can be logged.
-An Exercise started with no kept target names its Role's, light in a Light Week.
+An Exercise with no kept target names its Role's under the current Nível, light in a Light Week.
 _Avoid_: Effort target, RPE
+
+**Progressão** (progression settings):
+The section of Definições that holds the Passo de carga and the Nível, in the Settings Store.
+Its Repor restores both after a confirm. The pain limit (above 5) and the stall window (4 Scored Weeks) are not in it and never change.
+_Avoid_: Training settings
+
+**Nível** (training level):
+The preset that sets the RIR Target of each Role: Iniciante, Intermédio (the default, today's values), Avançado, or Personalizado with a minimum and maximum of 0 to 3 for each Role ([ADR-0072](adr/0072-nivel-presets-set-the-rir-targets.md)).
+The Store holds the numbers, not the name: the panel shows the Nível whose numbers match, else Personalizado.
+A new Nível applies from the next Workout Session, and may show "Novo alvo" on an Exercise.
+_Avoid_: Nível de treino (Treino already names a Workout Session), Experience
+
+**Passo de carga** (load step):
+How far a Suggested Target moves the load: up past the range, down after two sessions below it or after "Baixar carga".
+It is the step of the Faixa the current load sits in, and one step is the most a session moves ([ADR-0071](adr/0071-load-steps-are-bands-the-user-sets.md)).
+_Avoid_: Increment, jump
+
+**Faixa** (load band):
+A row of the Passo de carga table, "A partir de 25 kg → +2,5 kg": a start in kg and a step.
+The table has 1 to 6 Faixas, the first starting at 0 kg, the starts ascending. A load equal to a Faixa's start uses that Faixa. The defaults are 0 kg → +1 kg and 25 kg → +2,5 kg.
+Live examples from the active plan sit under the table, with ⚠ on a step outside ACSM's 2–10%, a warning that never blocks saving.
+_Avoid_: Range (a rep range is another thing), Tier
 
 **Suggested Target** (alvo sugerido):
 The kg and reps a Workout Session started from a day fills into each set of an Exercise, by double progression from the done sets of the latest earlier session that has any, at its last set's load.
 The start picker previews it for each Planned Exercise of the selected day before the session starts, from the same function, so the preview and the started session never disagree.
 Each such set's RIR is its resolved one, its own or else its Exercise RIR ([ADR-0062](adr/0062-an-exercise-rir-counts-as-logged.md)).
-It is read against the RIR Target it aimed at (a session that kept none, from before RIR Targets, against its Role's, never a light one): inside it, or no resolved RIR, gives one more rep; above it (easy) two more; below it but short of failure the same reps; failure (RIR 0) below it one fewer, all at the same load.
+It is read against the RIR Target it aimed at (a session that kept none, such as an Exercise's first, against its Role's fixed Intermédio value, never a light one, whatever the Nível is now): inside it, or no resolved RIR, gives one more rep; above it (easy) two more; below it but short of failure the same reps; failure (RIR 0) below it one fewer, all at the same load.
 For Isolamento, RIR 0 is inside its normal target, so a set to failure gives one more rep.
 The hardest set, the one giving the fewest reps, decides, and every set gets the same kg × reps; the number of sets is the plan's, cut to two thirds in a Light Week.
 When the next RIR Target differs from the one the sets aimed at, such as into or out of a Light Week, the reps shift by the difference between their lower ends, and they never rise more than 2 over the lowest done reps.
-Past the top of the rep range the load goes up one step, never more than one step a session: 1 kg under 25 kg and 2,5 kg from 25 kg, within ACSM's 2–10% (`docs/research/progression-rate.md`).
+Past the top of the rep range the load goes up one Passo de carga, never more than one step a session (`docs/research/progression-rate.md`).
 Below the bottom, one session is noise: the load stays, at the bottom of the range, and the reason says it comes down if the next session falls below too ("Se o próximo treino também ficar abaixo de 6–8, desce para 77,5 kg").
 A session falls below the range by its own sets read against the target it aimed at, with no shift to the next target, and the plan's range now.
 The load comes down one step only when the session before, the one with done sets of the Exercise logged before the latest, also fell below the range at the same load; ACSM adds load only after two sessions past the target, and Helms and Nuckols read a plateau over weeks, not one workout ([ADR-0059](adr/0059-the-load-drops-after-two-sessions-below-the-range.md)).
 When the next target lowers the reps, such as into a Light Week or to a Role aiming further from failure, a suggestion below the range comes down at once, whether the session fell below on its own or only the change of target took it there.
 The reps at the new load are re-estimated with Epley, aiming at the next target's lower end, and kept in the range.
-A bodyweight Exercise counts its load as 0 kg, since Treino does not know the user's bodyweight ([ADR-0058](adr/0058-bodyweight-counts-as-0-kg.md)): past the top of the range it takes 1 kg added at the bottom of the range, and below the bottom it stays at bodyweight with its reps kept in the range.
+A bodyweight Exercise counts its load as 0 kg, since Treino does not know the user's bodyweight ([ADR-0058](adr/0058-bodyweight-counts-as-0-kg.md)): past the top of the range it takes the first Faixa's step added at the bottom of the range, 1 kg by default, and below the bottom it stays at bodyweight with its reps kept in the range.
 The session keeps the target, with the RIR Target it aimed at and whether that was a Light Week's, and the reason with it ([ADR-0038](adr/0038-the-session-keeps-the-reason-with-the-target.md)).
 The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
 Under each open Exercise's name the card shows the target line: today's target, "Hoje 50 kg × 6", with a badge, and under it what the last session did at this load, "Última vez 47,5 kg × 10, 9, 8".
@@ -53,7 +76,7 @@ When the latest has pain above 5, the next Suggested Target never raises the loa
 Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8".
 The plan's row of the Exercise reads "Dor" while its latest session has pain above 5.
 When its last two sessions both have pain above 5, Treino → Registo lists it at once under "Exercícios a rever" as "Dor em 2 treinos seguidos", mid-block and Principal included, for an Exercise planned in the current block ([ADR-0068](adr/0068-pain-reviews-an-exercise-mid-block.md)).
-The row offers "Trocar", the swap of an Exercise Run, and, for an Exercise with a load, "Baixar carga", which marks the latest session so the next Suggested Target comes down one load step with its reps worked out again.
+The row offers "Trocar", the swap of an Exercise Run, and, for an Exercise with a load, "Baixar carga", which marks the latest session so the next Suggested Target comes down one Passo de carga with its reps worked out again. It is not offered when that step would reach 0 kg or less.
 The row goes after either, or once a later session logs 5 or less, or no score.
 It is judged as of today, also on the start card of a past date.
 Its "Trocar" lists "Mesmo movimento" first, as a swap on the plan does, not "Outro ângulo".
@@ -83,7 +106,7 @@ _Avoid_: Cycle (the order of the blocks), deload frequency
 **Scored Week** (semana avaliada):
 A training week of an Exercise Run, from the Monday of its start, in which the Exercise has a done set and none of its sessions started with a light target.
 A week the Exercise was not done, and a Light Week by the sessions' own mark, are not scored; a session that kept no target, such as one started before an Exercise was ever done, counts as not light.
-Its score is the best Estimated 1RM of the Exercise's done sets that week, each set with its resolved RIR, or else the low end of the RIR Target its session kept (its Role's, never a light one, when it kept none).
+Its score is the best Estimated 1RM of the Exercise's done sets that week, each set with its resolved RIR, or else the low end of the RIR Target its session kept (its Role's fixed Intermédio value, never a light one, when it kept none).
 An Exercise with any done set without load in the run is scored by load first, bodyweight as 0 kg, then by reps plus RIR at that load, so any heavier load beats any rep count at a lighter one, and bodyweight to +1 kg is progress ([ADR-0058](adr/0058-bodyweight-counts-as-0-kg.md)).
 
 **Stall** (Estagnado):

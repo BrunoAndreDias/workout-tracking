@@ -1,6 +1,6 @@
 # Bodyweight counts as 0 kg
 
-A bodyweight Exercise's Suggested Target treats its load as 0 kg. Past the top of the rep range it steps to the first added load, 1 kg ([ADR-0003](0003-load-step.md)), and its reps there are the bottom of the range, which is what Epley gives from a 0 kg load. Before, it moved only its reps and stayed at the top of the range for good once it passed it.
+A bodyweight Exercise's Suggested Target treats its load as 0 kg. Past the top of the rep range it steps to the first added load, the first band's step, 1 kg by default ([ADR-0071](0071-load-steps-are-bands-the-user-sets.md)), and its reps there are the bottom of the range, which is what Epley gives from a 0 kg load. Before, it moved only its reps and stayed at the top of the range for good once it passed it.
 
 We chose this over asking for the user's bodyweight, which would give a real Epley estimate at the new load, because Treino does not keep it and asking for it adds a Setting the rest of the app never uses. Starting the added load at the bottom of the range is the cautious end of that estimate.
 

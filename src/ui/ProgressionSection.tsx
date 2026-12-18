@@ -29,7 +29,7 @@ function BandRow({ index }: { index: number }) {
   const previous = bands[index - 1]?.from ?? 0
   const label = first ? 'primeira faixa' : `faixa ${index + 1}`
   return (
-    <li className="settings-rest progression-band">
+    <li className="progression-row progression-band">
       <span className="result-main">
         <span className="result-name">A partir de</span>
       </span>
@@ -65,7 +65,7 @@ function Examples() {
   return (
     <ul className="settings-rests progression-examples" aria-label="Exemplos de subida de carga">
       {rows.map((row) => (
-        <li key={row.load} className="settings-rest progression-example">
+        <li key={row.load} className="progression-row progression-example">
           <span className="result-main">
             <span className="result-sub">{exampleText(row)}</span>
           </span>
@@ -110,7 +110,7 @@ function RirRow({ role, onSet }: { role: Role; onSet: (role: Role, range: RirRan
   const { min, max } = state.progression.rir[role]
   const set = (next: RirRange) => onSet(role, next)
   return (
-    <li className="settings-rest">
+    <li className="progression-row">
       <span className="result-main">
         <span className="result-name">{label}</span>
       </span>

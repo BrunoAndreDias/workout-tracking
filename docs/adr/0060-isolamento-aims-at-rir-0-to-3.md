@@ -1,6 +1,6 @@
 # Isolamento aims at RIR 0–3
 
-Supersedes the Isolamento part of [ADR-0001](0001-rir-targets-per-role.md). Isolamento's RIR Target is now 0–3, so its last set may go to failure; Principal and Secundário stay at 2 and Abs at 1–3. Robinson et al. 2024 found that growth improves as sets end closer to failure while strength does not, and failure costs little on machines and cables: Jeff Nippard takes the last set of most isolation exercises to failure (`docs/research/rir-and-volume.md`).
+Supersedes the Isolamento part of [ADR-0001](0001-rir-targets-per-role.md). Its values are the Intermédio Nível of [ADR-0072](0072-nivel-presets-set-the-rir-targets.md), the default. Isolamento's RIR Target is now 0–3, so its last set may go to failure; Principal and Secundário stay at 2 and Abs at 1–3. Robinson et al. 2024 found that growth improves as sets end closer to failure while strength does not, and failure costs little on machines and cables: Jeff Nippard takes the last set of most isolation exercises to failure (`docs/research/rir-and-volume.md`).
 
 ## Consequences
 

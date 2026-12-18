@@ -34,7 +34,7 @@ function BandRow({ index }: { index: number }) {
         <span className="result-name">A partir de</span>
       </span>
       {first ? (
-        <output className="settings-length progression-from">0 kg</output>
+        <output className="settings-length progression-from">0</output>
       ) : (
         <CountField required label={`Início da ${label} em kg`} decimal min={roundKg(previous + 0.01)} max={MAX_TYPED} placeholder={null} value={band.from} onCommit={(from) => edit({ from })} />
       )}
@@ -162,7 +162,7 @@ function Nivel() {
   return (
     <>
       <h4 id={nivelId} className="settings-subtitle">Nível</h4>
-      <div role="radiogroup" aria-labelledby={nivelId} className="segmented">
+      <div role="radiogroup" aria-labelledby={nivelId} className="segmented progression-nivel">
         {CHOICES.map(({ id, label }) => (
           <label key={id} className="segment">
             <input type="radio" name="nivel" value={id} checked={shown === id} disabled={readOnly} onChange={() => pick(id)} />

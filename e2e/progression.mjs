@@ -30,6 +30,11 @@ const examples = () => progression.getByRole('list', { name: 'Exemplos de subida
 const nivel = (name) => progression.getByRole('radio', { name, exact: true })
 
 assert((await progression.getByRole('listitem').filter({ hasText: 'A partir de' }).count()) === 2, 'Progressão starts with the two default bands')
+const bandRows = progression.locator('.progression-band')
+const firstRow = (await bandRows.first().innerText()).replace(/\s+/g, ' ')
+assert(/^A partir de 0 kg → \+ kg$/.test(firstRow), `the first row has a single kg before the arrow (got ${firstRow})`)
+const arrowX = async (row) => (await row.getByText('kg → +').boundingBox()).x
+assert(Math.abs((await arrowX(bandRows.first())) - (await arrowX(bandRows.nth(1)))) < 1, 'and its arrow lines up with the second row’s')
 assert((await progression.getByLabel('Passo da primeira faixa em kg').inputValue()) === '1' && (await progression.getByLabel('Passo da faixa 2 em kg').inputValue()) === '2,5', 'at +1 kg and +2,5 kg')
 assert((await progression.getByLabel('Início da faixa 2 em kg').inputValue()) === '25', 'the second band starts at 25 kg')
 assert(await nivel('Intermédio').isChecked(), 'Intermédio is the default Nível')

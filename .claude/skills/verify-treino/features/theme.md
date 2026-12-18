@@ -18,7 +18,7 @@ Preconditions:
 
 - Fresh context. Playwright's default colour scheme is light, so `Claro` is checked.
 
-- **Pick.** `const panel = await openSettings(page)`, then `panel.getByRole('radio', { name: 'Escuro' }).check()`. `page.evaluate(() => document.documentElement.dataset.theme)` is `'dark'` and `Escuro` is checked. `setTheme(page, 'Escuro')` from `e2e/_driver.mjs` does open, pick and close in one call.
+- **Pick.** `const panel = await openSettings(page)`, then `panel.getByRole('radio', { name: 'Escuro' }).check()`. `page.evaluate(() => document.documentElement.dataset.theme)` is `'dark'` and `Escuro` is checked. `setTheme(page, 'Escuro')` from `e2e/_settings.mjs` does open, pick and close in one call.
 - **Persist.** `page.evaluate(() => localStorage.getItem('workout-tracking:theme'))` is `'dark'`. After `reloadApp(page)`, the theme is still `dark`.
 - **Floresta.** Pick `Floresta`. The theme is `floresta`, `getComputedStyle(document.documentElement).colorScheme` is `dark`, and it survives a reload.
 - **Back.** Pick `Claro`. The theme is `light`.

@@ -23,7 +23,7 @@ Applying is all or nothing: if any of the five stores fails to write (full stora
 
 ## How to get to it (user POV)
 
-- `Definições` (see [settings.md](settings.md)) → the buttons `Exportar dados` and `Importar dados` in the region `Dados`. The panel is modal: open it with `openSettings(page)` from `e2e/_driver.mjs`, and close it (`closeSettings(page)`) before using the page behind it. The import panel is the dialog named `Cópia de segurança`, so `page.getByRole('dialog')` is ambiguous while both are open.
+- `Definições` (see [settings.md](settings.md)) → the buttons `Exportar dados` and `Importar dados` in the region `Dados`. The panel is modal: open it with `openSettings(page)` from `e2e/_settings.mjs`, and close it (`closeSettings(page)`) before using the page behind it. The import panel is the dialog named `Cópia de segurança`, so `page.getByRole('dialog')` is ambiguous while both are open.
 
 ## Driving it with session.mjs
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { appUrl, assert, blockStorage, createWorkoutPlan, dayPick, dayPicks, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, readOnlyLine, readServerStore, readStored, reloadApp, seedStored, setTheme, SHOTS, startDay, toIsoDate, daysAgo } from './_driver.mjs'
+import { appUrl, assert, blockStorage, createWorkoutPlan, dayPick, dayPicks, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, readOnlyLine, readServerStore, readStored, reloadApp, seedStored, SHOTS, startDay, toIsoDate, daysAgo } from './_driver.mjs'
+import { setTheme } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })

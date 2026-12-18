@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, openFresh, openPage, openSettings, openSessionCard, openWorkoutTab, reloadApp, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced } from './_driver.mjs'
+import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const a = await openPage(browser, { today: null, mobile: true, expectErrors: [] })

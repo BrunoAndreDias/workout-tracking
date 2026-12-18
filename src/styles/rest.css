@@ -16,6 +16,10 @@
 .rest-ended .rest-btn { color: inherit; }
 .rest-ended .rest-btn:hover { background: var(--accent-dark); }
 .page:has(.rest-bar:not(.rest-idle)) .sync-lines { bottom: calc(var(--nav-h) + var(--fab-inset) + 64px + 12px); }
+/* On a phone the page ends where the Rest bar starts, so the last content is never under it. */
+@media (max-width: 640px) {
+  .page:has(.rest-bar:not(.rest-idle)) { padding-bottom: calc(var(--nav-h) + var(--fab-inset) + 64px + 24px); }
+}
 
 /* Definições panel. */
 .settings { display: grid; gap: 24px; align-content: start; }

@@ -25,7 +25,7 @@ Preconditions:
 
 - For `settings-next-rest`, the Rest bar preconditions in [rest-timer.md](rest-timer.md): Playwright's clock, a plan and `Começar Upper`.
 
-- **Open.** `const panel = await openSettings(page)` from `e2e/_driver.mjs` (it clicks `Definições` and returns `page.getByRole('dialog', { name: 'Definições' })`; `closeSettings(page)` closes it). The panel is modal, so close it before using anything behind it. The row `.settings-rest` with `Principal` reads `3:00` in `.settings-length` and `6–8 reps`.
+- **Open.** `const panel = await openSettings(page)` from `e2e/_settings.mjs` (it clicks `Definições` and returns `page.getByRole('dialog', { name: 'Definições' })`; `closeSettings(page)` closes it). The panel is modal, so close it before using anything behind it. The row `.settings-rest` with `Principal` reads `3:00` in `.settings-length` and `6–8 reps`.
 - **Step.** Click `Mais 15 segundos de Principal`: `3:15`, and the row shows `Alterado`. Click `Menos 15 segundos de Abs` three times: `0:15`, and that button is disabled.
 - **Reset.** Click `Repor o descanso de Abs`: `1:00`, no `Alterado`.
 - **Stored.** After `Fechar` (and `page.clock.runFor(20)` under a paused clock, since the save waits for the frame), `localStorage` `workout-tracking:settings` holds `rest.main` 195.

@@ -1,7 +1,8 @@
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { allowWrites, appUrl, assert, clickAndReload, closeSettings, confirmNext, EXERCISES_SCHEMA_VERSION, exportBackupFile, failExport, loadApp, openFresh, openPage, openSettings, openWorkoutTab, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+import { allowWrites, appUrl, assert, clickAndReload, confirmNext, EXERCISES_SCHEMA_VERSION, exportBackupFile, failExport, loadApp, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const FIXTURE = 'e2e/fixtures/treino-backup.json'
 const browser = await chromium.launch()

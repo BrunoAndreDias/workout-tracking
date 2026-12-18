@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, closeSettings, openFresh, openPage, openSettings, reloadApp, setTheme } from './_driver.mjs'
+import { appUrl, assert, openFresh, openPage, reloadApp } from './_driver.mjs'
+import { closeSettings, openSettings, setTheme } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { expectErrors: [/^Reading workout-tracking:(sync|synced-text|rest) failed, so this page leaves it as it is/, /^Reading workout-tracking:(exercises|workout-plans|workout-sessions|equipment|settings) failed/], mobile: false, today: null })

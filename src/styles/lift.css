@@ -10,7 +10,7 @@
 .lift-stop { font-size: 13px; font-weight: 600; color: var(--danger); }
 .lift-pain { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .lift-pain-alarm { color: var(--danger); }
-.sets { margin: 0; padding: 0; display: flex; flex-direction: column; list-style: none; border-top: 1px solid var(--rule); }
+.sets { max-width: 460px; margin: 0; padding: 0; display: flex; flex-direction: column; list-style: none; border-top: 1px solid var(--rule); }
 .set-row { display: grid; grid-template-columns: 16px auto auto minmax(44px, 1fr) 46px; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .set-row .count-input { width: 72px; height: 46px; padding: 0 8px; font-size: 18px; text-align: center; }
 .set-row .set-field + .set-field .count-input { width: 60px; }

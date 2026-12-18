@@ -22,7 +22,7 @@ export function volumeSummary(muscles: readonly MuscleVolume[]): VolumeSummary {
   return { below: zones.filter((z) => z === 'below').length, above: zones.filter((z) => z === 'above').length, trained: zones.filter((z) => z !== null).length }
 }
 
-export const rankedVolumes =(muscles: readonly MuscleVolume[]): MuscleVolume[] => muscles.filter((m) => m.sets > 0).toSorted((a, b) => b.sets - a.sets)
+export const rankedVolumes = (muscles: readonly MuscleVolume[]): MuscleVolume[] => muscles.filter((m) => m.sets > 0).toSorted((a, b) => b.sets - a.sets)
 
 const PAIRS: readonly (readonly [MuscleGroup, MuscleGroup])[] = [
   ['chest', 'back'],

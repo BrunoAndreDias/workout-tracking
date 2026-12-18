@@ -209,7 +209,7 @@
 .plan-row + .plan-row { border-top: 1px solid var(--rule); }
 .plan-row > svg { flex: none; color: var(--muted); }
 .plan-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.plan-row-title { font-size: 17px; font-weight: 600; }
+.plan-row-title { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .plan-row-meta { font-size: 14px; color: var(--muted); }
 .plan-row-track { flex: none; width: 72px; }
 .day-pills { display: flex; gap: 8px; min-width: 0; padding: 3px; margin: -3px; overflow-x: auto; scrollbar-width: none; }

@@ -41,6 +41,8 @@ export function WorkoutPlanEditor({ today }: Props) {
     setCreating(false)
   }
 
+  if (wide && panel !== null) setPanel(null)
+
   if (!plan) return <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={null} />
 
   const planId = plan.id
@@ -107,7 +109,7 @@ export function WorkoutPlanEditor({ today }: Props) {
           {wide ? (
             <BlocksCard plan={plan} selected={block} position={position} titled onSelect={(b) => setSelectedId(b.id)} onAdd={addBlock} />
           ) : (
-            <PlanRows now={now} muscles={muscleSummaryText(volumeSummary(blockMuscles(daysOf(block), knownNames(state.exercises)).muscles))} onBlocks={() => setPanel('blocks')} onMuscles={() => setPanel('muscles')} />
+            <PlanRows now={now} selected={block} muscles={muscleSummaryText(volumeSummary(blockMuscles(daysOf(block), knownNames(state.exercises)).muscles))} onBlocks={() => setPanel('blocks')} onMuscles={() => setPanel('muscles')} />
           )}
           {wide && <BlockSettings key={`settings-${block.id}`} plan={plan} block={block} today={today} />}
           <BlockDays key={block.id} {...blockProps} pills={!wide} />

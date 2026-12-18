@@ -24,6 +24,7 @@ export function PlanTitle({ name, menu, onRename, onDelete }: Props) {
   })
   const readOnly = useReadOnly()
   const [open, setOpen] = useState(false)
+  if (!menu && open) setOpen(false)
   const run = (action: () => void) => () => {
     setOpen(false)
     action()

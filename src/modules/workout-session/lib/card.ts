@@ -63,7 +63,7 @@ interface Tally {
   readonly muscles: readonly DayMuscle[]
 }
 
-interface SessionCard {
+export interface SessionCard {
   readonly rows: readonly CardRow[]
   readonly tally: Tally
 }

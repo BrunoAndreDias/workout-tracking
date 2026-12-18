@@ -165,9 +165,10 @@ async function measureOnce(browser, url, expected) {
       input.dispatchEvent(new Event('input', { bubbles: true }))
     }, (_, kg) => { const input = document.querySelector('input[aria-label^="Kg da série"]'); return input[Object.keys(input).find((k) => k.startsWith('__reactProps$'))].value === kg }, `${51 + i},3`))
   }
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click()
   const tab = (name) => [...document.querySelectorAll('nav[aria-label="Treino"] button')].find((b) => b.textContent.trim() === name).click()
   const planTab = await timed(page, tab, () => !!document.querySelector('.block-card'), 'Plano de treino')
-  const registoTab = await timed(page, tab, () => document.querySelectorAll('.set-row, .lift-summary').length > 0, 'Registo')
+  const registoTab = await timed(page, tab, () => document.querySelectorAll('.session-summary').length > 0, 'Registo')
   const today = todayIso()
   const doneSets = (await readStored(page)).workoutSessions.sessions.filter((s) => s.date === today).flatMap((s) => s.exercises.flatMap((e) => e.sets)).filter((s) => s.done).length
   if (doneSets < 6) errors.push(`expected 6 sets ticked today, the store has ${doneSets}`)
@@ -218,8 +219,9 @@ async function profileRun(url) {
   const kg = page.locator('input[aria-label^="Kg da série"]').first()
   await profile(page, cdp, '20 kg keystrokes', false, async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
   const tab = (name) => page.locator('nav[aria-label="Treino"]').getByRole('button', { name, exact: true }).click()
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click()
   await profile(page, cdp, 'open Plano de treino', false, async () => { await tab('Plano de treino'); await page.locator('.block-card').first().waitFor() })
-  await profile(page, cdp, 'back to Registo', false, async () => { await tab('Registo'); await page.locator('.set-row').first().waitFor() })
+  await profile(page, cdp, 'back to Registo', false, async () => { await tab('Registo'); await page.locator('.session-summary').first().waitFor() })
   await browser.close()
 }
 

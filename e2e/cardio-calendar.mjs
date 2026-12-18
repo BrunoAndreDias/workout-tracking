@@ -18,7 +18,7 @@ const goBack = async (days) => {
   for (let i = 0; i < days; i++) await stepper.getByRole('button', { name: 'Dia anterior' }).click()
 }
 const blankWithCardio = async () => {
-  await page.getByRole('button', { name: 'Treino livre' }).click()
+  await page.getByRole('button', { name: 'Treino livre', exact: true }).click()
   const livre = page.getByRole('region', { name: 'Treino livre', exact: true })
   await openAddChoice(livre)
   await livre.getByRole('button', { name: 'Cardio', exact: true }).click()

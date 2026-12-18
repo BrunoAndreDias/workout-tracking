@@ -7,40 +7,13 @@
 .session, .workout-day, .workout-block, .workout-blocks { padding: var(--card-padding); display: flex; flex-direction: column; gap: 16px; }
 .session-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; }
 .session-title { font: 500 26px/1.15 var(--font-serif); min-width: 0; }
-.lift { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px solid var(--rule); }
-.lift-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
-.lift-name { font-size: 16px; font-weight: 600; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.lift-controls { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-.lift-controls .lift-count { margin: 0 6px; }
-.lift-stop { font-size: 13px; font-weight: 600; color: var(--danger); margin-left: 26px; }
-.lift-pain { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.lift-pain-alarm { color: var(--danger); }
-.sets { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; list-style: none; }
-.set-row { display: grid; grid-template-columns: 20px auto auto minmax(0, 1fr) 44px 32px; align-items: center; gap: 6px; max-width: 460px; }
-.set-row .icon-btn { width: 32px; }
-.set-row .count-input { width: 60px; }
-.set-row .set-field + .set-field .count-input { width: 52px; }
-.set-done .count-input { background: var(--accent-tint); border-color: transparent; }
-.set-tick { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--input-border); background: var(--surface); font-size: 18px; color: var(--faint); }
-.set-tick[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.lift-count { font-size: 13px; font-weight: 600; color: var(--muted); }
-.lift-note { display: flex; flex-direction: column; gap: 2px; font-size: 13px; margin-left: 26px; }
-.lift-change { color: var(--ink-2); }
-.lift-target { color: var(--muted); }
-.lift-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
-.lift-check { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
-.lift-summary .lift-name { flex: 1 1 0; padding: 4px 0; }
-.lift-done .lift-name { color: var(--ink-2); }
 .sets-done { font-size: 14px; font-weight: 600; }
 .session-tally { display: flex; flex-direction: column; gap: 6px; }
 .session-muscles { font-size: 14px; }
-.set-num { font-size: 13px; color: var(--muted); text-align: right; }
 .set-field { display: inline-flex; align-items: center; gap: 6px; }
 .count-input { width: 64px; height: 44px; padding: 0 10px; border: 1px solid var(--input-border); border-radius: var(--radius-lg); background: var(--field); font-size: 16px; font-weight: 500; text-align: right; }
 .count-input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
 .count-input::placeholder { color: var(--faint); font-weight: 400; }
-.lift-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-left: 26px; }
-.lift > .note-field { max-width: 560px; margin-left: 34px; }
 .session-foot { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--rule); }
 .after { display: flex; flex-direction: column; gap: 6px; }
 .after-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { block, cycle, date, done, ids, note, PEITO, pending, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import type { SessionCardio, SessionExercise, WorkoutDay, WorkoutSession } from '../../../domain/workouts.ts'
-import { describeSession, foldOf, foldsAfter, NO_FOLDS } from '../sessionCard.ts'
-import type { CardFolds, CardRow, ExerciseFold, ExerciseRow } from '../sessionCard.ts'
+import { describeSession, foldOf, foldsAfter, foldsAtStart } from '../sessionCard.ts'
+import type { CardFolds, CardRow, ExerciseFold, ExerciseRow, FoldEvent } from '../sessionCard.ts'
 import { log, S1 } from './sessionFixtures.ts'
 
 const NAMES = new Map<ExerciseId, string>([
@@ -67,12 +67,12 @@ describe('the rows of the session card', () => {
 
   it('names the RIR Target the session kept, or the Role’s normal one, and none for an Exercise outside the plan', () => {
     const { rows } = card(mid)
-    expect([REMO, SUPINO, SQUAT].map((id) => lift(rows, id).target?.quiet.split(' · ').at(-1) ?? null)).toEqual(['RIR 1–2', 'RIR 2', null])
+    expect([REMO, SUPINO, SQUAT].map((id) => lift(rows, id).target?.aim?.split(' · ').at(-1) ?? null)).toEqual(['RIR 1–2', 'RIR 2', null])
   })
 
   it('in a light block, an Exercise that kept no target names its Role’s light target, and one that kept one keeps it', () => {
     const { rows } = describeSession(mid, plansWith(PEITO), true, nameOf)
-    expect([REMO, SUPINO].map((id) => lift(rows, id).target?.quiet.split(' · ').at(-1))).toEqual(['RIR 1–2', 'RIR 4'])
+    expect([REMO, SUPINO].map((id) => lift(rows, id).target?.aim?.split(' · ').at(-1))).toEqual(['RIR 1–2', 'RIR 4'])
     expect(lift(rows, SUPINO).dial.filter((d) => d.inTarget).map((d) => d.rir)).toEqual([4])
   })
 
@@ -112,25 +112,52 @@ describe('the rows of the session card', () => {
     expect(lift(card(mid).rows, REMO).note).toEqual(note('Ombro'))
   })
 
-  it('shows the saved change above one quiet line with the last session, the rep range and the RIR Target', () => {
-    const { rows } = card(mid)
-    expect(lift(rows, REMO).target).toEqual({ change: 'Mais duro do que o alvo: mantém 40 kg × 10', quiet: 'Última 40 kg × 10 · alvo 10–15 · RIR 1–2' })
+  const startedAt = (kg: number | null, reps: number, reason: string) => lift(card(on([{ exerciseId: REMO, sets: [pending(reps, kg)], target: { ...target, kg, reps }, reason }])).rows, REMO).target
+
+  it('shows today’s target with the difference from last time, the last session, and keeps the change and the aim for the reason', () => {
+    expect(startedAt(50, 6, 'Sobram repetições acima de 6–8: sobe para 50 kg\nÚltima 47,5 kg × 10/9/8')).toEqual({
+      today: 'Hoje 50 kg × 6',
+      badge: '+2,5 kg',
+      last: 'Última vez 47,5 kg × 10, 9, 8',
+      change: 'Sobram repetições acima de 6–8: sobe para 50 kg',
+      aim: 'alvo 10–15 · RIR 1–2',
+    })
   })
 
-  it('shows only the quiet line when the saved reason has no change', () => {
-    const plain = on([{ exerciseId: REMO, sets: [pending(10, 40)], target, reason: '\nÚltima 40 kg × 10/10' }])
-    expect(lift(card(plain).rows, REMO).target).toEqual({ change: null, quiet: 'Última 40 kg × 10/10 · alvo 10–15 · RIR 1–2' })
+  it('the badge names the kg first, then the reps against the last set, and nothing when both match', () => {
+    expect(startedAt(57.5, 8, 'Com este esforço ficarias abaixo de 6–8: desce para 57,5 kg\nÚltima 60 kg × 5')?.badge).toBe('−2,5 kg')
+    expect(startedAt(60, 8, '\nÚltima 60 kg × 8/7')?.badge).toBe('+1 rep')
+    expect(startedAt(60, 9, '\nÚltima 60 kg × 7')?.badge).toBe('+2 reps')
+    expect(startedAt(60, 7, 'Chegou à falha: faz 7 com 60 kg\nÚltima 60 kg × 8')?.badge).toBe('−1 rep')
+    expect(startedAt(60, 8, '\nÚltima 60 kg × 8')?.badge).toBeNull()
+  })
+
+  it('a bodyweight Exercise reads its load as bodyweight, and its first kilo as a kg rise', () => {
+    expect(startedAt(null, 9, '\nÚltima peso corporal × 10/9/8')).toMatchObject({ today: 'Hoje peso corporal × 9', badge: '+1 rep', last: 'Última vez peso corporal × 10, 9, 8' })
+    expect(startedAt(1, 8, 'Sobram repetições acima de 6–8: junta 1 kg ao peso corporal\nÚltima peso corporal × 10')?.badge).toBe('+1 kg')
+  })
+
+  it('with no difference, the badge is a short word for the reason', () => {
+    const word = (change: string) => startedAt(60, 8, `${change}\nÚltima 60 kg × 8`)?.badge
+    expect(['Dor 6 no último treino: mantém 60 kg × 8', 'Semana leve: alvo RIR 4. Mais duro do que o alvo: mantém 60 kg × 8', 'Volta ao alvo RIR 2', 'Novo alvo: RIR 0–3', 'Mais duro do que o alvo: mantém 60 kg × 8', 'Se o próximo treino também ficar abaixo de 6–8, desce para 57,5 kg'].map(word)).toEqual([
+      'Dor',
+      'Semana leve',
+      'Volta ao alvo',
+      'Novo alvo',
+      'Mais duro',
+      'Aviso',
+    ])
   })
 
   it('shows the range and the RIR Target alone for a planned Exercise with no earlier session, and nothing for one added by hand', () => {
     const { rows } = card(on([{ exerciseId: SUPINO, sets: [pending(null, null)] }, { exerciseId: SQUAT, sets: [pending(null, null)] }]))
-    expect(lift(rows, SUPINO).target).toEqual({ change: null, quiet: 'alvo 6–8 · RIR 2' })
+    expect(lift(rows, SUPINO).target).toEqual({ today: null, badge: null, last: null, change: null, aim: 'alvo 6–8 · RIR 2' })
     expect(lift(rows, SQUAT).target).toBeNull()
   })
 
-  it('shows a reason saved before the quiet line as the change line, as saved', () => {
-    const old = on([{ exerciseId: REMO, sets: [pending(10, 40)], target, reason: 'Última: 40 kg × 10 · alvo 1–2. Faz 10 com 40 kg.' }])
-    expect(lift(card(old).rows, REMO).target?.change).toBe('Última: 40 kg × 10 · alvo 1–2. Faz 10 com 40 kg.')
+  it('shows a reason saved before the last-session line as the change, as saved, under a badge that points to it', () => {
+    const old = startedAt(40, 10, 'Última: 40 kg × 10 · alvo 1–2. Faz 10 com 40 kg.')
+    expect(old).toMatchObject({ today: 'Hoje 40 kg × 10', badge: 'Porquê', last: null, change: 'Última: 40 kg × 10 · alvo 1–2. Faz 10 com 40 kg.' })
   })
 
   it('shows the rep range the session saved at its start, not the plan as edited since, and no plan for an Exercise added by hand', () => {
@@ -138,14 +165,14 @@ describe('the rows of the session card', () => {
     const started = { ...on([{ exerciseId: REMO, sets: [pending(12, 20)], planned: kept }, { exerciseId: SQUAT, sets: [pending(null, null)] }]), dayName: 'Peito' }
     const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5, reps: { min: 6, max: 8 } }, { exerciseId: SQUAT, role: 'main', sets: 4, reps: { min: 3, max: 5 } }] } as const
     const { rows } = describeSession(started, plansWith(edited), false, nameOf)
-    expect(lift(rows, REMO).target?.quiet).toBe('alvo 12–15 · RIR 0–3')
+    expect(lift(rows, REMO).target?.aim).toBe('alvo 12–15 · RIR 0–3')
     expect(lift(rows, SQUAT).target).toBeNull()
-    expect(lift(describeSession(started, [], false, nameOf).rows, REMO).target?.quiet).toBe('alvo 12–15 · RIR 0–3')
+    expect(lift(describeSession(started, [], false, nameOf).rows, REMO).target?.aim).toBe('alvo 12–15 · RIR 0–3')
   })
 
   it('a session saved before it kept its plan shows the plan as it stands now', () => {
     const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], reps: { min: 6, max: 8 } }] }
-    expect(lift(describeSession(mid, plansWith(edited), false, nameOf).rows, REMO).target?.quiet).toBe('Última 40 kg × 10 · alvo 6–8 · RIR 1–2')
+    expect(lift(describeSession(mid, plansWith(edited), false, nameOf).rows, REMO).target?.aim).toBe('alvo 6–8 · RIR 1–2')
   })
 
   it('a set can be ticked with reps, and a done set can always be unticked', () => {
@@ -174,96 +201,117 @@ describe('ticking reads the same rule as the card', () => {
   })
 })
 
-describe('the fold of an Exercise on the card', () => {
-  const two = on([
+describe('which Exercises of the card are open', () => {
+  const three = on([
     { exerciseId: SUPINO, sets: [done(8, 60), pending(8, 60)] },
     { exerciseId: REMO, sets: [pending(10, 40), pending(10, 40)] },
+    { exerciseId: SQUAT, sets: [pending(5, 100)] },
   ])
 
   function sessionCard(start: WorkoutSession) {
     let current = start
-    let folds: CardFolds = NO_FOLDS
-    const row = (exerciseId: ExerciseId) => lift(card(current).rows, exerciseId)
+    const rows = () => card(current).rows
+    let folds: CardFolds = foldsAtStart(rows())
+    const after = (event: FoldEvent) => {
+      folds = foldsAfter(folds, rows(), event)
+    }
     return {
       tick(exerciseId: ExerciseId, index: number) {
-        const before = row(exerciseId)
-        folds = foldsAfter(folds, { type: 'tick', lift: before, index })
-        current = log(current, [{ type: 'setSetDone', sessionId: S1, exerciseId, index, done: !before.sets[index]?.done }])
+        after({ type: 'tick', exerciseId, index })
+        current = log(current, [{ type: 'setSetDone', sessionId: S1, exerciseId, index, done: !lift(rows(), exerciseId).sets[index]?.done }])
       },
-      reopen(exerciseId: ExerciseId) {
-        folds = foldsAfter(folds, { type: 'reopen', exerciseId })
+      open: (exerciseId: ExerciseId) => after({ type: 'open', exerciseId }),
+      fold: (exerciseId: ExerciseId) => after({ type: 'fold', exerciseId }),
+      add(exercise: SessionExercise) {
+        current = { ...current, exercises: [...current.exercises, exercise] }
       },
-      close(exerciseId: ExerciseId) {
-        folds = foldsAfter(folds, { type: 'close', exerciseId })
-      },
-      fold: (exerciseId: ExerciseId): ExerciseFold => foldOf(folds, row(exerciseId)),
+      shown: (): readonly ExerciseFold[] => [SUPINO, REMO, SQUAT].filter((id) => current.exercises.some((e) => e.exerciseId === id)).map((id) => foldOf(folds, lift(rows(), id))),
     }
   }
 
-  it('is in progress while a set is not done, and folded when every set is done and nothing holds it open', () => {
-    const view = sessionCard(on([{ exerciseId: SUPINO, sets: [done(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40)] }]))
-    expect([view.fold(SUPINO), view.fold(REMO)]).toEqual(['folded', 'inProgress'])
+  it('opens only the first Exercise with a pending set when the card shows', () => {
+    expect(sessionCard(three).shown()).toEqual(['open', 'folded', 'folded'])
+    const firstDone = on([{ exerciseId: SUPINO, sets: [done(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40)] }, { exerciseId: SQUAT, sets: [pending(5, 100)] }])
+    expect(sessionCard(firstDone).shown()).toEqual(['folded', 'open', 'folded'])
   })
 
-  it('ticking the last set leaves the Exercise just finished, until a set of another Exercise is ticked', () => {
-    const view = sessionCard(two)
+  it('folds every Exercise of a session with every set done', () => {
+    expect(sessionCard(on([{ exerciseId: SUPINO, sets: [done(8, 60)] }, { exerciseId: REMO, sets: [done(10, 40)] }])).shown()).toEqual(['folded', 'folded'])
+  })
+
+  it('ticking the last set keeps the Exercise open and opens the next one with a pending set', () => {
+    const view = sessionCard(three)
     view.tick(SUPINO, 1)
-    expect(view.fold(SUPINO)).toBe('justFinished')
+    expect(view.shown()).toEqual(['open', 'open', 'folded'])
+  })
+
+  it('ticking a set of the next Exercise folds the finished one', () => {
+    const view = sessionCard(three)
+    view.tick(SUPINO, 1)
     view.tick(REMO, 0)
-    expect(view.fold(SUPINO)).toBe('folded')
+    expect(view.shown()).toEqual(['folded', 'open', 'folded'])
   })
 
-  it('finishing another Exercise folds the one just finished', () => {
-    const view = sessionCard(two)
+  it('the next Exercise is the first one with a pending set, as the dock’s next set', () => {
+    const view = sessionCard(three)
+    view.open(SQUAT)
+    view.tick(SQUAT, 0)
+    expect(view.shown()).toEqual(['open', 'folded', 'open'])
     view.tick(SUPINO, 1)
+    expect(view.shown()).toEqual(['open', 'open', 'folded'])
+  })
+
+  it('opening a folded Exercise keeps the current one open, and folding one leaves the others', () => {
+    const view = sessionCard(three)
+    view.open(SQUAT)
+    expect(view.shown()).toEqual(['open', 'folded', 'open'])
+    view.fold(SUPINO)
+    expect(view.shown()).toEqual(['folded', 'folded', 'open'])
+  })
+
+  it('an Exercise opened with sets pending stays open when another is ticked', () => {
+    const view = sessionCard(three)
+    view.open(REMO)
+    view.tick(SUPINO, 1)
+    view.tick(SQUAT, 0)
+    expect(view.shown()).toEqual(['folded', 'open', 'open'])
+  })
+
+  it('a finished Exercise opened again folds when a set of another Exercise is ticked', () => {
+    const view = sessionCard(on([{ exerciseId: SUPINO, sets: [done(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40), pending(10, 40)] }]))
+    view.open(SUPINO)
+    expect(view.shown()).toEqual(['open', 'open'])
     view.tick(REMO, 0)
-    view.tick(REMO, 1)
-    expect([view.fold(SUPINO), view.fold(REMO)]).toEqual(['folded', 'justFinished'])
+    expect(view.shown()).toEqual(['folded', 'open'])
   })
 
-  it('Fechar folds the Exercise just finished', () => {
-    const view = sessionCard(two)
-    view.tick(SUPINO, 1)
-    view.close(SUPINO)
-    expect(view.fold(SUPINO)).toBe('folded')
-  })
-
-  it('a reopened Exercise stays open when another is ticked, until Fechar', () => {
-    const view = sessionCard(two)
-    view.tick(SUPINO, 1)
-    view.close(SUPINO)
-    view.reopen(SUPINO)
+  it('a tick on a folded Exercise, from the dock, opens it', () => {
+    const view = sessionCard(three)
+    view.fold(SUPINO)
     view.tick(REMO, 0)
-    expect(view.fold(SUPINO)).toBe('heldOpen')
-    view.close(SUPINO)
-    expect(view.fold(SUPINO)).toBe('folded')
+    expect(view.shown()).toEqual(['folded', 'open', 'folded'])
   })
 
-  it('a reopened Exercise finished again is just finished, and folds when another Exercise is ticked', () => {
-    const view = sessionCard(two)
+  it('unticking a set reopens nothing else and folds nothing', () => {
+    const view = sessionCard(three)
     view.tick(SUPINO, 1)
-    view.close(SUPINO)
-    view.reopen(SUPINO)
-    view.tick(SUPINO, 1)
-    expect(view.fold(SUPINO)).toBe('inProgress')
-    view.tick(SUPINO, 1)
-    expect(view.fold(SUPINO)).toBe('justFinished')
-    view.tick(REMO, 0)
-    expect(view.fold(SUPINO)).toBe('folded')
-  })
-
-  it('unticking a set of another Exercise leaves the one just finished open', () => {
-    const view = sessionCard(on([{ exerciseId: SUPINO, sets: [pending(8, 60)] }, { exerciseId: REMO, sets: [done(10, 40), pending(10, 40)] }]))
     view.tick(SUPINO, 0)
-    view.tick(REMO, 0)
-    expect(view.fold(SUPINO)).toBe('justFinished')
+    expect(view.shown()).toEqual(['open', 'open', 'folded'])
   })
 
   it('a tick that cannot land changes nothing', () => {
-    const view = sessionCard(on([{ exerciseId: SUPINO, sets: [pending(8, 60)] }, { exerciseId: REMO, sets: [pending(null, 40)] }]))
-    view.tick(SUPINO, 0)
+    const view = sessionCard(on([{ exerciseId: SUPINO, sets: [done(8, 60)] }, { exerciseId: REMO, sets: [pending(null, 40)] }]))
+    view.open(SUPINO)
     view.tick(REMO, 0)
-    expect(view.fold(SUPINO)).toBe('justFinished')
+    expect(view.shown()).toEqual(['open', 'open'])
+  })
+
+  it('an Exercise added to the session opens', () => {
+    const added = sessionCard(on([{ exerciseId: SUPINO, sets: [done(8, 60)] }]))
+    added.add({ exerciseId: REMO, sets: [pending(null, null)] })
+    expect(added.shown()).toEqual(['folded', 'open'])
+    added.fold(REMO)
+    expect(added.shown()).toEqual(['folded', 'folded'])
   })
 })
 
@@ -301,6 +349,6 @@ describe('the tally of the session card', () => {
 
   it('a session with no Workout Day plans no Exercise', () => {
     const free = { ...mid, workoutDayId: null }
-    expect(describeSession(free, plansWith(PEITO), false, nameOf).rows.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.target?.quiet.includes('alvo') ?? false] : []))).toEqual([false, false, false])
+    expect(describeSession(free, plansWith(PEITO), false, nameOf).rows.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.target?.aim?.includes('alvo') ?? false] : []))).toEqual([false, false, false])
   })
 })

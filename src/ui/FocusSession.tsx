@@ -3,7 +3,7 @@ import type { ExerciseId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutSession } from '../domain/workouts.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
-import { describeSession, foldsAfter, NO_FOLDS } from '../modules/workout-session/sessionCard.ts'
+import { describeSession, foldsAfter, foldsAtStart } from '../modules/workout-session/sessionCard.ts'
 import type { CardFolds, FoldEvent } from '../modules/workout-session/sessionCard.ts'
 import { nextSet } from '../modules/workout-session/sessionFocus.ts'
 import { FinishScreen } from './FinishScreen.tsx'
@@ -27,25 +27,23 @@ interface Props {
 
 export function FocusSession({ session, light, title, rest, onNudge, onSkip, onBack, onDeleted, onConclude }: Props) {
   const { state, dispatch } = useWorkouts()
-  const [folds, setFolds] = useState<CardFolds>(NO_FOLDS)
+  const nameOf = knownNames(state.exercises)
+  const { rows, tally } = describeSession(session, state.plans, light, nameOf)
+  const [folds, setFolds] = useState<CardFolds>(() => foldsAtStart(rows))
   const [lastTicked, setLastTicked] = useState<ExerciseId | null>(null)
   const [picking, setPicking] = useState(false)
   const [finishing, setFinishing] = useState(false)
-  const nameOf = knownNames(state.exercises)
-  const { rows, tally } = describeSession(session, state.plans, light, nameOf)
   const next = nextSet(session, lastTicked, nameOf)
   const sessionId = session.id
 
   const onFold = (event: FoldEvent) => {
-    setFolds((current) => foldsAfter(current, event))
-    if (event.type === 'tick') setLastTicked(event.lift.exerciseId)
+    setFolds((current) => foldsAfter(current, rows, event))
+    if (event.type === 'tick') setLastTicked(event.exerciseId)
   }
   const tickNext = () => {
     if (next === null) return
-    const lift = rows.flatMap((row) => (row.kind === 'exercise' && row.exercise.exerciseId === next.exerciseId ? [row.exercise] : []))[0]
-    if (!lift) return
     const index = next.setNumber - 1
-    onFold({ type: 'tick', lift, index })
+    onFold({ type: 'tick', exerciseId: next.exerciseId, index })
     dispatch({ type: 'setSetDone', sessionId, exerciseId: next.exerciseId, index, done: true })
   }
   const remove = () => {

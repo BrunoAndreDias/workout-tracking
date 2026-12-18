@@ -11,7 +11,7 @@
 .section-tabs { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: env(safe-area-inset-top) var(--gutter) 0; width: auto; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
 /* Below 900 px the tabs are the top of the page: the page's own top padding goes. */
 .page:has(.main:not([hidden]) .section-tabs) { padding-top: 0; }
-.page > .read-only-line { margin-top: 12px; }
+.page:has(.main:not([hidden]) .section-tabs) > .read-only-line { margin-top: 12px; }
 .section-tabs .tabs { flex: 1 1 0; gap: 20px; }
 .section-tabs .settings-toggle { margin-right: -10px; }
 

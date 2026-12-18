@@ -69,11 +69,21 @@ for (const name of ['Menos 15 segundos', 'Mais 15 segundos', 'Saltar']) {
   assert(box !== null && box.height >= 44 && box.width >= 44, `${name} is a 44 px touch target`)
 }
 await page.screenshot({ path: `${SHOTS}/rest-timer-counting.png` })
+const filledBelow = (share) => {
+  const fill = document.querySelector('.rest-progress-fill')
+  return fill.getBoundingClientRect().width / fill.parentElement.getBoundingClientRect().width < share
+}
+const filled = () => bar.locator('.rest-progress-fill').evaluate((fill) => fill.getBoundingClientRect().width / fill.parentElement.getBoundingClientRect().width)
+assert((await filled()) > 0.99, 'the progress line starts full')
+await page.waitForFunction(filledBelow, 0.995, { polling: 100, timeout: 10_000 })
+console.log('ok: the progress line drains on its own, in real time')
 
 await page.clock.runFor(15_000)
 await shows('2:45', 'the countdown runs from the end instant: 15 s later it reads 2:45')
 await bar.getByRole('button', { name: 'Mais 15 segundos' }).click()
 await shows('3:00', '+15 adds 15 s to this rest')
+const afterNudge = await filled()
+assert(Math.abs(afterNudge - 180 / 195) < 0.01, `the progress line restarts from the share left of the longer rest, 180 of 195 s (got ${afterNudge.toFixed(3)})`)
 await bar.getByRole('button', { name: 'Menos 15 segundos' }).click()
 await bar.getByRole('button', { name: 'Menos 15 segundos' }).click()
 await shows('2:30', '−15 takes 15 s off this rest')

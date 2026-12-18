@@ -76,6 +76,7 @@ _Avoid_: Workout template
 **Planned Exercise**:
 An Exercise in a Workout Day with its role, number of sets, a rep range, such as 3 × 8–12, and the length of its Exercise's run in the block. A single target is a range whose minimum and maximum are equal. Swapping it for another Exercise keeps its role, sets, reps and place; the new Exercise joins its run in the block, or starts one as long as the old one's.
 Removing it from its run's last day asks first once the run has weeks done.
+The plan lists each as one row (name, Role, run, sets × reps) that opens a panel with its Role, sets, reps, run length, swap and removal.
 
 **Exercise Run** (semanas do exercício):
 How long at most an Exercise stays in its place before the app asks to review it: a length in training weeks, 1 to 52, or no limit, counted from the date it was added or swapped in, or the plan was created.

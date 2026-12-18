@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addPlannedCardio, appUrl, logCardio, assert, confirmNext, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addPlannedCardio, appUrl, logCardio, assert, confirmNext, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, setPlannedCardioMinutes, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -40,8 +40,7 @@ assert((await readStored(page)).workoutPlans.plans[0].blocks[0].days[0].cardio.m
 
 await openWorkoutTab(page, 'Plano de treino')
 const planned = await workoutDay(page, 'Upper')
-await planned.getByRole('textbox', { name: 'Minutos de cardio' }).fill('50')
-await planned.getByRole('textbox', { name: 'Minutos de cardio' }).press('Enter')
+await setPlannedCardioMinutes(planned, 50)
 await openWorkoutTab(page, 'Registo')
 assert(await minutes(upper).inputValue() === '40' && await cardio(upper).getByText('50').count() === 0, 'editing the plan afterwards never changes the session’s Cardio, nor shows the plan’s new minutes')
 

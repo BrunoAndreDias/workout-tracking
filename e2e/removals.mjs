@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, confirmNext, createWorkoutPlan, mondayWeeksAgo, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removeLastSet, removeSessionExercise, SHOTS, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePlanned, confirmNext, createWorkoutPlan, mondayWeeksAgo, openFresh, openPage, openPlanned, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removeLastSet, removePlanned, removeSessionExercise, SHOTS, workoutDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -24,10 +24,12 @@ await openWorkoutTab(page, 'Plano de treino')
 
 const upper = await workoutDay(page, 'Upper')
 const before = await names(upper)
+const raisesPanel = await openPlanned(upper, RAISES)
 confirmNext(page, `Remover “${RAISES}” de Upper? Perdes a contagem de 4 semanas feitas.`, { accept: false })
-await upper.getByRole('button', { name: `Remover ${RAISES} de Upper` }).click()
-assert(JSON.stringify(await names(upper)) === JSON.stringify(before), 'removing a planned Exercise with weeks done asks first, and cancelling keeps it')
-await upper.getByRole('button', { name: 'Remover Cable Crunches de Upper' }).click()
+await raisesPanel.getByRole('button', { name: 'Remover de Upper', exact: true }).click()
+assert(JSON.stringify(await names(upper)) === JSON.stringify(before) && await raisesPanel.isVisible(), 'removing a planned Exercise with weeks done asks first, and cancelling keeps it and its panel')
+await closePlanned(raisesPanel)
+await removePlanned(upper, 'Cable Crunches')
 assert(!(await names(upper)).includes('Cable Crunches'), 'a planned Exercise with no weeks done goes on one tap')
 
 await openWorkoutTab(page, 'Registo')

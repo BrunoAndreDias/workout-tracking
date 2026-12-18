@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, synced, todayIso, WORKOUT_PLANS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removePlanned, SHOTS, startDay, synced, todayIso, WORKOUT_PLANS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
 import { pressRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -47,7 +47,7 @@ assert(await card('Bloco B').getAttribute('aria-pressed') === 'true', 'and selec
 assert(await rhythm('Bloco B').inputValue() === 'every' && await every('Bloco B').inputValue() === '6', 'copying the block it came from, light every 6 weeks')
 const upperB = await workoutDay(page, 'Upper A')
 assert(await names(upperB) === UPPER_A, 'and its days, with the same exercises')
-await upperB.getByRole('button', { name: 'Remover Standing Barbell Curls de Upper A' }).click()
+await removePlanned(upperB, 'Standing Barbell Curls')
 await addExercise(upperB, 'Cable Curls')
 assert((await names(upperB)).endsWith('Dumbbell Lateral Raises|Cable Curls · novo'), 'an exercise not in the block before is marked novo')
 assert(await upperB.locator('.planned-new').count() === 1, 'and only that one')

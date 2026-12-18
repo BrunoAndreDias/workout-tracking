@@ -18,6 +18,8 @@ export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession } from './_focus.mjs'
 export { liftTarget, openLift, removeLastSet, removeSessionExercise } from './_lifts.mjs'
+export { closePlanned, editPlanned, openPlanned, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
+import { closePlanned, openPlanned, setPlannedCardioMinutes } from './_plans.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
@@ -174,8 +176,10 @@ export const noHorizontalScroll = (page, inside) =>
 
 export const exactly = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
 
+const PICKER_TITLE = /^(Adicionar|Trocar) exercício$/
+
 export async function pickExercise(page, name) {
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog', { name: PICKER_TITLE })
   await dialog.getByLabel('Pesquisar exercício').fill(name)
   const found = dialog.locator('.result:not([disabled])').filter({ has: page.locator('.result-name', { hasText: exactly(name) }) })
   if ((await found.count()) > 0) await found.first().click()
@@ -198,9 +202,7 @@ export async function openAddChoice(scope) {
 export async function addPlannedCardio(day, minutes) {
   await openAddChoice(day)
   await day.getByRole('button', { name: 'Cardio', exact: true }).click()
-  const field = day.getByRole('textbox', { name: 'Minutos de cardio' })
-  await field.fill(String(minutes))
-  await field.press('Enter')
+  await setPlannedCardioMinutes(day, minutes)
 }
 
 export async function logCardio(session, minutes) {
@@ -232,8 +234,10 @@ export async function addExercise(scope, name) {
 }
 
 export async function swapExercise(scope, from, to) {
-  await scope.getByRole('button', { name: `Trocar ${from}`, exact: true }).click()
+  const panel = await openPlanned(scope, from)
+  await panel.getByRole('button', { name: 'Trocar exercício', exact: true }).click()
   await pickExercise(scope.page(), to)
+  await closePlanned(scope.page().getByRole('dialog', { name: to, exact: true }))
 }
 
 export async function createWorkoutPlan(page, { name, days }) {

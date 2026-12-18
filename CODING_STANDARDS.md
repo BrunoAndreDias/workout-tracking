@@ -43,7 +43,7 @@ A message the user can see is European Portuguese in the informal `tu` form ("Ex
 Each kind of field has one save model:
 
 - A name field sits in a `<form>` and saves on submit, from Enter or `Guardar`. Escape or `Cancelar` drops the draft, and leaving the field saves nothing. It uses `useRenameDraft`.
-- A number field saves each value that parses as the user types, so the counts beside it follow at once. Escape puts back the value it had on focus. It uses `useDraftText`.
+- A number field saves each value that parses as the user types, so the counts beside it follow at once. Escape puts back the value it had on focus, and an Escape with nothing to put back reaches the panel around it, so a second Escape closes the panel. It uses `useDraftText`. A number field in a panel can sit between a `Stepper`'s − and + buttons, which dispatch the same change as typing.
 - A field that adds or picks something sits in a `<form>` and acts on submit, which Enter and the iPhone's Go key both send. No field reads Enter itself.
 - A note saves on every keystroke, with no draft and no Escape, so dictated text is never lost.
 

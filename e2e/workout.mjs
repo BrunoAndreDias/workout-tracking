@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, FIXED_TODAY, liftTarget, loadApp, longDate, noHorizontalScroll, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, removeLastSet, SHOTS, startDay, toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, FIXED_TODAY, liftTarget, loadApp, longDate, noHorizontalScroll, editPlanned, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, removeLastSet, removePlanned, SHOTS, startDay, toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
 import { flickRir, pressRir, rollRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -17,12 +17,14 @@ const circles = (lift) => lift.locator('.rir-set').evaluateAll((els) => els.map(
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
 const upper = await workoutDay(page, 'Upper')
-for (const name of ['Flat Barbell Bench Press', 'Bent Over Barbell Rows', 'Pull-Ups', 'Dumbbell Lateral Raises', 'Standing Barbell Curls', 'Cable Press-Downs', 'Cable Crunches']) await upper.getByRole('button', { name: `Remover ${name} de Upper` }).click()
+for (const name of ['Flat Barbell Bench Press', 'Bent Over Barbell Rows', 'Pull-Ups', 'Dumbbell Lateral Raises', 'Standing Barbell Curls', 'Cable Press-Downs', 'Cable Crunches']) await removePlanned(upper, name)
 await addExercise(upper, 'Supino')
-await upper.getByLabel('Função de Supino').selectOption('main')
-await upper.getByLabel('Séries de Supino').fill('4')
-await upper.getByLabel('Repetições de Supino').fill('6-8')
-await upper.getByLabel('Repetições de Supino').blur()
+await editPlanned(upper, 'Supino', async (panel) => {
+  await panel.getByRole('button', { name: 'Principal', exact: true }).click()
+  await panel.getByLabel('Séries de Supino').fill('4')
+  await panel.getByLabel('Repetições mínimo de Supino').fill('6')
+  await panel.getByLabel('Repetições máximo de Supino').fill('8')
+})
 assert((await upper.locator('.planned-name').allTextContents()).join('|') === `${OHP}|Supino`, 'Upper holds the bodyweight press and Supino, 4 × 6–8')
 
 await openWorkoutTab(page, 'Registo')

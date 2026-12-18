@@ -26,7 +26,11 @@ export function useDraftText<T>(value: T, format: (value: T) => string, parse: (
     onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
       if (e.key !== 'Escape' || !atFocus.current) return
       const original = atFocus.current.value
-      if (format(original) !== format(value)) onCommit(original)
+      const changed = format(original) !== format(value)
+      if (!changed && text === null) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (changed) onCommit(original)
       setText(null)
     },
     onBlur: () => {

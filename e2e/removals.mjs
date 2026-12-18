@@ -54,7 +54,7 @@ confirmNext(page, `Remover a série 2 de “${BENCH}” (50 kg × 5)?`, { accept
 await lift(BENCH).getByRole('button', { name: `Remover série 2 de ${BENCH}` }).click()
 assert(await lift(BENCH).locator('.set-row').count() === 2, 'removing a set with a value asks first, naming its kg and reps')
 await session.screenshot({ path: `${SHOTS}/removals-session.png` })
-confirmNext(page, `Remover “${BENCH}”? Perdes 1 série registada.`, { accept: true })
+confirmNext(page, `Remover “${BENCH}”? Perdes 2 séries registadas.`, { accept: true })
 await lift(BENCH).getByRole('button', { name: `Remover ${BENCH}` }).click()
 assert(await lift(BENCH).count() === 0, 'accepting removes it')
 await reloadApp(page)

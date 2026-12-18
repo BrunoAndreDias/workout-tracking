@@ -215,3 +215,6 @@
 .day-pills { display: flex; gap: 8px; min-width: 0; padding: 3px; margin: -3px; overflow-x: auto; scrollbar-width: none; }
 .day-pill { flex: 1 0 calc((100% - 24px) / 4); min-height: 44px; padding: 0 8px; border: 1px solid var(--input-border); border-radius: var(--radius-pill); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap; }
 .day-pill[aria-current='page'] { border-color: var(--ink); background: var(--ink); color: var(--surface); font-weight: 600; }
+.plan-panel .workout-block .session-head { align-items: center; gap: 12px 16px; }
+.plan-panel .workout-block .inline-name { min-height: 44px; }
+.plan-panel .workout-block .link-btn { min-height: 44px; padding: 0 12px; }

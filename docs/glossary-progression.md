@@ -19,6 +19,7 @@ _Avoid_: Training settings
 **Nível** (training level):
 The preset that sets the RIR Target of each Role: Iniciante, Intermédio (the default, today's values), Avançado, or Personalizado with a minimum and maximum of 0 to 3 for each Role ([ADR-0072](adr/0072-nivel-presets-set-the-rir-targets.md)).
 The Store holds the numbers, not the name: the panel shows the Nível whose numbers match, else Personalizado.
+The panel explains RIR, who each level is for and the targets it sets.
 A new Nível applies from the next Workout Session, and may show "Novo alvo" on an Exercise.
 _Avoid_: Nível de treino (Treino already names a Workout Session), Experience
 

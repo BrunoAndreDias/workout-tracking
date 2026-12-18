@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { kgText, MAX_TYPED, ratioText, roundKg } from '../domain/numbers.ts'
+import { kgText, MAX_TYPED, rangeText, ratioText, roundKg } from '../domain/numbers.ts'
 import { bandsProblem, MAX_BANDS, nivelOf, NIVEIS, RIR_SETTING_MAX, STEP_MAX, STEP_MIN } from '../domain/progression.ts'
 import type { LoadBand, NivelId } from '../domain/progression.ts'
 import { ROLE_LABEL } from '../domain/splits.ts'
@@ -143,6 +143,13 @@ function RirRow({ role, onSet }: { role: Role; onSet: (role: Role, range: RirRan
 
 type Choice = NivelId | 'custom'
 
+const WHO: Readonly<Record<Choice, string>> = {
+  beginner: 'Para quem ainda está a aprender a técnica ou treina há pouco tempo. Pára mais longe da falha nos exercícios principais.',
+  intermediate: 'Para quem já treina com regularidade e conhece bem os exercícios. São os valores habituais do Treino.',
+  advanced: 'Para quem treina há anos e conhece bem o seu limite. Treina mais perto da falha.',
+  custom: 'Escolhe tu o RIR de cada função.',
+}
+
 const CHOICES: readonly { readonly id: Choice; readonly label: string }[] = [...NIVEIS.map(({ id, label }) => ({ id, label })), { id: 'custom', label: 'Personalizado' }]
 
 function Nivel() {
@@ -153,6 +160,7 @@ function Nivel() {
   const [customFrom, setCustomFrom] = useState<string | null>(null)
   const level = nivelOf(rir)
   const shown: Choice = level === null || customFrom === JSON.stringify(rir) ? 'custom' : level
+  const preset = NIVEIS.find((n) => n.id === shown)
   const pick = (choice: Choice) => {
     if (choice === 'custom') setCustomFrom(JSON.stringify(rir))
     else {
@@ -167,6 +175,7 @@ function Nivel() {
   return (
     <>
       <h4 id={nivelId} className="settings-subtitle">Nível</h4>
+      <p className="hint-text">Define quão perto da falha treinas em cada função. RIR é o número de repetições que ainda conseguias fazer no fim da série.</p>
       <div role="radiogroup" aria-labelledby={nivelId} className="segmented progression-nivel">
         {CHOICES.map(({ id, label }) => (
           <label key={id} className="segment">
@@ -175,6 +184,12 @@ function Nivel() {
           </label>
         ))}
       </div>
+      <p className="hint-text progression-nivel-who">{WHO[shown]}</p>
+      {preset && (
+        <p className="result-sub progression-nivel-rirs">
+          {ROLES.map((role) => `${ROLE_LABEL[role]} RIR ${rangeText(preset.rir[role])}`).join(' · ')}
+        </p>
+      )}
       {shown === 'custom' && <p className="hint-text">Para cada função, o RIR mínimo à esquerda e o máximo à direita, de 0 a 3.</p>}
       {shown === 'custom' && (
         <ul className="settings-rests" aria-label="RIR de cada função">

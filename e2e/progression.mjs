@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, daysAgo, leaveFocus, loadApp, liftTarget, openFresh, openPage, openWorkoutTab, putSessions, readStored, SETTINGS_SCHEMA_VERSION, SHOTS, startDay, synced, toIsoDate } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, daysAgo, leaveFocus, loadApp, noHorizontalScroll, liftTarget, openFresh, openPage, openWorkoutTab, putSessions, readStored, SETTINGS_SCHEMA_VERSION, SHOTS, startDay, synced, toIsoDate } from './_driver.mjs'
 import { pressRir } from './_dial.mjs'
 import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
@@ -78,6 +78,16 @@ assert((await upperCard.getByLabel(`Kg da série 1 de ${BENCH}`).inputValue()) =
 panel = await openSettings(page)
 await nivel('Avançado').check()
 assert((await settingsStore())?.progression.rir.main.min === 1, 'choosing Avançado stores the numbers, not the name')
+assert((await progression.getByText('RIR é o número de repetições que ainda conseguias fazer').count()) === 1, 'the Nível says what RIR means')
+assert((await progression.locator('.progression-nivel-who').innerText()) === 'Para quem treina há anos e conhece bem o seu limite. Treina mais perto da falha.', 'Avançado says who it is for')
+assert((await progression.locator('.progression-nivel-rirs').innerText()) === 'Principal RIR 1–2 · Secundário RIR 1–2 · Isolamento RIR 0–2 · Abs RIR 1–3', 'and lists the targets it sets')
+await nivel('Personalizado').check()
+assert((await progression.locator('.progression-nivel-who').innerText()) === 'Escolhe tu o RIR de cada função.' && (await progression.locator('.progression-nivel-rirs').count()) === 0, 'Personalizado has its own line and no list')
+await nivel('Iniciante').check()
+assert((await progression.locator('.progression-nivel-rirs').innerText()).startsWith('Principal RIR 2–3 · Secundário RIR 2–3'), 'the explanation follows the selected level')
+await nivel('Avançado').check()
+assert(await noHorizontalScroll(page, ['.settings']), 'the Nível explanation adds no horizontal scroll at 390 px')
+await progression.screenshot({ path: `${SHOTS}/progression-nivel-explained-phone.png` })
 assert((await progression.getByText('O novo Nível vale a partir do próximo treino').count()) === 1, 'and the panel says it applies from the next session')
 await page.screenshot({ path: `${SHOTS}/progression-nivel.png` })
 await panel.getByRole('button', { name: 'Fechar' }).click()
@@ -127,6 +137,11 @@ await panel.getByRole('button', { name: 'Repor tudo' }).click()
 const reset = await settingsStore()
 assert(reset.rest.main === 180 && JSON.stringify(reset.progression.bands) === '[{"from":0,"step":1},{"from":25,"step":2.5}]' && reset.progression.rir.main.min === 2 && reset.progression.rir.main.max === 2, 'Repor tudo resets both sections')
 assert(await nivel('Intermédio').isChecked(), 'and the panel reads Intermédio again')
+assert((await progression.locator('.progression-nivel-who').innerText()).startsWith('Para quem já treina com regularidade') && (await progression.locator('.progression-nivel-rirs').innerText()) === 'Principal RIR 2 · Secundário RIR 2 · Isolamento RIR 0–3 · Abs RIR 1–3', 'and the explanation follows it after the reset')
+await page.setViewportSize({ width: 1280, height: 900 })
+await page.waitForTimeout(500)
+if ((await page.getByRole('dialog', { name: 'Definições' }).count()) === 0) await openSettings(page)
+await progression.screenshot({ path: `${SHOTS}/progression-nivel-explained-desktop.png` })
 await panel.getByLabel('Passo da primeira faixa em kg').fill('2')
 await panel.getByRole('button', { name: 'Mais 15 segundos de Principal' }).click()
 await nivel('Personalizado').check()

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { restView } from '../modules/rest-timer/restTimer.ts'
+import { nextChangeAt, restView } from '../modules/rest-timer/restTimer.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import { REST_STEP } from '../modules/settings/settings.ts'
 
@@ -10,24 +10,32 @@ interface Props {
   onSkip: () => void
 }
 
-function useFrameClock(running: boolean): number {
+function useRestClock(rest: Rest | null): number {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    if (!running) return
-    let frame = 0
+    if (!rest) return
+    let timer = 0
     const tick = () => {
-      setNow(Date.now())
-      frame = requestAnimationFrame(tick)
+      const at = Date.now()
+      setNow(at)
+      const next = nextChangeAt(rest, Math.max(at, rest.startedAt))
+      if (next !== null) timer = window.setTimeout(tick, next - at)
     }
     tick()
-    return () => cancelAnimationFrame(frame)
-  }, [running])
+    return () => clearTimeout(timer)
+  }, [rest])
   return now
 }
 
+function ProgressFill({ fraction, msLeft }: { fraction: number; msLeft: number }) {
+  const [from] = useState(fraction)
+  const [duration] = useState(msLeft)
+  return <div className="rest-progress-fill" style={{ '--rest-from': String(from), animationDuration: `${duration}ms` }} />
+}
+
 export function RestBar({ rest, name, onNudge, onSkip }: Props) {
-  const now = useFrameClock(rest !== null)
-  const shown = rest && restView(rest, Math.max(now, rest.startedAt))
+  const now = Math.max(useRestClock(rest), rest?.startedAt ?? 0)
+  const shown = rest && restView(rest, now)
   const view = shown?.phase === 'gone' ? null : shown
   const counting = view?.phase === 'counting'
   const look = view === null ? 'rest-bar rest-idle' : counting ? 'rest-bar' : 'rest-bar rest-ended'
@@ -49,7 +57,7 @@ export function RestBar({ rest, name, onNudge, onSkip }: Props) {
       {view && (
         <>
           <div className="rest-progress" aria-hidden="true">
-            <div className="rest-progress-fill" style={{ transform: `scaleX(${view.fraction})` }} />
+            {rest && counting ? <ProgressFill key={`${rest.endsAt}/${rest.total}`} fraction={view.fraction} msLeft={rest.endsAt - now} /> : <div className="rest-progress-fill rest-progress-empty" />}
           </div>
           <div className="rest-actions">
             {counting && (

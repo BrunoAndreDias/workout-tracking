@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SUPINO } from '../../../domain/workoutFixtures.ts'
-import { nudge, restView } from '../restTimer.ts'
+import { nextChangeAt, nudge, restView } from '../restTimer.ts'
 import type { Rest } from '../restTimer.ts'
 import { NOW, S1 } from './restFixtures.ts'
 
@@ -26,6 +26,32 @@ describe('what the bar shows at an instant', () => {
 
   it('reads the time from the end instant alone, so a page that slept for an hour shows the rest gone', () => {
     expect(restView(rest, at(3600))).toMatchObject({ phase: 'gone' })
+  })
+})
+
+describe('when the bar next changes', () => {
+  it('while counting, at the instant the shown second drops', () => {
+    expect(nextChangeAt(rest, NOW)).toBe(at(1))
+    expect(nextChangeAt(rest, at(44.3))).toBe(at(45))
+    expect(nextChangeAt(rest, at(45))).toBe(at(46))
+  })
+
+  it('in the last second, at zero, when it says “Vai!”', () => {
+    expect(nextChangeAt(rest, at(179.2))).toBe(at(180))
+  })
+
+  it('once ended, when it is gone, and after that never', () => {
+    expect(nextChangeAt(rest, at(180))).toBe(at(184))
+    expect(nextChangeAt(rest, at(184))).toBeNull()
+  })
+
+  it('shows the same view up to that instant', () => {
+    for (const t of [0, 0.5, 44.3, 179.2, 181]) {
+      const next = nextChangeAt(rest, at(t))
+      expect(next).not.toBeNull()
+      expect(restView(rest, (next ?? 0) - 1).label).toBe(restView(rest, at(t)).label)
+      expect(restView(rest, next ?? 0)).not.toEqual(restView(rest, at(t)))
+    }
   })
 })
 

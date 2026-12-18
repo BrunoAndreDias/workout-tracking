@@ -22,6 +22,12 @@ export function restView(rest: Rest, now: number): RestView {
   return { label: restClock(secondsLeft), secondsLeft, fraction: Math.min(1, left / rest.total), phase: 'counting' }
 }
 
+export function nextChangeAt(rest: Rest, now: number): number | null {
+  const left = rest.endsAt - now
+  if (left > 0) return rest.endsAt - (Math.ceil(left / 1000) - 1) * 1000
+  return now < goneAt(rest) ? goneAt(rest) : null
+}
+
 export function nudge(rest: Rest, seconds: number, now: number): Rest | null {
   const ms = seconds * 1000
   const endsAt = rest.endsAt + ms

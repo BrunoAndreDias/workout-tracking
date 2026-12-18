@@ -6,9 +6,10 @@ import { knownNames } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
 import type { BlockChange } from '../modules/block-state/index.ts'
 import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
-import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
+import type { Exercise, WorkoutBlock, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
+import { FocusSession } from './FocusSession.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RecentSessions } from './RecentSessions.tsx'
 import { RestBar } from './RestBar.tsx'
@@ -17,6 +18,7 @@ import { useSidebarWidth } from './useMedia.ts'
 import { PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
+import { SessionSummaryCard } from './SessionSummaryCard.tsx'
 import { StartPicker } from './StartPicker.tsx'
 import { startTitle } from './texts.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
@@ -32,6 +34,10 @@ interface Props {
   onTab: (tab: WorkoutTab) => void
   reveal: WorkoutSessionId | null
   onRevealed: () => void
+  focus: WorkoutSessionId | null
+  onFocus: (sessionId: WorkoutSessionId) => void
+  onBack: () => void
+  onConclude: () => void
 }
 
 function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
@@ -54,7 +60,7 @@ const TABS = [
 
 export type WorkoutTab = (typeof TABS)[number]['id']
 
-export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, reveal, onRevealed }: Props) {
+export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, reveal, onRevealed, focus, onFocus, onBack, onConclude }: Props) {
   const { state, dispatch } = useWorkouts()
   const titleId = useId()
   const [addingAfter, setAddingAfter] = useState<{ date: IsoDate; count: number } | null>(null)
@@ -70,7 +76,13 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
     setAddingAfter(null)
     onDate(to)
   }
-  const start = (day: WorkoutDay | null) => dispatch({ type: 'startSession', sessionId: newId(isWorkoutSessionId), date, dayId: day?.id ?? null })
+  const start = (day: WorkoutDay | null) => {
+    const sessionId = newId(isWorkoutSessionId)
+    dispatch({ type: 'startSession', sessionId, date, dayId: day?.id ?? null })
+    if (!sidebar) onFocus(sessionId)
+  }
+  const lightFor = (s: WorkoutSession) => now?.light === true && days.some(({ day }) => day.id === s.workoutDayId)
+  const focused = sessions.find((s) => s.id === focus)
 
   useEffect(() => {
     if (reveal === null || tab !== 'log') return
@@ -92,10 +104,13 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
             <DateStepper date={date} today={today} onDate={goTo} label="Data do treino" />
 
             <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
-              {sessions.map((s) => {
-                const light = now?.light === true && days.some(({ day }) => day.id === s.workoutDayId)
-                return <WorkoutSessionCard key={s.id} session={s} plans={state.plans} light={light} title={sessionTitle(s, state.plans)} />
-              })}
+              {sessions.map((s) =>
+                sidebar ? (
+                  <WorkoutSessionCard key={s.id} session={s} plans={state.plans} light={lightFor(s)} title={sessionTitle(s, state.plans)} />
+                ) : (
+                  <SessionSummaryCard key={s.id} session={s} plans={state.plans} title={sessionTitle(s, state.plans)} onOpen={() => onFocus(s.id)} />
+                ),
+              )}
             </WorkoutStoreContext>
 
             {sessions.length > 0 && !adding ? (
@@ -124,6 +139,14 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
           </>
         )
     }
+  }
+
+  if (focused) {
+    return (
+      <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
+        <FocusSession session={focused} light={lightFor(focused)} title={sessionTitle(focused, state.plans)} rest={rest} onNudge={nudge} onSkip={skip} onBack={onBack} onDeleted={onBack} onConclude={onConclude} />
+      </WorkoutStoreContext>
+    )
   }
 
   return (

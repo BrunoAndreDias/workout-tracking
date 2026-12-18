@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
-import { nextChangeAt, restView } from '../modules/rest-timer/restTimer.ts'
+import { useState } from 'react'
+import { restView } from '../modules/rest-timer/restTimer.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import { REST_STEP } from '../modules/settings/settings.ts'
+import { useRestClock } from './useRestClock.ts'
 
 interface Props {
   rest: Rest | null
@@ -10,24 +11,7 @@ interface Props {
   onSkip: () => void
 }
 
-function useRestClock(rest: Rest | null): number {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    if (!rest) return
-    let timer = 0
-    const tick = () => {
-      const at = Date.now()
-      setNow(at)
-      const next = nextChangeAt(rest, Math.max(at, rest.startedAt))
-      if (next !== null) timer = window.setTimeout(tick, next - at)
-    }
-    tick()
-    return () => clearTimeout(timer)
-  }, [rest])
-  return now
-}
-
-function ProgressFill({ fraction, msLeft }: { fraction: number; msLeft: number }) {
+export function ProgressFill({ fraction, msLeft }: { fraction: number; msLeft: number }) {
   const [from] = useState(fraction)
   const [duration] = useState(msLeft)
   return <div className="rest-progress-fill" style={{ '--rest-from': String(from), animationDuration: `${duration}ms` }} />

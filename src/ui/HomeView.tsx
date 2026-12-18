@@ -1,12 +1,11 @@
 import { useId } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
-import { decimalText } from '../domain/numbers.ts'
 import type { IsoDate, WorkoutSessionId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutDay } from '../domain/workouts.ts'
 import { homeFigures } from '../modules/home/index.ts'
 import type { NextOnHome } from '../modules/home/index.ts'
-import { formatSetsDone, sessionTitle } from './format.ts'
+import { formatLoad, formatSetsDone, sessionTitle } from './format.ts'
 import { ChevronIcon } from './icons.tsx'
 import { StartPicker } from './StartPicker.tsx'
 import { plural } from './texts.ts'
@@ -21,8 +20,7 @@ interface Props {
 function nextLine(next: NextOnHome, nameOf: (id: NextOnHome['exerciseId']) => string): string {
   const { target } = next
   if (!target) return `A seguir: ${nameOf(next.exerciseId)}`
-  const load = target.kg === null ? `${target.reps} reps` : `${decimalText(target.kg)} kg × ${target.reps}`
-  return `A seguir: ${nameOf(next.exerciseId)} · ${load}`
+  return `A seguir: ${nameOf(next.exerciseId)} · ${formatLoad(target.kg, target.reps)}`
 }
 
 export function HomeView({ today, onOpenLog, onOpenPlan }: Props) {

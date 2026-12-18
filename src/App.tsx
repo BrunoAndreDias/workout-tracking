@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { parseIsoDate, toIsoDate } from './domain/dates.ts'
+import { isWorkoutSessionId } from './domain/ids.ts'
 import { EQUIPMENT_UNCHANGED } from './modules/equipment/equipmentChange.ts'
 import type { EquipmentAction, EquipmentChanged } from './modules/equipment/equipmentChange.ts'
 import type { PageData } from './modules/page-data/pageData.ts'
@@ -27,15 +28,18 @@ import { WorkoutStoreContext } from './ui/workoutStoreContext.ts'
 import { WorkoutView } from './ui/WorkoutView.tsx'
 import type { WorkoutTab } from './ui/WorkoutView.tsx'
 
-type Route = { readonly section: 'home' } | { readonly section: 'workout'; readonly date: IsoDate | null }
+type Route = { readonly section: 'home' } | { readonly section: 'workout'; readonly date: IsoDate | null; readonly focus: WorkoutSessionId | null }
 
 function routeFromHash(): Route {
-  const [id, arg] = window.location.hash.slice(1).split('/')
+  const [id, arg, session] = window.location.hash.slice(1).split('/')
   if (id !== 'treino') return { section: 'home' }
-  return { section: 'workout', date: arg ? parseIsoDate(arg) : null }
+  const date = arg ? parseIsoDate(arg) : null
+  return { section: 'workout', date, focus: date && session && isWorkoutSessionId(session) ? session : null }
 }
 
 const routeDateOf = (route: Route): IsoDate | null => (route.section === 'workout' ? route.date : null)
+
+const routeFocusOf = (route: Route): WorkoutSessionId | null => (route.section === 'workout' ? route.focus : null)
 
 const openWorkout = (date: IsoDate | null) => (window.location.hash = date ? `treino/${date}` : 'treino')
 
@@ -70,11 +74,15 @@ export default function App({ page }: { page: PageData }) {
   const view = useSyncExternalStore(page.subscribe, page.current)
   const [section, setSection] = useState<Section>(() => routeFromHash().section)
   const [routeDate, setRouteDate] = useState(() => routeDateOf(routeFromHash()))
+  const [routeFocus, setRouteFocus] = useState(() => routeFocusOf(routeFromHash()))
   const [tab, setTab] = useState<WorkoutTab>('log')
   const [reveal, setReveal] = useState<WorkoutSessionId | null>(null)
   const today = useToday()
   const sidebar = useSidebarWidth()
   const date = routeDate ?? today
+  const sessionHere = routeFocus === null ? undefined : view.workouts.sessions.find((s) => s.id === routeFocus)
+  const focusId = !sidebar && section === 'workout' && sessionHere?.date === date ? routeFocus : null
+  const inFocus = focusId !== null
   const onDate = (next: IsoDate) => (window.location.hash = `treino/${next}`)
   const dispatchWorkouts = useCrashOnThrow<WorkoutAction, void>(page.changeWorkouts, undefined)
   const dispatchEquipment = useCrashOnThrow<EquipmentAction, EquipmentChanged>(page.changeEquipment, EQUIPMENT_UNCHANGED)
@@ -88,6 +96,7 @@ export default function App({ page }: { page: PageData }) {
       const route = routeFromHash()
       setSection(route.section)
       if (route.section === 'workout') setRouteDate(route.date)
+      setRouteFocus(routeFocusOf(route))
     }
     window.addEventListener('popstate', onNavigate)
     window.addEventListener('hashchange', onNavigate)
@@ -96,6 +105,26 @@ export default function App({ page }: { page: PageData }) {
       window.removeEventListener('hashchange', onNavigate)
     }
   }, [])
+
+  useEffect(() => {
+    if (routeFocus === null || sessionHere !== undefined) return
+    window.history.replaceState(null, '', `#treino/${date}`)
+  }, [routeFocus, sessionHere, date])
+
+  const openFocus = (at: IsoDate, sessionId: WorkoutSessionId) => {
+    setTab('log')
+    scrollToTop()
+    window.location.hash = `treino/${at}/${sessionId}`
+  }
+  const leaveFocus = () => {
+    scrollToTop()
+    window.location.replace(`#treino/${date}`)
+  }
+  const onOpenLog = (sessionId: WorkoutSessionId) => {
+    if (!sidebar) return openFocus(today, sessionId)
+    setReveal(sessionId)
+    openTab('log', null)
+  }
 
   const onSection = (next: Section) => {
     scrollToTop()
@@ -120,11 +149,11 @@ export default function App({ page }: { page: PageData }) {
         <WorkoutStoreContext value={workoutStore}>
           <EquipmentContext value={equipmentStore}>
             <SettingsContext value={settingsStore}>
-              <div className="page">
+              <div className={inFocus ? 'page page-focus' : 'page'}>
                 <SyncLine sync={sync} />
                 {access.kind !== 'synced' && <ReadOnlyLine access={access.kind} />}
                 <h1 className="sr-only">Treino</h1>
-                {!sidebar && (
+                {!sidebar && !inFocus && (
                   <div className="top-bar">
                     <SettingsButton />
                     <ThemeToggle />
@@ -133,15 +162,15 @@ export default function App({ page }: { page: PageData }) {
 
                 {section === 'home' && (
                   <main className="main">
-                    <HomeView today={today} onOpenLog={(sessionId) => { setReveal(sessionId); openTab('log', null) }} onOpenPlan={() => openTab('plan', routeDate)} />
+                    <HomeView today={today} onOpenLog={onOpenLog} onOpenPlan={() => openTab('plan', routeDate)} />
                   </main>
                 )}
                 <main className="main" hidden={section !== 'workout'}>
-                  <WorkoutView date={date} today={today} onDate={onDate} restRecord={page.rest} tab={tab} onTab={onTab} reveal={section === 'workout' ? reveal : null} onRevealed={() => setReveal(null)} />
+                  <WorkoutView date={date} today={today} onDate={onDate} restRecord={page.rest} tab={tab} onTab={onTab} reveal={section === 'workout' ? reveal : null} onRevealed={() => setReveal(null)} focus={focusId} onFocus={(sessionId) => openFocus(date, sessionId)} onBack={leaveFocus} onConclude={() => (window.location.hash = 'inicio')} />
                 </main>
-                {section === 'workout' && <BackupSection page={page} />}
-                <FeedbackButton />
-                {sidebar ? <SideNav current={section === 'home' ? 'home' : tab} onPick={onDestination} /> : <BottomNav section={section} onSection={onSection} />}
+                {section === 'workout' && !inFocus && <BackupSection page={page} />}
+                {!inFocus && <FeedbackButton />}
+                {sidebar ? <SideNav current={section === 'home' ? 'home' : tab} onPick={onDestination} /> : !inFocus && <BottomNav section={section} onSection={onSection} />}
               </div>
             </SettingsContext>
           </EquipmentContext>

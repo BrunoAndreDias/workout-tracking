@@ -29,3 +29,5 @@ export const swapOf = (name: string) => `Trocar ${name}`
 export const END_FEEL = 'No fim do treino'
 export const BODY_FEEL = 'Como está o corpo'
 export const START_HERE = 'Começar aqui'
+export const FINISH_WORKOUT = 'Terminar treino'
+export const FEEL_QUESTION = 'Como correu?'

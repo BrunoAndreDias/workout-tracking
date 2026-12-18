@@ -28,7 +28,8 @@
 .lift-change { color: var(--ink-2); }
 .lift-target { color: var(--muted); }
 .lift-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
-.lift-check { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.lift-check { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.lift-summary .lift-name { flex: 1 1 0; padding: 4px 0; }
 .lift-done .lift-name { color: var(--ink-2); }
 .sets-done { font-size: 14px; font-weight: 600; }
 .session-tally { display: flex; flex-direction: column; gap: 6px; }

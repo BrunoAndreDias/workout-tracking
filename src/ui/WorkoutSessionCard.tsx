@@ -11,7 +11,7 @@ import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { formatSetsDone } from './format.ts'
+import { formatSetsDone, formatSetsRun } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { DialButton } from './DialButton.tsx'
@@ -21,7 +21,7 @@ import { confirmRemoval, removeExerciseQuestion, removeSetQuestion } from './rem
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
-import { CARDIO, END_FEEL, EXERCISE, noteOf, setCount } from './texts.ts'
+import { CARDIO, END_FEEL, EXERCISE, noteOf } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -133,8 +133,8 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
           <span className="lift-name">{name}</span>
           <span className="lift-check">
             {pain !== null && <span className={painful ? 'lift-pain lift-pain-alarm' : 'lift-pain'}>Dor {pain}</span>}
+            <span className="lift-sets-done">{formatSetsRun(sets)}</span>
             <CheckIcon inline />
-            {setCount(sets.length)}
           </span>
         </button>
       </div>

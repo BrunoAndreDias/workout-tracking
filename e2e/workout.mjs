@@ -57,7 +57,7 @@ confirmNext(page, 'Remover a série 4 de “Supino” (61,26 kg × 7)?', { accep
 await supino.getByRole('button', { name: 'Remover série 4 de Supino' }).click()
 confirmNext(page, 'Remover a série 3 de “Supino” (61,26 kg × 7)?', { accept: true })
 await supino.getByRole('button', { name: 'Remover série 3 de Supino' }).click()
-assert(await supino.locator('.lift-check').textContent() === '2 séries', 'an exercise with every set done collapses to one line')
+assert(await supino.locator('.lift-check').textContent() === '60 kg × 8 · 61,25 kg × 7', 'an exercise with every set done collapses to one line showing the sets done')
 const ohpRir = ohp.getByRole('button', { name: `RIR de ${OHP}` })
 assert(await ohpRir.textContent() === 'RIR', 'an exercise with sets to do shows its RIR button, empty')
 for (const [i, reps] of ['10', '9', '8'].entries()) await ohp.getByLabel(`Repetições da série ${i + 1} de ${OHP}`).fill(reps)

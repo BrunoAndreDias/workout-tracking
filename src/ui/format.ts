@@ -6,6 +6,7 @@ import type { EquipmentId, EquipmentState } from '../modules/equipment/equipment
 import type { TimedNote } from '../domain/notes.ts'
 import type { IsoDate, LocalDateTime } from '../domain/types.ts'
 import type { AppData } from '../modules/storage/session.ts'
+import { kgText } from '../domain/numbers.ts'
 import { AFTER_EFFECT_DAYS } from '../domain/sessions.ts'
 import type { Split, WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { templateDayNames } from '../domain/splits.ts'
@@ -20,6 +21,18 @@ export const formatLongDate = (date: IsoDate) => `${WEEKDAYS[weekdayOf(date)]}, 
 export const splitDayNames = (split: Split) => templateDayNames(split).join(' · ')
 
 export const formatSetsDone = (done: number, total: number) => `${done}/${plural(total, 'série feita', 'séries feitas')}`
+
+export function formatSetsRun(sets: readonly { readonly kg: number | null; readonly reps: number | null }[]): string {
+  let load: number | null | undefined
+  return sets
+    .map(({ kg, reps }) => {
+      const repsText = reps === null ? '—' : String(reps)
+      const loadChanged = load === undefined ? kg !== null : kg !== load
+      load = kg
+      return loadChanged && kg !== null ? `${kgText(kg)} × ${repsText}` : repsText
+    })
+    .join(' · ')
+}
 
 export const describeBackup = ({ workoutPlans, workoutSessions, equipment }: AppData): string =>
   [

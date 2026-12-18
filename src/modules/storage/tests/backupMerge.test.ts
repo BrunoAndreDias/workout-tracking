@@ -159,4 +159,9 @@ describe('merging a Backup', () => {
     const { settings: _, ...withoutSettings } = file.stores
     expect(mergedInto(filled(), parsed({ ...file, stores: withoutSettings })).settings).toEqual(MY_SETTINGS)
   })
+
+  it('keeps the user’s automatic rest switch when the file’s differs', () => {
+    const theirs = settingsAfter({ type: 'setAutomaticRest', on: false })
+    expect(mergedInto(filled(), { ...EMPTY, settings: theirs }).settings.automaticRest).toBe(true)
+  })
 })

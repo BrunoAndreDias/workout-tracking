@@ -19,7 +19,7 @@ describe('a read-only page', () => {
     expect(workouts.plans.map((plan) => plan.name)).toEqual(['Força', 'Volume'])
     expect(equipment.activeGymId).toBe(GINASIO)
     expect(equipment.gyms).toHaveLength(2)
-    expect(settings).toEqual({ rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true })
+    expect(settings).toEqual({ rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true })
     expect(server.saves).toEqual([])
     expect(page.exportable?.getItem(STORE_ADDRESS.workoutPlans)).toBe(PLANS_DOC)
     expect(page.exportable?.getItem(STORE_ADDRESS.equipment)).toBe(EQUIPMENT_DOC)

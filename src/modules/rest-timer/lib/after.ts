@@ -22,6 +22,7 @@ export interface RestContext {
   readonly today: IsoDate
   readonly workouts: WorkoutState
   readonly lengths: RestLengths
+  readonly automatic: boolean
   readonly readOnly: boolean
   readonly running: Rest | null
   readonly now: number
@@ -47,7 +48,7 @@ export function restAfter(change: SessionChange, context: RestContext): RestAfte
   const exercise = session?.exercises.find((e) => e.exerciseId === change.exerciseId)
   const set = exercise?.sets[change.index]
   if (!session || !exercise || !set || set.done || !canTickSet(set)) return KEEP
-  if (context.readOnly || session.date < context.today || pendingSets(session) === 1) return KEEP
+  if (!context.automatic || context.readOnly || session.date < context.today || pendingSets(session) === 1) return KEEP
   const ms = context.lengths[roleOf(session, exercise, context.workouts)] * 1000
   const rest = { sessionId: session.id, exerciseId: change.exerciseId, setIndex: change.index, startedAt: context.now, endsAt: context.now + ms, total: ms }
   return { kind: 'start', rest }

@@ -135,6 +135,13 @@ describe('exporting and parsing a Backup', () => {
     expect(parseBackup(raw)).toEqual({ ok: false, error })
   })
 
+  it('reads a Backup file whose settings are version 1 as automatic rest on', () => {
+    const V1 = 1
+    const settings = { version: V1, rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: false }
+    const read = parseBackup({ app: 'workout-tracking', version: 1, stores: { settings } })
+    expect(read.ok && read.value.settings).toEqual({ rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: false, automaticRest: true })
+  })
+
   it('logs nothing for a Backup file with a refused store', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const settings = { version: SETTINGS_SCHEMA_VERSION, rest: { main: 100, secondary: 120, isolation: 90, abs: 60 }, sound: true }

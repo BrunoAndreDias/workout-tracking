@@ -19,10 +19,10 @@ interface RestControls {
 export function useRest(record: RestRecord, today: IsoDate): RestControls {
   const { state, dispatch } = useWorkouts()
   const readOnly = useReadOnly()
-  const { rest: lengths, sound } = useSettings().state
+  const { rest: lengths, sound, automaticRest } = useSettings().state
   const [running, setRunning] = useState(() => record.restore(Date.now()))
   const [clear] = useState(() => () => setRunning(null))
-  const rest = running && restInWorkouts(running, state)
+  const rest = automaticRest ? running && restInWorkouts(running, state) : null
   if (running && !rest) setRunning(null)
   useEffect(() => record.save(rest), [record, rest])
   const unlockSound = useRestSignals(rest, sound, clear)
@@ -30,7 +30,7 @@ export function useRest(record: RestRecord, today: IsoDate): RestControls {
     rest,
     dispatch(action) {
       if (action.type === 'setSetDone') {
-        const next = restAfter(action, { today, workouts: state, lengths, readOnly, running: rest, now: Date.now() })
+        const next = restAfter(action, { today, workouts: state, lengths, automatic: automaticRest, readOnly, running: rest, now: Date.now() })
         if (next.kind === 'cancel') setRunning(null)
         if (next.kind === 'start') {
           unlockSound()

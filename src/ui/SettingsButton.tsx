@@ -4,10 +4,11 @@ import { ROLE_LABEL, ROLE_REPS } from '../domain/splits.ts'
 import { ROLES } from '../domain/workouts.ts'
 import type { Role } from '../domain/workouts.ts'
 import { restClock } from '../modules/rest-timer/restTimer.ts'
-import { defaultRestLength, isRestChanged, REST_MAX, REST_MIN, REST_STEP } from '../modules/settings/settings.ts'
+import { defaultRestLength, isRestChanged, isSectionChanged, offersResetAll, REST_MAX, REST_MIN, REST_STEP, SETTINGS_SECTIONS } from '../modules/settings/settings.ts'
 import { GearIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { resetAllQuestion, resetSectionQuestion } from './resets.ts'
 import { useSettings } from './settingsContext.ts'
 
 function RestRow({ role }: { role: Role }) {
@@ -58,9 +59,73 @@ function SoundSwitch() {
   )
 }
 
+function AutomaticRestSwitch() {
+  const { state, dispatch } = useSettings()
+  const readOnly = useReadOnly()
+  return (
+    <label className="settings-sound">
+      <span className="result-main">
+        <span className="result-name">Descanso automático</span>
+        <span className="result-sub">{state.automaticRest ? 'Começa quando marcas uma série feita' : 'Desligado: nenhuma barra de descanso'}</span>
+      </span>
+      <input type="checkbox" role="switch" className="switch" checked={state.automaticRest} disabled={readOnly} onChange={(e) => dispatch({ type: 'setAutomaticRest', on: e.target.checked })} />
+    </label>
+  )
+}
+
+function RestSection() {
+  const { state, dispatch } = useSettings()
+  const readOnly = useReadOnly()
+  const restId = useId()
+  const reset = () => {
+    if (window.confirm(resetSectionQuestion('rest'))) dispatch({ type: 'resetSection', section: 'rest' })
+  }
+  return (
+    <section aria-labelledby={restId}>
+      <div className="settings-head">
+        <h3 id={restId} className="settings-title">Descanso entre séries</h3>
+        {isSectionChanged(state, 'rest') && (
+          <button type="button" className="link-btn" aria-label="Repor o descanso entre séries" disabled={readOnly} onClick={reset}>
+            Repor
+          </button>
+        )}
+      </div>
+      <AutomaticRestSwitch />
+      {state.automaticRest && (
+        <>
+          <p className="hint-text">O tempo depende da função do exercício.</p>
+          <ul className="settings-rests">
+            {ROLES.map((role) => (
+              <RestRow key={role} role={role} />
+            ))}
+          </ul>
+          <SoundSwitch />
+        </>
+      )}
+    </section>
+  )
+}
+
+function ResetAll() {
+  const { state, dispatch } = useSettings()
+  const readOnly = useReadOnly()
+  if (!offersResetAll(state, SETTINGS_SECTIONS)) return null
+  return (
+    <button
+      type="button"
+      className="link-btn settings-reset-all"
+      disabled={readOnly}
+      onClick={() => {
+        if (window.confirm(resetAllQuestion)) dispatch({ type: 'resetAll' })
+      }}
+    >
+      Repor tudo
+    </button>
+  )
+}
+
 export function SettingsButton() {
   const [open, setOpen] = useState(false)
-  const restId = useId()
   return (
     <>
       <button type="button" className="icon-btn settings-toggle" aria-label="Definições" title="Definições" onClick={() => setOpen(true)}>
@@ -69,16 +134,8 @@ export function SettingsButton() {
       {open && (
         <Panel eyebrow="Treino" title="Definições" onClose={() => setOpen(false)} head={null} onEscape={null}>
           <div className="panel-body settings">
-            <section aria-labelledby={restId}>
-              <h3 id={restId} className="settings-title">Descanso entre séries</h3>
-              <p className="hint-text">Começa quando marcas uma série feita. O tempo depende da função do exercício.</p>
-              <ul className="settings-rests">
-                {ROLES.map((role) => (
-                  <RestRow key={role} role={role} />
-                ))}
-              </ul>
-              <SoundSwitch />
-            </section>
+            <RestSection />
+            <ResetAll />
           </div>
         </Panel>
       )}

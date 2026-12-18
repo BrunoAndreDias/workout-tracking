@@ -79,4 +79,11 @@ describe('replacing the settings', () => {
     expect(openOn(storage).restore(parsed({ ...file, stores: withoutSettings }), 'replace')).toEqual({ ok: true })
     expect(openOn(storage).loadAll().settings).toEqual(freshSettings())
   })
+
+  it('takes the file’s automatic rest switch', () => {
+    const storage = filled()
+    const theirs = settingsAfter({ type: 'setAutomaticRest', on: false })
+    expect(openOn(storage).restore({ ...EMPTY, settings: theirs }, 'replace')).toEqual({ ok: true })
+    expect(openOn(storage).loadAll().settings.automaticRest).toBe(false)
+  })
 })

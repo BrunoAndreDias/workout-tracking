@@ -10,7 +10,7 @@ const seeded = {
   ...fixture.stores,
   workoutPlans: { ...fixture.stores.workoutPlans, plans: [forca, { ...forca, id: 'wp-2', name: 'Hipertrofia', blocks: forca.blocks.map((b) => ({ ...b, id: 'wb-2', name: 'Bloco H', days: b.days.map((d) => ({ ...d, id: `${d.id}-h` })) })), start: null }] },
   equipment: { ...fixture.stores.equipment, gyms: [...fixture.stores.equipment.gyms, { id: 'gym-rua', name: 'Rua', has: [] }] },
-  settings: { version: SETTINGS_SCHEMA_VERSION, rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true },
+  settings: { version: SETTINGS_SCHEMA_VERSION, rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true },
 }
 
 async function addGymAndSync(page) {
@@ -65,6 +65,8 @@ const settings = page.getByRole('dialog', { name: 'Definições' })
 assert(await settings.locator('.settings-rest', { hasText: 'Principal' }).locator('.settings-length').textContent() === '4:00', 'Definições shows the server’s rest lengths')
 assert(await settings.getByRole('button', { name: 'Mais 15 segundos de Secundário' }).isDisabled() && await settings.getByRole('button', { name: 'Menos 15 segundos de Secundário' }).isDisabled() && await settings.getByRole('button', { name: 'Repor o descanso de Principal' }).isDisabled(), 'but its steppers and Repor are disabled')
 assert(await settings.getByRole('switch', { name: 'Som' }).isDisabled(), 'and so is the Som switch')
+assert(await settings.getByRole('switch', { name: 'Descanso automático' }).isDisabled() && await settings.getByRole('button', { name: 'Repor o descanso entre séries' }).isDisabled(), 'and so are the Descanso automático switch and the section Repor')
+assert(await settings.getByRole('button', { name: 'Repor tudo' }).count() === 0, 'Repor tudo stays hidden while one section differs')
 await settings.getByRole('button', { name: 'Fechar' }).click()
 await openWorkoutTab(page, 'Plano de treino')
 assert(await plans.getByRole('button', { name: 'Hipertrofia' }).getAttribute('aria-current') === 'page', 'the viewed plan stays across tabs')

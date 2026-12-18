@@ -26,6 +26,10 @@ describe('un-ticking a set', () => {
     expect(restAfter(tick(SUPINO, 1, false), contextFor(s, { running }))).toEqual(CANCEL)
   })
 
+  it('cancels it with automatic rest off too', () => {
+    expect(restAfter(tick(SUPINO, 1, false), contextFor(s, { running, automatic: false }))).toEqual(CANCEL)
+  })
+
   it('leaves a rest another set started running', () => {
     expect(restAfter(tick(SUPINO, 0, false), contextFor(s, { running }))).toEqual(KEEP)
     expect(restAfter(tick(SUPINO, 0, false), contextFor(s))).toEqual(KEEP)
@@ -56,6 +60,10 @@ describe('no rest starts', () => {
   it('on a session of an earlier date', () => {
     const s = onDay([threeSets(SUPINO)], DAY.id, '2026-10-05')
     expect(restAfter(tick(SUPINO, 0), contextFor(s))).toEqual(KEEP)
+  })
+
+  it('when automatic rest is off', () => {
+    expect(restAfter(tick(SUPINO, 0), contextFor(onDay([threeSets(SUPINO)]), { automatic: false }))).toEqual(KEEP)
   })
 
   it('when the app is read-only', () => {

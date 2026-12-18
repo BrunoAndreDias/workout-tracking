@@ -4,20 +4,18 @@ import type { IsoDate, WorkoutSessionId } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
 import { knownNames } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
-import type { BlockChange } from '../modules/block-state/index.ts'
 import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
-import type { Exercise, WorkoutBlock, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
+import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
 import { FocusSession } from './FocusSession.tsx'
-import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
-import { RecentSessions } from './RecentSessions.tsx'
 import { RestBar } from './RestBar.tsx'
 import { useRest } from './useRest.ts'
 import { useSidebarWidth } from './useMedia.ts'
 import { PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
+import { SettingsButton } from './SettingsButton.tsx'
 import { SessionSummaryCard } from './SessionSummaryCard.tsx'
 import { StartPicker } from './StartPicker.tsx'
 import { startTitle } from './texts.ts'
@@ -38,18 +36,6 @@ interface Props {
   onFocus: (sessionId: WorkoutSessionId) => void
   onBack: () => void
   onConclude: () => void
-}
-
-function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
-  if (entering.length === 0 && leaving.length === 0) return null
-  const nameOf = knownNames(exercises)
-  return (
-    <section className="block-notice" aria-label="Novo bloco">
-      <p className="block-notice-title">Começa o {block.name} esta semana.</p>
-      {entering.length > 0 && <p>Entram: {entering.map(nameOf).join(', ')}</p>}
-      {leaving.length > 0 && <p>Saem: {leaving.map(nameOf).join(', ')}</p>}
-    </section>
-  )
 }
 
 const TABS = [
@@ -118,23 +104,24 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
                 <PlusIcon size={16} />
                 Outro treino neste dia
               </button>
-            ) : (
+            ) : date > today ? (
               <section className="card day-empty" aria-labelledby={titleId}>
-                {date <= today && now?.position.kind === 'inBlock' && now.position.entered && <BlockNotice block={now.block} changes={now.position.entered.changes} exercises={state.exercises} />}
-                {date <= today && activePlan && now && (
-                  <ExerciseRunsNotice plan={activePlan} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} today={today} />
-                )}
-                {date > today ? (
-                  <>
-                    <h2 id={titleId} className="session-title">{startTitle(sessions.length)}</h2>
-                    <p className="muted">Dia futuro. Só podes registar até hoje.</p>
-                  </>
-                ) : (
-                  <StartPicker key={date} date={date} titleId={titleId} level={2} onStart={start} />
-                )}
+                <h2 id={titleId} className="session-title">{startTitle(sessions.length)}</h2>
+                <p className="muted">Dia futuro. Só podes registar até hoje.</p>
               </section>
+            ) : (
+              <StartPicker
+                key={date}
+                date={date}
+                className="card day-empty"
+                labelId={titleId}
+                today={today}
+                lead={date === today && <p className="muted">Hoje</p>}
+                titleId={titleId}
+                level={2}
+                onStart={start}
+              />
             )}
-            {date <= today && <RecentSessions date={date} />}
             <RestBar rest={rest} name={rest ? knownNames(state.exercises)(rest.exerciseId) : ''} onNudge={nudge} onSkip={skip} />
           </>
         )
@@ -151,15 +138,19 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
 
   return (
     <>
-      <h2 className="workout-plan-title section-title">{sidebar ? TABS.find((t) => t.id === tab)?.label : 'Treino'}</h2>
-      {!sidebar && (
-        <nav className="tabs section-tabs" aria-label="Treino">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+      {sidebar ? (
+        <h2 className="workout-plan-title section-title">{TABS.find((t) => t.id === tab)?.label}</h2>
+      ) : (
+        <div className="section-tabs">
+          <nav className="tabs" aria-label="Treino">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
+          <SettingsButton />
+        </div>
       )}
 
       {view()}

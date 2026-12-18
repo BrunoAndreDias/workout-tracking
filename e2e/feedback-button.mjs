@@ -50,8 +50,12 @@ for (const mobile of [true, false]) {
     }
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     const fab = await corner(`${tab} scrolled to the end`)
-    const last = await page.getByRole('region', { name: 'Dados' }).boundingBox()
-    assert(last.y + last.height <= fab.y, `${where}, ${tab}: at the end of the page Dados ends above Enviar feedback`)
+    const last = await page.evaluate(() => {
+      const flowing = [...document.querySelectorAll('main:not([hidden]) > *')].filter((el) => getComputedStyle(el).position !== 'fixed')
+      const { y, height } = flowing.at(-1).getBoundingClientRect()
+      return { y, height }
+    })
+    assert(last.y + last.height <= fab.y, `${where}, ${tab}: at the end of the page the last content ends above Enviar feedback`)
     await page.screenshot({ path: `${SHOTS}/feedback-button-${where}-${tab === 'Registo' ? 'registo' : 'plano'}-end.png` })
   }
 

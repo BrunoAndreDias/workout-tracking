@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { addMonths, monthOf } from '../src/domain/calendar.ts'
-import { addDays } from '../src/domain/dates.ts'
-import { appUrl, FIXED_TODAY, assert, createWorkoutPlan, leaveFocus, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, rateSession, reloadApp, SHOTS } from './_driver.mjs'
+import { addDays, mondayOf } from '../src/domain/dates.ts'
+import { appUrl, FIXED_TODAY, assert, createWorkoutPlan, leaveFocus, longDate, noHorizontalScroll, openFresh, openHome, openPage, openWorkoutTab, rateSession, reloadApp, SHOTS } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY, expectErrors: [] })
@@ -46,6 +46,9 @@ assert(await dialog.getByRole('table', { name: monthTitle(today) }).count() === 
 assert(await cell(today).getAttribute('aria-current') === 'date', 'today is marked as the current date')
 assert(await cell(today).getAttribute('aria-pressed') === 'true', 'the shown date is pressed')
 assert(await noHorizontalScroll(page, []), 'the calendar has no horizontal scroll at 390 px')
+const week = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(today), i))
+const calendarMarks = []
+for (const d of week) calendarMarks.push((await cell(d).locator('.calendar-mark').allTextContents()).join(' · '))
 await page.screenshot({ path: `${SHOTS}/calendar-month.png` })
 
 const marked = cell(logged)
@@ -83,6 +86,16 @@ await opener.click()
 await dialog.getByRole('button', { name: 'Fechar', exact: true }).click()
 await dialog.waitFor({ state: 'detached' })
 assert(await page.locator('.date-title').textContent() === dayLabel(logged), 'Fechar closes the calendar on the same date')
+
+await openHome(page)
+const strip = page.getByRole('region', { name: /^Esta semana · / })
+await strip.waitFor()
+const stripMarks = await strip.getByRole('listitem').evaluateAll((items) => items.map((li) => (li.querySelector('button') ? li.querySelector('.week-name').textContent : '')))
+assert(JSON.stringify(stripMarks) === JSON.stringify(calendarMarks) && calendarMarks.filter(Boolean).length === 1, `Início’s week strip marks the dates the calendar marks, with the same names (got ${JSON.stringify(stripMarks)} against ${JSON.stringify(calendarMarks)})`)
+assert(await strip.getByRole('heading').textContent() === 'Esta semana · 1 treino', 'and counts the one session it marks')
+await strip.getByRole('button', { name: `${dayLabel(logged)}, Upper` }).click()
+await stepper.waitFor()
+assert(page.url().endsWith(`#treino/${logged}`) && await page.locator('.date-title').first().textContent() === dayLabel(logged), 'tapping the marked date opens Registo on it')
 
 noErrors()
 await browser.close()

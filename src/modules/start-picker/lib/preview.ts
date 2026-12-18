@@ -2,30 +2,33 @@ import { lastDoneSets } from '../../../domain/sessions.ts'
 import { roundKg } from '../../../domain/numbers.ts'
 import { daysOf } from '../../../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutDayId } from '../../../domain/types.ts'
-import type { RepRange, SetTarget, WorkoutState } from '../../../domain/workouts.ts'
+import type { SetTarget, WorkoutState } from '../../../domain/workouts.ts'
 import { blockState, startingSets } from '../../block-state/index.ts'
 import { startSuggestions } from '../../suggested-target/startSuggestions.ts'
 
-export type ChangeSinceLast = { readonly kind: 'kg'; readonly by: number } | { readonly kind: 'reps'; readonly by: number } | { readonly kind: 'same' }
+export type TargetChange = { readonly kind: 'kg'; readonly by: number } | { readonly kind: 'reps'; readonly by: number }
 
-export interface PreviewRow {
+type ChangeSinceLast = TargetChange | { readonly kind: 'same' } | { readonly kind: 'neverDone' }
+
+export interface ChangedTarget {
   readonly exerciseId: ExerciseId
-  readonly sets: number
-  readonly reps: RepRange
-  readonly target: SetTarget | null
-  readonly change: ChangeSinceLast | null
+  readonly target: SetTarget
+  readonly change: TargetChange
 }
 
 interface StartPreview {
-  readonly rows: readonly PreviewRow[]
-  readonly more: { readonly exercises: number; readonly sets: number; readonly cardioMinutes: number | null } | null
+  readonly exercises: number
+  readonly sets: number
+  readonly cardioMinutes: number | null
+  readonly changed: readonly ChangedTarget[]
+  readonly rest: { readonly exercises: number; readonly sameAsLast: boolean } | null
 }
 
 const SHOWN = 3
 
-function changeOf(state: WorkoutState, exerciseId: ExerciseId, date: IsoDate, target: SetTarget): ChangeSinceLast | null {
+function changeOf(state: WorkoutState, exerciseId: ExerciseId, date: IsoDate, target: SetTarget | null): ChangeSinceLast {
   const last = lastDoneSets(state.sessions, exerciseId, date)?.sets.at(-1)
-  if (!last) return null
+  if (!last || !target) return { kind: 'neverDone' }
   const kg = roundKg((target.kg ?? 0) - (last.kg ?? 0))
   if (kg !== 0) return { kind: 'kg', by: kg }
   const reps = target.reps - last.reps
@@ -39,12 +42,19 @@ export function startPreview(state: WorkoutState, dayId: WorkoutDayId, date: Iso
   const day = daysOf(block).find((d) => d.id === dayId)
   if (!day) return null
   const suggestions = startSuggestions(state.sessions, day, light, date)
-  const all = day.exercises.map((p): PreviewRow => {
+  const all = day.exercises.map((p) => {
     const target = suggestions.find((s) => s.exerciseId === p.exerciseId)?.target ?? null
-    return { exerciseId: p.exerciseId, sets: startingSets(p.sets, light), reps: p.reps, target, change: target && changeOf(state, p.exerciseId, date, target) }
+    return { exerciseId: p.exerciseId, target, change: changeOf(state, p.exerciseId, date, target) }
   })
-  const rest = all.slice(SHOWN)
-  const cardioMinutes = day.cardio?.minutes ?? null
-  const more = rest.length > 0 || cardioMinutes !== null ? { exercises: rest.length, sets: all.reduce((n, r) => n + r.sets, 0), cardioMinutes } : null
-  return { rows: all.slice(0, SHOWN), more }
+  const changing = all.flatMap(({ exerciseId, target, change }): ChangedTarget[] => (target && (change.kind === 'kg' || change.kind === 'reps') ? [{ exerciseId, target, change }] : []))
+  const changed = changing.slice(0, SHOWN)
+  const restCount = all.length - changed.length
+  const sameAsLast = changing.length <= SHOWN && all.every((row) => row.change.kind !== 'neverDone')
+  return {
+    exercises: all.length,
+    sets: day.exercises.reduce((n, p) => n + startingSets(p.sets, light), 0),
+    cardioMinutes: day.cardio?.minutes ?? null,
+    changed,
+    rest: restCount > 0 ? { exercises: restCount, sameAsLast } : null,
+  }
 }

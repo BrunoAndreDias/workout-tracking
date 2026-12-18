@@ -1,3 +1,4 @@
+import { readsAsCardio } from '../domain/calendar.ts'
 import { daysBetween, weekdayOf } from '../domain/dates.ts'
 import { ratingWord } from '../domain/rating.ts'
 import { equipmentLabel } from '../modules/equipment/equipment.ts'
@@ -10,7 +11,7 @@ import { decimalText, kgText } from '../domain/numbers.ts'
 import { AFTER_EFFECT_DAYS } from '../domain/sessions.ts'
 import type { Split, WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { templateDayNames } from '../domain/splits.ts'
-import { NO_EQUIPMENT, plural } from './texts.ts'
+import { CARDIO, NO_EQUIPMENT, plural } from './texts.ts'
 
 const WEEKDAYS = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'] as const
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'] as const
@@ -57,6 +58,10 @@ export function sessionTitle(session: WorkoutSession, plans: readonly WorkoutPla
   return dayNameOf(origin) ?? 'Dia de treino eliminado'
 }
 
+export const calendarTitle = (session: WorkoutSession, plans: readonly WorkoutPlan[]): string => (readsAsCardio(session) ? CARDIO : sessionTitle(session, plans))
+
+export const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 export const formatEndFeel = (session: WorkoutSession): string | null =>
   session.feel === undefined ? null : `no fim: ${ratingWord(session.feel)}`
 
@@ -64,8 +69,7 @@ export const WEEKDAYS_SHORT = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
 const dayOfMonth = (date: IsoDate) => Number(date.slice(8, 10))
 
 export const formatMonthYear = (month: IsoDate) => {
-  const text = `${monthOf(month)} de ${Number(month.slice(0, 4))}`
-  return text.charAt(0).toUpperCase() + text.slice(1)
+  return capitalised(`${monthOf(month)} de ${Number(month.slice(0, 4))}`)
 }
 export const formatMonthName = (month: IsoDate) => monthOf(month)
 export const formatDayNumber = (date: IsoDate) => String(dayOfMonth(date))

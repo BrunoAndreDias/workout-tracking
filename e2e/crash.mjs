@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { appUrl, assert, exportBackupFile, failExport, openPage, readStored, rendered, seedStored, SHOTS } from './_driver.mjs'
+import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 
@@ -40,8 +41,9 @@ assert(await page.getByRole('button', { name: 'Exportar dados' }).count() === 1,
 await page.unroute('**/src/ui/SyncLine.tsx*')
 await page.getByRole('button', { name: 'Recarregar' }).click()
 await rendered(page)
-await page.getByRole('region', { name: 'Dados' }).waitFor()
 assert(await crash.count() === 0, 'Recarregar starts the app again')
+await openSettings(page)
+await page.getByRole('region', { name: 'Dados' }).waitFor()
 
 await page.evaluate(() => {
   window.e2eGetItem = Storage.prototype.getItem
@@ -51,7 +53,7 @@ await page.evaluate(() => {
 })
 await page.getByRole('region', { name: 'Dados' }).getByRole('button', { name: 'Exportar dados' }).click()
 await crash.waitFor()
-assert(await page.getByText('Os teus dados continuam neste navegador.').count() === 1, 'a bug while exporting from Dados shows the crash page, not an export message')
+assert(await page.getByText('Os teus dados continuam neste navegador.').count() === 1, 'a bug while exporting from Definições shows the crash page, not an export message')
 await page.screenshot({ path: `${SHOTS}/crash-export-bug.png` })
 await page.getByRole('button', { name: 'Exportar dados' }).click()
 await page.getByRole('alert').waitFor()

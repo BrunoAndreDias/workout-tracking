@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, leaveFocus, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
+import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
@@ -138,7 +139,7 @@ await tick(1)
 await shows('3:00', 'a rest starts before going to Início')
 await leaveFocus(page)
 await page.getByRole('navigation', { name: 'Secções' }).getByRole('button', { name: 'Início', exact: true }).click()
-await page.getByRole('heading', { name: 'Olá' }).waitFor()
+await homeTitle(page).waitFor()
 assert((await bar.count()) === 0, 'Início shows no rest bar')
 await page.clock.runFor(184_000)
 signals = await device()
@@ -148,12 +149,7 @@ await tick(1)
 
 const settingsStore = () => page.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.settings)
 assert((await settingsStore()) === null, 'the settings Store is not written before a change')
-const openSettings = async () => {
-  await leaveFocus(page)
-  await page.getByRole('button', { name: 'Definições' }).click()
-  return page.getByRole('dialog', { name: 'Definições' })
-}
-let panel = await openSettings()
+let panel = await openSettings(page)
 const rowOf = (role) => panel.locator('.settings-rest').filter({ hasText: role })
 const lengthOf = async (role) => (await rowOf(role).locator('.settings-length').textContent()) ?? ''
 assert((await lengthOf('Principal')) === '3:00' && (await rowOf('Principal').textContent())?.includes('6–8 reps'), 'Definições lists Principal at 3:00 with its rep range')
@@ -175,7 +171,7 @@ assert(stored?.version === SETTINGS_SCHEMA_VERSION && stored.rest.main === 195 &
 await tick(1)
 await shows('3:15', 'the next rest takes the new Principal length, without a reload')
 await bar.getByRole('button', { name: 'Saltar' }).click()
-panel = await openSettings()
+panel = await openSettings(page)
 await panel.getByRole('button', { name: 'Repor o descanso de Principal' }).click()
 assert((await lengthOf('Principal')) === '3:00' && (await rowOf('Principal').getByText('Alterado').count()) === 0, 'Repor puts Principal back to 3:00 and drops Alterado')
 await panel.getByRole('button', { name: 'Fechar' }).click()
@@ -184,7 +180,7 @@ await tick(1)
 await shows('3:00', 'and the next rest is 3:00 again')
 await bar.getByRole('button', { name: 'Saltar' }).click()
 
-panel = await openSettings()
+panel = await openSettings(page)
 const som = panel.getByRole('switch', { name: 'Som' })
 assert(await som.isChecked(), 'Som is on by default')
 await som.click()
@@ -199,7 +195,7 @@ await page.clock.runFor(180_000)
 await shows('Vai!', 'with Som off the rest still ends')
 assert((await device()).tones === before, 'with Som off the end of the rest is silent')
 await page.clock.runFor(4_000)
-panel = await openSettings()
+panel = await openSettings(page)
 await panel.getByRole('switch', { name: 'Som' }).click()
 await panel.getByRole('button', { name: 'Fechar' }).click()
 

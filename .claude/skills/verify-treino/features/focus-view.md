@@ -1,6 +1,6 @@
 # Focus view
 
-Below 900 px a Workout Session opens in a view of its own, and `Registo` lists one summary card for each session of its date. The view shows a top bar and the session, with a dock fixed at the bottom, and no `Secções` bar, Treino tabs, date stepper, `Definições`, theme toggle or `Enviar feedback`. A finish screen holds the rating, the After-effects and the note. From 900 px none of this exists: the session card and the Rest bar are as in [Workouts](./workouts.md). The code is `src/ui/FocusSession.tsx`, `FocusBar.tsx`, `SessionDock.tsx`, `FinishScreen.tsx` and `SessionSummaryCard.tsx`, with the next set and the Exercises that went up worked out in `src/modules/workout-session/` (`sessionFocus.ts`).
+Below 900 px a Workout Session opens in a view of its own, and `Registo` lists one summary card for each session of its date. The view shows a top bar and the session, with a dock fixed at the bottom, and no `Secções` bar, Treino tabs, date stepper, `Definições` or `Enviar feedback`. A finish screen holds the rating, the After-effects and the note. From 900 px none of this exists: the session card and the Rest bar are as in [Workouts](./workouts.md). The code is `src/ui/FocusSession.tsx`, `FocusBar.tsx`, `SessionDock.tsx`, `FinishScreen.tsx` and `SessionSummaryCard.tsx`, with the next set and the Exercises that went up worked out in `src/modules/workout-session/` (`sessionFocus.ts`).
 
 ## Sub-features
 

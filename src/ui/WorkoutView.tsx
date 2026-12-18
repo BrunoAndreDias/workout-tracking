@@ -18,6 +18,7 @@ import { useSidebarWidth } from './useMedia.ts'
 import { PlusIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { sessionTitle } from './format.ts'
+import { SettingsButton } from './SettingsButton.tsx'
 import { SessionSummaryCard } from './SessionSummaryCard.tsx'
 import { StartPicker } from './StartPicker.tsx'
 import { startTitle } from './texts.ts'
@@ -151,15 +152,19 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
 
   return (
     <>
-      <h2 className="workout-plan-title section-title">{sidebar ? TABS.find((t) => t.id === tab)?.label : 'Treino'}</h2>
-      {!sidebar && (
-        <nav className="tabs section-tabs" aria-label="Treino">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+      {sidebar ? (
+        <h2 className="workout-plan-title section-title">{TABS.find((t) => t.id === tab)?.label}</h2>
+      ) : (
+        <div className="section-tabs">
+          <nav className="tabs" aria-label="Treino">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" className="tab" aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
+          <SettingsButton />
+        </div>
       )}
 
       {view()}

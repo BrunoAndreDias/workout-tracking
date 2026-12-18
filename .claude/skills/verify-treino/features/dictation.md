@@ -27,7 +27,7 @@ Preconditions: `openApp({ feature, mic: true })` gives a fake microphone and the
 - **Too short.** `e2e/dictation-short.mjs`: fill `Notas do treino` with `Bom treino.`, tap the mic with `tapMic(field)` from `e2e/_driver.mjs` (it clicks `Parar ditado` from inside the page the moment it appears; a Playwright click is usually under 0.3 s too, but not reliably): no `alert`, `.dictate-status` is empty, the note stays `Bom treino.` and the fake transcription is never asked for (`mic.asked()`). The script does the same for a 0.5 s recording whose `MediaRecorder` delivers an empty Blob and one whose `decodeAudioData` returns under 0.3 s of audio, then shows a 0.5 s recording is transcribed. `e2e/dictation-failed.mjs` taps the mic while the model fails to load: no message.
 - **Mic on the other notes.** An opened Exercise note has one too (`e2e/workout.mjs`).
 - **After-effect notes.** No e2e script drives these. Click `Dia anterior`, `Treino livre`, add an Exercise (`Planks`), fill `Repetições da série 1 de Planks` and tick it. The check stays disabled until the set has reps. Then click `Dia seguinte`. Open the row in `Como está o corpo?`: it shows `Como está o corpo` with its own `Ditar nota`. `app.say('joelho dorido')`, dictate for 0.5 s, and the textarea holds exactly `joelho dorido`, also after a reload. Open `Nota de Planks` there: its textarea has a `Ditar nota` too.
-- **Proof.** Screenshots at 390 px and 1280 px, light and dark (switch the theme with the toggle in the top bar, not `emulateMedia`).
+- **Proof.** Screenshots at 390 px and 1280 px, light and dark (switch the theme with `setTheme(page, 'Escuro')` from `e2e/_driver.mjs`, which uses `Aparência` in Definições, not `emulateMedia`).
 
 ## Gotchas
 

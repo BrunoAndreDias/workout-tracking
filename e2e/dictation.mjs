@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
-import { appUrl, assert, FAKE_MIC_ARGS, openFresh, openPage, readStored, recordPastTheClipsSpeech, SHOTS, watchMic } from './_driver.mjs'
+import { appUrl, assert, FAKE_MIC_ARGS, openFresh, openPage, readStored, recordPastTheClipsSpeech, setTheme, SHOTS, watchMic } from './_driver.mjs'
 const URL = await appUrl()
 const CACHE = 'e2e/.cache/whisper'
 const CLIP = resolve('e2e/fixtures/nota.wav')
@@ -93,7 +93,7 @@ await page.screenshot({ path: `${SHOTS}/dictation-desktop-after.png`, fullPage: 
 
 await page.setViewportSize({ width: 390, height: 844 })
 await page.screenshot({ path: `${SHOTS}/dictation-phone-light.png`, fullPage: true })
-await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()
+await setTheme(page, 'Escuro')
 await page.screenshot({ path: `${SHOTS}/dictation-phone-dark.png`, fullPage: true })
 await page.setViewportSize({ width: 1280, height: 900 })
 await page.screenshot({ path: `${SHOTS}/dictation-desktop-dark.png`, fullPage: true })

@@ -81,7 +81,7 @@ goku deploys itself. Every 5 minutes the user timer `treino-deploy.timer` runs `
 
 ## Backup
 
-`Exportar dados`, at the bottom of `Treino`, downloads every store as one `treino-<date>.json`. `Importar dados` reads such a file and offers two choices:
+`Exportar dados`, in the `Dados` section of `Definições`, downloads every store as one `treino-<date>.json`. `Importar dados` reads such a file and offers two choices:
 
 - `Juntar aos meus dados` adds what you do not have yet, by id, and keeps what you have. An imported exercise named like one of yours becomes yours.
 - `Substituir tudo` replaces everything, after a confirm that lists what you lose.

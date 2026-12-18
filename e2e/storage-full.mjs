@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, setTheme, SHOTS, storageFullLine, synced, V1_SESSIONS, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 
 const browser = await chromium.launch()
@@ -23,11 +23,11 @@ await synced(page)
 assert((await readStored(page)).equipment.gyms.map((g) => g.name).join() === 'Casa,Ginásio', 'the next save that succeeds keeps both Locais and clears the line')
 
 await refuseWrites(page, { keys: [DEVICE_ADDRESS.theme], prefixes: [], times: null, thenKeys: [] })
-await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()
+await setTheme(page, 'Escuro')
 await full.waitFor()
 assert(await full.count() === 1, 'a theme the storage refuses shows the storage-full line')
 await allowWrites(page)
-await page.getByRole('button', { name: 'Mudar para modo floresta' }).click()
+await setTheme(page, 'Floresta')
 await full.waitFor({ state: 'detached' })
 assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_ADDRESS.theme) === 'floresta', 'the next theme saved clears the line')
 

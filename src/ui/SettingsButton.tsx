@@ -5,11 +5,13 @@ import { ROLES } from '../domain/workouts.ts'
 import type { Role } from '../domain/workouts.ts'
 import { restClock } from '../modules/rest-timer/restTimer.ts'
 import { defaultRestLength, isRestChanged, isSectionChanged, offersResetAll, REST_MAX, REST_MIN, REST_STEP, SETTINGS_SECTIONS } from '../modules/settings/settings.ts'
+import { BackupSection } from './BackupSection.tsx'
 import { GearIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { resetAllQuestion, resetSectionQuestion } from './resets.ts'
 import { useSettings } from './settingsContext.ts'
+import { ThemeChoice } from './ThemeChoice.tsx'
 
 function RestRow({ role }: { role: Role }) {
   const { state, dispatch } = useSettings()
@@ -135,6 +137,8 @@ export function SettingsButton() {
         <Panel eyebrow="Treino" title="Definições" onClose={() => setOpen(false)} head={null} onEscape={null}>
           <div className="panel-body settings">
             <RestSection />
+            <ThemeChoice />
+            <BackupSection />
             <ResetAll />
           </div>
         </Panel>

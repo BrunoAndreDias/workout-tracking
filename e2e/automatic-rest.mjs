@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, leaveFocus, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, openFresh, openPage, openSettings, openSessionCard, openWorkoutTab, reloadApp, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const a = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
@@ -11,11 +11,6 @@ const bar = (p) => p.getByRole('region', { name: 'Descanso', exact: true })
 const settingsStore = (p) => p.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORE_ADDRESS.settings)
 const restValue = (p) => p.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), DEVICE_ADDRESS.rest)
 const inSession = (p) => openSessionCard(p, 'Upper')
-const openSettings = async (p) => {
-  await leaveFocus(p)
-  await p.getByRole('button', { name: 'Definições' }).click()
-  return p.getByRole('dialog', { name: 'Definições' })
-}
 
 await openFresh(page, URL + '#treino')
 assert((await settingsStore(page)) === null, 'a fresh browser holds no settings key')
@@ -95,7 +90,7 @@ await repor.click()
 assert((await principal.locator('.settings-length').textContent()) === '3:00', 'confirming puts Principal back to 3:00')
 assert((await panel.getByRole('switch', { name: 'Som' }).isChecked()) && (await panel.getByRole('switch', { name: 'Descanso automático' }).isChecked()), 'and Som and Descanso automático back on')
 assert((await repor.count()) === 0, 'and Repor goes away')
-const headHeight = async () => (await panel.locator('.settings-head').boundingBox())?.height
+const headHeight = async () => (await panel.locator('.settings-head').first().boundingBox())?.height
 for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   await panel.getByRole('button', { name: 'Fechar' }).click()
   await page.setViewportSize(size)

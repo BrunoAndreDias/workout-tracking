@@ -11,7 +11,6 @@ import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
 import { FocusSession } from './FocusSession.tsx'
 import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
-import { RecentSessions } from './RecentSessions.tsx'
 import { RestBar } from './RestBar.tsx'
 import { useRest } from './useRest.ts'
 import { useSidebarWidth } from './useMedia.ts'
@@ -118,23 +117,29 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
                 <PlusIcon size={16} />
                 Outro treino neste dia
               </button>
-            ) : (
+            ) : date > today ? (
               <section className="card day-empty" aria-labelledby={titleId}>
-                {date <= today && now?.position.kind === 'inBlock' && now.position.entered && <BlockNotice block={now.block} changes={now.position.entered.changes} exercises={state.exercises} />}
-                {date <= today && activePlan && now && (
-                  <ExerciseRunsNotice plan={activePlan} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} today={today} />
-                )}
-                {date > today ? (
-                  <>
-                    <h2 id={titleId} className="session-title">{startTitle(sessions.length)}</h2>
-                    <p className="muted">Dia futuro. Só podes registar até hoje.</p>
-                  </>
-                ) : (
-                  <StartPicker key={date} date={date} titleId={titleId} level={2} onStart={start} />
-                )}
+                <h2 id={titleId} className="session-title">{startTitle(sessions.length)}</h2>
+                <p className="muted">Dia futuro. Só podes registar até hoje.</p>
               </section>
+            ) : (
+              <StartPicker
+                key={date}
+                date={date}
+                className="card day-empty"
+                labelId={titleId}
+                lead={
+                  <>
+                    {now?.position.kind === 'inBlock' && now.position.entered && <BlockNotice block={now.block} changes={now.position.entered.changes} exercises={state.exercises} />}
+                    {activePlan && now && <ExerciseRunsNotice plan={activePlan} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} today={today} />}
+                    {date === today && <p className="muted">Hoje</p>}
+                  </>
+                }
+                titleId={titleId}
+                level={2}
+                onStart={start}
+              />
             )}
-            {date <= today && <RecentSessions date={date} />}
             <RestBar rest={rest} name={rest ? knownNames(state.exercises)(rest.exerciseId) : ''} onNudge={nudge} onSkip={skip} />
           </>
         )

@@ -23,7 +23,7 @@ export function RecentSessions({ date }: Props) {
   const nameOf = knownNames(state.exercises)
   return (
     <section className="card session" aria-labelledby={titleId}>
-      <h2 id={titleId} className="session-title">Como está o corpo?</h2>
+      <h3 id={titleId} className="session-title">Como está o corpo?</h3>
       {sessions.map((s) => (
         <Recent key={`${s.id} ${date}`} session={s} title={sessionTitle(s, state.plans)} date={date} nameOf={nameOf} />
       ))}

@@ -157,7 +157,9 @@ A session saved before Exercise RIRs, version 7 or older, reads each set's RIR a
 
 **Rest** and **Settings**: see [docs/glossary-rest.md](docs/glossary-rest.md), the terms for the countdown between sets and the user's choices, Descanso automático included.
 
-**Home** (Início): the page the app opens on, beside Treino in the bottom bar or the sidebar, showing the start picker for today, or today's unfinished Workout Session (a pending set, or nothing done; a session with only its Cardio done counts as finished) with its progress and `Continuar o treino`, this week's sessions and the active Workout Plan.
+**Home** (Início): the page the app opens on, beside Treino in the bottom bar or the sidebar, headed by today's date.
+It shows the start picker for today, or today's unfinished Workout Session (a pending set, or nothing done; a session with only its Cardio done counts as finished) with its progress and `Continuar o treino`.
+Then this week as a strip marking the dates the calendar marks, "Como está o corpo?" for the After-effects, and the active Workout Plan with its block and week.
 
 **Cardio** (Cardio):
 Time spent on cardio, in whole minutes, with no activity, distance, pace or intensity.

@@ -44,7 +44,7 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 
 ## Features
 
-- [Início](./home.md): the home page a bare URL opens, with `Hoje` (the start picker), `Esta semana` and `Plano ativo`, and the `Secções` bottom bar that switches between `Início` and `Treino`, or from 900 px the sidebar that folds into a rail.
+- [Início](./home.md): the home page a bare URL opens, headed by today's date, with `Hoje` (the start picker and `Outro dia`), the `Esta semana` strip, `Como está o corpo?` and `Plano ativo`, and the `Secções` bottom bar that switches between `Início` and `Treino`, or from 900 px the sidebar that folds into a rail.
 - [Workouts](./workouts.md): the `Treino` view, with Workout Plans made of a Training Split and Training Blocks, the exercise catalog, the session logger per date with suggested sets ticked with a check button, below 900 px its focus view, the dock and the finish screen, `Registo`'s session cards, the end-of-session feel, and After-effects on the sessions of the last three days.
 - [Focus view](./focus-view.md): below 900 px a session's own view with its top bar and `Mais` menu, the dock with the next set and the Rest, the finish screen with `Como correu?` and `Concluir`, `Registo`'s session cards, and the hash `#treino/<date>/<session id>`.
 - [Start picker](./start-picker.md): the days of the current block as equal buttons with when each was last trained, the preview of the Suggested Targets and `Começar <day>`, on `Início` and `Registo`.

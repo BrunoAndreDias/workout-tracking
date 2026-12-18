@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, loadApp, longDate, openFresh, openPage, openWorkoutTab, todayIso } from './_driver.mjs'
+import { appUrl, assert, homeTitle, loadApp, longDate, openFresh, openPage, openWorkoutTab, todayIso } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
@@ -8,7 +8,7 @@ await openFresh(page, URL)
 const sections = page.getByRole('navigation', { name: 'Secções' })
 const section = (name) => sections.getByRole('button', { name, exact: true })
 const tabs = page.getByRole('navigation', { name: 'Treino' })
-const home = page.getByRole('heading', { name: 'Olá' })
+const home = homeTitle(page)
 const current = async (button) => (await button.getAttribute('aria-current')) === 'page'
 const onHome = async () => (await home.count()) === 1 && (await tabs.count()) === 0 && (await current(section('Início')))
 const dateTitle = () => page.locator('.date-title').first().textContent()

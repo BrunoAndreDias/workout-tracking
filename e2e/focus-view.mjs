@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, SHOTS } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, SHOTS } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: true, expectErrors: [] })
@@ -120,7 +120,7 @@ const stored = (await storedSessions()).find((s) => s.id === sessionToday.id)
 assert(stored.feel === 4 && stored.note.text === 'Ombro bem', 'and stored on the session')
 
 await page.getByRole('button', { name: 'Concluir', exact: true }).click()
-await page.getByRole('heading', { name: 'Olá' }).waitFor()
+await homeTitle(page).waitFor()
 assert(await page.getByRole('button', { name: 'Continuar o treino' }).count() === 0, 'Concluir lands on Início, which offers no Continuar o treino for the finished session')
 await openWorkoutTab(page, 'Registo')
 const cards = page.getByRole('region', { name: 'Treino livre', exact: true })

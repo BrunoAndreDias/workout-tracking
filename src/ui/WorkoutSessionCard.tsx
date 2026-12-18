@@ -79,7 +79,6 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
             onClose={() => setPicking(false)}
           />
         )}
-        <p className="hint muted">Sem kg é peso corporal. <CheckIcon inline /> marca a série feita como está.</p>
         <div className="rating-row" role="group" aria-label={END_FEEL}>
           <span className="rating-label">{END_FEEL}</span>
           <RatingScale label={END_FEEL} value={session.feel} onPick={(feel) => dispatch({ type: 'setSessionFeel', sessionId, feel })} />

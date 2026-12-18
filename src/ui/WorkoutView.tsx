@@ -35,6 +35,7 @@ interface Props {
 }
 
 function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
+  if (entering.length === 0 && leaving.length === 0) return null
   const nameOf = knownNames(exercises)
   return (
     <section className="block-notice" aria-label="Novo bloco">

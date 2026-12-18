@@ -186,9 +186,16 @@ function Nivel() {
       </div>
       <p className="hint-text progression-nivel-who">{WHO[shown]}</p>
       {preset && (
-        <p className="result-sub progression-nivel-rirs">
-          {ROLES.map((role) => `${ROLE_LABEL[role]} RIR ${rangeText(preset.rir[role])}`).join(' · ')}
-        </p>
+        <ul className="settings-rests progression-nivel-rirs" aria-label="RIR de cada função neste Nível">
+          {ROLES.map((role) => (
+            <li key={role} className="progression-row">
+              <span className="result-main">
+                <span className="result-name">{ROLE_LABEL[role]}</span>
+              </span>
+              <span className="progression-rir-value">RIR {rangeText(preset.rir[role])}</span>
+            </li>
+          ))}
+        </ul>
       )}
       {shown === 'custom' && <p className="hint-text">Para cada função, o RIR mínimo à esquerda e o máximo à direita, de 0 a 3.</p>}
       {shown === 'custom' && (
@@ -198,7 +205,7 @@ function Nivel() {
           ))}
         </ul>
       )}
-      <p className="hint-text">O novo Nível vale a partir do próximo treino. Em cada exercício pode aparecer «Novo alvo», e as repetições mudam conforme a diferença no limite inferior do alvo.</p>
+      <p className="hint-text progression-nivel-hint">O novo Nível vale a partir do próximo treino. Em cada exercício pode aparecer «Novo alvo», e as repetições mudam conforme a diferença no limite inferior do alvo.</p>
     </>
   )
 }

@@ -46,6 +46,10 @@
 @media (max-width: 640px) {
   .progression-spacer { display: none; }
 }
+.progression-nivel-who { margin: 12px 0 0; }
+.progression-nivel-rirs { margin: 12px 0 0; }
+.progression-rir-value { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+.progression-nivel-hint { margin: 16px 0 0; }
 .progression-from { box-sizing: border-box; width: 72px; flex: none; text-align: center; }
 .progression-warning { flex: none; color: var(--danger); }
 .settings-changed { display: flex; align-items: center; gap: 8px; }

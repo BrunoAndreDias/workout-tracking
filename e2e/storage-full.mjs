@@ -39,7 +39,7 @@ await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_ADDRESS.workoutSessions}
 await loadApp(old, URL + '#treino')
 await storageFullLine(old).waitFor()
 await openWorkoutTab(old, 'Registo')
-assert(await earlierSessions(old).count() === 1, 'version 1 sessions whose copy the storage refuses still open')
+assert(await earlierSessions(old) === 1, 'version 1 sessions whose copy the storage refuses still open')
 const keys = () => old.evaluate(() => Object.keys(localStorage))
 assert(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutSessions) === V1_SESSIONS, 'the version 1 text stays in place while its copy cannot be kept')
 assert(!(await keys()).some((k) => k.includes(':migrated:')), 'no copy was kept')

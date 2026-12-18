@@ -16,9 +16,21 @@
 .section-tabs .settings-toggle { margin-right: -10px; }
 
 .home-card { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
-.home-tiles { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; }
-.home-tiles dd { margin: 0; display: flex; flex-direction: column; gap: 2px; }
-.home-tiles dt { color: var(--muted); }
-.home-tiles strong, .home-link strong { font-size: 16px; }
+.home-date { font: 500 20px/1.3 var(--font-sans); color: var(--ink-2); }
+.home-label { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.home-week { display: flex; flex-direction: column; gap: 10px; }
+.week-strip { list-style: none; margin: 0; padding: 12px 8px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.week-date { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.week-letter { font-size: 13px; color: var(--muted); }
+.week-day { width: 100%; min-width: 0; min-height: 64px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink); }
+.week-mark { width: 38px; height: 38px; box-sizing: border-box; flex: none; border: 1.5px dashed var(--input-border); border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
+.week-trained .week-mark { border: 0; background: var(--accent); color: var(--on-accent); }
+.week-today .week-mark { border: 2px solid var(--accent); color: var(--accent); }
+.week-trained.week-today .week-mark { border: 0; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); color: var(--on-accent); }
+.week-name { display: block; width: 100%; box-sizing: border-box; padding: 0 1px; min-height: 1.4em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink-2); }
+.week-trained:focus-visible { outline-offset: 2px; border-radius: var(--radius-md); }
 .home-link { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; color: inherit; }
-.home-link > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-plan-text { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-plan-name { font: 500 20px/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-plan-block { font-size: 14px; }
+.home-plan-progress { flex: none; width: min(140px, 30%); height: 6px; }

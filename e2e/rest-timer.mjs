@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, leaveFocus, openFresh, openPage, openSettings, openSessionCard, openWorkoutTab, reloadApp, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, openFresh, openPage, openSessionCard, openSettings, openWorkoutTab, reloadApp, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
@@ -138,7 +138,7 @@ await tick(1)
 await shows('3:00', 'a rest starts before going to Início')
 await leaveFocus(page)
 await page.getByRole('navigation', { name: 'Secções' }).getByRole('button', { name: 'Início', exact: true }).click()
-await page.getByRole('heading', { name: 'Olá' }).waitFor()
+await homeTitle(page).waitFor()
 assert((await bar.count()) === 0, 'Início shows no rest bar')
 await page.clock.runFor(184_000)
 signals = await device()

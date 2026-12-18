@@ -312,9 +312,14 @@ export const dayPick = (page, name) => page.getByRole('group', { name: 'Dia de t
 export const dayPicks = (page) => page.getByRole('group', { name: 'Dia de treino' }).getByRole('button').allTextContents()
 
 export async function startDay(page, name) {
-  await dayPick(page, name).click()
-  await page.getByRole('button', { name: `Começar ${name}`, exact: true }).click()
+  const start = page.getByRole('button', { name: `Começar ${name}`, exact: true })
+  if ((await start.count()) === 0) await dayPick(page, name).click()
+  await start.click()
 }
+
+export const homeTitleText = (date) => { const text = longDate.format(date); return text.charAt(0).toUpperCase() + text.slice(1) }
+
+export const homeTitle = (page) => page.getByRole('heading', { level: 2, name: /^(Segunda|Terça|Quarta|Quinta|Sexta)-feira|^(Sábado|Domingo), \d{1,2} de / })
 
 export const onNextLoad = (page, script, arg) => {
   const once = `e2e-once-${Math.random()}`
@@ -344,7 +349,15 @@ export const V1_SESSIONS = JSON.stringify({ version: 1, sessions: [{ id: 'ws-old
 
 export const seedV1Sessions = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.workoutSessions, V1_SESSIONS])
 
-export const earlierSessions = (page) => page.getByRole('heading', { name: 'Como está o corpo?', exact: true })
+export const openHome = (page) => page.getByRole('navigation', { name: 'Secções' }).getByRole('button', { name: 'Início', exact: true }).click()
+
+export async function earlierSessions(page) {
+  await openHome(page)
+  await homeTitle(page).waitFor()
+  const count = await page.getByRole('heading', { name: 'Como está o corpo?', exact: true }).count()
+  await openWorkoutTab(page, 'Registo')
+  return count
+}
 
 export async function openSettings(page) {
   await leaveFocus(page)

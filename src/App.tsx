@@ -161,7 +161,7 @@ export default function App({ page }: { page: PageData }) {
 
                 {section === 'home' && (
                   <main className="main">
-                    <HomeView today={today} onOpenLog={onOpenLog} onOpenPlan={() => openTab('plan', routeDate)} />
+                    <HomeView today={today} onOpenLog={onOpenLog} onOpenDate={(at) => openTab('log', at)} onOpenPlan={() => openTab('plan', routeDate)} />
                   </main>
                 )}
                 <main className="main" hidden={section !== 'workout'}>

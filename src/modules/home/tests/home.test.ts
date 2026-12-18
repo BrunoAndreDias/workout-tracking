@@ -46,12 +46,25 @@ describe('Início', () => {
     expect(homeFigures(state([], false), WEDNESDAY).activePlan).toBe(null)
   })
 
-  it('counts this week’s sessions from Monday to today', () => {
-    const sessions = [trained('2026-10-04'), trained('2026-10-05'), trained('2026-10-07'), trained('2026-10-08')]
-    expect(homeFigures(state(sessions), WEDNESDAY).sessionsThisWeek).toBe(2)
+  it('lays this week out Monday to Sunday, marking the dates the calendar marks', () => {
+    const cardio = { ...session('c', '2026-10-06', []), cardio: { done: true, minutes: 20, at: 0 } } as const
+    const sessions = [trained('2026-10-04'), trained('2026-10-05', 'upper'), cardio, inSession('2026-10-07', 'lower', pending(5, 100)), trained('2026-10-11')]
+    const { week, sessionsThisWeek } = homeFigures(state(sessions), WEDNESDAY)
+    expect(week.map((d) => d.date)).toEqual(['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11'])
+    expect(week.map((d) => d.sessions.map((s) => s.id))).toEqual([['s-2026-10-05'], ['c'], [], [], [], [], ['s-2026-10-11']])
+    expect(sessionsThisWeek).toBe(3)
   })
 
-  it('reads the active plan', () => {
-    expect(homeFigures(state([]), WEDNESDAY).activePlan?.name).toBe('Força')
+  it('counts each marked session of a date with two', () => {
+    const second = { ...trained('2026-10-06'), id: ids.session('second') }
+    expect(homeFigures(state([trained('2026-10-06'), second]), WEDNESDAY).sessionsThisWeek).toBe(2)
+  })
+
+  it('reads the active plan with its block and week', () => {
+    const started = { ...PLAN, start: { blockId: ids.block('A'), since: date('2026-09-28') } }
+    const plan = (sessions: WorkoutSession[]) => homeFigures({ ...state(sessions), plans: [started] }, WEDNESDAY).activePlan
+    expect(plan([])).toMatchObject({ plan: { name: 'Força' }, block: { name: 'Bloco A', weeks: 8 }, week: 1 })
+    expect(plan([trained('2026-09-29')])).toMatchObject({ week: 2 })
+    expect(homeFigures(state([]), WEDNESDAY).activePlan).toMatchObject({ plan: { name: 'Força' }, week: null })
   })
 })

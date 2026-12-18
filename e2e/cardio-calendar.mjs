@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
-import { addPlannedCardio, appUrl, assert, createWorkoutPlan, FIXED_TODAY, logCardio, longDate, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay } from './_driver.mjs'
+import { addPlannedCardio, appUrl, assert, createWorkoutPlan, FIXED_TODAY, leaveFocus, logCardio, longDate, openAddChoice, openFinish, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY, expectErrors: [] })
@@ -36,18 +36,23 @@ const upper = page.getByRole('region', { name: 'Upper', exact: true })
 await upper.getByRole('group', { name: 'Flat Barbell Bench Press' }).getByLabel('Repetições da série 1').fill('8')
 await upper.getByRole('button', { name: 'Série 1 de Flat Barbell Bench Press feita' }).click()
 await logCardio(upper, 30)
-assert(await upper.getByText('Cardio feito: 30 min').count() === 1, 'the mixed session logs its Cardio at the edited minutes')
+await openFinish(page)
+assert(await page.getByText('Cardio feito: 30 min').count() === 1, 'the mixed session logs its Cardio at the edited minutes on its finish screen')
+await leaveFocus(page)
 
 await stepper.getByRole('button', { name: 'Dia seguinte' }).click()
 await logCardio(await blankWithCardio(), 20)
+await leaveFocus(page)
 
 await stepper.getByRole('button', { name: 'Dia seguinte' }).click()
 const pendingSession = await blankWithCardio()
 await pendingSession.getByRole('textbox', { name: 'Minutos de cardio' }).fill('40')
 await pendingSession.getByRole('textbox', { name: 'Minutos de cardio' }).press('Enter')
+await leaveFocus(page)
 
 await stepper.getByRole('button', { name: 'Dia seguinte' }).click()
 await logCardio(await blankWithCardio(), 0)
+await leaveFocus(page)
 await stepper.getByRole('button', { name: 'Voltar a hoje' }).click()
 await reloadApp(page)
 

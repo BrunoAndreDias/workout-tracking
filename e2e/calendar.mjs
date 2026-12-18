@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { addMonths, monthOf } from '../src/domain/calendar.ts'
 import { addDays } from '../src/domain/dates.ts'
-import { appUrl, FIXED_TODAY, assert, createWorkoutPlan, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, reloadApp, SHOTS } from './_driver.mjs'
+import { appUrl, FIXED_TODAY, assert, createWorkoutPlan, leaveFocus, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, rateSession, reloadApp, SHOTS } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY, expectErrors: [] })
@@ -29,9 +29,11 @@ await page.getByRole('button', { name: 'Começar Upper' }).click()
 const bench = page.getByRole('group', { name: 'Flat Barbell Bench Press' })
 await bench.getByLabel('Repetições da série 1').fill('8')
 await page.getByRole('button', { name: 'Série 1 de Flat Barbell Bench Press feita' }).click()
-await page.getByRole('button', { name: 'No fim do treino: Bem' }).click()
+await rateSession(page, 'Bem')
+await leaveFocus(page)
 await stepper.getByRole('button', { name: 'Dia anterior' }).click()
 await page.getByRole('button', { name: 'Treino livre' }).click()
+await leaveFocus(page)
 await stepper.getByRole('button', { name: 'Voltar a hoje' }).click()
 await reloadApp(page)
 

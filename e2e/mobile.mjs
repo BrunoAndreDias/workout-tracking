@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closePicker, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePicker, createWorkoutPlan, noHorizontalScroll, openFinish, openFresh, openPage, openPicker, openSessionCard, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
 const URL = await appUrl()
 const W = 390
 const browser = await chromium.launch()
@@ -24,21 +24,29 @@ await closePicker(page)
 
 await openWorkoutTab(page, 'Registo')
 await page.getByRole('button', { name: 'Começar Upper' }).click()
+await page.getByRole('button', { name: 'Mais', exact: true }).waitFor()
 await page.screenshot({ path: `${SHOTS}/mobile-390-session.png`, fullPage: true })
 await fits('session')
-const feel = page.getByRole('group', { name: 'No fim do treino' }).getByRole('button')
-const oneLine = async () => (await feel.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().height))).every((h) => h === 44)
-assert(await oneLine(), `the five end feel words each fit on one line at ${W} px`)
 
 const BENCH = 'Flat Barbell Bench Press'
 const bench = page.getByRole('region', { name: 'Upper', exact: true }).getByRole('group', { name: BENCH })
 await bench.getByLabel(`Repetições da série 1 de ${BENCH}`).fill('8')
-await bench.getByRole('button', { name: `Série 1 de ${BENCH} feita` }).click()
-const bottomBar = await page.getByRole('navigation', { name: 'Secções' }).boundingBox()
+const next = page.getByRole('button', { name: /^Série 1 feita/ })
+await next.click()
+const dock = await page.locator('.focus-dock').boundingBox()
 const rest = await page.getByRole('region', { name: 'Descanso' }).boundingBox()
-const feedback = await page.getByRole('button', { name: 'Enviar feedback' }).boundingBox()
-assert(bottomBar.y + bottomBar.height === 844 && bottomBar.height >= 60, 'the Secções bar sits at the bottom of the screen')
-assert(rest.y + rest.height <= bottomBar.y && feedback.y + feedback.height <= bottomBar.y, 'the rest bar and the feedback button sit above it')
+assert((await page.getByRole('navigation', { name: 'Secções' }).count()) === 0 && (await page.getByRole('button', { name: 'Enviar feedback' }).count()) === 0, 'the focus view has no Secções bar and no feedback button')
+assert(dock.y + dock.height === 844 && dock.width === W, 'the dock sits at the bottom of the screen, edge to edge')
+assert(rest.y >= dock.y && rest.y + rest.height <= 844, 'and holds the rest')
+await page.screenshot({ path: `${SHOTS}/mobile-390-dock-rest.png` })
+await fits('dock while resting')
+
+await openFinish(page)
+const feel = page.getByRole('group', { name: 'Como correu?' }).getByRole('button')
+const oneLine = async () => (await feel.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().height))).every((h) => h === 44)
+assert(await oneLine(), `the five end feel words each fit on one line at ${W} px`)
+await page.screenshot({ path: `${SHOTS}/mobile-390-finish.png`, fullPage: true })
+await fits('finish screen')
 
 await openWorkoutTab(page, 'Material')
 await page.evaluate(() => window.scrollTo(0, 1500))
@@ -50,6 +58,8 @@ assert(title.y + title.height <= 0, 'and the Treino title has scrolled away unde
 await page.screenshot({ path: `${SHOTS}/mobile-390-material-scrolled.png` })
 await fits('Material scrolled')
 await openWorkoutTab(page, 'Registo')
+await openSessionCard(page, 'Upper')
+await openFinish(page)
 await page.setViewportSize({ width: 360, height: 800 })
 assert(await noHorizontalScroll(page, []) && await oneLine(), 'the end feel row fits on one line at 360 px')
 await page.setViewportSize({ width: 320, height: 640 })

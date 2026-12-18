@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, openFresh, openPage, openWorkoutTab, reloadApp, SETTINGS_SCHEMA_VERSION, SHOTS, synced } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, leaveFocus, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const a = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
@@ -10,7 +10,9 @@ const BENCH = 'Flat Barbell Bench Press'
 const bar = (p) => p.getByRole('region', { name: 'Descanso', exact: true })
 const settingsStore = (p) => p.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORE_ADDRESS.settings)
 const restValue = (p) => p.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), DEVICE_ADDRESS.rest)
+const inSession = (p) => openSessionCard(p, 'Upper')
 const openSettings = async (p) => {
+  await leaveFocus(p)
   await p.getByRole('button', { name: 'Definições' }).click()
   return p.getByRole('dialog', { name: 'Definições' })
 }
@@ -34,6 +36,7 @@ assert((await panel.getByRole('button', { name: 'Repor tudo' }).count()) === 0, 
 await page.screenshot({ path: `${SHOTS}/automatic-rest-on.png` })
 await panel.getByRole('button', { name: 'Fechar' }).click()
 
+await inSession(page)
 await set(1).click()
 await bar(page).waitFor()
 assert(((await restValue(page))?.rest ?? null) !== null, 'with it on, ticking a set starts a rest')
@@ -45,6 +48,7 @@ await panel.getByRole('button', { name: 'Fechar' }).click()
 await reloadApp(page)
 assert((await bar(page).isVisible()) === false, 'a reload shows no bar')
 
+await inSession(page)
 await set(2).click()
 await page.waitForTimeout(300)
 assert((await bar(page).isVisible()) === false && (await restValue(page))?.rest === null, 'with it off, ticking a set starts no rest')
@@ -104,14 +108,17 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
 await panel.getByRole('button', { name: 'Fechar' }).click()
 await page.setViewportSize({ width: 390, height: 844 })
 
+await inSession(page)
 await set(3).click()
 await bar(page).waitFor()
 await synced(page)
 await reloadApp(b.page)
 const panel2 = await openSettings(b.page)
 assert(await panel2.getByRole('switch', { name: 'Descanso automático' }).isChecked(), 'the other device reads the switch back on after a reload')
+const sentOff = storeSent(b.page, 'settings')
 await panel2.getByRole('switch', { name: 'Descanso automático' }).click()
 assert(!(await panel2.getByRole('switch', { name: 'Descanso automático' }).isChecked()), 'the other device switches it off')
+await sentOff
 await synced(b.page)
 await panel2.getByRole('button', { name: 'Fechar' }).click()
 await reloadApp(page)

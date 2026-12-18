@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, createWorkoutPlan, loadApp, mondayWeeksAgo, dayPick, dayPicks, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, todayIso } from './_driver.mjs'
+import { appUrl, assert, createWorkoutPlan, loadApp, mondayWeeksAgo, dayPick, dayPicks, leaveFocus, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, todayIso } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
@@ -7,6 +7,7 @@ await openFresh(page, URL)
 
 const sections = page.getByRole('navigation', { name: 'Secções' })
 const goHome = async () => {
+  await leaveFocus(page)
   await sections.getByRole('button', { name: 'Início', exact: true }).click()
   await page.getByRole('heading', { name: 'Olá' }).waitFor()
 }
@@ -45,8 +46,13 @@ assert(await page.getByRole('navigation', { name: 'Treino' }).getByRole('button'
 await goHome()
 await todayStart.click()
 await page.getByRole('region', { name: 'Upper', exact: true }).waitFor()
-assert(page.url().endsWith(`#treino/${todayIso()}`) || page.url().endsWith('#treino'), 'one tap on Começar opens Registo on today with the session in view')
+const [startedId] = (await readStored(page)).workoutSessions.sessions.map((s) => s.id)
+assert(page.url().endsWith(`#treino/${todayIso()}/${startedId}`), 'one tap on Começar opens the focus view of the new session, in the hash of today')
 assert((await readStored(page)).workoutSessions.sessions.length === 1, 'and stores that one session')
+assert((await sections.count()) === 0 && (await page.getByRole('navigation', { name: 'Treino' }).count()) === 0 && (await page.getByRole('region', { name: 'Data do treino' }).count()) === 0, 'the focus view has no Secções bar, no Treino tabs and no date stepper')
+await page.getByRole('button', { name: 'Voltar', exact: true }).click()
+await page.getByRole('region', { name: 'Data do treino' }).waitFor()
+assert(page.url().endsWith(`#treino/${todayIso()}`) && (await page.getByRole('region', { name: 'Upper', exact: true }).getByRole('button', { name: 'Continuar o treino' }).count()) === 1, 'Voltar returns to Registo on that date, where the session is a card')
 await goHome()
 const carryOn = today.getByRole('button', { name: 'Continuar o treino' })
 assert(await today.getByRole('heading').textContent() === 'Upper' && await carryOn.count() === 1 && await today.getByRole('button', { name: /^Começar / }).count() === 0, 'back on Início, the unfinished session reads Continuar o treino instead of the picker')
@@ -74,11 +80,11 @@ await page.screenshot({ path: `${SHOTS}/home-logged.png`, fullPage: true })
 const inView = (name) => page.getByRole('region', { name, exact: true }).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && r.bottom > 0 })
 await todayStart.click()
 await page.getByRole('region', { name: 'Lower', exact: true }).waitFor()
-assert(await inView('Lower') && await page.evaluate(() => scrollY) > 0, 'a second session started from Início under Outro treino opens Registo with it in view, not the finished Upper card first')
+assert(await inView('Lower') && (await page.getByRole('region', { name: 'Upper', exact: true }).count()) === 0, 'a second session started from Início under Outro treino opens its own focus view, not the finished Upper card')
 await goHome()
 await carryOn.click()
 await page.getByRole('region', { name: 'Lower', exact: true }).waitFor()
-assert(await inView('Lower'), 'Continuar o treino brings the second session of the day into view')
+assert(await inView('Lower') && (await page.getByRole('region', { name: 'Upper', exact: true }).count()) === 0, 'Continuar o treino opens the second session of the day')
 await goHome()
 
 const { workoutPlans, exercises } = await readStored(page)

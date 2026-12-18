@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, synced, todayIso, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, synced, todayIso, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
 import { pressRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -163,6 +163,7 @@ await page.getByRole('button', { name: 'Remover bloco' }).click()
 assert((await blocks.locator('.block-card-name').allTextContents()).join('|') === 'Bloco A', 'Remover bloco removes the selected block')
 assert(await page.getByRole('button', { name: 'Remover bloco' }).count() === 0, 'and the last one stays')
 await openWorkoutTab(page, 'Registo')
+await openSessionCard(page, 'Upper A')
 assert((await page.getByRole('region', { name: 'Upper A', exact: true }).locator('.lift-note').textContent()).startsWith('Semana leve: alvo RIR 2–5Última 20 kg × 12'), 'a started session keeps its day name and its reason after the block it came from is removed')
 
 await synced(page)

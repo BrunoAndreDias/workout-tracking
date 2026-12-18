@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, startDay, toIsoDate, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, SHOTS, startDay, toIsoDate, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 import { flickRir, pressRir, rollRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -183,6 +183,8 @@ await page.screenshot({ path: `${SHOTS}/workout-session-desktop.png`, fullPage: 
 
 await page.setViewportSize({ width: 390, height: 844 })
 assert(await noHorizontalScroll(page, []), 'Treino Registo has no horizontal scroll at 390 px')
+await openSessionCard(page, 'Upper')
+assert(await noHorizontalScroll(page, []), 'and neither has the session in the focus view')
 const tick = await supino.getByRole('button', { name: 'Série 2 de Supino feita' }).boundingBox()
 assert(tick.width >= 44 && tick.height >= 44, 'the ✓ is thumb-sized')
 await page.screenshot({ path: `${SHOTS}/workout-session-mobile.png`, fullPage: true })

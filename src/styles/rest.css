@@ -18,7 +18,7 @@
 .page:has(.rest-bar:not(.rest-idle)) .sync-lines { bottom: calc(var(--nav-h) + var(--fab-inset) + 64px + 12px); }
 
 /* Definições panel. */
-.settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 4px; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 0 4px; }
 .settings-head .link-btn { min-height: 44px; padding: 0 4px; font-size: 14px; }
 .settings-reset-all { min-height: 44px; margin-top: 16px; }
 .settings-title { margin: 0; font-size: 15px; font-weight: 600; }

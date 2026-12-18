@@ -91,7 +91,18 @@ await repor.click()
 assert((await principal.locator('.settings-length').textContent()) === '3:00', 'confirming puts Principal back to 3:00')
 assert((await panel.getByRole('switch', { name: 'Som' }).isChecked()) && (await panel.getByRole('switch', { name: 'Descanso automático' }).isChecked()), 'and Som and Descanso automático back on')
 assert((await repor.count()) === 0, 'and Repor goes away')
+const headHeight = async () => (await panel.locator('.settings-head').boundingBox())?.height
+for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  await panel.getByRole('button', { name: 'Fechar' }).click()
+  await page.setViewportSize(size)
+  panel = await openSettings(page)
+  const without = await headHeight()
+  await panel.getByRole('switch', { name: 'Som' }).click()
+  assert((await repor.count()) === 1 && without === (await headHeight()), `the section header keeps its height with and without Repor at ${size.width} px`)
+  await panel.getByRole('switch', { name: 'Som' }).click()
+}
 await panel.getByRole('button', { name: 'Fechar' }).click()
+await page.setViewportSize({ width: 390, height: 844 })
 
 await set(3).click()
 await bar(page).waitFor()

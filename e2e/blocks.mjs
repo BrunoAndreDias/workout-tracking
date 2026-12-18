@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, synced, todayIso, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, synced, todayIso, WORKOUT_PLANS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
 import { pressRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -124,28 +124,32 @@ assert((await session.locator('.lift-name').allTextContents()).at(-1) === 'Cable
 assert(await session.getByLabel('Kg da série 1 de Flat Barbell Bench Press').inputValue() === '60', 'the bench press is suggested from the last time it was done')
 assert(await session.getByLabel(/^Kg da série \d+ de Flat Barbell Bench Press$/).count() === 2, 'and its planned 3 sets start as 2 in the light week')
 assert(await session.getByLabel('Repetições da série 1 de Flat Barbell Bench Press').inputValue() === '6', 'in light Bloco B the bench press aims at RIR 4: the 7 done on target at RIR 2, plus one, minus two')
-const liftNote = (name) => session.getByRole('group', { name }).locator('.lift-note').textContent()
-assert((await liftNote('Flat Barbell Bench Press')) === 'Semana leve: alvo RIR 4Última 60 kg × 7 · alvo 6–8 · RIR 4', `the reason line names the light week’s target above the quiet line (got ${await liftNote('Flat Barbell Bench Press')})`)
-assert((await liftNote('Cable Press-Downs')).startsWith('Semana leve: alvo RIR 2–5Última 20 kg × 12 · alvo '), `a session that kept no target is read against Isolamento’s 0–3, so the light week names its change (got ${await liftNote('Cable Press-Downs')})`)
+const benchTarget = await liftTarget(session, 'Flat Barbell Bench Press')
+assert(JSON.stringify(benchTarget) === JSON.stringify({ today: 'Hoje 60 kg × 6', badge: '−1 rep', last: 'Última vez 60 kg × 7', change: 'Semana leve: alvo RIR 4', aim: 'alvo 6–8 · RIR 4' }), `the target line reads today’s load, one rep less, and last time, and its reason names the light week’s target (got ${JSON.stringify(benchTarget)})`)
+const pressDownsTarget = await liftTarget(session, 'Cable Press-Downs')
+assert(pressDownsTarget.change === 'Semana leve: alvo RIR 2–5' && pressDownsTarget.last.startsWith('Última vez 20 kg × 12'), `a session that kept no target is read against Isolamento’s 0–3, so the light week names its change (got ${JSON.stringify(pressDownsTarget)})`)
 const targetChips = async (name) => {
   let green = []
+  await openLift(session, name)
   await pressRir(page, session.getByRole('button', { name: `RIR de ${name}` }), async () => { green = await page.locator('.dial .dial-target').allTextContents() })
   return green
 }
 assert((await targetChips('Flat Barbell Bench Press')).join(' ') === '4', 'the bench press’s RIR dial marks its light target, RIR 4')
-assert((await targetChips('Cable Curls')).join(' ') === '2 3 4 5+' && (await session.getByRole('group', { name: 'Cable Curls' }).locator('.lift-target').textContent()).endsWith('· RIR 2–5'), 'Cable Curls, new with no history, names and marks Isolamento’s light target 2–5')
-assert((await session.getByRole('group', { name: 'Flat Barbell Bench Press' }).locator('.lift-target').textContent()).endsWith('· RIR 4'), 'and its quiet line names it')
+assert((await targetChips('Cable Curls')).join(' ') === '2 3 4 5+' && (await liftTarget(session, 'Cable Curls')).aim.endsWith('· RIR 2–5'), 'Cable Curls, new with no history, names and marks Isolamento’s light target 2–5')
+assert((await liftTarget(session, 'Flat Barbell Bench Press')).aim.endsWith('· RIR 4'), 'and its reason names it')
 const started = (await readStored(page)).workoutSessions
 const pressDownsOnly = { ...started.sessions[1], exercises: started.sessions[1].exercises.filter((e) => e.exerciseId === pressDowns) }
 assert(JSON.stringify(pressDownsOnly.exercises[0].target) === '{"kg":20,"reps":11,"rir":2,"rirMax":5,"light":true}', `an Isolamento exercise keeps its light RIR Target 2–5, marked light (got ${JSON.stringify(pressDownsOnly.exercises[0].target)})`)
 await putStore(page, URL, 'workoutSessions', { ...started, sessions: [started.sessions[0], pressDownsOnly] })
 await reloadApp(page)
 assert((await targetChips('Cable Press-Downs')).join(' ') === '2 3 4 5+', 'its RIR dial marks every RIR from 2 to 5 or more')
-assert((await liftNote('Cable Press-Downs')).startsWith('Semana leve: alvo RIR 2–5Última 20 kg × 12'), 'the saved reason is still shown after a reload')
+const reloaded = await liftTarget(session, 'Cable Press-Downs')
+assert(reloaded.change === 'Semana leve: alvo RIR 2–5' && reloaded.last.startsWith('Última vez 20 kg × 12'), 'the saved reason is still shown after a reload')
 const { reason: _saved, ...unreasoned } = pressDownsOnly.exercises[0]
 await putStore(page, URL, 'workoutSessions', { ...started, sessions: [started.sessions[0], { ...pressDownsOnly, exercises: [unreasoned] }] })
 await reloadApp(page)
-assert(!(await liftNote('Cable Press-Downs')).includes('Última'), 'a session saved without a reason shows no last session, and the card does not rebuild one')
+const unreasonedTarget = await liftTarget(session, 'Cable Press-Downs')
+assert(unreasonedTarget.last === null && unreasonedTarget.change === null && unreasonedTarget.today === 'Hoje 20 kg × 11', 'a session saved without a reason shows no last session, and the card does not rebuild one')
 await putStore(page, URL, 'workoutSessions', { ...started, sessions: [started.sessions[0], pressDownsOnly] })
 await reloadApp(page)
 
@@ -164,7 +168,8 @@ assert((await blocks.locator('.block-card-name').allTextContents()).join('|') ==
 assert(await page.getByRole('button', { name: 'Remover bloco' }).count() === 0, 'and the last one stays')
 await openWorkoutTab(page, 'Registo')
 await openSessionCard(page, 'Upper A')
-assert((await page.getByRole('region', { name: 'Upper A', exact: true }).locator('.lift-note').textContent()).startsWith('Semana leve: alvo RIR 2–5Última 20 kg × 12'), 'a started session keeps its day name and its reason after the block it came from is removed')
+const kept = await liftTarget(page.getByRole('region', { name: 'Upper A', exact: true }), 'Cable Press-Downs')
+assert(kept.change === 'Semana leve: alvo RIR 2–5' && kept.last.startsWith('Última vez 20 kg × 12'), 'a started session keeps its day name and its reason after the block it came from is removed')
 
 await synced(page)
 noErrors()

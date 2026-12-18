@@ -140,7 +140,10 @@ _Avoid_: Rep set, entry; "filled" for done; superset (not a stored concept: Exer
 
 **Exercise RIR** (RIR do exercício):
 One optional RIR, 0 to 5 or more, that a session Exercise holds for every set of it with none of its own, done sets included, and that counts as logged for the Suggested Target ([ADR-0062](docs/adr/0062-an-exercise-rir-counts-as-logged.md)).
-Every Exercise of the session that is open, any with a pending set and the one whose last set was just ticked, shows it on a round button by its name; that one stays open until a set of another Exercise is ticked.
+Every open Exercise shows it on a pill at its foot, `RIR` or `RIR 2`.
+A session shows its first Exercise with a pending set open, and the rest folded.
+Ticking an Exercise's last set keeps it open and opens the next with a pending set; a tick on another Exercise folds every finished one.
+A tap opens a folded Exercise and a tap on its name folds it; one opened with sets pending stays open until then, and an added one opens.
 Pressing the button grows it into a dial: 0 to 5+ clockwise from bottom-left to bottom-right, with "— nenhum" at the bottom centre, which clears it; the direction of the drag picks, letting go saves, and a press with no movement or a quick flick, as when scrolling past it, changes nothing. Held still, it shows the current value, or none picked when there is none.
 Values inside the RIR Target are green.
 Clearing it leaves every set's own RIR in place.
@@ -148,7 +151,7 @@ _Avoid_: Session RIR (there is none)
 
 **A set's own RIR** (RIR da série):
 A RIR a Logged Set holds only when the user gives it one, by exception; it wins over the Exercise RIR.
-Each set row shows its resolved RIR in a small circle, dashed with none, grey from the Exercise and outlined in black when its own, and the circle opens the same dial, whose bottom centre "= exercício" drops the set's own RIR.
+Each set row shows its resolved RIR in a small circle, dashed with the word RIR with none, grey from the Exercise and outlined in black when its own, and the circle opens the same dial, whose bottom centre "= exercício" drops the set's own RIR.
 "Adicionar série" copies the last set's kg and reps, never a RIR of its own.
 A session saved before Exercise RIRs, version 7 or older, reads each set's RIR as its own.
 

@@ -75,7 +75,6 @@ export function StartPicker({ date, titleId, level, onStart }: Props) {
   const now = activePlan && blockState(activePlan, state.sessions, date)
   const Title = level === 2 ? 'h2' : 'h3'
   const sessionsOnDate = state.sessions.filter((s) => s.date === date).length
-  // With the plan's day buttons shown the title says nothing new; it stays as the region's name for screen readers.
   const titleShown = !now || sessionsOnDate > 0
   const title = (
     <Title id={titleId} className={titleShown ? 'session-title' : 'sr-only'}>

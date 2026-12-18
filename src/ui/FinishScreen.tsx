@@ -9,6 +9,7 @@ import { ChevronIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { CardioAndMuscles, SessionAfterAndNote } from './WorkoutSessionCard.tsx'
 import { FEEL_QUESTION, plural } from './texts.ts'
+import { useSettings } from './settingsContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -34,8 +35,9 @@ function Gain({ gain }: { gain: WentUp['gain'] }) {
 
 export function FinishScreen({ session, title, onBack, onConclude }: Props) {
   const { state, dispatch } = useWorkouts()
+  const { state: { progression } } = useSettings()
   const nameOf = knownNames(state.exercises)
-  const { tally } = describeSession(session, state.plans, false, nameOf)
+  const { tally } = describeSession(session, state.plans, false, progression.rir, nameOf)
   const up = wentUp(state.sessions, session, nameOf)
   const sessionId = session.id
   const { exercises } = loggedCounts(session)

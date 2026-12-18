@@ -80,6 +80,13 @@ describe('replacing the settings', () => {
     expect(openOn(storage).loadAll().settings).toEqual(freshSettings())
   })
 
+  it('takes the file’s progression', () => {
+    const storage = filled()
+    const theirs = settingsAfter({ type: 'setNivel', nivel: 'advanced' }, { type: 'setLoadBands', bands: [{ from: 0, step: 2 }] })
+    expect(openOn(storage).restore({ ...EMPTY, settings: theirs }, 'replace')).toEqual({ ok: true })
+    expect(openOn(storage).loadAll().settings.progression).toEqual(theirs.progression)
+  })
+
   it('takes the file’s automatic rest switch', () => {
     const storage = filled()
     const theirs = settingsAfter({ type: 'setAutomaticRest', on: false })

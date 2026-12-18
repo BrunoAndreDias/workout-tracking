@@ -8,6 +8,7 @@ import { defaultRestLength, isRestChanged, isSectionChanged, offersResetAll, RES
 import { BackupSection } from './BackupSection.tsx'
 import { GearIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
+import { ProgressionSection } from './ProgressionSection.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { resetAllQuestion, resetSectionQuestion } from './resets.ts'
 import { useSettings } from './settingsContext.ts'
@@ -108,7 +109,7 @@ function RestSection() {
   )
 }
 
-function ResetAll() {
+function ResetAll({ onReset }: { onReset: () => void }) {
   const { state, dispatch } = useSettings()
   const readOnly = useReadOnly()
   if (!offersResetAll(state, SETTINGS_SECTIONS)) return null
@@ -118,7 +119,10 @@ function ResetAll() {
       className="link-btn settings-reset-all"
       disabled={readOnly}
       onClick={() => {
-        if (window.confirm(resetAllQuestion)) dispatch({ type: 'resetAll' })
+        if (window.confirm(resetAllQuestion)) {
+          onReset()
+          dispatch({ type: 'resetAll' })
+        }
       }}
     >
       Repor tudo
@@ -128,6 +132,7 @@ function ResetAll() {
 
 export function SettingsButton() {
   const [open, setOpen] = useState(false)
+  const [resets, setResets] = useState(0)
   return (
     <>
       <button type="button" className="icon-btn settings-toggle" aria-label="Definições" title="Definições" onClick={() => setOpen(true)}>
@@ -137,9 +142,10 @@ export function SettingsButton() {
         <Panel eyebrow="Treino" title="Definições" onClose={() => setOpen(false)} head={null} onEscape={null}>
           <div className="panel-body settings">
             <RestSection />
+            <ProgressionSection resets={resets} onReset={() => setResets(resets + 1)} />
             <ThemeChoice />
             <BackupSection />
-            <ResetAll />
+            <ResetAll onReset={() => setResets(resets + 1)} />
           </div>
         </Panel>
       )}

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { addDays } from '../../../domain/dates.ts'
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
 import { block, cycle, date, done, exerciseRun, ids, planned, REMO, session, SUPINO } from '../../../domain/workoutFixtures.ts'
-import type { ExerciseRun, LoggedSet, Role, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
+import type { ExerciseRun, LoggedSet, Role, SessionExercise, SetTarget, WorkoutSession } from '../../../domain/workouts.ts'
 import { blockState, painStates } from '../index.ts'
 import type { RunState } from '../index.ts'
 
@@ -83,6 +84,14 @@ describe('reviewing an Exercise when it stalls', () => {
     expect(due(stateFor(3))).toEqual({ kind: 'stalled', weeks: 4 })
   })
 
+  it('reads a session that kept no target against the fixed value of its Role, so a Nível change cannot rewrite a judged stall', () => {
+    const first = (target?: SetTarget) => session('kept', FIRST, [{ exerciseId: REMO, sets: [done(8, 50, null)], ...(target && { target }) }])
+    const run = exerciseRun(REMO, 12, FIRST)
+    const stateFor = (kept: WorkoutSession) => blockState(planWith(run, 'main', 5), [kept, ...weekly(REMO, [at(50, 8, 2), at(50, 8, 2), at(50, 8, 2), at(50, 8, 3)], 1)], mondayAfter(5)).runs[0]
+    expect(stateFor(first())).toEqual(stateFor(first({ kg: 50, reps: 8, rir: 2 })))
+    expect(stateFor(first())).not.toEqual(stateFor(first({ kg: 50, reps: 8, rir: 3 })))
+  })
+
   it('scores a bodyweight Exercise by load first, then reps plus RIR, so a first kilo added is progress though the reps drop', () => {
     const base = [at(null, 8), at(null, 10), at(null, 12), at(null, 12), at(null, 12), at(null, 12), at(null, 12)]
     expect(due(reviewOf({ weeks: [...base, at(null, 12)] }))).toEqual({ kind: 'stalled', weeks: 5 })
@@ -121,7 +130,7 @@ describe('reviewing an Exercise when it stalls', () => {
     const sessions = weekly(REMO, weeks).map((s, i) => (i < weeks.length - 2 ? s : { ...s, exercises: s.exercises.map((e) => (e.exerciseId === REMO ? { ...e, pain: 7 } : e)) }))
     const plan = planWith(exerciseRun(REMO, 12, FIRST), 'main', weeks.length)
     expect(due(blockState(plan, sessions, mondayAfter(weeks.length)).runs[0])).toEqual({ kind: 'stalled', weeks: 5 })
-    expect(painStates(plan, sessions, mondayAfter(weeks.length)).map((p) => [p.exerciseId, p.review !== null])).toEqual([[REMO, true]])
+    expect(painStates(plan, sessions, mondayAfter(weeks.length), DEFAULT_PROGRESSION.bands).map((p) => [p.exerciseId, p.review !== null])).toEqual([[REMO, true]])
   })
 
   it('after Manter a stall is listed again only once 4 scored weeks since that day bring no new best, and the length counts again from that day', () => {

@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { DEFAULT_PROGRESSION } from '../src/domain/progression.ts'
 import { readFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, leaveFocus, loadApp, longDate, noHorizontalScroll, openFinish, openPage, openSessionCard, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
@@ -11,7 +12,7 @@ const seeded = {
   ...fixture.stores,
   workoutPlans: { ...fixture.stores.workoutPlans, plans: [forca, { ...forca, id: 'wp-2', name: 'Hipertrofia', blocks: forca.blocks.map((b) => ({ ...b, id: 'wb-2', name: 'Bloco H', days: b.days.map((d) => ({ ...d, id: `${d.id}-h` })) })), start: null }] },
   equipment: { ...fixture.stores.equipment, gyms: [...fixture.stores.equipment.gyms, { id: 'gym-rua', name: 'Rua', has: [] }] },
-  settings: { version: SETTINGS_SCHEMA_VERSION, rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true },
+  settings: { version: SETTINGS_SCHEMA_VERSION, rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true, progression: DEFAULT_PROGRESSION },
 }
 
 async function addGymAndSync(page) {

@@ -20,6 +20,7 @@ import { muscleSummaryText } from './planRows.ts'
 import { PlanTitle } from './PlanTitle.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { useSidebarWidth } from './useMedia.ts'
+import { useSettings } from './settingsContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 import { PlusIcon } from './icons.tsx'
 
@@ -29,6 +30,7 @@ interface Props {
 
 export function WorkoutPlanEditor({ today }: Props) {
   const { state, dispatch } = useWorkouts()
+  const { state: { progression } } = useSettings()
   const wide = useSidebarWidth()
   const [selectedId, setSelectedId] = useState<WorkoutBlockId | null>(null)
   const [selectedDay, setSelectedDay] = useState<{ planId: WorkoutPlanId; index: number } | null>(null)
@@ -48,7 +50,7 @@ export function WorkoutPlanEditor({ today }: Props) {
   const planId = plan.id
   const now = blockState(plan, state.sessions, today)
   const { block: current, position, runs } = now
-  const pains = painStates(plan, state.sessions, today)
+  const pains = painStates(plan, state.sessions, today, progression.bands)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
   const dayIndex = selectedDay?.planId === planId ? selectedDay.index : 0

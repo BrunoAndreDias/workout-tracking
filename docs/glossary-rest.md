@@ -16,6 +16,8 @@ At zero the bar or dock says "Vai!", beeps if Som is on and the page is in view,
 _Avoid_: Timer, interval, break
 
 **Settings** (Definições):
-The user's choices, in a Store of their own: Descanso automático (on by default), the Rest length of each Role (0:15 to 10:00 in 15 s steps) and Som, whether a Rest beeps (on by default). Lengths and Som show only while Descanso automático is on.
-They open from the ⚙ button. A changed length shows "Alterado", and Repor puts its default back. A section's Repor restores its defaults after a confirm. Repor tudo restores every section and shows only when two or more differ.
+The user's choices, in a Store of their own, in two sections.
+Descanso entre séries holds Descanso automático (on by default), the Rest length of each Role (0:15 to 10:00 in 15 s steps) and Som, whether a Rest beeps (on by default). Lengths and Som show only while Descanso automático is on.
+Progressão holds the Passo de carga Faixas and the Nível ([docs/glossary-progression.md](glossary-progression.md)).
+They open from the ⚙ button. A changed length shows "Alterado", and Repor puts its default back. A section's Repor restores its defaults after a confirm. Repor tudo restores every section and shows only when both differ.
 _Avoid_: Preferences, config, options

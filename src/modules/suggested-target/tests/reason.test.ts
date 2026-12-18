@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { aimedAt } from '../../../domain/workouts.ts'
 import type { DoneSet, RepRange, RirTarget, SessionExercise, SetTarget } from '../../../domain/workouts.ts'
 import { SUPINO, planned, session } from '../../../domain/workoutFixtures.ts'
@@ -105,9 +106,9 @@ describe('the RIR inside the aimed target', () => {
   })
 
   it('is the kept target, or the Role’s target for the block when the session kept none', () => {
-    expect(aimedRir({ kg: 10, reps: 12, rir: 2, rirMax: 5, light: true }, 'isolation', false)).toEqual({ min: 2, max: 5, light: true })
-    expect(aimedRir(undefined, 'isolation', false)).toEqual({ min: 0, max: 3, light: false })
-    expect(aimedRir(undefined, 'isolation', true)).toEqual({ min: 2, max: 5, light: true })
-    expect(aimedRir(undefined, null, true)).toBeNull()
+    expect(aimedRir({ kg: 10, reps: 12, rir: 2, rirMax: 5, light: true }, 'isolation', false, DEFAULT_PROGRESSION.rir)).toEqual({ min: 2, max: 5, light: true })
+    expect(aimedRir(undefined, 'isolation', false, DEFAULT_PROGRESSION.rir)).toEqual({ min: 0, max: 3, light: false })
+    expect(aimedRir(undefined, 'isolation', true, DEFAULT_PROGRESSION.rir)).toEqual({ min: 2, max: 5, light: true })
+    expect(aimedRir(undefined, null, true, DEFAULT_PROGRESSION.rir)).toBeNull()
   })
 })

@@ -12,6 +12,7 @@ import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { formatLoad } from './format.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { plural, startTitle } from './texts.ts'
+import { useSettings } from './settingsContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -93,6 +94,7 @@ function restText({ exercises, sameAsLast }: { exercises: number; sameAsLast: bo
 
 export function StartPicker({ date, today, className, labelId, lead, titleId, level, onStart }: Props) {
   const { state } = useWorkouts()
+  const { state: { progression } } = useSettings()
   const readOnly = useReadOnly()
   const otherId = useId()
   const startButton = useRef<HTMLButtonElement>(null)
@@ -118,7 +120,7 @@ export function StartPicker({ date, today, className, labelId, lead, titleId, le
   const selected = now.days.find((d) => d.day.id === chosen) ?? now.days.find((d) => d.day.id === now.selectedDay.id) ?? now.days[0]
   const at = now.days.indexOf(selected)
   const others = [...now.days.slice(at + 1), ...now.days.slice(0, at)]
-  const preview = startPreview(state, selected.day.id, date)
+  const preview = startPreview(state, selected.day.id, date, progression)
   const nameOf = knownNames(state.exercises)
   const pick = (dayId: WorkoutDayId) => {
     setChosen(dayId)

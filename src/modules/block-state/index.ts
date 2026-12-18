@@ -1,3 +1,4 @@
+import type { LoadBand } from '../../domain/progression.ts'
 import type { IsoDate } from '../../domain/types.ts'
 import type { WorkoutPlan, WorkoutSession } from '../../domain/workouts.ts'
 import type { PainState } from './lib/pain.ts'
@@ -29,7 +30,7 @@ export function blockState(plan: WorkoutPlan, sessions: readonly WorkoutSession[
   }
 }
 
-export function painStates(plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate): PainState[] {
+export function painStates(plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate, bands: readonly LoadBand[]): PainState[] {
   const block = plannedBlock(plan, blockPosition(plan, trainingWeeks(sessions, today), today))
-  return painsIn(block, sessions, today)
+  return painsIn(block, sessions, today, bands)
 }

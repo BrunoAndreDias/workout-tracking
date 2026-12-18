@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { parseBackup } from '../session.ts'
@@ -139,7 +140,7 @@ describe('exporting and parsing a Backup', () => {
     const V1 = 1
     const settings = { version: V1, rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: false }
     const read = parseBackup({ app: 'workout-tracking', version: 1, stores: { settings } })
-    expect(read.ok && read.value.settings).toEqual({ rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: false, automaticRest: true })
+    expect(read.ok && read.value.settings).toEqual({ rest: { main: 240, secondary: 120, isolation: 90, abs: 60 }, sound: false, automaticRest: true, progression: DEFAULT_PROGRESSION })
   })
 
   it('logs nothing for a Backup file with a refused store', () => {

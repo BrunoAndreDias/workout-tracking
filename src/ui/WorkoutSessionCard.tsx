@@ -23,6 +23,7 @@ import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { CARDIO, END_FEEL, EXERCISE, noteOf } from './texts.ts'
+import { useSettings } from './settingsContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -34,8 +35,9 @@ interface Props {
 
 export function WorkoutSessionCard({ session, plans, light, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
+  const { state: { progression } } = useSettings()
   const [picking, setPicking] = useState(false)
-  const { rows, tally } = describeSession(session, plans, light, knownNames(exercises))
+  const { rows, tally } = describeSession(session, plans, light, progression.rir, knownNames(exercises))
   const [folds, setFolds] = useState<CardFolds>(() => foldsAtStart(rows))
   const sessionId = session.id
   return (

@@ -1,4 +1,5 @@
 import { hasId } from '../../../domain/ids.ts'
+import type { Progression } from '../../../domain/progression.ts'
 import type { IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
 import type { WorkoutState } from '../../../domain/workouts.ts'
 import { changePlans } from '../../workout-plan/planChange.ts'
@@ -52,11 +53,11 @@ function changeAllPlans(state: WorkoutState, change: PlanChange): WorkoutState {
   }
 }
 
-export function workoutReducer(state: WorkoutState, action: WorkoutAction): WorkoutState {
+export function workoutReducer(state: WorkoutState, action: WorkoutAction, progression: Progression): WorkoutState {
   switch (action.type) {
     case 'startSession': {
       if (hasId(state.sessions, action.sessionId)) return refused(state, action.type, SESSION_LIST_RULES.sessionIdTaken)
-      const started = newSession(state, action.dayId, action.date, action.sessionId)
+      const started = newSession(state, action.dayId, action.date, action.sessionId, progression)
       if (started.kind === 'refused') return refused(state, action.type, started.rule)
       return { ...state, sessions: [...state.sessions, started.session] }
     }

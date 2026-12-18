@@ -143,7 +143,7 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
       listeners.add(listener)
       return () => void listeners.delete(listener)
     },
-    changeWorkouts: (action) => apply(action, (from) => ({ ...from, workouts: workoutReducer(from.workouts, action) })),
+    changeWorkouts: (action) => apply(action, (from) => ({ ...from, workouts: workoutReducer(from.workouts, action, from.settings.progression) })),
     changeEquipment(action) {
       if (!mayApply(action)) return EQUIPMENT_UNCHANGED
       const changed = changeEquipment(view.equipment, action)

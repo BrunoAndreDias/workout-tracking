@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { block, cycle, date, done, ids, pending, planned, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { LoggedSet, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
 import { painStates } from '../index.ts'
@@ -16,7 +17,7 @@ const plan = cycle('2026-10-05', [
 type Logged = Partial<Pick<SessionExercise, 'pain' | 'lowerLoad'>> & { readonly sets?: readonly LoggedSet[] }
 
 const on = (id: string, day: string, exercise: Logged, exerciseId = SUPINO): WorkoutSession => session(id, day, [{ exerciseId, sets: [done(8, 60)], ...exercise }])
-const pains = (sessions: WorkoutSession[], today = '2026-10-20') => painStates(plan, sessions, date(today))
+const pains = (sessions: WorkoutSession[], today = '2026-10-20') => painStates(plan, sessions, date(today), DEFAULT_PROGRESSION.bands)
 
 describe('pain on the Exercises of the current block', () => {
   it('flags an Exercise whose latest session has pain above 5, with no review after one session', () => {
@@ -62,11 +63,27 @@ describe('pain on the Exercises of the current block', () => {
       block('B', 4, [{ id: ids.day('b1'), name: 'Upper', exercises: [planned(REMO, 'secondary')] }, { id: ids.day('b2'), name: 'Lower', exercises: [] }, { id: ids.day('b3'), name: 'Full', exercises: [] }]),
     ], 'A')
     const both = (id: string, day: string) => session(id, day, [{ exerciseId: SUPINO, sets: [done(8, 60)], pain: 7 }, { exerciseId: REMO, sets: [done(8, 50)], pain: 7 }])
-    const rows = painStates(twoBlocks, [both('mon', '2026-10-05'), both('wed', '2026-10-07')], date('2026-10-14'))
+    const rows = painStates(twoBlocks, [both('mon', '2026-10-05'), both('wed', '2026-10-07')], date('2026-10-14'), DEFAULT_PROGRESSION.bands)
     expect(rows.map((p) => [p.exerciseId, p.review?.blockId, p.review?.dayIds])).toEqual([[REMO, ids.block('B'), [ids.day('b1')]]])
   })
 
   it('leaves out an Exercise the block does not plan, which still gets the hold', () => {
     expect(pains([on('s1', '2026-10-13', { pain: 7 }, SQUAT), on('s2', '2026-10-15', { pain: 7 }, SQUAT)])).toEqual([])
+  })
+})
+
+describe('offering Baixar carga', () => {
+  const twice = (kg: number) => [on('s1', '2026-10-13', { sets: [done(8, kg)], pain: 6 }), on('s2', '2026-10-15', { sets: [done(8, kg)], pain: 6 })]
+  const canLower = (kg: number, bands: readonly { from: number; step: number }[]) => painStates(plan, twice(kg), date('2026-10-20'), bands)[0]?.review?.canLower
+
+  it('offers it when a one-step drop of the band of the load stays above 0 kg', () => {
+    expect(canLower(60, DEFAULT_PROGRESSION.bands)).toBe(true)
+    expect(canLower(100, [...DEFAULT_PROGRESSION.bands, { from: 100, step: 5 }])).toBe(true)
+  })
+
+  it('does not offer it when the drop would reach 0 kg or less, as the target then holds', () => {
+    expect(canLower(2, [{ from: 0, step: 2.5 }])).toBe(false)
+    expect(canLower(2.5, [{ from: 0, step: 2.5 }])).toBe(false)
+    expect(canLower(2, DEFAULT_PROGRESSION.bands)).toBe(true)
   })
 })

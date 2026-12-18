@@ -1,11 +1,9 @@
-import { kgText, MAX_TYPED, rangeText, roundKg } from '../../../domain/numbers.ts'
+import { kgText, rangeText } from '../../../domain/numbers.ts'
 import { EPLEY_REPS, estimatedOneRepMax } from '../../../domain/oneRepMax.ts'
+import { steppedLoad } from '../../../domain/progression.ts'
+import type { LoadBand } from '../../../domain/progression.ts'
 import type { DoneSet, RepRange, RirTarget } from '../../../domain/workouts.ts'
 import { inTarget } from './rir.ts'
-
-const LOAD_INCREMENT = 2.5
-const SMALL_LOAD_INCREMENT = 1
-const SMALL_LOAD_BELOW = 25
 
 interface Suggestion {
   readonly kg: number | null
@@ -30,6 +28,7 @@ interface ProgressionInput {
   readonly next: RirTarget
   readonly range: RepRange
   readonly pain: Pain | null
+  readonly bands: readonly LoadBand[]
 }
 
 type Effort = 'failure' | 'harder' | 'on' | 'easy'
@@ -47,12 +46,6 @@ const STEP: Record<Effort, number> = { failure: -1, harder: 0, on: 1, easy: MAX_
 
 const clamp = (n: number, range: RepRange) => Math.min(Math.max(n, range.min), range.max)
 const loadText = (kg: number | null) => (kg === null ? 'peso corporal' : kgText(kg))
-
-function loadStep(load: number, direction: 1 | -1): number | null {
-  const step = load < SMALL_LOAD_BELOW ? SMALL_LOAD_INCREMENT : LOAD_INCREMENT
-  const next = roundKg(load + direction * step)
-  return next > 0 && next <= MAX_TYPED ? next : null
-}
 
 function effortChange(previous: RirTarget, next: RirTarget): string {
   if (next.light && !previous.light) return `Semana leve: alvo RIR ${rangeText(next)}`
@@ -94,7 +87,7 @@ export function progress(input: ProgressionInput): Suggestion | null {
   const lowered = pain !== null && pain.lowerLoad && load !== null
   const natural = reps > range.max ? 1 : reps < range.min ? -1 : 0
   const direction = lowered ? -1 : pain !== null && natural > 0 ? 0 : natural
-  const stepped = direction === 0 || (load === null && direction < 0) ? null : loadStep(load ?? 0, direction)
+  const stepped = direction === 0 || (load === null && direction < 0) ? null : steppedLoad(load ?? 0, direction, input.bands)
   const lastBelow = !lowered && direction < 0 && fellBelow(input.last, range) !== null
   const twice = lastBelow && fellBelow(input.before, range)?.load === load
   const targetLowersReps = next.min > previous.min

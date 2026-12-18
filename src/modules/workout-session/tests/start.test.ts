@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { block, cycle, date, HISTORY, ids, PEITO, pending, REMO, SUPINO } from '../../../domain/workoutFixtures.ts'
 import { emptyWorkouts } from '../../../domain/workouts.ts'
 import type { WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
@@ -23,7 +24,7 @@ function startFrom(...args: Parameters<typeof newSession>): WorkoutSession {
 
 describe('a new session', () => {
   it('from a Workout Day fills each planned set, pending, at its Suggested Target, and keeps the target with its reason', () => {
-    const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'))
+    const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'), DEFAULT_PROGRESSION)
     expect(started).toMatchObject({ id: 'new', date: '2026-10-06', workoutDayId: 'd-peito' })
     const [supino, remo] = started.exercises
     expect(supino).toEqual({ exerciseId: SUPINO, sets: Array(4).fill(pending(8, 62.5)), target: { kg: 62.5, reps: 8, rir: 2 }, reason: REASON, planned: SUPINO_PLAN })
@@ -31,19 +32,19 @@ describe('a new session', () => {
   })
 
   it('in a Light Week starts each Planned Exercise with two thirds of its sets, rounded, at a target marked light, and keeps the planned count', () => {
-    const [supino, remo] = startFrom(planned(PEITO, HISTORY, 2, '2026-09-28'), PEITO.id, ON, ids.session('new')).exercises
+    const [supino, remo] = startFrom(planned(PEITO, HISTORY, 2, '2026-09-28'), PEITO.id, ON, ids.session('new'), DEFAULT_PROGRESSION).exercises
     expect(supino).toMatchObject({ sets: Array(3).fill(pending(6, 62.5)), target: { kg: 62.5, reps: 6, rir: 4, light: true }, planned: SUPINO_PLAN })
     expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null)], planned: REMO_PLAN })
   })
 
   it('in the week before a Light Week starts every planned set at the normal target', () => {
-    const [supino] = startFrom(planned(PEITO, HISTORY, 2, '2026-09-28'), PEITO.id, date('2026-10-02'), ids.session('new')).exercises
+    const [supino] = startFrom(planned(PEITO, HISTORY, 2, '2026-09-28'), PEITO.id, date('2026-10-02'), ids.session('new'), DEFAULT_PROGRESSION).exercises
     expect(supino?.sets).toHaveLength(4)
     expect(supino?.target).not.toHaveProperty('light')
   })
 
   it('from a day whose Exercises were never done leaves their sets empty, with no target', () => {
-    expect(startFrom(planned(PEITO, []), PEITO.id, ON, ids.session('new')).exercises).toEqual([
+    expect(startFrom(planned(PEITO, []), PEITO.id, ON, ids.session('new'), DEFAULT_PROGRESSION).exercises).toEqual([
       { exerciseId: SUPINO, sets: Array(4).fill(pending(null, null)), planned: SUPINO_PLAN },
       { exerciseId: REMO, sets: [pending(null, null), pending(null, null)], planned: REMO_PLAN },
     ])
@@ -51,19 +52,19 @@ describe('a new session', () => {
 
   it('from a day with a Cardio gets it pending at the planned minutes, in the same place', () => {
     const day = { ...PEITO, cardio: { minutes: 25, at: 1 } }
-    expect(startFrom(planned(day), day.id, ON, ids.session('c')).cardio).toEqual({ done: false, minutes: 25, at: 1 })
-    expect(startFrom(planned(PEITO), PEITO.id, ON, ids.session('c'))).not.toHaveProperty('cardio')
+    expect(startFrom(planned(day), day.id, ON, ids.session('c'), DEFAULT_PROGRESSION).cardio).toEqual({ done: false, minutes: 25, at: 1 })
+    expect(startFrom(planned(PEITO), PEITO.id, ON, ids.session('c'), DEFAULT_PROGRESSION)).not.toHaveProperty('cardio')
   })
 
   it('from a Workout Day keeps the day name and each Planned Exercise as planned, which the stored check reads back', () => {
-    const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'))
+    const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'), DEFAULT_PROGRESSION)
     expect(started.dayName).toBe('Peito')
     expect(started.exercises.map((e) => e.planned)).toEqual([SUPINO_PLAN, REMO_PLAN])
     expect(sessionsRead(JSON.parse(JSON.stringify(storedSessions([started]))))).toEqual([started])
   })
 
   it('started blank is empty', () => {
-    expect(startFrom(planned(PEITO), null, ON, ids.session('b'))).toEqual({ id: 'b', date: '2026-10-06', workoutDayId: null, exercises: [] })
+    expect(startFrom(planned(PEITO), null, ON, ids.session('b'), DEFAULT_PROGRESSION)).toEqual({ id: 'b', date: '2026-10-06', workoutDayId: null, exercises: [] })
   })
 
   it('on a date before the Cycle Start plans from the start block, light or not, and refuses the first block’s days', () => {
@@ -72,8 +73,8 @@ describe('a new session', () => {
     const start = { ...block('b', 1, [PEITO, empty('b2'), empty('b3')]), lightEvery: 1 }
     const plan = cycle('2026-10-12', [first, start], 'b')
     const state: WorkoutState = { ...emptyWorkouts(), plans: [plan], activePlanId: plan.id, sessions: [...HISTORY] }
-    const [supino] = startFrom(state, PEITO.id, ON, ids.session('new')).exercises
+    const [supino] = startFrom(state, PEITO.id, ON, ids.session('new'), DEFAULT_PROGRESSION).exercises
     expect(supino?.target?.light).toBe(true)
-    expect(newSession(state, ids.day('a1'), ON, ids.session('new')).kind).toBe('refused')
+    expect(newSession(state, ids.day('a1'), ON, ids.session('new'), DEFAULT_PROGRESSION).kind).toBe('refused')
   })
 })

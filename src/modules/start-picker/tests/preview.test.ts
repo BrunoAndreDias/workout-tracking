@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PROGRESSION, NIVEIS } from '../../../domain/progression.ts'
 import { block, cycle, date, done, HISTORY, ids, PEITO, planned, REMO, session, SQUAT, SUPINO } from '../../../domain/workoutFixtures.ts'
 import { emptyWorkouts } from '../../../domain/workouts.ts'
 import type { BlockOf, WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
@@ -14,13 +15,13 @@ function stateOf(day: WorkoutDay, sessions: readonly WorkoutSession[] = HISTORY,
 }
 
 function started(state: WorkoutState, day: WorkoutDay, on = ON) {
-  const result = newSession(state, day.id, on, ids.session('new'))
+  const result = newSession(state, day.id, on, ids.session('new'), DEFAULT_PROGRESSION)
   if (result.kind === 'refused') throw new Error(result.rule)
   return result.session
 }
 
 function previewed(state: WorkoutState, day: WorkoutDay, on = ON) {
-  const preview = startPreview(state, day.id, on)
+  const preview = startPreview(state, day.id, on, DEFAULT_PROGRESSION)
   if (!preview) throw new Error('no preview')
   return preview
 }
@@ -80,7 +81,30 @@ describe('the start preview', () => {
   })
 
   it('has no preview for a day outside the current block or without an active plan', () => {
-    expect(startPreview(stateOf(PEITO), ids.day('elsewhere'), ON)).toBeNull()
-    expect(startPreview({ ...stateOf(PEITO), activePlanId: null }, PEITO.id, ON)).toBeNull()
+    expect(startPreview(stateOf(PEITO), ids.day('elsewhere'), ON, DEFAULT_PROGRESSION)).toBeNull()
+    expect(startPreview({ ...stateOf(PEITO), activePlanId: null }, PEITO.id, ON, DEFAULT_PROGRESSION)).toBeNull()
+  })
+})
+
+describe('the preview and the started session under non-default Settings', () => {
+  const custom = { bands: [...DEFAULT_PROGRESSION.bands, { from: 100, step: 5 }], rir: NIVEIS[2]?.rir ?? DEFAULT_PROGRESSION.rir }
+  const heavy = session('heavy', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(8, 100, 2), done(8, 100, 2), done(8, 100, 2)], target: { kg: 100, reps: 8, rir: 2 } }])
+
+  it('show the same targets, from the same bands and Nível', () => {
+    const state = stateOf(PEITO, [heavy])
+    const result = newSession(state, PEITO.id, ON, ids.session('new'), custom)
+    if (result.kind === 'refused') throw new Error(result.rule)
+    const preview = startPreview(state, PEITO.id, ON, custom)
+    expect(result.session.exercises[0]?.target).toMatchObject({ kg: 105, rir: 1, rirMax: 2 })
+    expect(preview?.changed.map(({ exerciseId, target }) => ({ exerciseId, target }))).toEqual([{ exerciseId: SUPINO, target: result.session.exercises[0]?.target }])
+  })
+
+  it('leave a saved session with the target it was started at', () => {
+    const state = stateOf(PEITO, [heavy])
+    const result = newSession(state, PEITO.id, ON, ids.session('new'), custom)
+    if (result.kind === 'refused') throw new Error(result.rule)
+    expect(state.sessions).toEqual([heavy])
+    const later = newSession({ ...state, sessions: [heavy] }, PEITO.id, ON, ids.session('again'), DEFAULT_PROGRESSION)
+    expect(later.kind === 'started' && later.session.exercises[0]?.target).toMatchObject({ kg: 102.5, rir: 2 })
   })
 })

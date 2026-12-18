@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { STORE_ADDRESS } from '../addresses.ts'
 import { memoryStorage } from '../memoryStorage.ts'
 import { openOn, storedExercises } from './pages.ts'
@@ -117,7 +118,7 @@ describe('a stored document of a Store that has no names to repair', () => {
   })
 
   it('keeps nothing aside for settings as the app writes them', () => {
-    const text = JSON.stringify({ version: SETTINGS_SCHEMA_VERSION, rest: { main: 180, secondary: 120, isolation: 90, abs: 60 }, sound: false, automaticRest: true })
+    const text = JSON.stringify({ version: SETTINGS_SCHEMA_VERSION, rest: { main: 180, secondary: 120, isolation: 90, abs: 60 }, sound: false, automaticRest: true, progression: DEFAULT_PROGRESSION })
     const storage = memoryStorage({ [STORE_ADDRESS.settings]: text })
     const page = openOn(storage)
     const read = page.loadAll().settings

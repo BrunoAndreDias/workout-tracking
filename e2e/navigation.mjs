@@ -55,8 +55,9 @@ assert(await current(tabs.getByRole('button', { name: 'Material' })), 'tapping T
 
 await section('Início').click()
 await page.getByRole('button', { name: 'Treino livre' }).click()
+await page.getByRole('button', { name: 'Voltar', exact: true }).click()
 await tabs.waitFor()
-assert(await current(tabs.getByRole('button', { name: 'Registo' })) && await dateTitle() === longDate.format(new Date()), 'starting a session from Início opens Registo on today')
+assert(await current(tabs.getByRole('button', { name: 'Registo' })) && await dateTitle() === longDate.format(new Date()), 'starting a session from Início opens its focus view, and Voltar lands on Registo on today')
 
 noErrors()
 await browser.close()

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
+import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, leaveFocus, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
 const URL = await appUrl()
 
 const browser = await chromium.launch()
@@ -44,7 +44,10 @@ for (const mobile of [true, false]) {
 
   for (const tab of ['Plano de treino', 'Registo']) {
     await openWorkoutTab(page, tab)
-    if (tab === 'Registo') await page.getByRole('button', { name: 'Começar Upper' }).click()
+    if (tab === 'Registo') {
+      await page.getByRole('button', { name: 'Começar Upper' }).click()
+      await leaveFocus(page)
+    }
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     const fab = await corner(`${tab} scrolled to the end`)
     const last = await page.getByRole('region', { name: 'Dados' }).boundingBox()

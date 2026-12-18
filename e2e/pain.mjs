@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, startDay, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { appUrl, assert, createWorkoutPlan, FIXED_TODAY, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, SHOTS, startDay, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 import { pressRir, rollPain } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -107,6 +107,7 @@ assert(await benchRow.locator('.pain-flag').count() === 0, 'and the plan row dro
 await openWorkoutTab(page, 'Registo')
 
 await goTo(2)
+await openSessionCard(page, 'Upper')
 await bench.locator('.lift-summary').click()
 await rollPain(page, painButton, 'clear')
 await rollPain(page, painButton, 7)

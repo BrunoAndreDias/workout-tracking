@@ -1,8 +1,11 @@
-# Rest bar
+# Rest bar and dock
 
-Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the screen, a region named `Descanso`, counts down from the length of the Exercise's Role (by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00; changed in [Definições](settings.md)). It names the Exercise and has `−15`, `+15`, `Saltar` and a thin progress line. At zero it turns to the accent colour, says `Vai!`, beeps three times when Som is on, and hides itself 4 seconds later. The screen is kept awake while the bar is up. The rules live in the Rest Timer module, `src/modules/rest-timer/`: `restTimer.ts` decides when a Rest starts and what the bar shows, and `restSignals.ts` decides when to beep and to hold the wake lock. The bar is `src/ui/RestBar.tsx`. `src/ui/useRest.ts` holds the running Rest, saves it and wraps the Registo dispatch, and `src/ui/useRestSignals.ts` is the browser side of the beep and the wake lock.
+Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the screen, a region named `Descanso`, counts down from the length of the Exercise's Role (by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00; changed in [Definições](settings.md)). It names the Exercise and has `−15`, `+15`, `Saltar` and a thin progress line. At zero it turns to the accent colour, says `Vai!`, beeps three times when Som is on, and hides itself 4 seconds later. The screen is kept awake while the bar is up. The rules live in the Rest Timer module, `src/modules/rest-timer/`: `restTimer.ts` decides when a Rest starts and what the bar shows, and `restSignals.ts` decides when to beep and to hold the wake lock. The bar is `src/ui/RestBar.tsx`. Below 900 px, inside a session's focus view, the same Rest shows in the dock instead (`src/ui/SessionDock.tsx`): the floating bar is not rendered there. From 900 px, and on `Registo`'s card list below it, the bar is as described. `src/ui/useRest.ts` holds the running Rest, saves it and wraps the Registo dispatch, and `src/ui/useRestSignals.ts` is the browser side of the beep and the wake lock.
 
 ## Sub-features
+
+- `rest-dock` below 900 px, in the focus view, the dock (`.focus-dock`, a `region` named `Descanso`, class `rest-dock`) shows the label `Descanso`, the countdown in large tabular figures (`.rest-time`, 44 px), `Menos 15 segundos` (`−15`), `Mais 15 segundos` (`+15`), `Saltar` (all 48 px high), the progress line, and `.rest-next`: `A seguir: <exercise> · série <n> · 50 kg × 6` (`· 6 reps` for bodyweight, `· faltam as repetições` with no reps). At zero it reads `Vai!` with `rest-ended`, `Saltar` only. `rest-start`, `rest-nudge`, `rest-end`, `rest-reload` and the rest of this list hold for the dock too: only its look and the name line differ (there is no `.rest-name`).
+- `dock-next` with no Rest, the dock is the next set's button `Série <n> feita` over `<exercise> · 50 kg × 6`. Tapping it does what the tick in the row does, starts the Rest, and the dock turns into the countdown. `Saltar`, the end of the Rest, or `Descanso automático` off (no countdown at all) bring the next set's button back. With every set done it is `Terminar treino`. See [workouts](./workouts.md), `workout-dock`.
 
 - `rest-start` ticking a set starts a Rest for that set; ticking another set while one runs starts a new one.
 - `rest-cancel` un-ticking the set that started the Rest hides the bar; un-ticking any other set leaves it running.
@@ -20,6 +23,7 @@ Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the 
 ## How to get to it (user POV)
 
 - `Registo` → a session's set tick `Série <n> de <exercise> feita`. The bar shows only on the `Registo` tab; switching tabs or going to `Início` keeps the Rest running.
+- Below 900 px, in the focus view, the tick of a row or the dock's button `Série <n> feita` (name matches `/^Série \d+ feita/`) starts a Rest shown in the dock. Going back to `Registo` shows the floating bar for the same Rest.
 
 ## Driving it with session.mjs
 
@@ -28,7 +32,7 @@ Preconditions:
 - Install Playwright's clock before the first load: `openApp` fixes the date, so call `app.page.clock.install({ time })` and then `app.page.clock.pauseAt(...)` once the session is set up. Every assertion on the time needs `page.clock.runFor(20)` first, so a frame is drawn.
 - A Workout Plan through `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `Começar Upper` in `Registo`. Flat Barbell Bench Press is Principal on Upper, though its starting Role is Secundário, so 3:00 proves the plan's Role was used. To see the kept Role win, change Bench's Role on Upper in `Plano de treino` after `Começar Upper`: the next tick still rests 3:00.
 
-- **Start.** Fill `Repetições da série 1 de Flat Barbell Bench Press`, click `Série 1 de Flat Barbell Bench Press feita`. `page.getByRole('region', { name: 'Descanso' }).locator('.rest-time')` reads `3:00`, and `.rest-name` reads `Descanso · Flat Barbell Bench Press` (the `Descanso · ` part is screen-reader only).
+- **Start.** Fill `Repetições da série 1 de Flat Barbell Bench Press`, click `Série 1 de Flat Barbell Bench Press feita`. `page.getByRole('region', { name: 'Descanso' }).locator('.rest-time')` reads `3:00`. The bar's `.rest-name` reads `Descanso · Flat Barbell Bench Press` (the `Descanso · ` part is screen-reader only). The dock has `.rest-next` instead, `A seguir: Flat Barbell Bench Press · série 2 · 8 reps`, and the label `.rest-dock-label`.
 - **Count.** `page.clock.runFor(15_000)`: `2:45`.
 - **Nudge.** Click `Mais 15 segundos`: `3:00`. Click `Menos 15 segundos`: `2:45`.
 - **Skip.** Click `Saltar`: `.rest-time` is gone.
@@ -41,12 +45,13 @@ Preconditions:
 - **Reload.** Mid-Rest, `reloadApp(page)`: the bar shows the same time left. A tap on the bar readies the audio. For a Rest that ended while the page was gone, `page.goto('about:blank')`, `page.clock.runFor(182_000)`, then `page.goto(APP_URL)`: `Vai!` and no tone; with `runFor(190_000)` no bar.
 - **Descanso automático off.** In `Definições`, switch `Descanso automático` off, close, tick a set: no `.rest-time`, and `workout-tracking:rest` holds `rest: null`. `e2e/automatic-rest.mjs` drives it.
 - **Som off.** In `Definições`, the switch `Som` off: the next Rest ends at `Vai!` with no tone.
+- **Phone.** `e2e/rest-timer.mjs`, `e2e/automatic-rest.mjs` and `e2e/mobile.mjs` run at 390 px, so the ticks and the Rest are in the focus view: `Definições`, the tabs, `Início` and the date stepper need `leaveFocus(page)` first, and `openSessionCard(page, 'Upper')` brings the session back. `e2e/focus-view.mjs` drives the dock's button, the countdown and `A seguir`.
 - **Proof.** `app.shot('rest-counting')` and `app.shot('rest-ended')`. `e2e/rest-timer.mjs` drives all of the above.
 
 ## Gotchas
 
 - With an installed clock that is paused, nothing redraws until `runFor`; the bar reads the time from `Date.now()` on each animation frame.
-- Without the feedback button (`WORKOUT_TEST=1`), the bar leaves an empty gap on its right where that button sits in `npm run show`.
+- Without the feedback button (`WORKOUT_TEST=1`), the bar leaves an empty gap on its right where that button sits in `npm run show`. The focus view has no feedback button and the dock is edge to edge.
 - The init script that stubs the audio and the wake lock runs again on each load, so its counts start at zero after a reload.
 
 ## iPhone hand checks

@@ -7,6 +7,7 @@ import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/
 import { assertTestServer } from '../scripts/testServerIdentity.mjs'
 import { watchDialogs } from './_dialogs.mjs'
 import { e2eEnv } from './_env.mjs'
+import { leaveFocus } from './_focus.mjs'
 
 export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
 export { EXERCISES_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
@@ -15,6 +16,7 @@ export { SETTINGS_SCHEMA_VERSION } from '../src/modules/settings/settings.ts'
 export { REST_RECORD_VERSION } from '../src/modules/rest-timer/restRecord.ts'
 export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
+export { leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession } from './_focus.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
@@ -242,6 +244,7 @@ export async function createWorkoutPlan(page, { name, days }) {
 }
 
 export async function openWorkoutTab(page, name) {
+  await leaveFocus(page)
   const sections = page.getByRole('navigation', { name: 'Secções' })
   const sidebar = page.viewportSize().width >= 900
   const workout = sections.getByRole('button', { name: 'Treino', exact: true })

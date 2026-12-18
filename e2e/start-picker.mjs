@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { appUrl, assert, blockStorage, createWorkoutPlan, dayPick, dayPicks, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, readOnlyLine, readServerStore, readStored, reloadApp, seedStored, SHOTS, startDay, toIsoDate, daysAgo } from './_driver.mjs'
+import { appUrl, assert, blockStorage, createWorkoutPlan, dayPick, dayPicks, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, readOnlyLine, readServerStore, readStored, reloadApp, seedStored, SHOTS, startDay, toIsoDate, daysAgo } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
@@ -43,6 +43,7 @@ await page.getByRole('button', { name: 'Mudar para modo claro' }).click()
 await back(3)
 assert((await dayPicks(page)).join('|') === 'Upper ainda não|Lower há 2 dias|Full body ainda não', `on a past date the days count from that date, ignoring later sessions (got ${(await dayPicks(page)).join('|')})`)
 await startButton.click()
+await leaveFocus(page)
 const pastDate = toIsoDate(daysAgo(3))
 assert((await readStored(page)).workoutSessions.sessions.some((s) => s.date === pastDate && s.workoutDayId === upper.id), 'and starts the session on that date')
 const other = page.getByRole('button', { name: 'Outro treino neste dia' })
@@ -53,6 +54,7 @@ await startDay(page, 'Lower')
 assert((await readStored(page)).workoutSessions.sessions.filter((s) => s.date === pastDate).length === 2, 'and starts a second session that day')
 await reloadApp(page)
 assert((await readStored(page)).workoutSessions.sessions.filter((s) => s.date === pastDate).length === 2, 'both sessions survive a reload')
+await leaveFocus(page)
 
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
@@ -73,6 +75,7 @@ await other.click()
 await picker.waitFor()
 await page.getByRole('navigation', { name: 'Secções' }).getByRole('button', { name: 'Início', exact: true }).click()
 await page.getByRole('region', { name: 'Hoje' }).getByRole('button', { name: /^Começar / }).click()
+await leaveFocus(page)
 await page.getByRole('navigation', { name: 'Treino' }).waitFor()
 assert(await other.count() === 1 && await picker.count() === 0,'a start from Início closes the picker Outro treino neste dia left open in Registo')
 noErrors()

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, loadApp, longDate, noHorizontalScroll, openPage, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
+import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, leaveFocus, loadApp, longDate, noHorizontalScroll, openFinish, openPage, openSessionCard, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
 const URL = await appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
 const DAY = '#treino/2026-05-01'
@@ -29,17 +29,23 @@ await blockStorage(page)
 await loadApp(page, URL + DAY)
 await readOnlyLine(page).waitFor()
 const upper = page.getByRole('region', { name: 'Upper', exact: true })
-assert(await upper.getByRole('group', { name: 'Supino' }).count() === 1, 'a browser that blocks its storage shows the server’s sessions')
+assert(await upper.getByRole('button', { name: 'Continuar o treino' }).count() + await upper.getByRole('button', { name: 'Abrir' }).count() === 1, 'a browser that blocks its storage shows the server’s sessions')
 assert(await page.getByRole('button', { name: 'Importar dados' }).count() === 0, 'and offers no import')
 await page.screenshot({ path: `${SHOTS}/storage-blocked-390.png` })
 assert(await noHorizontalScroll(page, []), 'the read-only line fits a 390 px phone')
 
-assert(await upper.getByRole('button', { name: 'Eliminar treino' }).isDisabled(), 'a read-only page disables deleting a session')
+await openSessionCard(page, 'Upper')
+assert(await upper.getByRole('group', { name: 'Supino' }).count() === 1, 'and opens one of them in the focus view')
+await page.getByRole('button', { name: 'Mais', exact: true }).click()
+assert(await page.getByRole('menuitem', { name: 'Eliminar treino' }).isDisabled(), 'a read-only page disables deleting a session')
+await page.keyboard.press('Escape')
 await upper.getByRole('button', { name: /^Supino/ }).click()
 assert(await upper.getByRole('textbox', { name: 'Kg da série 1 de Supino' }).isDisabled(), 'and typing a weight')
 assert(await upper.getByRole('button', { name: 'RIR de Supino' }).isDisabled() && await upper.getByRole('button', { name: 'RIR da série 1 de Supino' }).isDisabled(), 'and both RIR buttons')
-const note = upper.getByRole('textbox', { name: 'Notas do treino' })
+await openFinish(page)
+const note = page.getByRole('textbox', { name: 'Notas do treino' })
 assert(await note.isDisabled(), 'and writing a note')
+await leaveFocus(page)
 assert(await page.getByRole('button', { name: 'Dia anterior' }).isEnabled() && await page.locator('.theme-toggle').isEnabled(), 'but leaves the day and the theme free to change')
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
 await page.getByRole('button', { name: 'Dia anterior' }).click()

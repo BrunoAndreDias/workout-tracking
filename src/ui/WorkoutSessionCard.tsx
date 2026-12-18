@@ -6,7 +6,7 @@ import type { WorkoutSessionId } from '../domain/types.ts'
 import { isPainful, knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { describeSession, foldOf, foldsAfter, NO_FOLDS } from '../modules/workout-session/sessionCard.ts'
-import type { CardFolds, ExerciseFold, ExerciseRow, FoldEvent } from '../modules/workout-session/sessionCard.ts'
+import type { CardFolds, CardRow, ExerciseFold, ExerciseRow, FoldEvent, SessionCard } from '../modules/workout-session/sessionCard.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
@@ -35,9 +35,7 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const [picking, setPicking] = useState(false)
   const [folds, setFolds] = useState<CardFolds>(NO_FOLDS)
-  const nameOf = knownNames(exercises)
-  const { rows, tally } = describeSession(session, plans, light, nameOf)
-  const { done, total, cardioMinutes, muscles } = tally
+  const { rows, tally } = describeSession(session, plans, light, knownNames(exercises))
   const sessionId = session.id
   return (
     <section id={`session-${sessionId}`} className="card session" aria-label={title}>
@@ -46,58 +44,107 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
         <DeleteSessionButton sessionId={sessionId} title={title} />
       </header>
 
-      {rows.map((row) =>
-        row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} fold={foldOf(folds, row.exercise)} onFold={(event) => setFolds((current) => foldsAfter(current, event))} />,
-      )}
+      <SessionLifts sessionId={sessionId} rows={rows} folds={folds} onFold={(event) => setFolds((current) => foldsAfter(current, event))} />
 
       <div className="session-foot">
-        {(total > 0 || cardioMinutes > 0) && (
+        {(tally.total > 0 || tally.cardioMinutes > 0) && (
           <div className="session-tally">
-            {total > 0 && (
-              <p className="sets-done" aria-live="polite">
-                {formatSetsDone(done, total)}
-              </p>
-            )}
-            {cardioMinutes > 0 && <p className="sets-done session-cardio">Cardio feito: {cardioMinutes} min</p>}
-            {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_GROUP_LABEL[m.muscle]} ${decimalText(m.sets)}`).join(' · ')}</p>}
+            {tally.total > 0 && <SetsTally done={tally.done} total={tally.total} />}
+            <CardioAndMuscles cardioMinutes={tally.cardioMinutes} muscles={tally.muscles} />
           </div>
         )}
-        <AddChoice
-          choices={[
-            { label: EXERCISE, onPick: () => setPicking(true) },
-            ...(session.cardio ? [] : [{ label: CARDIO, onPick: () => dispatch({ type: 'addSessionCardio', sessionId }) }]),
-          ]}
-        />
-        {picking && (
-          <ExercisePicker
-            eyebrow={title}
-            current={null}
-            order="sameMovement"
-            exercises={exercises}
-            taken={session.exercises.map((e) => nameOf(e.exerciseId))}
-            onPick={(name) => dispatch({ type: 'addSessionExercise', sessionId, name, newExerciseId: newId(isExerciseId) })}
-            onClose={() => setPicking(false)}
-          />
-        )}
+        <SessionAdd session={session} title={title} picking={picking} onPicking={setPicking} />
         <div className="rating-row" role="group" aria-label={END_FEEL}>
           <span className="rating-label">{END_FEEL}</span>
           <RatingScale label={END_FEEL} value={session.feel} onPick={(feel) => dispatch({ type: 'setSessionFeel', sessionId, feel })} />
         </div>
-        {session.after && (
-          <div className="after" role="group" aria-label="Depois do treino">
-            <span className="rating-label">Depois do treino</span>
-            <AfterEffects session={session} effects={session.after} nameOf={nameOf} />
-          </div>
-        )}
-        <TimedNoteField
-          id={null}
-          note={session.note}
-          label="Notas do treino"
-          placeholder="Como correu o treino, ajustes"
-          onEdit={(text, now) => dispatch({ type: 'setSessionNote', sessionId, text, now })}
-        />
+        <SessionAfterAndNote session={session} />
       </div>
     </section>
+  )
+}
+
+interface LiftsProps {
+  sessionId: WorkoutSessionId
+  rows: readonly CardRow[]
+  folds: CardFolds
+  onFold: (event: FoldEvent) => void
+}
+
+export function SessionLifts({ sessionId, rows, folds, onFold }: LiftsProps) {
+  return rows.map((row) => (row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} fold={foldOf(folds, row.exercise)} onFold={onFold} />))
+}
+
+export function SetsTally({ done, total }: { done: number; total: number }) {
+  return (
+    <p className="sets-done" aria-live="polite">
+      {formatSetsDone(done, total)}
+    </p>
+  )
+}
+
+export function CardioAndMuscles({ cardioMinutes, muscles }: Pick<SessionCard['tally'], 'cardioMinutes' | 'muscles'>) {
+  return (
+    <>
+      {cardioMinutes > 0 && <p className="sets-done session-cardio">Cardio feito: {cardioMinutes} min</p>}
+      {muscles.length > 0 && <p className="muted session-muscles">Músculos: {muscles.map((m) => `${MUSCLE_GROUP_LABEL[m.muscle]} ${decimalText(m.sets)}`).join(' · ')}</p>}
+    </>
+  )
+}
+
+interface AddProps {
+  session: WorkoutSession
+  title: string
+  picking: boolean
+  onPicking: (picking: boolean) => void
+}
+
+export function SessionAdd({ session, title, picking, onPicking }: AddProps) {
+  const { state: { exercises }, dispatch } = useWorkouts()
+  const nameOf = knownNames(exercises)
+  const sessionId = session.id
+  return (
+    <>
+      <AddChoice
+        choices={[
+          { label: EXERCISE, onPick: () => onPicking(true) },
+          ...(session.cardio ? [] : [{ label: CARDIO, onPick: () => dispatch({ type: 'addSessionCardio', sessionId }) }]),
+        ]}
+      />
+      {picking && (
+        <ExercisePicker
+          eyebrow={title}
+          current={null}
+          order="sameMovement"
+          exercises={exercises}
+          taken={session.exercises.map((e) => nameOf(e.exerciseId))}
+          onPick={(name) => dispatch({ type: 'addSessionExercise', sessionId, name, newExerciseId: newId(isExerciseId) })}
+          onClose={() => onPicking(false)}
+        />
+      )}
+    </>
+  )
+}
+
+export function SessionAfterAndNote({ session }: { session: WorkoutSession }) {
+  const { state: { exercises }, dispatch } = useWorkouts()
+  const sessionId = session.id
+  return (
+    <>
+      {session.after && (
+        <div className="after" role="group" aria-label="Depois do treino">
+          <span className="rating-label">Depois do treino</span>
+          <AfterEffects session={session} effects={session.after} nameOf={knownNames(exercises)} />
+        </div>
+      )}
+      <TimedNoteField
+        id={null}
+        note={session.note}
+        label="Notas do treino"
+        placeholder="Como correu o treino, ajustes"
+        onEdit={(text, now) => dispatch({ type: 'setSessionNote', sessionId, text, now })}
+      />
+    </>
   )
 }
 

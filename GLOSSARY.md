@@ -117,7 +117,12 @@ A session can also hold one Cardio, a row among its Exercises: starting from a d
 It counts only when done at 1 minute or more, and then only for the calendar.
 A session also has free-text notes: one Timed Note about the workout as a whole, and an Exercise Note for each of its Exercises.
 The session names the Muscle Groups its done sets trained, with their sets.
-At its end the user may rate how it felt ("No fim do treino") on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects.
+At its end the user may rate how it felt on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects. The card from 900 px asks it as "No fim do treino". On a phone it is "Como correu?" on the finish screen.
+Below 900 px a session opens in the **focus view**: a slim top bar (Voltar, the title, the sets done of the total, `Mais`), the session, and a dock at the bottom holding the next set's button, the Rest, or `Terminar treino` once every set is done.
+Registo shows one summary card for each session instead, and the view has its own hash, `#treino/<date>/<session id>`.
+The finish screen shows the sets done, the Exercises and how many went up, with the rating, the After-effects and the note.
+Nothing is stored for finishing: it is a screen, not a state.
+An Exercise **went up** when its best done set beats the best done set of the last earlier session that holds it: more kg, or more reps at the same kg. One with no earlier session did not go up. The next set of the dock is the first pending set of the Exercise last ticked, else the first pending set of the session.
 A date may hold more than one session.
 One module, Workout Session, holds the rules for logging a session and what its card shows, and one check refuses both a session change and a stored session that breaks them.
 Treino → Registo shows one date at a time; tapping it opens a calendar of its month, which browses any month, marks each date holding a session with a done set or a counted Cardio with its Workout Day, or "Cardio" when the Cardio is all it counts, and how it felt at the end, and opens today or an earlier date, never a later one.

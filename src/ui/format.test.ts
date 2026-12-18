@@ -5,7 +5,7 @@ import { B, date, P, session, trained, at, TODAY } from '../domain/workoutFixtur
 import { CASA, material } from '../modules/equipment/testing.ts'
 import { NO_PLANS, plansAfter } from '../modules/workout-plan/plansAfter.ts'
 import { addDays, fromIsoDate } from '../domain/dates.ts'
-import { describeBackup, formatAfterDay, sessionTitle, formatDaysAgo, formatEndFeel, formatLongDate, formatMonthName, formatMonthYear, formatNoteTimes, formatSetsDone, formatWeekdayDay } from './format.ts'
+import { describeBackup, formatAfterDay, sessionTitle, formatDaysAgo, formatEndFeel, formatLongDate, formatMonthName, formatMonthYear, formatNoteTimes, formatSetsDone, formatSetsRun, formatWeekdayDay } from './format.ts'
 import { freshSettings } from '../modules/settings/settings.ts'
 
 describe('pt-PT formatting', () => {
@@ -35,6 +35,15 @@ describe('pt-PT formatting', () => {
     expect(formatSetsDone(1, 1)).toBe('1/1 série feita')
     expect(formatSetsDone(0, 1)).toBe('0/1 série feita')
     expect(formatSetsDone(3, 5)).toBe('3/5 séries feitas')
+  })
+
+  it('writes the sets of a finished exercise, the load only where it changes', () => {
+    const set = (kg: number | null, reps: number) => ({ kg, reps })
+    expect(formatSetsRun([set(35, 7), set(35, 7), set(35, 7)])).toBe('35 kg × 7 · 7 · 7')
+    expect(formatSetsRun([set(35, 7), set(35, 7), set(37.5, 6)])).toBe('35 kg × 7 · 7 · 37,5 kg × 6')
+    expect(formatSetsRun([set(null, 12), set(null, 10)])).toBe('12 · 10')
+    expect(formatSetsRun([set(null, 12), set(20, 8), set(null, 10)])).toBe('12 · 20 kg × 8 · 10')
+    expect(formatSetsRun([])).toBe('')
   })
 
   it('writes how a session felt at the end, or nothing without a feel', () => {

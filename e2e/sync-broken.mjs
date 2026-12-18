@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import { addGym, appUrl, assert, blockStorage, clickAndReload, failStoreRequests, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readOnlyLine, serverGyms, SHOTS, synced } from './_driver.mjs'
+import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const BROKEN = 'O servidor respondeu com um erro. As alterações ficam neste navegador, e o Treino tenta outra vez a cada minuto.'
 const SYNC_ERROR = /^Sync: the server answered with an error 500/
@@ -33,8 +34,10 @@ const noData = blocked.page.getByRole('alert').filter({ hasText: 'Só leitura: e
 await noData.waitFor()
 await blocked.page.screenshot({ path: `${SHOTS}/sync-broken-read-only-390.png` })
 assert(await blocked.page.getByText('o servidor não respondeu').count() === 0, 'a blocked browser whose server answers 500 does not say the server is down')
+await openSettings(blocked.page)
 await blocked.page.getByRole('button', { name: 'Exportar dados' }).click()
 await blocked.page.getByRole('alert').filter({ hasText: 'O servidor respondeu com um erro: não há dados para exportar.' }).waitFor()
+await closeSettings(blocked.page)
 await startFailing.restore()
 await clickAndReload(blocked.page, noData.getByRole('button', { name: 'Recarregar' }))
 await readOnlyLine(blocked.page).waitFor()

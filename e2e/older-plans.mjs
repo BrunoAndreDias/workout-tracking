@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, exactly, loadApp, mondayWeeksAgo, openPage, openWorkoutTab, planTabs, readServerStore, readStored, seedStored, synced, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { appUrl, assert, closePlanned, exactly, loadApp, mondayWeeksAgo, openPage, openPlanned, openWorkoutTab, planTabs, readServerStore, readStored, seedStored, synced, workoutDay, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page: fresh, noErrors: freshNoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -61,7 +61,12 @@ await seedStored(v8Page, URL, { exercises: { version: EXERCISES_SCHEMA_VERSION, 
 await loadApp(v8Page, URL + '#treino')
 await openWorkoutTab(v8Page, 'Plano de treino')
 const v8Weeks = []
-for (const name of v8Names) v8Weeks.push(await v8Page.getByLabel(`Semanas de ${name}`).inputValue())
+const v8Upper = await workoutDay(v8Page, 'Upper')
+for (const name of v8Names) {
+  const panel = await openPlanned(v8Upper, name)
+  v8Weeks.push(await panel.getByLabel(`Semanas de ${name}`).inputValue())
+  await closePlanned(panel)
+}
 assert(v8Weeks.join('|') === '12|5|', `a version 8 run of 8 weeks opens at 12, and other lengths and no limit stay (got ${v8Weeks.join('|')})`)
 await synced(v8Page)
 const v8Weeks9 = (plans) => JSON.stringify(plans.plans[0].blocks[0].runs.map((r) => r.weeks))

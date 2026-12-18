@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, allowWrites, appUrl, assert, createWorkoutPlan, openFresh, openPage, openWorkoutTab, refuseWrites, SHOTS, storageFullLine } from './_driver.mjs'
+import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
@@ -11,9 +12,10 @@ await createWorkoutPlan(page, { name: 'Força', days: 3 })
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Ginásio', [])
 
+await openSettings(page)
 const data = page.getByRole('region', { name: 'Dados' })
 await data.getByLabel('Ficheiro de dados').setInputFiles('e2e/fixtures/treino-backup.json')
-const panel = page.getByRole('dialog')
+const panel = page.getByRole('dialog', { name: 'Cópia de segurança' })
 await panel.locator('.backup-summary').waitFor()
 await refuseWrites(page, { keys: [STORE_ADDRESS.equipment], times: 1, thenKeys: [STORE_ADDRESS.workoutPlans], prefixes: [] })
 await panel.getByRole('button', { name: 'Juntar aos meus dados' }).click()
@@ -22,7 +24,8 @@ await data.getByRole('alert').filter({ hasText: restoreFailed }).waitFor()
 assert(await storageFullLine(page).count() === 1, 'an apply whose restore the storage refuses shows the restore message and the storage-full line')
 await allowWrites(page)
 
-await page.keyboard.press('Escape')
+await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Casa de férias', [])
 await page.waitForFunction((key) => localStorage.getItem(key)?.includes('Casa de férias'), STORE_ADDRESS.equipment)

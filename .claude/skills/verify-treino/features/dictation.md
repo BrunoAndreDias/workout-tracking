@@ -15,7 +15,7 @@ Every note field has a mic button in the textarea's top-right corner: an Exercis
 ## How to get to it (user POV)
 
 - `Treino` view, `Registo`, on a started session (`Começar <day>`, a day button or `Treino livre`): `Notas do treino` (from 900 px at the foot of the session card; below 900 px the focus view holds it on the finish screen, opened with `openFinish(page)` from `e2e/_driver.mjs`), and `Nota de <exercise>` after `Nota` in the Exercise's group.
-- `Treino` view, `Como está o corpo?` (open a row first; on a date one to three days after a session): `Como está o corpo`, and `Nota de <exercise>` after `Nota`.
+- `Início`, `Como está o corpo?` (open a row first; today, one to three days after a session): `Como está o corpo`, and `Nota de <exercise>` after `Nota`.
 
 ## Driving it with session.mjs
 
@@ -26,8 +26,8 @@ Preconditions: `openApp({ feature, mic: true })` gives a fake microphone and the
 - **Leave mid-dictation.** `e2e/dictation-unmount.mjs`: record for 0.5 s (long enough to hold speech, so the dropped recording still decodes), switch to `Material` and back; then record for 0.5 s again, stop, wait for `A transcrever…`, switch away while the fake transcription is held, and come back to the note unchanged; then hold `getUserMedia`, click `Ditar nota`, switch away, release it, and every microphone track has ended.
 - **Too short.** `e2e/dictation-short.mjs`: fill `Notas do treino` with `Bom treino.`, tap the mic with `tapMic(field)` from `e2e/_driver.mjs` (it clicks `Parar ditado` from inside the page the moment it appears; a Playwright click is usually under 0.3 s too, but not reliably): no `alert`, `.dictate-status` is empty, the note stays `Bom treino.` and the fake transcription is never asked for (`mic.asked()`). The script does the same for a 0.5 s recording whose `MediaRecorder` delivers an empty Blob and one whose `decodeAudioData` returns under 0.3 s of audio, then shows a 0.5 s recording is transcribed. `e2e/dictation-failed.mjs` taps the mic while the model fails to load: no message.
 - **Mic on the other notes.** An opened Exercise note has one too (`e2e/workout.mjs`).
-- **After-effect notes.** No e2e script drives these. Click `Dia anterior`, `Treino livre`, add an Exercise (`Planks`), fill `Repetições da série 1 de Planks` and tick it. The check stays disabled until the set has reps. Then click `Dia seguinte`. Open the row in `Como está o corpo?`: it shows `Como está o corpo` with its own `Ditar nota`. `app.say('joelho dorido')`, dictate for 0.5 s, and the textarea holds exactly `joelho dorido`, also after a reload. Open `Nota de Planks` there: its textarea has a `Ditar nota` too.
-- **Proof.** Screenshots at 390 px and 1280 px, light and dark (switch the theme with the toggle in the top bar, not `emulateMedia`).
+- **After-effect notes.** No e2e script drives these. Click `Dia anterior`, `Treino livre`, add an Exercise (`Planks`), fill `Repetições da série 1 de Planks` and tick it. The check stays disabled until the set has reps. Then go to `Início`. Open the row in `Como está o corpo?`: it shows `Como está o corpo` with its own `Ditar nota`. `app.say('joelho dorido')`, dictate for 0.5 s, and the textarea holds exactly `joelho dorido`, also after a reload. Open `Nota de Planks` there: its textarea has a `Ditar nota` too.
+- **Proof.** Screenshots at 390 px and 1280 px, light and dark (switch the theme with `setTheme(page, 'Escuro')` from `e2e/_settings.mjs`, which uses `Aparência` in Definições, not `emulateMedia`).
 
 ## Gotchas
 

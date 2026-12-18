@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, createWorkoutPlan, exactly, noHorizontalScroll, openFresh, openPage, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
+import { appUrl, assert, createWorkoutPlan, exactly, noHorizontalScroll, openFresh, openPage, editPlanned, openWorkoutTab, removePlanned, SHOTS, workoutDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -27,10 +27,10 @@ await upper.screenshot({ path: `${SHOTS}/workout-day-muscles-mobile.png` })
 await page.setViewportSize({ width: 1280, height: 900 })
 const weekSets = (name) => rowOf(name).locator('.volume-sets').textContent()
 assert(await weekSets('Peito') === '9 séries', 'Músculos por semana gives Peito 9 sets a week')
-await upper.getByLabel('Séries de Flat Barbell Bench Press').fill('5')
+await editPlanned(upper, 'Flat Barbell Bench Press', (panel) => panel.getByLabel('Séries de Flat Barbell Bench Press').fill('5'))
 assert(await weekSets('Peito') === '11 séries', 'raising the bench press to 5 sets makes Peito 11 sets a week')
 assert(await daySets() === 'Peito 6,5 séries | Costas 7,5 séries | Ombro (frente) 5,5 séries | Ombro (lado) 4,5 séries | Ombro (trás) 3 séries | Bíceps 6 séries | Tríceps 7 séries | Antebraços 4,5 séries | Abdominais 4,5 séries', 'and Peito 6,5 sets on Upper, with half a set more for the front delt and triceps per bench set')
-await upper.getByLabel('Séries de Flat Barbell Bench Press').fill('3')
+await editPlanned(upper, 'Flat Barbell Bench Press', (panel) => panel.getByLabel('Séries de Flat Barbell Bench Press').fill('3'))
 assert(await weekSets('Peito') === '9 séries', 'and back to 3 sets, 9')
 
 assert(await text(ranked, '.muscle-name') === 'Costas|Antebraços|Quadríceps|Bíceps|Tríceps|Glúteos|Peito|Ombro (frente)|Posteriores|Abdominais|Gémeos|Ombro (lado)|Ombro (trás)', 'the trained groups rank by weekly sets, equal ones in the picker’s order, each delt head on its own')
@@ -60,7 +60,7 @@ await front.locator('[data-group="delt-side"]').first().click()
 await weekly.screenshot({ path: `${SHOTS}/muscle-volume.png` })
 
 for (const [name, day] of [['Standing Overhead Barbell Press', 'Upper'], ['Standing Overhead Barbell Press', 'Full body'], ['Dumbbell Lateral Raises', 'Upper']]) {
-  await (await workoutDay(page, day)).getByRole('button', { name: `Remover ${name} de ${day}`, exact: true }).click()
+  await removePlanned(await workoutDay(page, day), name)
 }
 assert(await text(gaps, '.volume-row') === 'Ombro (lado)sem séries', 'with the overhead press and lateral raises gone, the side delt is listed apart, with no sets')
 assert(await front.locator('[data-group="delt-side"][data-untrained]').count() > 0, 'and the body outlines it')

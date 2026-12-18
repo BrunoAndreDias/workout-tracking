@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import { readDiskStores } from '../server/diskStores.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced, testDb, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const DB = testDb()
 
@@ -75,17 +76,19 @@ const oldExercises = `{"version":${EXERCISES_SCHEMA_VERSION},"exercises":[{"id":
 await old.page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.exercises, oldExercises])
 await old.open()
 await openWorkoutTab(old.page, 'Registo')
-assert(await earlierSessions(old.page).count() === 1, 'a browser holding a version 1 sessions doc opens it')
+assert(await earlierSessions(old.page) === 1, 'a browser holding a version 1 sessions doc opens it')
 await synced(old.page)
 const uploaded = JSON.parse(row('workoutSessions').doc)
 assert(uploaded.version === WORKOUT_SESSIONS_SCHEMA_VERSION && uploaded.sessions[0].id === 'ws-old', 'the browser’s sessions reach an empty server, saved at the current version')
 assert(row('exercises')?.doc === oldExercises, 'a store from before the server that the app never saves reaches an empty server as it was')
 
+await openSettings(old.page)
 const { download } = await exportBackupFile(old.page, old.page)
 const file = `${SHOTS}/disk-store-backup.json`
 await download.saveAs(file)
 const restorer = await device({ mobile: false, expectErrors: [] })
 await openFresh(restorer.page, URL + '#treino')
+await openSettings(restorer.page)
 await restorer.page.getByLabel('Ficheiro de dados').setInputFiles(file)
 confirmNext(restorer.page, 'Substituir tudo?\n\nVais perder o que tens agora: 0 planos de treino, 0 treinos, 0 locais de treino.\nFicas com o que está no ficheiro: 0 planos de treino, 1 treino, 0 locais de treino.', { accept: true })
 await clickAndReload(restorer.page, restorer.page.getByRole('button', { name: 'Substituir tudo' }))
@@ -93,7 +96,7 @@ await synced(restorer.page)
 const afterImport = await device({ mobile: false, expectErrors: [] })
 await afterImport.open()
 await openWorkoutTab(afterImport.page, 'Registo')
-assert(await earlierSessions(afterImport.page).count() === 1, 'a backup replaced in one browser reaches the server: a fresh browser opens with its sessions')
+assert(await earlierSessions(afterImport.page) === 1, 'a backup replaced in one browser reaches the server: a fresh browser opens with its sessions')
 
 for (const d of devices) d.noErrors()
 await browser.close()

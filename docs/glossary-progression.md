@@ -39,8 +39,8 @@ Pain above 5 in the latest session holds the load: see Dor.
 
 **Start picker** (Começar um treino):
 The one component, on Início's Hoje card and Treino → Registo on a date with no session or through "Outro treino neste dia", that starts a Workout Session.
-Every day of the current block is an equal button saying when its place was last trained (`hoje`, `ontem`, `há N dias`, `ainda não`), the selected day is Block State's, and under them come a preview of that day, `Começar <day>` and `Treino livre`.
-The preview shows each Planned Exercise's sets and its Suggested Target, worked out by the same function the started session uses, Light Weeks included, and the change since the last done set.
+It leads with the selected day, Block State's: its name, when its place was last trained (`hoje`, `ontem`, `há N dias`, `ainda não`), its Exercises and sets, and `Começar <day>`. Under "Outro dia" the block's other days are chips that move a day into the card without starting it, beside `Treino livre`.
+The preview lists up to three Planned Exercises whose Suggested Target, worked out by the same function the started session uses, Light Weeks included, differs from the last done set, each with its kg or load and the change, and counts the rest, "iguais à última vez" when every one of them is the same.
 _Avoid_: Next day, rotation
 
 **Dor** (pain score):

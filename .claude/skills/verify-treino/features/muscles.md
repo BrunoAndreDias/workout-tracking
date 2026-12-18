@@ -18,7 +18,7 @@ Preconditions:
 
 - **Day aside.** On a 3-day plan, select `Upper`: `Músculos de Upper` lists Peito 4,5, Costas 7,5, Ombro (frente) 4,5, Ombro (lado) 4,5, Ombro (trás) 3, Bíceps 6, Tríceps 6, Antebraços 4,5, Abdominais 4,5.
 - **Week.** The 3-day template's `Grupos musculares, do que tem mais séries ao que tem menos` starts with Costas 13,5 and Antebraços 13,5, and there is no `Grupos sem séries`; remove `Standing Overhead Barbell Press` from Upper and Full body and `Dumbbell Lateral Raises` from Upper, and it holds `Ombro (lado)`. A tap on a row selects its group in the list and the body (`aria-pressed`, `data-selected`).
-- **Follows edits.** Set `Séries de Flat Barbell Bench Press` to 5: Peito reads `11 séries` a week and `Peito 6,5 séries` on Upper.
+- **Follows edits.** Open `Editar Flat Barbell Bench Press` and set `Séries de Flat Barbell Bench Press` to 5: Peito reads `11 séries` a week and `Peito 6,5 séries` on Upper.
 
 ## Gotchas
 

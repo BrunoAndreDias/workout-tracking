@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
 import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { setTheme } from './_settings.mjs'
 const URL = await appUrl()
 
 const browser = await chromium.launch()
@@ -23,11 +24,11 @@ await synced(page)
 assert((await readStored(page)).equipment.gyms.map((g) => g.name).join() === 'Casa,Ginásio', 'the next save that succeeds keeps both Locais and clears the line')
 
 await refuseWrites(page, { keys: [DEVICE_ADDRESS.theme], prefixes: [], times: null, thenKeys: [] })
-await page.getByRole('button', { name: 'Mudar para modo escuro' }).click()
+await setTheme(page, 'Escuro')
 await full.waitFor()
 assert(await full.count() === 1, 'a theme the storage refuses shows the storage-full line')
 await allowWrites(page)
-await page.getByRole('button', { name: 'Mudar para modo floresta' }).click()
+await setTheme(page, 'Floresta')
 await full.waitFor({ state: 'detached' })
 assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_ADDRESS.theme) === 'floresta', 'the next theme saved clears the line')
 
@@ -39,7 +40,7 @@ await refuseWritesOnNextLoad(old, { prefixes: [`${STORE_ADDRESS.workoutSessions}
 await loadApp(old, URL + '#treino')
 await storageFullLine(old).waitFor()
 await openWorkoutTab(old, 'Registo')
-assert(await earlierSessions(old).count() === 1, 'version 1 sessions whose copy the storage refuses still open')
+assert(await earlierSessions(old) === 1, 'version 1 sessions whose copy the storage refuses still open')
 const keys = () => old.evaluate(() => Object.keys(localStorage))
 assert(await old.evaluate((key) => localStorage.getItem(key), STORE_ADDRESS.workoutSessions) === V1_SESSIONS, 'the version 1 text stays in place while its copy cannot be kept')
 assert(!(await keys()).some((k) => k.includes(':migrated:')), 'no copy was kept')

@@ -18,6 +18,8 @@ export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession } from './_focus.mjs'
 export { liftTarget, openLift, removeLastSet, removeSessionExercise } from './_lifts.mjs'
+export { closePlanned, editPlanned, logCardio, openPlanned, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
+import { closePlanned, openPlanned, setPlannedCardioMinutes } from './_plans.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
@@ -174,8 +176,10 @@ export const noHorizontalScroll = (page, inside) =>
 
 export const exactly = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
 
+const PICKER_TITLE = /^(Adicionar|Trocar) exercício$/
+
 export async function pickExercise(page, name) {
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog', { name: PICKER_TITLE })
   await dialog.getByLabel('Pesquisar exercício').fill(name)
   const found = dialog.locator('.result:not([disabled])').filter({ has: page.locator('.result-name', { hasText: exactly(name) }) })
   if ((await found.count()) > 0) await found.first().click()
@@ -198,18 +202,7 @@ export async function openAddChoice(scope) {
 export async function addPlannedCardio(day, minutes) {
   await openAddChoice(day)
   await day.getByRole('button', { name: 'Cardio', exact: true }).click()
-  const field = day.getByRole('textbox', { name: 'Minutos de cardio' })
-  await field.fill(String(minutes))
-  await field.press('Enter')
-}
-
-export async function logCardio(session, minutes) {
-  const cardio = session.getByRole('group', { name: 'Cardio', exact: true })
-  const field = cardio.getByRole('textbox', { name: 'Minutos de cardio' })
-  await field.fill(String(minutes))
-  await field.press('Enter')
-  const tick = cardio.getByRole('button', { name: 'Cardio feito' })
-  if ((await tick.getAttribute('aria-pressed')) !== 'true') await tick.click()
+  await setPlannedCardioMinutes(day, minutes)
 }
 
 export async function openPicker(scope, query) {
@@ -232,8 +225,10 @@ export async function addExercise(scope, name) {
 }
 
 export async function swapExercise(scope, from, to) {
-  await scope.getByRole('button', { name: `Trocar ${from}`, exact: true }).click()
+  const panel = await openPlanned(scope, from)
+  await panel.getByRole('button', { name: 'Trocar exercício', exact: true }).click()
   await pickExercise(scope.page(), to)
+  await closePlanned(scope.page().getByRole('dialog', { name: to, exact: true }))
 }
 
 export async function createWorkoutPlan(page, { name, days }) {
@@ -316,9 +311,14 @@ export const dayPick = (page, name) => page.getByRole('group', { name: 'Dia de t
 export const dayPicks = (page) => page.getByRole('group', { name: 'Dia de treino' }).getByRole('button').allTextContents()
 
 export async function startDay(page, name) {
-  await dayPick(page, name).click()
-  await page.getByRole('button', { name: `Começar ${name}`, exact: true }).click()
+  const start = page.getByRole('button', { name: `Começar ${name}`, exact: true })
+  if ((await start.count()) === 0) await dayPick(page, name).click()
+  await start.click()
 }
+
+export const homeTitleText = (date) => { const text = longDate.format(date); return text.charAt(0).toUpperCase() + text.slice(1) }
+
+export const homeTitle = (page) => page.getByRole('heading', { level: 2, name: /^(Segunda|Terça|Quarta|Quinta|Sexta)-feira|^(Sábado|Domingo), \d{1,2} de / })
 
 export const onNextLoad = (page, script, arg) => {
   const once = `e2e-once-${Math.random()}`
@@ -348,7 +348,15 @@ export const V1_SESSIONS = JSON.stringify({ version: 1, sessions: [{ id: 'ws-old
 
 export const seedV1Sessions = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.workoutSessions, V1_SESSIONS])
 
-export const earlierSessions = (page) => page.getByRole('heading', { name: 'Como está o corpo?', exact: true })
+export const openHome = (page) => page.getByRole('navigation', { name: 'Secções' }).getByRole('button', { name: 'Início', exact: true }).click()
+
+export async function earlierSessions(page) {
+  await openHome(page)
+  await homeTitle(page).waitFor()
+  const count = await page.getByRole('heading', { name: 'Como está o corpo?', exact: true }).count()
+  await openWorkoutTab(page, 'Registo')
+  return count
+}
 
 export async function exportBackupFile(page, scope) {
   const [download] = await Promise.all([page.waitForEvent('download'), scope.getByRole('button', { name: 'Exportar dados' }).click()])

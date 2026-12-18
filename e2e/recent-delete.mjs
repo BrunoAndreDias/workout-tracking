@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, longDate, openFresh, openPage, openWorkoutTab, readStored } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, longDate, openHome, openFresh, openPage, openWorkoutTab, readStored } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: false, expectErrors: [] })
@@ -13,6 +13,8 @@ await page.getByRole('button', { name: 'Dia anterior' }).click()
 await page.locator('.date-stepper h2', { hasText: longDate.format(fromIsoDate(addDays(FIXED_TODAY, -1))) }).waitFor()
 await page.getByRole('button', { name: 'Começar Upper' }).click()
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
+assert(await page.getByRole('region', { name: 'Como está o corpo?' }).count() === 0, 'Registo on today shows no Como está o corpo? card')
+await openHome(page)
 
 const sessionCount = async () => (await readStored(page)).workoutSessions.sessions.length
 const recent = page.getByRole('region', { name: 'Como está o corpo?', exact: true })
@@ -22,7 +24,7 @@ assert(await sessionCount() === 1, 'a session logged yesterday is listed in Como
 const toggle = upper.getByRole('button', { name: /Upper/ })
 assert(await upper.locator('.recent-meta').textContent() === 'ontem', 'the card has one row for yesterday, with how long ago')
 assert(await toggle.getAttribute('aria-expanded') === 'false' && await upper.getByRole('textbox').count() === 0 && await upper.getByRole('button', { name: 'Eliminar treino' }).count() === 0, 'a row with no note for the date starts closed: no fields, no Eliminar treino')
-assert(await page.locator('.add-session, .day-empty').first().evaluate((el) => el.compareDocumentPosition(document.querySelector('.recent-session')) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0, 'the card sits below the date’s own content')
+assert(await page.getByRole('region', { name: /^Esta semana · / }).evaluate((el) => el.compareDocumentPosition(document.querySelector('.recent-session')) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0, 'the card sits on Início, below the week')
 await toggle.click()
 assert(await toggle.getAttribute('aria-expanded') === 'true', 'a tap opens the row in place')
 await upper.getByRole('textbox', { name: 'Como está o corpo' }).fill('Ombro dorido')

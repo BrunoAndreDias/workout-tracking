@@ -7,12 +7,12 @@ import type { PageData } from './modules/page-data/pageData.ts'
 import type { IsoDate, WorkoutSessionId } from './domain/types.ts'
 import type { WorkoutAction } from './modules/page-data/pageData.ts'
 import type { SettingsChange } from './modules/settings/settings.ts'
-import { BackupSection } from './ui/BackupSection.tsx'
 import { BottomNav } from './ui/BottomNav.tsx'
 import type { Section } from './ui/BottomNav.tsx'
 import { EquipmentContext } from './ui/equipmentContext.ts'
 import { FeedbackButton } from './ui/FeedbackButton.tsx'
 import { HomeView } from './ui/HomeView.tsx'
+import { PageDataContext } from './ui/pageDataContext.ts'
 import { ReadOnlyLine } from './ui/ReadOnlyLine.tsx'
 import { ReadOnlyContext } from './ui/readOnlyContext.ts'
 import { SettingsButton } from './ui/SettingsButton.tsx'
@@ -22,7 +22,6 @@ import type { Destination } from './ui/SideNav.tsx'
 import { StorageSessionContext } from './ui/storageSessionContext.ts'
 import { useCrashOnThrow } from './ui/useCrashOnThrow.ts'
 import { SyncLine } from './ui/SyncLine.tsx'
-import { ThemeToggle } from './ui/ThemeToggle.tsx'
 import { useSidebarWidth } from './ui/useMedia.ts'
 import { WorkoutStoreContext } from './ui/workoutStoreContext.ts'
 import { WorkoutView } from './ui/WorkoutView.tsx'
@@ -144,6 +143,7 @@ export default function App({ page }: { page: PageData }) {
   const onDestination = (next: Destination) => (next === 'home' ? onSection('home') : openTab(next, routeDate))
 
   return (
+    <PageDataContext value={page}>
     <StorageSessionContext value={page.storage}>
       <ReadOnlyContext value={!page.allows.change}>
         <WorkoutStoreContext value={workoutStore}>
@@ -153,22 +153,20 @@ export default function App({ page }: { page: PageData }) {
                 <SyncLine sync={sync} />
                 {access.kind !== 'synced' && <ReadOnlyLine access={access.kind} />}
                 <h1 className="sr-only">Treino</h1>
-                {!sidebar && !inFocus && (
+                {!sidebar && section === 'home' && (
                   <div className="top-bar">
                     <SettingsButton />
-                    <ThemeToggle />
                   </div>
                 )}
 
                 {section === 'home' && (
                   <main className="main">
-                    <HomeView today={today} onOpenLog={onOpenLog} onOpenPlan={() => openTab('plan', routeDate)} />
+                    <HomeView today={today} onOpenLog={onOpenLog} onOpenDate={(at) => openTab('log', at)} onOpenPlan={() => openTab('plan', routeDate)} />
                   </main>
                 )}
                 <main className="main" hidden={section !== 'workout'}>
                   <WorkoutView date={date} today={today} onDate={onDate} restRecord={page.rest} tab={tab} onTab={onTab} reveal={section === 'workout' ? reveal : null} onRevealed={() => setReveal(null)} focus={focusId} onFocus={(sessionId) => openFocus(date, sessionId)} onBack={leaveFocus} onConclude={() => (window.location.hash = 'inicio')} />
                 </main>
-                {section === 'workout' && !inFocus && <BackupSection page={page} />}
                 {!inFocus && <FeedbackButton />}
                 {sidebar ? <SideNav current={section === 'home' ? 'home' : tab} onPick={onDestination} /> : !inFocus && <BottomNav section={section} onSection={onSection} />}
               </div>
@@ -177,5 +175,6 @@ export default function App({ page }: { page: PageData }) {
         </WorkoutStoreContext>
       </ReadOnlyContext>
     </StorageSessionContext>
+    </PageDataContext>
   )
 }

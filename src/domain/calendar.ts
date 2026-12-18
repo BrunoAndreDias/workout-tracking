@@ -25,7 +25,7 @@ export function monthWeeks(month: Month): (IsoDate | null)[][] {
 
 export const readsAsCardio = (session: WorkoutSession): boolean => loggedCounts(session).sets === 0 && countedCardioMinutes(session) > 0
 
-const marksDate = (session: WorkoutSession): boolean => loggedCounts(session).sets > 0 || readsAsCardio(session)
+export const marksDate = (session: WorkoutSession): boolean => loggedCounts(session).sets > 0 || readsAsCardio(session)
 
 export function sessionsInMonth(sessions: readonly WorkoutSession[], month: Month): Map<IsoDate, WorkoutSession[]> {
   const byDate = new Map<IsoDate, WorkoutSession[]>()

@@ -1,0 +1,22 @@
+/* Plano de treino below 900 px: the title's Mais sheet, the block and muscles rows, and the day pills. */
+.plan-more { width: 44px; height: 44px; margin-left: auto; color: var(--ink-2); }
+.plan-menu { display: flex; flex-direction: column; gap: 12px; align-content: start; padding: 16px; }
+.plan-menu-note { font-size: 14px; }
+.plan-menu-item { width: 100%; justify-content: flex-start; text-align: left; }
+.plan-menu-danger { margin-top: 16px; color: var(--danger); }
+.plan-panel { display: flex; flex-direction: column; gap: 12px; }
+.block-muscles-in-panel { display: flex; flex-direction: column; gap: 14px; padding: 4px; }
+.plan-rows { display: flex; flex-direction: column; }
+.plan-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; border: 0; background: transparent; font: inherit; color: var(--ink); text-align: left; }
+.plan-row + .plan-row { border-top: 1px solid var(--rule); }
+.plan-row > svg { flex: none; color: var(--muted); }
+.plan-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.plan-row-title { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.plan-row-meta { font-size: 14px; color: var(--muted); }
+.plan-row-track { flex: none; width: 72px; }
+.day-pills { display: flex; gap: 8px; min-width: 0; padding: 3px; margin: -3px; overflow-x: auto; scrollbar-width: none; }
+.day-pill { flex: 1 0 calc((100% - 24px) / 4); min-height: 44px; padding: 0 8px; border: 1px solid var(--input-border); border-radius: var(--radius-pill); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.day-pill[aria-current='page'] { border-color: var(--ink); background: var(--ink); color: var(--surface); font-weight: 600; }
+.plan-panel .workout-block .session-head { align-items: center; gap: 12px 16px; }
+.plan-panel .workout-block .inline-name { min-height: 44px; }
+.plan-panel .workout-block .link-btn { min-height: 44px; padding: 0 12px; }

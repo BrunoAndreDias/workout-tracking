@@ -47,7 +47,7 @@ const INTEGER = /^\d+$/
 export type Typed<T> = { readonly kind: 'empty' } | { readonly kind: 'invalid' } | { readonly kind: 'value'; readonly value: T }
 
 const EMPTY = { kind: 'empty' } as const satisfies Typed<never>
-export const INVALID = { kind: 'invalid' } as const satisfies Typed<never>
+const INVALID = { kind: 'invalid' } as const satisfies Typed<never>
 
 export function parseTyped(raw: string, allowDecimals: boolean, min: number, max: number): Typed<number> {
   const text = raw.trim()

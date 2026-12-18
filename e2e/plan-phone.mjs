@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, confirmNext, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS } from './_driver.mjs'
+import { appUrl, assert, closePlanned, confirmNext, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openPlanned, openWorkoutTab, readStored, reloadApp, removePlanned, SHOTS } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
@@ -50,10 +50,16 @@ assert(await panel.getByRole('region', { name: 'Músculos por semana', exact: tr
 assert(await noHorizontalScroll(page, ['dialog .panel-body']), 'with no horizontal scroll')
 await page.screenshot({ path: `${SHOTS}/plan-phone-muscles.png` })
 await closeDialog()
-await day.getByRole('button', { name: 'Remover Flat Barbell Bench Press de Upper A' }).click()
-await day.getByRole('button', { name: 'Remover Flat Dumbbell Flyes de Upper A' }).click()
+await removePlanned(day, 'Flat Barbell Bench Press')
+await removePlanned(day, 'Flat Dumbbell Flyes')
 await summaryMatchesPanel('after removing the bench press and the flyes')
 await closeDialog()
+const rowPanel = await openPlanned(day, 'Bent Over Barbell Rows')
+const setsField = rowPanel.getByRole('textbox', { name: 'Séries de Bent Over Barbell Rows' })
+const setsBefore = Number(await setsField.inputValue())
+await rowPanel.getByRole('button', { name: 'Mais séries' }).click()
+assert(Number(await setsField.inputValue()) === setsBefore + 1 && await noHorizontalScroll(page, []), 'a row opens its panel below the day pills and + on Séries adds one set, with no sideways scroll')
+await closePlanned(rowPanel)
 
 await more.click()
 const sheet = page.getByRole('dialog', { name: 'Mais' })

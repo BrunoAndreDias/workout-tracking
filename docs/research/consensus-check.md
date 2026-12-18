@@ -1,6 +1,6 @@
 # Consensus check: which numbers are settled and which depend on the user
 
-Checked 2026-12-18.
+Researched 2026-12-18.
 
 For each number behind Treino's calculations, the check asked whether the evidence agrees on it or whether it depends on the lifter, their gym or their training age. The findings pointed toward load steps and RIR targets that the user sets, which is the motivation for issue #560.
 

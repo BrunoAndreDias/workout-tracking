@@ -1,0 +1,21 @@
+import { chromium } from 'playwright'
+import { appUrl, assert, openFresh, openPage, openWorkoutTab, workoutDay } from './_driver.mjs'
+const URL = await appUrl()
+const browser = await chromium.launch()
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+await openFresh(page, URL + '#treino')
+
+await openWorkoutTab(page, 'Plano de treino')
+const layouts = page.getByRole('group', { name: 'Dias A e B' })
+assert((await layouts.count()) === 0, 'the 3-day split offers no layout')
+await page.getByRole('button', { name: /^4 dias/ }).click()
+assert((await layouts.locator('.layout-tile').allTextContents()).join('|') === 'Dias diferentesUpper A e B, Lower A e B, cada um com os seus exercícios|Dias iguaisSó Upper e Lower, que alternas ao longo da semana', 'the 4-day split offers different or repeated days')
+assert((await layouts.getByRole('button', { name: /^Dias diferentes/ }).getAttribute('aria-pressed')) === 'true', 'different days is the default')
+await layouts.getByRole('button', { name: /^Dias iguais/ }).click()
+await page.getByRole('button', { name: 'Criar plano' }).click()
+await page.getByRole('region', { name: 'Blocos' }).waitFor()
+const days = page.getByRole('navigation', { name: 'Dias de Bloco A' }).getByRole('button')
+assert((await days.allTextContents()).join('|') === 'Upper|Lower', 'repeated days give a plan of just Upper and Lower')
+assert((await (await workoutDay(page, 'Upper')).locator('.planned-name').count()) === 8, 'Upper comes filled from the template')
+noErrors()
+await browser.close()

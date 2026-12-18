@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseId } from '../../../domain/types.ts'
+import { expectPresent } from '../../../domain/expectPresent.ts'
 import { blockExercises } from '../../../domain/exerciseRuns.ts'
 import type { PlanChange } from '../planChange.ts'
 import { B, date, ids, P, TODAY } from '../../../domain/workoutFixtures.ts'
@@ -10,7 +11,7 @@ import type { PlansAndExercises } from '../planChange.ts'
 
 const LATER = date('2026-11-16')
 const LOWER = created.plans[0].blocks[0].days[1]
-const FULL = created.plans[0].blocks[0].days[2]
+const FULL = expectPresent(created.plans[0].blocks[0].days[2])
 const idOf = (s: PlansAndExercises, name: string): ExerciseId => {
   const found = s.exercises.find((e) => e.name === name)
   if (!found) throw new Error(`No Exercise named ${name}`)
@@ -80,7 +81,7 @@ describe('one Exercise Run per Exercise per Training Block', () => {
     const trocar: PlanChange = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PULL_UPS, name: 'Lat Pulldowns', newExerciseId: ids.exercise('lat'), today: LATER }
     const s = plansAfter([setWeeks(PULL_UPS, 10), trocar], created)
     const lat = idOf(s, 'Lat Pulldowns')
-    expect([s.plans[0].blocks[0].days[0], s.plans[0].blocks[0].days[2]].map((d) => d.exercises.some((p) => p.exerciseId === lat))).toEqual([true, true])
+    expect([s.plans[0].blocks[0].days[0], s.plans[0].blocks[0].days[2]].map((d) => expectPresent(d).exercises.some((p) => p.exerciseId === lat))).toEqual([true, true])
     expect(runOf(s, lat)).toEqual({ exerciseId: lat, weeks: 10, since: LATER })
     expect(runOf(s, PULL_UPS)).toBeUndefined()
   })
@@ -88,7 +89,8 @@ describe('one Exercise Run per Exercise per Training Block', () => {
   it('Trocar into an Exercise a day already plans removes the old one from that day too, so it is gone from every day with its run', () => {
     const trocar: PlanChange = { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: PRESS, name: 'Standing Barbell Curls', newExerciseId: ids.exercise('x'), today: LATER }
     const s = plansAfter([trocar], created)
-    const [upper, , full] = s.plans[0].blocks[0].days
+    const [upper, , maybeFull] = s.plans[0].blocks[0].days
+    const full = expectPresent(maybeFull)
     expect(upper.exercises.map((p) => p.exerciseId)).toEqual(UPPER.exercises.map((p) => p.exerciseId).filter((id) => id !== PRESS))
     expect(full.exercises.filter((p) => p.exerciseId === PRESS || p.exerciseId === CURLS).map((p) => p.exerciseId)).toEqual([CURLS])
     expect(runOf(s, PRESS)).toBeUndefined()

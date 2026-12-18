@@ -20,12 +20,15 @@ describe('Training Splits', () => {
     }
   })
 
-  it('3 days a block is Upper · Lower · Full body, 4 is Upper and Lower twice, and other counts have no split', () => {
+  it('3 days a block is Upper · Lower · Full body, 4 is Upper and Lower twice, 2 is Upper and Lower once, and other counts have no split', () => {
     expect(splitForDayCount(3)).toBe('ulf')
     expect(splitForDayCount(4)).toBe('ul')
-    expect([1, 2, 5].map(splitForDayCount)).toEqual([null, null, null])
+    expect(splitForDayCount(2)).toBe('ul2')
+    expect([1, 5].map(splitForDayCount)).toEqual([null, null])
     expect(SPLITS.ulf.days.map((d) => d.name)).toEqual(['Upper', 'Lower', 'Full body'])
     expect(SPLITS.ul.days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B'])
+    expect(SPLITS.ul2.days.map((d) => d.name)).toEqual(['Upper', 'Lower'])
+    expect(SPLITS.ul2.days.map((d) => d.slots)).toEqual(SPLITS.ul.days.slice(0, 2).map((d) => d.slots))
   })
 
   it.each([

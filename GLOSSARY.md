@@ -37,8 +37,9 @@ One module, Workout Plan, holds the plan rules, and one check refuses both a pla
 _Avoid_: Program, routine
 
 **Training Split** (Divisão):
-How a Workout Plan spreads the body over its days, one of two: 3 days, Upper, Lower and Full body, or 4 days, Upper A, Lower A, Upper B and Lower B. Every block of a plan has its split's days, so days are never added, removed or renamed.
-The 3-day split was Push, Pull and Full body until Workout Plans version 7. A plan stored before then reads with its Push and Pull days as Upper and Lower, filled from the template, so swaps made on those two days are lost; Full body, each day's id and Cardio stay ([ADR-0056](docs/adr/0056-push-and-pull-plans-become-upper-and-lower.md)). Sessions keep the day name they saved, such as "Push".
+How a Workout Plan spreads the body over its days, one of three: 3 days, Upper, Lower and Full body; 4 days, Upper A, Lower A, Upper B and Lower B; or 2 days, Upper and Lower, alternated for four sessions a week. Every block of a plan has its split's days, so days are never added, removed or renamed.
+The new-plan screen offers the 2-day split as "Dias iguais" under 4 days, beside "Dias diferentes", the default. It has the Exercises of Upper A and Lower A.
+The 3-day split was Push, Pull and Full body before Workout Plans version 7: see [docs/glossary-split-history.md](docs/glossary-split-history.md).
 _Avoid_: Program, template (that is how a split's days start)
 
 **Training Block** (Bloco):

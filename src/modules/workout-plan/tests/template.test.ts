@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { expectPresent } from '../../../domain/expectPresent.ts'
 import { blockMuscles } from '../../../domain/muscles.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { volumeNotes } from '../../../domain/volume.ts'
@@ -31,7 +32,7 @@ describe('a new plan’s block comes from its split’s template', () => {
     const s = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }], { ...NO_PLANS, exercises: [mine] })
     const [block] = s.plans[0].blocks
     expect(block.days[0].exercises[0].exerciseId).toBe('mine')
-    expect(block.days[2].exercises[0].exerciseId).toBe('mine')
+    expect(expectPresent(block.days[2]).exercises[0].exerciseId).toBe('mine')
     expect(s.exercises.filter((e) => e.name === 'Bent Over Barbell Rows')).toHaveLength(1)
     expect(new Set(s.exercises.map((e) => e.id)).size).toBe(s.exercises.length)
   })
@@ -122,5 +123,17 @@ describe('the 4-day template', () => {
       ['above', 'glutes'],
       ['uneven', 'back', 'chest'],
     ])
+  })
+})
+
+describe('the 2-day template', () => {
+  const s = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Casa', split: 'ul2', today: TODAY }], NO_PLANS)
+  const [block] = s.plans[0].blocks
+
+  it('plans Upper and Lower with the Exercises of Upper A and Lower A, every Exercise in one run', () => {
+    const four = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Casa', split: 'ul', today: TODAY }], NO_PLANS).plans[0].blocks[0]
+    expect(block.days.map((d) => d.name)).toEqual(['Upper', 'Lower'])
+    expect(block.days.map((d) => d.exercises.map((p) => [p.exerciseId, p.role]))).toEqual(four.days.slice(0, 2).map((d) => d.exercises.map((p) => [p.exerciseId, p.role])))
+    expect(block.runs).toHaveLength(block.days.flatMap((d) => d.exercises).length)
   })
 })

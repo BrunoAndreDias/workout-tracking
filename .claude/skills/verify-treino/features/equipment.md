@@ -11,12 +11,12 @@ The third tab of the `Treino` view holds what the user trains with. A Local (Gym
 - `equipment-exercises` is the region `Exercícios`: the search `Pesquisar exercício` (looks through every Exercise), and the group `Mostrar` of chips `Alterados`, `Os teus` (only when the user has Exercises of their own) and the muscle groups; it opens on `Peito`. Each `.equipment-exercise` has `.result-name`, its group (or `Criado por ti`), the list `Material de <exercise>` of `.need-chip` buttons `Tirar <material> de <exercise>` (the material and a cross icon; `.lacking` when the active Local lacks it) or `Sem material`, the select `Juntar material a <exercise>` (a plus icon, then `Material`), and `Falta: …` under it when the active Local lacks some. An option in `Juntar material a <exercise>` for material neither built in nor the user's own adds nothing and is never stored (`e2e/select-drift.mjs`).
 - `equipment-correct` is a removed or added material: the row shows `.changed-tag` `Alterado` and `Repor o material de <exercise>` (text `Repor`), which goes back to the guess. Editing back to the guess also drops `Alterado`.
 - `equipment-picker` is the exercise picker's part (see [picker](./picker.md) `workout-picker`): each `.result-sub` reads `<group> · <material>` (`Sem material` for none). With an active Local, each section lists the Exercises it has everything for first; the others are `.result.is-missing` with a `.missing-line` `Falta: <material>, …`, still enabled. With 2+ Locais the head has the group `Local` of chips that switch the active one. With none, a muted hint says `Marca o material que tens em Treino → Material, …`.
-- `equipment-planned` is a `.missing-line` `Falta: …` under a Planned Exercise's name in `Plano de treino` when the active Local lacks material for it.
+- `equipment-planned` is a `.missing-line` `Falta: …` in a Planned Exercise's row in `Plano de treino` when the active Local lacks material for it.
 
 ## How to get to it (user POV)
 
 - `Treino` → the tab `Material` in the `nav` named `Treino`.
-- The picker from `Adicionar`, then `Exercício`, or the swap-arrows button in `Plano de treino`, `Adicionar`, then `Exercício`, in a session on `Registo`, or `Trocar` in `Exercícios a rever`.
+- The picker from `Adicionar`, then `Exercício`, or `Trocar exercício` in a Planned Exercise's panel in `Plano de treino`, `Adicionar`, then `Exercício`, in a session on `Registo`, or `Trocar` in `Exercícios a rever`.
 
 ## Driving it with session.mjs
 

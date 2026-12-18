@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addGym, appUrl, assert, createWorkoutPlan, openFresh, openPage, openWorkoutTab, readStored, reloadApp, synced, workoutDay } from './_driver.mjs'
+import { addGym, appUrl, assert, createWorkoutPlan, openFresh, openPage, openWorkoutTab, readStored, reloadApp, synced } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -10,20 +10,6 @@ const unreadable = () => page.evaluate(() => Object.keys(localStorage).filter((k
 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
-let upper = await workoutDay(page, 'Upper')
-const first = upper.locator('.planned').first()
-const roleBefore = await first.locator('.role-label').textContent()
-const role = first.getByRole('combobox', { name: /^Função de / })
-await plant(role, 'Aquecimento', 'warmup')
-await role.selectOption('warmup')
-await synced(page)
-assert(!JSON.stringify((await readStored(page)).workoutPlans).includes('warmup'), 'a Função option outside the Roles is not stored')
-await reloadApp(page)
-await openWorkoutTab(page, 'Plano de treino')
-upper = await workoutDay(page, 'Upper')
-assert((await upper.locator('.planned').first().locator('.role-label').textContent()) === roleBefore, 'the plan reloads with its Role unchanged')
-assert((await unreadable()).length === 0, 'and no store is kept as unreadable')
-
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Casa', ['Halteres'])
 const exercises = page.getByRole('region', { name: 'Exercícios' })

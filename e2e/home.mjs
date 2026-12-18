@@ -40,7 +40,7 @@ assert(await planLink.textContent() === 'Plano ativoForça', 'Plano ativo names 
 await page.screenshot({ path: `${SHOTS}/home-plan.png`, fullPage: true })
 
 await planLink.click()
-await page.getByRole('region', { name: 'Blocos' }).waitFor()
+await page.getByRole('navigation', { name: /^Dias de / }).waitFor()
 assert(await page.getByRole('navigation', { name: 'Treino' }).getByRole('button', { name: 'Plano de treino' }).getAttribute('aria-current') === 'page', 'Plano ativo opens Treino on Plano de treino')
 
 await goHome()

@@ -75,8 +75,11 @@ assert(stored.exercises.exercises.some((e) => e.name === 'Supino') && stored.exe
 await page.setViewportSize({ width: 390, height: 844 })
 assert(await noHorizontalScroll(page, []), 'Plano de treino has no horizontal scroll at 390 px')
 await page.setViewportSize({ width: 375, height: 812 })
-assert(await noHorizontalScroll(page, []), 'and none at 375 px, with Músculos por semana')
-await region('Músculos por semana').screenshot({ path: `${SHOTS}/workout-muscles-mobile.png` })
+assert(await noHorizontalScroll(page, []), 'and none at 375 px')
+await page.getByRole('button', { name: /^Músculos por semana/ }).click()
+assert(await noHorizontalScroll(page, ['dialog .panel-body']), 'and none in Músculos por semana, which a phone opens in its own panel')
+await page.getByRole('dialog', { name: 'Músculos por semana' }).screenshot({ path: `${SHOTS}/workout-muscles-mobile.png` })
+await page.getByRole('button', { name: 'Fechar' }).click()
 await page.setViewportSize({ width: 390, height: 844 })
 await page.screenshot({ path: `${SHOTS}/workout-plan-mobile.png`, fullPage: true })
 

@@ -1,16 +1,25 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { isWorkoutBlockId, newId } from '../domain/ids.ts'
-import { blocksOf, SPLITS } from '../domain/splits.ts'
+import { blocksOf, daysOf, SPLITS } from '../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId, WorkoutPlanId } from '../domain/types.ts'
+import { blockMuscles } from '../domain/muscles.ts'
+import { volumeSummary } from '../domain/volume.ts'
+import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutAction } from '../modules/page-data/pageData.ts'
 import { blockState, painStates } from '../modules/block-state/index.ts'
-import { BlockEditor } from './BlockEditor.tsx'
+import { BlockDays, BlockSettings } from './BlockEditor.tsx'
+import { BlockMuscles } from './BlockMuscles.tsx'
+import { BlocksCard } from './BlocksCard.tsx'
 import { splitDayNames } from './format.ts'
 import { confirmRemoval, removePlanQuestion } from './removals.ts'
-import { plural, quoted, START_HERE } from './texts.ts'
+import { BLOCKS_TITLE, MUSCLES_TITLE } from './texts.ts'
 import { NewPlan } from './NewPlan.tsx'
+import { Panel } from './Panel.tsx'
+import { PlanRows } from './PlanRows.tsx'
+import { muscleSummaryText } from './planRows.ts'
 import { PlanTitle } from './PlanTitle.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
+import { useSidebarWidth } from './useMedia.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 import { PlusIcon } from './icons.tsx'
 
@@ -20,10 +29,11 @@ interface Props {
 
 export function WorkoutPlanEditor({ today }: Props) {
   const { state, dispatch } = useWorkouts()
-  const titleId = useId()
+  const wide = useSidebarWidth()
   const [selectedId, setSelectedId] = useState<WorkoutBlockId | null>(null)
   const [selectedDay, setSelectedDay] = useState<{ planId: WorkoutPlanId; index: number } | null>(null)
   const [creating, setCreating] = useState(false)
+  const [panel, setPanel] = useState<'blocks' | 'muscles' | null>(null)
   const readOnly = useReadOnly()
   const plan = state.plans.find((p) => p.id === state.activePlanId)
   const create = (action: WorkoutAction) => {
@@ -34,7 +44,8 @@ export function WorkoutPlanEditor({ today }: Props) {
   if (!plan) return <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={null} />
 
   const planId = plan.id
-  const { block: current, position, runs } = blockState(plan, state.sessions, today)
+  const now = blockState(plan, state.sessions, today)
+  const { block: current, position, runs } = now
   const pains = painStates(plan, state.sessions, today)
   const blocks = blocksOf(plan)
   const block = blocks.find((b) => b.id === selectedId) ?? current
@@ -44,87 +55,78 @@ export function WorkoutPlanEditor({ today }: Props) {
     dispatch({ type: 'addBlock', planId, blockId, copyOf: block.id })
     setSelectedId(blockId)
   }
+  const note = `${SPLITS[plan.split].label}: ${splitDayNames(plan.split)}. O plano ativo é o que aparece ao começar um treino.`
+  const blockProps = { plan, block, runs: block.id === current.id ? runs : null, pains: block.id === current.id ? pains : [], today, dayIndex, onDayChange: (index: number) => setSelectedDay({ planId, index }) }
+  const title = (
+    <PlanTitle
+      name={plan.name}
+      menu={wide ? null : { note, onNew: () => setCreating(true) }}
+      onRename={(name) => dispatch({ type: 'renamePlan', planId, name })}
+      onDelete={() => {
+        if (confirmRemoval(removePlanQuestion(plan.name))) dispatch({ type: 'deletePlan', planId })
+      }}
+    />
+  )
+  const close = () => setPanel(null)
 
   return (
     <>
-      <div className="plan-bar">
-        <nav className="tabs" aria-label="Planos de treino">
-          {state.plans.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className="tab"
-              aria-current={p.id === planId && !creating ? 'page' : undefined}
-              onClick={() => {
-                setCreating(false)
-                dispatch({ type: 'activatePlan', planId: p.id })
-              }}
-            >
-              {p.name}
+      {(wide || state.plans.length > 1) && (
+        <div className="plan-bar">
+          <nav className="tabs" aria-label="Planos de treino">
+            {state.plans.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="tab"
+                aria-current={p.id === planId && !creating ? 'page' : undefined}
+                onClick={() => {
+                  setCreating(false)
+                  dispatch({ type: 'activatePlan', planId: p.id })
+                }}
+              >
+                {p.name}
+              </button>
+            ))}
+            <button type="button" className="tab tab-add" aria-current={creating ? 'page' : undefined} disabled={readOnly} onClick={() => setCreating(true)}>
+              <PlusIcon size={16} />
+              Novo plano
             </button>
-          ))}
-          <button type="button" className="tab tab-add" aria-current={creating ? 'page' : undefined} disabled={readOnly} onClick={() => setCreating(true)}>
-            <PlusIcon size={16} />
-            Novo plano
-          </button>
-        </nav>
-      </div>
+          </nav>
+        </div>
+      )}
 
       {creating ? (
         <NewPlan count={state.plans.length} today={today} onCreate={create} onCancel={() => setCreating(false)} />
       ) : (
         <>
           <div className="plan-head">
-            <PlanTitle
-              name={plan.name}
-              onRename={(name) => dispatch({ type: 'renamePlan', planId, name })}
-              onDelete={() => {
-                if (confirmRemoval(removePlanQuestion(plan.name))) dispatch({ type: 'deletePlan', planId })
-              }}
-            />
-            <p className="muted workout-plan-note">
-              {SPLITS[plan.split].label}: {splitDayNames(plan.split)}. O plano ativo é o que aparece ao começar um treino.
-            </p>
+            {title}
+            {wide && <p className="muted workout-plan-note">{note}</p>}
           </div>
-
-          <section className="card workout-blocks" aria-labelledby={titleId}>
-            <header className="session-head">
-              <h3 id={titleId} className="blocks-title">
-                Blocos
-              </h3>
-              <button type="button" className="text-btn" disabled={readOnly} onClick={addBlock}>
-                <PlusIcon size={16} />
-                Novo bloco
-              </button>
-            </header>
-            <ul className="block-strip">
-              {blocks.map((b) => {
-                const currentWeek = position.kind === 'inBlock' && position.block.id === b.id ? position.week : null
-                return (
-                  <li key={b.id}>
-                    <button type="button" className="block-card" aria-pressed={b.id === block.id} aria-current={currentWeek !== null ? 'true' : undefined} onClick={() => setSelectedId(b.id)}>
-                      <span className="block-card-name">{b.name}</span>
-                      <span className="block-card-meta">{plural(b.weeks, 'semana', 'semanas')}</span>
-                      {currentWeek !== null && (
-                        <>
-                          <span className="track" aria-hidden="true">
-                            <span className="block-progress" style={{ width: `${(currentWeek / b.weeks) * 100}%` }} />
-                          </span>
-                          <span className="block-card-meta">
-                            Semana {currentWeek} de {b.weeks}
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-            <p className="muted blocks-note">Só contam as semanas com treino. Uma semana sem treino não avança o bloco.</p>
-            {!plan.start && <p className="muted blocks-note">Ainda não começaste. Usa {quoted(START_HERE)} no primeiro bloco.</p>}
-          </section>
-
-          <BlockEditor key={block.id} plan={plan} block={block} runs={block.id === current.id ? runs : null} pains={block.id === current.id ? pains : []} today={today} dayIndex={dayIndex} onDayChange={(index) => setSelectedDay({ planId, index })} />
+          {wide ? (
+            <BlocksCard plan={plan} selected={block} position={position} titled onSelect={(b) => setSelectedId(b.id)} onAdd={addBlock} />
+          ) : (
+            <PlanRows now={now} muscles={muscleSummaryText(volumeSummary(blockMuscles(daysOf(block), knownNames(state.exercises)).muscles))} onBlocks={() => setPanel('blocks')} onMuscles={() => setPanel('muscles')} />
+          )}
+          {wide && <BlockSettings key={`settings-${block.id}`} plan={plan} block={block} today={today} />}
+          <BlockDays key={block.id} {...blockProps} pills={!wide} />
+          {wide && <BlockMuscles key={`muscles-${block.id}`} days={daysOf(block)} exercises={state.exercises} titled />}
+          {!wide && panel === 'blocks' && (
+            <Panel eyebrow="Plano de treino" title={BLOCKS_TITLE} onClose={close} head={null} onEscape={null}>
+              <div className="panel-body plan-panel">
+                <BlocksCard plan={plan} selected={block} position={position} titled={false} onSelect={(b) => setSelectedId(b.id)} onAdd={addBlock} />
+                <BlockSettings key={block.id} plan={plan} block={block} today={today} />
+              </div>
+            </Panel>
+          )}
+          {!wide && panel === 'muscles' && (
+            <Panel eyebrow="Plano de treino" title={MUSCLES_TITLE} onClose={close} head={null} onEscape={null}>
+              <div className="panel-body plan-panel">
+                <BlockMuscles key={block.id} days={daysOf(block)} exercises={state.exercises} titled={false} />
+              </div>
+            </Panel>
+          )}
         </>
       )}
     </>

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readDiskStores } from '../server/diskStores.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, planTabs, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced, testDb, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced, testDb, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 const DB = testDb()
 
@@ -27,7 +27,7 @@ assert(JSON.parse(row('workoutPlans').doc).plans[0].name === 'Força', `device A
 const b = await device({ mobile: true, expectErrors: [FAILED_LOAD] })
 await b.open()
 await openWorkoutTab(b.page, 'Plano de treino')
-assert((await planTabs(b.page)).includes('Força'), 'a fresh browser on the same server shows the plan')
+assert((await b.page.locator('.plan-title-row .workout-plan-title').textContent()) === 'Força', 'a fresh browser on the same server shows the plan')
 
 await openWorkoutTab(b.page, 'Material')
 await addGym(b.page, 'Casa', [])

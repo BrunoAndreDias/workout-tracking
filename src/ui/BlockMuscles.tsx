@@ -10,7 +10,7 @@ import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutDay, WorkoutState } from '../domain/workouts.ts'
 import { HALVES, regionsOf } from './bodyHalves.ts'
 import { FIGURE_BOX, MIRROR, SIDE_LABEL } from './bodyShape.ts'
-import { NO_SETS, setCount } from './texts.ts'
+import { MUSCLES_TITLE, NO_SETS, setCount } from './texts.ts'
 
 declare module 'react' {
   interface CSSProperties {
@@ -116,7 +116,7 @@ function noteText(note: VolumeNote): string {
   }
 }
 
-export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[]; exercises: WorkoutState['exercises'] }) {
+export function BlockMuscles({ days, exercises, titled }: { days: readonly WorkoutDay[]; exercises: WorkoutState['exercises']; titled: boolean }) {
   const titleId = useId()
   const [selected, setSelected] = useState<MuscleGroup | null>(null)
   const { muscles, ungrouped } = blockMuscles(days, knownNames(exercises))
@@ -130,10 +130,17 @@ export function BlockMuscles({ days, exercises }: { days: readonly WorkoutDay[];
   const pick = { selected, onSelect: setSelected }
   const row = (m: MuscleVolume) => <VolumeRow key={m.muscle} volume={m} top={m.sets > 0 && m.sets === most} total={total} scale={scale} {...pick} />
   return (
-    <section className="card block-muscles" aria-labelledby={titleId} onClick={(e) => e.target === e.currentTarget && setSelected(null)}>
-      <h3 id={titleId} className="blocks-title">
-        Músculos por semana
-      </h3>
+    <section
+      className={titled ? 'card block-muscles' : 'block-muscles block-muscles-in-panel'}
+      aria-labelledby={titled ? titleId : undefined}
+      aria-label={titled ? undefined : MUSCLES_TITLE}
+      onClick={(e) => e.target === e.currentTarget && setSelected(null)}
+    >
+      {titled && (
+        <h3 id={titleId} className="blocks-title">
+          {MUSCLES_TITLE}
+        </h3>
+      )}
       <div className="volume-layout">
         <div className="volume-body">
           <div className="volume-figures">

@@ -73,9 +73,13 @@ assert(await weekly.getByText('Não é uma regra.', { exact: false }).count() ==
 
 for (const width of [390, 375]) {
   await page.setViewportSize({ width, height: 844 })
-  assert(await noHorizontalScroll(page, []), `Músculos por semana has no horizontal scroll at ${width} px`)
+  assert(await noHorizontalScroll(page, []), `the Plano de treino tab has no horizontal scroll at ${width} px`)
 }
-await weekly.screenshot({ path: `${SHOTS}/muscle-volume-mobile.png` })
+await page.getByRole('button', { name: /^Músculos por semana/ }).click()
+const phoneWeekly = page.getByRole('dialog', { name: 'Músculos por semana' }).getByRole('region', { name: 'Músculos por semana', exact: true })
+assert(await text(phoneWeekly.getByRole('list', { name: 'Grupos sem séries' }), '.volume-row') === 'Ombro (lado)sem séries', 'a phone opens Músculos por semana in a panel with the same lists')
+assert(await noHorizontalScroll(page, ['dialog .panel-body']), 'and Músculos por semana has no horizontal scroll in it at 375 px')
+await page.getByRole('dialog', { name: 'Músculos por semana' }).screenshot({ path: `${SHOTS}/muscle-volume-mobile.png` })
 
 noErrors()
 await browser.close()

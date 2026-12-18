@@ -5,9 +5,11 @@ import type { DayMuscle } from '../../../domain/muscles.ts'
 import type { TimedNote } from '../../../domain/notes.ts'
 import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
+import { rangeText } from '../../../domain/numbers.ts'
 import { doneSets, isPainful, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
 import type { LoggedSet, PlannedAtStart, RirTarget, SessionExercise, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
+import { readReason } from '../../suggested-target/reason.ts'
 import { originOf, plannedOf } from './kept.ts'
 import type { SessionOrigin } from './kept.ts'
 import { canTickCardio, canTickSet } from './tick.ts'
@@ -25,6 +27,11 @@ interface DialRir {
   readonly inTarget: boolean
 }
 
+interface TargetLines {
+  readonly change: string | null
+  readonly quiet: string
+}
+
 export interface ExerciseRow {
   readonly exerciseId: ExerciseId
   readonly name: string
@@ -38,7 +45,7 @@ export interface ExerciseRow {
   readonly pain: number | null
   readonly painful: boolean
   readonly planned: PlannedAtStart | null
-  readonly reason: string | null
+  readonly target: TargetLines | null
   readonly note: TimedNote | undefined
   readonly afterEffects: number
 }
@@ -68,6 +75,13 @@ function setRow(set: LoggedSet, exercise: SessionExercise): SetRow {
   return { ...set, canTick: canTickSet(set), resolvedRir: resolvedRir(set, exercise), rirFrom }
 }
 
+function targetLines(saved: string | undefined, planned: PlannedAtStart | null, rirTarget: RirTarget | null): TargetLines | null {
+  const { change, last } = saved === undefined ? { change: null, last: null } : readReason(saved)
+  const quiet = [last, planned && `alvo ${rangeText(planned.reps)}`, rirTarget && `RIR ${rangeText(rirTarget)}`].filter((part) => part !== null && part !== '')
+  if (change === null && quiet.length === 0) return null
+  return { change, quiet: quiet.join(' · ') }
+}
+
 function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: boolean, afterEffects: number, nameOf: (id: ExerciseId) => string): ExerciseRow {
   const { exerciseId, sets } = exercise
   const done = doneSets(exercise)
@@ -86,7 +100,7 @@ function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: bo
     pain: exercise.pain ?? null,
     painful: isPainful(exercise.pain),
     planned,
-    reason: exercise.reason ?? null,
+    target: targetLines(exercise.reason, planned, rirTarget),
     note: exercise.note,
     afterEffects,
   }

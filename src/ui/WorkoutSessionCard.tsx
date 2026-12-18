@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { MUSCLE_GROUP_LABEL } from '../domain/anatomy.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
-import { decimalText, MAX_TYPED, rangeText } from '../domain/numbers.ts'
+import { decimalText, MAX_TYPED } from '../domain/numbers.ts'
 import type { WorkoutSessionId } from '../domain/types.ts'
 import { isPainful, knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
@@ -11,7 +11,7 @@ import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { formatPlanned, formatSetsDone } from './format.ts'
+import { formatSetsDone } from './format.ts'
 import { CheckIcon, CloseIcon, PlusIcon } from './icons.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { DialButton } from './DialButton.tsx'
@@ -120,7 +120,7 @@ interface LiftProps {
 
 function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
   const { dispatch } = useWorkouts()
-  const { exerciseId, name, sets, done, complete, rir, rirTarget, dial, dialStart, pain, painful, planned: plan, reason: note } = lift
+  const { exerciseId, name, sets, done, complete, rir, dial, dialStart, pain, painful, target } = lift
   const rirDial = rirItems(dial)
   const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
   const readOnly = useReadOnly()
@@ -187,11 +187,11 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
         </span>
       </div>
       {painful && <p className="lift-stop" role="status">Dor acima de 5: pára este exercício.</p>}
-      {(plan || note) && (
-        <p className="lift-note">
-          {plan && <span className="lift-target">Plano {formatPlanned(plan)}{rirTarget && ` · alvo RIR ${rangeText(rirTarget)}`}{note ? '. ' : ''}</span>}
-          {note}
-        </p>
+      {target && (
+        <div className="lift-note">
+          {target.change && <p className="lift-change">{target.change}</p>}
+          {target.quiet && <p className="lift-target">{target.quiet}</p>}
+        </div>
       )}
       <ol className="sets">
         {sets.map((set, index) => (

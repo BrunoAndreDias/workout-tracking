@@ -25,7 +25,7 @@ function lift(rows: readonly CardRow[], exerciseId: ExerciseId): ExerciseRow {
 }
 
 const target = { kg: 60, reps: 8, rir: 1, rirMax: 2 }
-const reason = 'Última: 60 kg × 7 · alvo 1–2. Faz 8 com 60 kg.'
+const reason = 'Mais duro do que o alvo: mantém 40 kg × 10\nÚltima 40 kg × 10'
 const mid = on([
   { exerciseId: SUPINO, sets: [done(8, 60, 2), done(8, 60, 1)] },
   { exerciseId: REMO, sets: [done(10, 40), pending(10, 40), pending(null, 40)], target, reason, note: note('Ombro') },
@@ -108,10 +108,31 @@ describe('the rows of the session card', () => {
     ])
   })
 
-  it('carries the Planned Exercise, the saved reason and the Exercise Note', () => {
+  it('carries the Planned Exercise and the Exercise Note', () => {
     const { rows } = card(mid)
-    expect(lift(rows, REMO)).toMatchObject({ planned: PEITO.exercises[1], reason, note: note('Ombro') })
-    expect(lift(rows, SQUAT)).toMatchObject({ planned: null, reason: null })
+    expect(lift(rows, REMO)).toMatchObject({ planned: PEITO.exercises[1], note: note('Ombro') })
+    expect(lift(rows, SQUAT)).toMatchObject({ planned: null })
+  })
+
+  it('shows the saved change above one quiet line with the last session, the rep range and the RIR Target', () => {
+    const { rows } = card(mid)
+    expect(lift(rows, REMO).target).toEqual({ change: 'Mais duro do que o alvo: mantém 40 kg × 10', quiet: 'Última 40 kg × 10 · alvo 10–15 · RIR 1–2' })
+  })
+
+  it('shows only the quiet line when the saved reason has no change', () => {
+    const plain = on([{ exerciseId: REMO, sets: [pending(10, 40)], target, reason: '\nÚltima 40 kg × 10/10' }])
+    expect(lift(card(plain).rows, REMO).target).toEqual({ change: null, quiet: 'Última 40 kg × 10/10 · alvo 10–15 · RIR 1–2' })
+  })
+
+  it('shows the range and the RIR Target alone for a planned Exercise with no earlier session, and nothing for one added by hand', () => {
+    const { rows } = card(on([{ exerciseId: SUPINO, sets: [pending(null, null)] }, { exerciseId: SQUAT, sets: [pending(null, null)] }]))
+    expect(lift(rows, SUPINO).target).toEqual({ change: null, quiet: 'alvo 6–8 · RIR 2' })
+    expect(lift(rows, SQUAT).target).toBeNull()
+  })
+
+  it('shows a reason saved before the quiet line as the change line, as saved', () => {
+    const old = on([{ exerciseId: REMO, sets: [pending(10, 40)], target, reason: 'Última: 40 kg × 10 · alvo 1–2. Faz 10 com 40 kg.' }])
+    expect(lift(card(old).rows, REMO).target?.change).toBe('Última: 40 kg × 10 · alvo 1–2. Faz 10 com 40 kg.')
   })
 
   it('shows the sets and rep range the session saved at its start, not the plan as edited since, and no plan for an Exercise added by hand', () => {

@@ -136,7 +136,7 @@ describe('the Suggested Target below the bottom of the range', () => {
     const bottom = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(6, 60, 2)], target: TWO }])
     expect(startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], [bottom], true)[0]).toMatchObject({
       target: { kg: 57.5, reps: 6 },
-      reason: 'Última: 60 kg × 6 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Com este esforço ficarias abaixo de 6–8, por isso desce para 57,5 kg e faz 6.',
+      reason: 'Semana leve: alvo RIR 4. Com este esforço ficarias abaixo de 6–8: desce para 57,5 kg\nÚltima 60 kg × 6',
     })
   })
 
@@ -145,7 +145,7 @@ describe('the Suggested Target below the bottom of the range', () => {
       const last = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: [done(reps, 60, 2)], target: TWO }])
       return startAt('2026-10-06', [planned(SUPINO, 'main', 1, MAIN)], [last], light)[0]
     }
-    expect(into(4, true)).toMatchObject({ target: { kg: 57.5, reps: 6 }, reason: 'Última: 60 kg × 4 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Com este esforço ficarias abaixo de 6–8, por isso desce para 57,5 kg e faz 6.' })
+    expect(into(4, true)).toMatchObject({ target: { kg: 57.5, reps: 6 }, reason: 'Semana leve: alvo RIR 4. Com este esforço ficarias abaixo de 6–8: desce para 57,5 kg\nÚltima 60 kg × 4' })
     expect(next('main', MAIN, [done(4, 60, 2)], ONE_TO_THREE)).toEqual({ kg: 57.5, reps: 6 })
   })
 
@@ -180,7 +180,7 @@ describe('the Suggested Target’s change of RIR Target', () => {
 
   it('aims a light block 2 RIR further from failure and keeps it as light', () => {
     const before = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(7, 2), target: { kg: 60, reps: 7, rir: 2 } }])
-    expect(startAt('2026-10-06', lightExercise, [before], true)[0]).toEqual({ exerciseId: SUPINO, target: { kg: 60, reps: 6, rir: 4, light: true }, reason: 'Última: 60 kg × 7 · RIR 2, alvo 2. Semana leve: alvo RIR 4. Faz 6 com 60 kg.' })
+    expect(startAt('2026-10-06', lightExercise, [before], true)[0]).toEqual({ exerciseId: SUPINO, target: { kg: 60, reps: 6, rir: 4, light: true }, reason: 'Semana leve: alvo RIR 4\nÚltima 60 kg × 7' })
   })
 
   it('reads a session that kept no target as aiming at the Role’s normal RIR Target, even in a light block', () => {
@@ -190,7 +190,7 @@ describe('the Suggested Target’s change of RIR Target', () => {
 
   it('returns to a normal block with the reps rising by at most 2', () => {
     const deload = session('s0', '2026-10-01', [{ exerciseId: SUPINO, sets: sets(6, 4), target: { kg: 60, reps: 6, rir: 4, light: true } }])
-    expect(startAt('2026-10-06', lightExercise, [deload])[0]).toEqual({ exerciseId: SUPINO, target: { kg: 60, reps: 8, rir: 2 }, reason: 'Última: 60 kg × 6 · RIR 4, alvo 4. Volta ao alvo RIR 2. Faz 8 com 60 kg.' })
+    expect(startAt('2026-10-06', lightExercise, [deload])[0]).toEqual({ exerciseId: SUPINO, target: { kg: 60, reps: 8, rir: 2 }, reason: 'Volta ao alvo RIR 2\nÚltima 60 kg × 6' })
   })
 
   it('saves each Role’s own RIR Target and leaves out an Exercise never done', () => {
@@ -205,7 +205,7 @@ describe('the Suggested Target’s change of RIR Target', () => {
     expect(startAt('2026-10-06', [planned(REMO, 'isolation', 3, ISOLATION)], [last], true)[0]).toEqual({
       exerciseId: REMO,
       target: { kg: 10, reps: 11, rir: 2, rirMax: 5, light: true },
-      reason: 'Última: 10 kg × 12 · RIR 0, alvo 0–3. Semana leve: alvo RIR 2–5. Faz 11 com 10 kg.',
+      reason: 'Semana leve: alvo RIR 2–5\nÚltima 10 kg × 12',
     })
   })
 })
@@ -239,7 +239,7 @@ describe('the Suggested Target’s history', () => {
   })
 
   it('starts a day from its Planned Exercises, never-done ones left out', () => {
-    expect(startAt('2026-10-06', [...PEITO.exercises], HISTORY)).toEqual([{ exerciseId: SUPINO, target: { kg: 62.5, reps: 8, rir: 2 }, reason: 'Última: 62,5 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 62,5 kg.' }])
+    expect(startAt('2026-10-06', [...PEITO.exercises], HISTORY)).toEqual([{ exerciseId: SUPINO, target: { kg: 62.5, reps: 8, rir: 2 }, reason: '\nÚltima 62,5 kg × 7/7' }])
   })
 })
 

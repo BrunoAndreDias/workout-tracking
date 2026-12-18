@@ -28,7 +28,9 @@ A bodyweight Exercise counts its load as 0 kg, since Treino does not know the us
 The session keeps the target, with the RIR Target it aimed at and whether that was a Light Week's, and the reason with it ([ADR-0038](adr/0038-the-session-keeps-the-reason-with-the-target.md)).
 The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
 Under each Exercise the card shows one quiet line: what the last session did at this load, the rep range and the RIR Target, such as "Última 60 kg × 8 · alvo 6–8 · RIR 2". An Exercise with a plan and no earlier session shows only "alvo 6–8 · RIR 2". The set fields already hold the suggested reps and load, so the plain case says no more.
-When the app changes something or has a reason to give, one short line above the quiet line, in the stronger text colour, says it: a load change ("Sobram repetições acima de 6–8: sobe para 62,5 kg"), what decided ("Mais duro do que o alvo: mantém 60 kg × 8"), pain, the warning of a held drop, or a change of target: "Semana leve: alvo RIR 4" into a Light Week, "Volta ao alvo RIR 2" out of one, and "Novo alvo: RIR 2" for any other, such as an older session's single RIR, which was never light.
+When the app changes something or has a reason to give, one short line above the quiet line, in the stronger text colour, says it.
+It covers a load change ("Sobram repetições acima de 6–8: sobe para 62,5 kg"), what decided ("Mais duro do que o alvo: mantém 60 kg × 8"), pain, and the warning of a held drop.
+It covers a change of target too: "Semana leve: alvo RIR 4" into a Light Week, "Volta ao alvo RIR 2" out of one, and "Novo alvo: RIR 2" for any other, such as an older session's single RIR, which was never light.
 A session saved before the quiet line keeps its one text, shown as that line.
 Pain above 5 in the latest session holds the load: see Dor.
 

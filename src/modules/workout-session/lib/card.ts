@@ -27,7 +27,6 @@ interface DialRir {
   readonly inTarget: boolean
 }
 
-/** The text under an Exercise: the app's reason when it changes something, above the quiet line. */
 interface TargetLines {
   readonly change: string | null
   readonly quiet: string

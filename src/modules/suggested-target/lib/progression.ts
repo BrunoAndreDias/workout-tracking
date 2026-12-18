@@ -10,9 +10,7 @@ const SMALL_LOAD_BELOW = 25
 interface Suggestion {
   readonly kg: number | null
   readonly reps: number
-  /** What the app changes or why, as one short line; empty in the plain case. */
   readonly change: string
-  /** What the last session did at this load, e.g. "Última 30 kg × 6/7/8". */
   readonly last: string
 }
 

@@ -228,9 +228,11 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
             >
               <CheckIcon inline={false} />
             </button>
-            <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeSetQuestion(name, index, set)) && dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
-              <CloseIcon size={14} />
-            </button>
+            {index === sets.length - 1 && (
+              <button type="button" className="icon-btn" aria-label={`Remover série ${index + 1} de ${name}`} disabled={readOnly} onClick={() => confirmRemoval(removeSetQuestion(name, index, set)) && dispatch({ type: 'removeSet', sessionId, exerciseId, index })}>
+                <CloseIcon size={14} />
+              </button>
+            )}
           </li>
         ))}
       </ol>

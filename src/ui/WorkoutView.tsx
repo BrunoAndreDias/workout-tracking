@@ -144,7 +144,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
   if (focused) {
     return (
       <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
-        <FocusSession session={focused} light={lightFor(focused)} title={sessionTitle(focused, state.plans)} rest={rest} onNudge={nudge} onSkip={skip} onBack={onBack} onDeleted={onBack} onConclude={onConclude} />
+        <FocusSession session={focused} light={lightFor(focused)} title={sessionTitle(focused, state.plans)} rest={rest?.sessionId === focused.id ? rest : null} onNudge={nudge} onSkip={skip} onBack={onBack} onDeleted={onBack} onConclude={onConclude} />
       </WorkoutStoreContext>
     )
   }

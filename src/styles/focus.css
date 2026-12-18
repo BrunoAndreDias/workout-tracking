@@ -42,7 +42,7 @@
 .rest-dock .rest-btn { min-width: 56px; height: 48px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface); font-size: 16px; color: var(--ink); }
 .rest-dock .rest-btn.rest-skip { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .dock-progress { height: 4px; overflow: hidden; border-radius: 2px; background: var(--track); }
-.rest-next { font-size: 14px; color: var(--ink-2); }
+.rest-next { font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
 .rest-next strong { color: var(--ink); }
 
 .finish { display: flex; flex-direction: column; }

@@ -182,7 +182,7 @@ describe('loadAll', () => {
       workoutPlans: { plans: [], activePlanId: null },
       workoutSessions: [],
       equipment: freshEquipment(),
-      settings: { rest: { main: 180, secondary: 120, isolation: 90, abs: 60 }, sound: true },
+      settings: { rest: { main: 180, secondary: 120, isolation: 90, abs: 60 }, sound: true, automaticRest: true },
     })
   })
 

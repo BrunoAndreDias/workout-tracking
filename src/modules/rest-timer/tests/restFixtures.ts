@@ -42,6 +42,7 @@ export const contextFor = (s: WorkoutSession, over: Partial<RestContext> = {}): 
   today: TODAY,
   workouts: workouts(s),
   lengths: freshSettings().rest,
+  automatic: true,
   readOnly: false,
   running: null,
   now: NOW,

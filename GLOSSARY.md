@@ -147,21 +147,9 @@ Each set row shows its resolved RIR in a small circle, dashed with none, grey fr
 "Adicionar série" copies the last set's kg and reps, never a RIR of its own.
 A session saved before Exercise RIRs, version 7 or older, reads each set's RIR as its own.
 
-**Rest** (Descanso):
-The pause between two sets, counted down in a bar at the bottom of Treino → Registo, started by ticking a set done.
-Its length comes from the Exercise's Role, worked out at the tick ([ADR-0051](docs/adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
-The Role is the one the session Exercise kept at its start, as on the card ([ADR-0057](docs/adr/0057-a-session-answers-for-its-role-and-day-name.md)). A session saved before it kept one takes the Planned Exercise's while its day still plans the Exercise, otherwise the starting Role. An Exercise added by hand takes the starting Role, even once its day plans it.
-A new tick starts a new Rest, and un-ticking the set that started it cancels it.
-None starts after the session's last pending set, for Cardio, on an earlier date, or read-only.
-At zero the bar says "Vai!", beeps if Som is on and the page is in view, and hides a few seconds later. The screen stays awake while it shows. A reload keeps it, with no late beep.
-_Avoid_: Timer, interval, break
+**Rest** and **Settings**: see [docs/glossary-rest.md](docs/glossary-rest.md), the terms for the countdown between sets and the user's choices, Descanso automático included.
 
 **Home** (Início): the page the app opens on, beside Treino in the bottom bar or the sidebar, showing the start picker for today, or today's unfinished Workout Session (a pending set, or nothing done; a session with only its Cardio done counts as finished) with its progress and `Continuar o treino`, this week's sessions and the active Workout Plan.
-
-**Settings** (Definições):
-The user's choices, in a Store of their own: the Rest length of each Role, 0:15 to 10:00 in 15 s steps, and whether a Rest beeps (Som, on by default).
-They open from the ⚙ button beside the theme button. A changed length shows "Alterado", and Repor puts its default back.
-_Avoid_: Preferences, config, options
 
 **Cardio** (Cardio):
 Time spent on cardio, in whole minutes, with no activity, distance, pace or intensity.

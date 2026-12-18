@@ -7,6 +7,7 @@ Ticking a set done in `Registo` starts a Rest: a bar fixed at the bottom of the 
 - `rest-start` ticking a set starts a Rest for that set; ticking another set while one runs starts a new one.
 - `rest-cancel` un-ticking the set that started the Rest hides the bar; un-ticking any other set leaves it running.
 - `rest-none` no bar after the session's last pending set (Cardio does not count), for Cardio, in a session of an earlier date, or read-only.
+- `rest-auto-off` with `Descanso automático` off in [Definições](settings.md), ticking a set starts no Rest: no bar, no beep, no wake lock. Un-ticking the set that started a running Rest still cancels it. Switching it off with a Rest running ends it at once and clears `workout-tracking:rest`, also when the change arrives from another device (after a reload).
 - `rest-role` the length comes from the Role the session Exercise kept at its start (its `planned.role`, the Role the card shows), so changing the Planned Exercise's Role or deleting the day mid-session leaves this session's Rest as it was (ADR-0057). A session saved before version 7 (no `planned`) takes the Planned Exercise's Role when its Workout Day still exists and plans the Exercise. Otherwise it takes the starting Role, as does an Exercise added by hand to a later session even once the day plans it (Abs for catalog core, Secundário for a catalog compound, Isolamento otherwise).
 - `rest-nudge` `+15` and `−15` move the end of this Rest only; `−15` with 15 s or less left ends it; `Saltar` dismisses it.
 - `rest-end` at zero, `Vai!` on the accent colour, then gone after 4 s. The Rest goes at that time on any tab and on `Início`: on `Plano de treino`, `Material` or `Início` the wake lock is let go and the device value cleared then, not on the way back to `Registo`.
@@ -38,6 +39,7 @@ Preconditions:
 - **Earlier date.** `Dia anterior`, start a session and tick a set: no bar.
 - **Beep and wake lock.** Headless Chromium has neither for real: `e2e/rest-timer.mjs` stubs `AudioContext`, `navigator.wakeLock` and `navigator.audioSession` in an init script that counts the tones, resumes and held locks, then reads the counts. It releases the locks and fires `visibilitychange` to see the lock asked for again.
 - **Reload.** Mid-Rest, `reloadApp(page)`: the bar shows the same time left. A tap on the bar readies the audio. For a Rest that ended while the page was gone, `page.goto('about:blank')`, `page.clock.runFor(182_000)`, then `page.goto(APP_URL)`: `Vai!` and no tone; with `runFor(190_000)` no bar.
+- **Descanso automático off.** In `Definições`, switch `Descanso automático` off, close, tick a set: no `.rest-time`, and `workout-tracking:rest` holds `rest: null`. `e2e/automatic-rest.mjs` drives it.
 - **Som off.** In `Definições`, the switch `Som` off: the next Rest ends at `Vai!` with no tone.
 - **Proof.** `app.shot('rest-counting')` and `app.shot('rest-ended')`. `e2e/rest-timer.mjs` drives all of the above.
 

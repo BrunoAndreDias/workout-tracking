@@ -10,6 +10,7 @@ export type RestLengths = { readonly [R in Role]: number }
 export interface Settings {
   readonly rest: RestLengths
   readonly sound: boolean
+  readonly automaticRest: boolean
 }
 
 export const REST_STEP = 15
@@ -18,13 +19,28 @@ export const REST_MAX = 600
 
 const DEFAULT_REST: RestLengths = { main: 180, secondary: 120, isolation: 90, abs: 60 }
 
-export const freshSettings = (): Settings => ({ rest: DEFAULT_REST, sound: true })
+export const freshSettings = (): Settings => ({ rest: DEFAULT_REST, sound: true, automaticRest: true })
 
 export const defaultRestLength = (role: Role): number => DEFAULT_REST[role]
 
 export const isRestChanged = (settings: Settings, role: Role): boolean => settings.rest[role] !== DEFAULT_REST[role]
 
-const SETTINGS_VERSIONS = [1] as const
+export type SettingsSectionId = 'rest'
+
+export interface SettingsSection {
+  readonly id: SettingsSectionId
+  readonly differs: (settings: Settings) => boolean
+}
+
+const restSectionDiffers = (settings: Settings): boolean => !settings.automaticRest || !settings.sound || ROLES.some((role) => isRestChanged(settings, role))
+
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = [{ id: 'rest', differs: restSectionDiffers }]
+
+export const isSectionChanged = (settings: Settings, id: SettingsSectionId): boolean => SETTINGS_SECTIONS.some((section) => section.id === id && section.differs(settings))
+
+export const offersResetAll = (settings: Settings, sections: readonly SettingsSection[]): boolean => sections.filter((section) => section.differs(settings)).length >= 2
+
+const SETTINGS_VERSIONS = [1, 2] as const
 
 export const SETTINGS_SCHEMA_VERSION = latestVersion(SETTINGS_VERSIONS)
 
@@ -41,13 +57,21 @@ export function parseSettings(raw: unknown): StoredRead<Settings> {
   if (acceptedVersion(raw, SETTINGS_VERSIONS) === undefined) return refusedBy(STORED_RULES.unknownVersion)
   const { rest, sound } = raw
   if (!isRecord(rest) || typeof sound !== 'boolean') return refusedBy(STORED_RULES.shape)
+  const automaticRest = raw.version === 1 ? true : raw.automaticRest
+  if (typeof automaticRest !== 'boolean') return refusedBy(STORED_RULES.shape)
   const lengths = parseRest(rest)
-  return lengths ? readOf({ rest: lengths, sound }) : refusedBy(SETTINGS_RULES.restLength)
+  return lengths ? readOf({ rest: lengths, sound, automaticRest }) : refusedBy(SETTINGS_RULES.restLength)
 }
 
-export const settingsToDoc = ({ rest, sound }: Settings): object => ({ rest, sound })
+export const settingsToDoc = ({ rest, sound, automaticRest }: Settings): object => ({ rest, sound, automaticRest })
 
-export type SettingsChange = { type: 'setRestLength'; role: Role; seconds: number } | { type: 'resetRestLength'; role: Role } | { type: 'setSound'; sound: boolean }
+export type SettingsChange =
+  | { type: 'setRestLength'; role: Role; seconds: number }
+  | { type: 'resetRestLength'; role: Role }
+  | { type: 'setSound'; sound: boolean }
+  | { type: 'setAutomaticRest'; on: boolean }
+  | { type: 'resetSection'; section: SettingsSectionId }
+  | { type: 'resetAll' }
 
 const SETTINGS_RULES = {
   restLength: 'a rest is a multiple of 15 s from 15 s to 10 min',
@@ -65,6 +89,19 @@ function withRest(settings: Settings, role: Role, seconds: number): SettingsChan
   return { kind: 'accepted', settings: { ...settings, rest: { ...settings.rest, [role]: seconds } } }
 }
 
+function withSettings(settings: Settings, next: Settings): SettingsChanged {
+  return settingsToText(settings) === settingsToText(next) ? { kind: 'unchanged' } : { kind: 'accepted', settings: next }
+}
+
+const settingsToText = (settings: Settings): string => JSON.stringify(settingsToDoc(settings))
+
+function afterSectionReset(settings: Settings, section: SettingsSectionId): Settings {
+  switch (section) {
+    case 'rest':
+      return { ...settings, rest: DEFAULT_REST, sound: true, automaticRest: true }
+  }
+}
+
 export function changeSettings(settings: Settings, change: SettingsChange): SettingsChanged {
   const refused = (rule: SettingsRule): SettingsChanged => ({ kind: 'refused', reason: { change: change.type, rule } })
   switch (change.type) {
@@ -74,5 +111,11 @@ export function changeSettings(settings: Settings, change: SettingsChange): Sett
       return withRest(settings, change.role, DEFAULT_REST[change.role])
     case 'setSound':
       return settings.sound === change.sound ? { kind: 'unchanged' } : { kind: 'accepted', settings: { ...settings, sound: change.sound } }
+    case 'setAutomaticRest':
+      return settings.automaticRest === change.on ? { kind: 'unchanged' } : { kind: 'accepted', settings: { ...settings, automaticRest: change.on } }
+    case 'resetSection':
+      return withSettings(settings, afterSectionReset(settings, change.section))
+    case 'resetAll':
+      return withSettings(settings, freshSettings())
   }
 }

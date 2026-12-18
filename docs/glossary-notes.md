@@ -11,7 +11,7 @@ No rule reads it; the score the Suggested Target reads is Dor ([docs/glossary-pr
 **After-effect** (Depois do treino):
 A Timed Note about how a Workout Session feels on a later date: soreness, pain or recovery that shows a day or two after training.
 It is about the session as a whole or about one of its Exercises, and a session has at most one per date and Exercise.
-It is written on Treino → Registo, in the "Treinos anteriores" card of the date it is felt, which lists each session from one to three days before that date and lets the user delete one there.
+It is written on Treino → Registo, in the "Como está o corpo?" card of the date it is felt. The card sits below that date's own sessions and folds each session from one to three days before into one row (name, how long ago, "Nota"); opening a row shows the After-effect fields and lets the user delete the session there.
 The session's own card lists its After-effects read only by day ("Dia seguinte", "2 dias depois"), so an injury can be followed across days.
 No rule reads it: pain during the session goes in Dor ([docs/glossary-progression.md](glossary-progression.md)), and a next-morning pain rule is left out on purpose.
 Removing an Exercise from the session removes its After-effects.

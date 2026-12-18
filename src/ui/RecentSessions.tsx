@@ -4,7 +4,8 @@ import { doneSets, knownNames } from '../domain/workouts.ts'
 import { recentSessions } from '../domain/sessions.ts'
 import type { AfterEffect, WorkoutSession } from '../domain/workouts.ts'
 import { AfterEffects } from './AfterEffects.tsx'
-import { formatDaysAgo, formatEndFeel, sessionTitle } from './format.ts'
+import { formatDaysAgo, sessionTitle } from './format.ts'
+import { ChevronIcon } from './icons.tsx'
 import { DeleteSessionButton } from './DeleteSessionButton.tsx'
 import { BODY_FEEL, noteOf, setCount } from './texts.ts'
 import { TimedNoteField } from './TimedNoteField.tsx'
@@ -22,7 +23,7 @@ export function RecentSessions({ date }: Props) {
   const nameOf = knownNames(state.exercises)
   return (
     <section className="card session" aria-labelledby={titleId}>
-      <h2 id={titleId} className="session-title">Treinos anteriores</h2>
+      <h2 id={titleId} className="session-title">Como está o corpo?</h2>
       {sessions.map((s) => (
         <Recent key={`${s.id} ${date}`} session={s} title={sessionTitle(s, state.plans)} date={date} nameOf={nameOf} />
       ))}
@@ -43,30 +44,37 @@ function Recent({ session, title, date, nameOf }: RecentProps) {
   const earlier = (session.after ?? []).filter((a) => a.date !== date)
   const edit = (exerciseId: ExerciseId | null) => (text: string, now: LocalDateTime) =>
     dispatch({ type: 'setAfterEffect', sessionId: session.id, date, exerciseId, text, now })
+  const [open, setOpen] = useState(forDate.size > 0)
+  const bodyId = useId()
   const ago = formatDaysAgo(session.date, date)
-  const feel = formatEndFeel(session)
   return (
     <div className="recent-session" role="group" aria-label={`${title}, ${ago}`}>
-      <div className="recent-top">
-        <h3 className="recent-head">
+      <button type="button" className="recent-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
+        <span className="recent-head">
           <span className="lift-name">{title}</span>
-          <span className="recent-meta">
-            {ago}
-            {feel !== null && ` · ${feel}`}
-          </span>
-        </h3>
-        <DeleteSessionButton sessionId={session.id} title={title} />
-      </div>
-      <span className="rating-label" aria-hidden="true">{BODY_FEEL}</span>
-      <TimedNoteField id={null} note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />
-      {session.exercises.map((e) => (
-        <ExerciseAfter key={e.exerciseId} name={nameOf(e.exerciseId)} sets={doneSets(e)} effect={forDate.get(e.exerciseId)} onEdit={edit(e.exerciseId)} />
-      ))}
-      {earlier.length > 0 && (
-        <>
-          <span className="rating-label">Noutros dias</span>
-          <AfterEffects session={session} effects={earlier} nameOf={nameOf} />
-        </>
+          <span className="recent-meta">{ago}</span>
+        </span>
+        <span className="recent-toggle-end">
+          Nota
+          {!open && forDate.size > 0 && <span className="notes-dot" aria-hidden="true" />}
+          <span className="recent-chevron" data-open={open}><ChevronIcon left={false} /></span>
+        </span>
+      </button>
+      {open && (
+        <div id={bodyId} className="recent-body">
+          <span className="rating-label" aria-hidden="true">{BODY_FEEL}</span>
+          <TimedNoteField id={null} note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />
+          {session.exercises.map((e) => (
+            <ExerciseAfter key={e.exerciseId} name={nameOf(e.exerciseId)} sets={doneSets(e)} effect={forDate.get(e.exerciseId)} onEdit={edit(e.exerciseId)} />
+          ))}
+          {earlier.length > 0 && (
+            <>
+              <span className="rating-label">Noutros dias</span>
+              <AfterEffects session={session} effects={earlier} nameOf={nameOf} />
+            </>
+          )}
+          <DeleteSessionButton sessionId={session.id} title={title} />
+        </div>
       )}
     </div>
   )

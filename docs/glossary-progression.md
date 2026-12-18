@@ -19,7 +19,7 @@ For Isolamento, RIR 0 is inside its normal target, so a set to failure gives one
 The hardest set, the one giving the fewest reps, decides, and every set gets the same kg × reps; the number of sets is the plan's, cut to two thirds in a Light Week.
 When the next RIR Target differs from the one the sets aimed at, such as into or out of a Light Week, the reps shift by the difference between their lower ends, and they never rise more than 2 over the lowest done reps.
 Past the top of the rep range the load goes up one step, never more than one step a session: 1 kg under 25 kg and 2,5 kg from 25 kg, within ACSM's 2–10% (`docs/research/progression-rate.md`).
-Below the bottom, one session is noise: the load stays, at the bottom of the range, and the reason says it comes down if the next session falls below too ("Se o próximo treino também ficar abaixo de 6–8, desce para 77,5 kg.").
+Below the bottom, one session is noise: the load stays, at the bottom of the range, and the reason says it comes down if the next session falls below too ("Se o próximo treino também ficar abaixo de 6–8, desce para 77,5 kg").
 A session falls below the range by its own sets read against the target it aimed at, with no shift to the next target, and the plan's range now.
 The load comes down one step only when the session before, the one with done sets of the Exercise logged before the latest, also fell below the range at the same load; ACSM adds load only after two sessions past the target, and Helms and Nuckols read a plateau over weeks, not one workout ([ADR-0059](adr/0059-the-load-drops-after-two-sessions-below-the-range.md)).
 When the next target lowers the reps, such as into a Light Week or to a Role aiming further from failure, a suggestion below the range comes down at once, whether the session fell below on its own or only the change of target took it there.
@@ -47,7 +47,7 @@ Above 5 the button turns red and the Exercise reads "Dor acima de 5: pára este 
 Unlike an Exercise Note or an After-effect, which are free text no rule reads, the score drives the Suggested Target and "Exercícios a rever" ([ADR-0067](adr/0067-pain-above-5-holds-the-load.md)).
 The pain rules read the Exercise's latest sessions with a done set or a score, so stopping before any set counts; the kg and reps still come from the last session with done sets.
 When the latest has pain above 5, the next Suggested Target never raises the load, bodyweight's first kilo included, and keeps the reps at most at the top of the range.
-Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8"
+Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8".
 The plan's row of the Exercise reads "Dor" while its latest session has pain above 5.
 When its last two sessions both have pain above 5, Treino → Registo lists it at once under "Exercícios a rever" as "Dor em 2 treinos seguidos", mid-block and Principal included, for an Exercise planned in the current block ([ADR-0068](adr/0068-pain-reviews-an-exercise-mid-block.md)).
 The row offers "Trocar", the swap of an Exercise Run, and, for an Exercise with a load, "Baixar carga", which marks the latest session so the next Suggested Target comes down one load step with its reps worked out again.

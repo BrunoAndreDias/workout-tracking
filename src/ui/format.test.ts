@@ -5,15 +5,10 @@ import { B, date, P, session, trained, at, TODAY } from '../domain/workoutFixtur
 import { CASA, material } from '../modules/equipment/testing.ts'
 import { NO_PLANS, plansAfter } from '../modules/workout-plan/plansAfter.ts'
 import { addDays, fromIsoDate } from '../domain/dates.ts'
-import { describeBackup, formatAfterDay, sessionTitle, formatDaysAgo, formatEndFeel, formatLongDate, formatMonthName, formatMonthYear, formatNoteTimes, formatPlanned, formatSetsDone, formatWeekdayDay } from './format.ts'
+import { describeBackup, formatAfterDay, sessionTitle, formatDaysAgo, formatEndFeel, formatLongDate, formatMonthName, formatMonthYear, formatNoteTimes, formatSetsDone, formatWeekdayDay } from './format.ts'
 import { freshSettings } from '../modules/settings/settings.ts'
 
 describe('pt-PT formatting', () => {
-  it('writes a planned exercise', () => {
-    expect(formatPlanned({ sets: 3, reps: { min: 8, max: 12 } })).toBe('3 × 8–12')
-    expect(formatPlanned({ sets: 4, reps: { min: 6, max: 6 } })).toBe('4 × 6')
-  })
-
   it('writes a calendar month and its days', () => {
     expect(formatMonthYear(date('2026-11-01'))).toBe('Novembro de 2026')
     expect(formatMonthName(date('2026-11-01'))).toBe('novembro')

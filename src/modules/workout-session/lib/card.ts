@@ -39,12 +39,10 @@ export interface ExerciseRow {
   readonly done: number
   readonly complete: boolean
   readonly rir: number | null
-  readonly rirTarget: RirTarget | null
   readonly dial: readonly DialRir[]
   readonly dialStart: number
   readonly pain: number | null
   readonly painful: boolean
-  readonly planned: PlannedAtStart | null
   readonly target: TargetLines | null
   readonly note: TimedNote | undefined
   readonly afterEffects: number
@@ -94,12 +92,10 @@ function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: bo
     done,
     complete: sets.length > 0 && done === sets.length,
     rir: exercise.rir ?? null,
-    rirTarget,
     dial: DIAL_RIRS.map((rir) => ({ rir, inTarget: rirTarget !== null && rirInTarget(rir, rirTarget) })),
     dialStart: rirTarget === null ? START_WITH_NO_TARGET : Math.min(rirTarget.max, TOP_RIR),
     pain: exercise.pain ?? null,
     painful: isPainful(exercise.pain),
-    planned,
     target: targetLines(exercise.reason, planned, rirTarget),
     note: exercise.note,
     afterEffects,

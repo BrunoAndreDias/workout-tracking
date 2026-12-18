@@ -6,7 +6,7 @@ import { newSession } from '../newSession.ts'
 import { sessionsRead, storedSessions } from '../testing.ts'
 
 const ON = date('2026-10-06')
-const REASON = 'Última: 62,5 kg × 7/7 · RIR 2, alvo 2. Faz 8 com 62,5 kg.'
+const REASON = '\nÚltima 62,5 kg × 7/7'
 const SUPINO_PLAN = { role: 'main', sets: 4, reps: { min: 6, max: 8 } } as const
 const REMO_PLAN = { role: 'isolation', sets: 2, reps: { min: 10, max: 15 } } as const
 

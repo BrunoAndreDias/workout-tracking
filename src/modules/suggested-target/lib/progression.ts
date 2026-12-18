@@ -10,7 +10,10 @@ const SMALL_LOAD_BELOW = 25
 interface Suggestion {
   readonly kg: number | null
   readonly reps: number
-  readonly note: string
+  /** What the app changes or why, as one short line; empty in the plain case. */
+  readonly change: string
+  /** What the last session did at this load, e.g. "Última 30 kg × 6/7/8". */
+  readonly last: string
 }
 
 interface Logged {
@@ -46,7 +49,6 @@ const STEP: Record<Effort, number> = { failure: -1, harder: 0, on: 1, easy: MAX_
 
 const clamp = (n: number, range: RepRange) => Math.min(Math.max(n, range.min), range.max)
 const loadText = (kg: number | null) => (kg === null ? 'peso corporal' : kgText(kg))
-const sentence = (cause: string, text: string) => (cause ? cause + text : text[0].toUpperCase() + text.slice(1))
 
 function loadStep(load: number, direction: 1 | -1): number | null {
   const step = load < SMALL_LOAD_BELOW ? SMALL_LOAD_INCREMENT : LOAD_INCREMENT
@@ -55,10 +57,10 @@ function loadStep(load: number, direction: 1 | -1): number | null {
 }
 
 function effortChange(previous: RirTarget, next: RirTarget): string {
-  if (next.light && !previous.light) return ` Semana leve: alvo RIR ${rangeText(next)}.`
-  if (previous.light && !next.light) return ` Volta ao alvo RIR ${rangeText(next)}.`
+  if (next.light && !previous.light) return `Semana leve: alvo RIR ${rangeText(next)}`
+  if (previous.light && !next.light) return `Volta ao alvo RIR ${rangeText(next)}`
   if (previous.min === next.min && previous.max === next.max) return ''
-  return ` Novo alvo: RIR ${rangeText(next)}.`
+  return `Novo alvo: RIR ${rangeText(next)}`
 }
 
 function nextRepsOf(logged: Logged, next: RirTarget) {
@@ -86,8 +88,9 @@ export function progress(input: ProgressionInput): Suggestion | null {
   const { next, range } = input
   const previous = input.last.aimed
   const { load, atLoad, hardest, reps } = read
-  const logged = hardest.set.rir === null ? '' : `RIR ${hardest.set.rir}, `
-  const summary = `Última: ${loadText(load)} × ${atLoad.map((s) => s.reps).join('/')} · ${logged}alvo ${rangeText(previous)}.${effortChange(previous, next)}`
+  const last = `Última ${loadText(load)} × ${atLoad.map((s) => s.reps).join('/')}`
+  const line = (...parts: string[]) => parts.filter(Boolean).join('. ')
+  const retarget = effortChange(previous, next)
 
   const { pain } = input
   const lowered = pain !== null && pain.lowerLoad && load !== null
@@ -103,19 +106,19 @@ export function progress(input: ProgressionInput): Suggestion | null {
   if (kg === null) {
     const kept = clamp(reps, range)
     const repsUnchanged = atLoad.every((s) => s.reps === kept)
-    const advice = repsUnchanged ? `mantém ${loadText(load)} × ${kept}.` : `faz ${kept} com ${loadText(load)}.`
+    const advice = repsUnchanged ? `mantém ${loadText(load)} × ${kept}` : `faz ${kept} com ${loadText(load)}`
     const cause = CAUSE[hardest.effort]
-    const said = !painSaid ? sentence(cause, advice) : cause ? `${painSaid}. ${cause}${advice}` : `${painSaid}: ${advice}`
-    const warning = heldDrop === null ? '' : ` Se o próximo treino também ficar abaixo de ${rangeText(range)}, desce para ${kgText(heldDrop)}.`
-    return { kg: load, reps: kept, note: `${summary} ${said}${warning}` }
+    const said = !painSaid ? (cause ? cause + advice : '') : cause ? `${painSaid}. ${cause}${advice}` : `${painSaid}: ${advice}`
+    const warning = heldDrop === null ? '' : `Se o próximo treino também ficar abaixo de ${rangeText(range)}, desce para ${kgText(heldDrop)}`
+    return { kg: load, reps: kept, change: line(retarget, said, warning), last }
   }
   const capacity = hardest.set.reps + (hardest.set.rir ?? previous.min)
   const oneRepMax = estimatedOneRepMax(load ?? 0, capacity)
   const nextReps = clamp(Math.floor(EPLEY_REPS * (oneRepMax / kg - 1) - next.min + 1e-6), range)
   const move =
     lowered ? `${painSaid} e escolheste baixar a carga: desce para ${kgText(kg)}`
-    : direction < 0 ? `${painSaid ? `${painSaid}. ` : ''}Com este esforço ficarias abaixo de ${rangeText(range)}${twice ? ' pela segunda vez' : ''}, por isso desce para ${kgText(kg)}`
-    : load === null ? `Sobram repetições acima de ${rangeText(range)}, por isso junta ${kgText(kg)} ao peso corporal`
-    : `Sobram repetições acima de ${rangeText(range)}, por isso sobe para ${kgText(kg)}`
-  return { kg, reps: nextReps, note: `${summary} ${move} e faz ${nextReps}.` }
+    : direction < 0 ? `${painSaid ? `${painSaid}. ` : ''}Com este esforço ficarias abaixo de ${rangeText(range)}${twice ? ' pela segunda vez' : ''}: desce para ${kgText(kg)}`
+    : load === null ? `Sobram repetições acima de ${rangeText(range)}: junta ${kgText(kg)} ao peso corporal`
+    : `Sobram repetições acima de ${rangeText(range)}: sobe para ${kgText(kg)}`
+  return { kg, reps: nextReps, change: line(retarget, move), last }
 }

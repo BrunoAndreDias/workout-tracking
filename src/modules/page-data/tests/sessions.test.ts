@@ -6,7 +6,7 @@ import type { PageData } from '../pageData.ts'
 import { BENCH, EARLIER, LATER, openPage, P1, UPPER, serverWithSessions, SESSIONS_DOC } from './fakeBrowser.ts'
 
 const NEW = ids.session('s-new')
-const REASON = 'Última: 60 kg × 7 · RIR 2, alvo 2. Faz 8 com 60 kg.'
+const REASON = '\nÚltima 60 kg × 7'
 const sessionsOf = (page: PageData) => page.current().workouts.sessions
 const sessionOf = (page: PageData, id: typeof NEW) => sessionsOf(page).find((s) => s.id === id)
 

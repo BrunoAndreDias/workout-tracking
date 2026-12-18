@@ -27,8 +27,9 @@ The reps at the new load are re-estimated with Epley, aiming at the next target'
 A bodyweight Exercise counts its load as 0 kg, since Treino does not know the user's bodyweight ([ADR-0058](adr/0058-bodyweight-counts-as-0-kg.md)): past the top of the range it takes 1 kg added at the bottom of the range, and below the bottom it stays at bodyweight with its reps kept in the range.
 The session keeps the target, with the RIR Target it aimed at and whether that was a Light Week's, and the reason with it ([ADR-0038](adr/0038-the-session-keeps-the-reason-with-the-target.md)).
 The card shows only the saved reason, so it never changes when the plan or an earlier session is edited; a session saved before, and an Exercise added by hand, have none.
-The reason names the hardest set's resolved RIR (none when it has none), the target and what decided: "Última: 60 kg × 8 · RIR 1, alvo 2.
-Mais duro do que o alvo: mantém 60 kg × 8." A change of target is named too: "Semana leve: alvo RIR 4." into a Light Week, "Volta ao alvo RIR 2." out of one, and "Novo alvo: RIR 2." for any other, such as an older session's single RIR, which was never light.
+Under each Exercise the card shows one quiet line: what the last session did at this load, the rep range and the RIR Target, such as "Última 60 kg × 8 · alvo 6–8 · RIR 2". An Exercise with a plan and no earlier session shows only "alvo 6–8 · RIR 2". The set fields already hold the suggested reps and load, so the plain case says no more.
+When the app changes something or has a reason to give, one short line above the quiet line, in the stronger text colour, says it: a load change ("Sobram repetições acima de 6–8: sobe para 62,5 kg"), what decided ("Mais duro do que o alvo: mantém 60 kg × 8"), pain, the warning of a held drop, or a change of target: "Semana leve: alvo RIR 4" into a Light Week, "Volta ao alvo RIR 2" out of one, and "Novo alvo: RIR 2" for any other, such as an older session's single RIR, which was never light.
+A session saved before the quiet line keeps its one text, shown as that line.
 Pain above 5 in the latest session holds the load: see Dor.
 
 **Start picker** (Começar um treino):
@@ -44,7 +45,7 @@ Above 5 the button turns red and the Exercise reads "Dor acima de 5: pára este 
 Unlike an Exercise Note or an After-effect, which are free text no rule reads, the score drives the Suggested Target and "Exercícios a rever" ([ADR-0067](adr/0067-pain-above-5-holds-the-load.md)).
 The pain rules read the Exercise's latest sessions with a done set or a score, so stopping before any set counts; the kg and reps still come from the last session with done sets.
 When the latest has pain above 5, the next Suggested Target never raises the load, bodyweight's first kilo included, and keeps the reps at most at the top of the range.
-Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8."
+Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8"
 The plan's row of the Exercise reads "Dor" while its latest session has pain above 5.
 When its last two sessions both have pain above 5, Treino → Registo lists it at once under "Exercícios a rever" as "Dor em 2 treinos seguidos", mid-block and Principal included, for an Exercise planned in the current block ([ADR-0068](adr/0068-pain-reviews-an-exercise-mid-block.md)).
 The row offers "Trocar", the swap of an Exercise Run, and, for an Exercise with a load, "Baixar carga", which marks the latest session so the next Suggested Target comes down one load step with its reps worked out again.

@@ -81,7 +81,7 @@ assert((await readStored(page)).workoutSessions.version === WORKOUT_SESSIONS_SCH
 await goTo(2)
 await startDay(page, 'Upper')
 assert((await kgs()).every((kg) => kg === '60'), `the next session holds 60 kg instead of 62,5 kg (got ${(await kgs()).join(', ')})`)
-assert((await bench.locator('.lift-note').textContent()).endsWith('Dor 6 no último treino: mantém 60 kg × 8.'), `and its reason names the pain (got ${await bench.locator('.lift-note').textContent()})`)
+assert((await bench.locator('.lift-change').textContent()) === 'Dor 6 no último treino: mantém 60 kg × 8', `and its reason names the pain (got ${await bench.locator('.lift-note').textContent()})`)
 await rollPain(page, painButton, 7)
 await doBench(null)
 

@@ -84,7 +84,7 @@ describe('reviewing an Exercise when it stalls', () => {
     expect(due(stateFor(3))).toEqual({ kind: 'stalled', weeks: 4 })
   })
 
-  it('reads a session that kept no target against the fixed value of its Role, whatever the Nível', () => {
+  it('reads a session that kept no target against the fixed value of its Role, so a Nível change cannot rewrite a judged stall', () => {
     const first = (target?: SetTarget) => session('kept', FIRST, [{ exerciseId: REMO, sets: [done(8, 50, null)], ...(target && { target }) }])
     const run = exerciseRun(REMO, 12, FIRST)
     const stateFor = (kept: WorkoutSession) => blockState(planWith(run, 'main', 5), [kept, ...weekly(REMO, [at(50, 8, 2), at(50, 8, 2), at(50, 8, 2), at(50, 8, 3)], 1)], mondayAfter(5)).runs[0]

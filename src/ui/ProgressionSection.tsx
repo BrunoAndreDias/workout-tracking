@@ -150,7 +150,10 @@ function Nivel() {
   const shown: Choice = level === null || customFrom === JSON.stringify(rir) ? 'custom' : level
   const pick = (choice: Choice) => {
     if (choice === 'custom') setCustomFrom(JSON.stringify(rir))
-    else dispatch({ type: 'setNivel', nivel: choice })
+    else {
+      setCustomFrom(null)
+      dispatch({ type: 'setNivel', nivel: choice })
+    }
   }
   const edit = (role: Role, range: RirRange) => {
     setCustomFrom(JSON.stringify({ ...rir, [role]: range }))
@@ -175,7 +178,7 @@ function Nivel() {
           ))}
         </ul>
       )}
-      <p className="hint-text">O novo Nível vale a partir do próximo treino. Em cada exercício pode aparecer «Novo alvo».</p>
+      <p className="hint-text">O novo Nível vale a partir do próximo treino. Em cada exercício pode aparecer «Novo alvo», e as repetições mudam conforme a diferença no limite inferior do alvo.</p>
     </>
   )
 }
@@ -184,8 +187,11 @@ export function ProgressionSection() {
   const { state, dispatch } = useSettings()
   const readOnly = useReadOnly()
   const headingId = useId()
+  const [resets, setResets] = useState(0)
   const reset = () => {
-    if (window.confirm(resetSectionQuestion('progression'))) dispatch({ type: 'resetSection', section: 'progression' })
+    if (!window.confirm(resetSectionQuestion('progression'))) return
+    setResets(resets + 1)
+    dispatch({ type: 'resetSection', section: 'progression' })
   }
   return (
     <section aria-labelledby={headingId}>
@@ -198,7 +204,7 @@ export function ProgressionSection() {
         )}
       </div>
       <LoadSteps />
-      <Nivel />
+      <Nivel key={resets} />
     </section>
   )
 }

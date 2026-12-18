@@ -1,6 +1,6 @@
 # Pain above 5 holds the load
 
-Each Exercise of a Workout Session has an optional pain score, Dor, from 0 to 10. When the Exercise's latest session has a score above 5, the next Suggested Target never raises the load, bodyweight's first kilo included. The reps follow the usual rules but stop at the top of the range, and the saved reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8." A score of 5 or less, or none, leaves the Suggested Target as it was.
+Each Exercise of a Workout Session has an optional pain score, Dor, from 0 to 10. When the Exercise's latest session has a score above 5, the next Suggested Target never raises the load, bodyweight's first kilo included. The reps follow the usual rules but stop at the top of the range, and the saved reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8". A score of 5 or less, or none, leaves the Suggested Target as it was.
 
 The threshold comes from the pain-monitoring model, where patients kept loading with pain up to about 5 out of 10 that settled by the next morning, with no harm shown (`docs/research/pain-and-training.md`). No source gives a validated threshold, and sources differ on whether 5 is allowed during exercise or only after it, so 5 is a working line, not a clinical one. Coaching sources change the load, the range or the Exercise before they stop training, so pain holds the load and leaves the drop to the user.
 

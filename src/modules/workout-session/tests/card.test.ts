@@ -67,12 +67,12 @@ describe('the rows of the session card', () => {
 
   it('names the RIR Target the session kept, or the Role’s normal one, and none for an Exercise outside the plan', () => {
     const { rows } = card(mid)
-    expect([REMO, SUPINO, SQUAT].map((id) => lift(rows, id).rirTarget)).toEqual([{ min: 1, max: 2, light: false }, { min: 2, max: 2, light: false }, null])
+    expect([REMO, SUPINO, SQUAT].map((id) => lift(rows, id).target?.quiet.split(' · ').at(-1) ?? null)).toEqual(['RIR 1–2', 'RIR 2', null])
   })
 
   it('in a light block, an Exercise that kept no target names its Role’s light target, and one that kept one keeps it', () => {
     const { rows } = describeSession(mid, plansWith(PEITO), true, nameOf)
-    expect([REMO, SUPINO].map((id) => lift(rows, id).rirTarget)).toEqual([{ min: 1, max: 2, light: false }, { min: 4, max: 4, light: true }])
+    expect([REMO, SUPINO].map((id) => lift(rows, id).target?.quiet.split(' · ').at(-1))).toEqual(['RIR 1–2', 'RIR 4'])
     expect(lift(rows, SUPINO).dial.filter((d) => d.inTarget).map((d) => d.rir)).toEqual([4])
   })
 
@@ -108,10 +108,8 @@ describe('the rows of the session card', () => {
     ])
   })
 
-  it('carries the Planned Exercise and the Exercise Note', () => {
-    const { rows } = card(mid)
-    expect(lift(rows, REMO)).toMatchObject({ planned: PEITO.exercises[1], note: note('Ombro') })
-    expect(lift(rows, SQUAT)).toMatchObject({ planned: null })
+  it('carries the Exercise Note', () => {
+    expect(lift(card(mid).rows, REMO).note).toEqual(note('Ombro'))
   })
 
   it('shows the saved change above one quiet line with the last session, the rep range and the RIR Target', () => {
@@ -135,19 +133,19 @@ describe('the rows of the session card', () => {
     expect(lift(card(old).rows, REMO).target?.change).toBe('Última: 40 kg × 10 · alvo 1–2. Faz 10 com 40 kg.')
   })
 
-  it('shows the sets and rep range the session saved at its start, not the plan as edited since, and no plan for an Exercise added by hand', () => {
+  it('shows the rep range the session saved at its start, not the plan as edited since, and no plan for an Exercise added by hand', () => {
     const kept = { role: 'isolation', sets: 3, reps: { min: 12, max: 15 } } as const
     const started = { ...on([{ exerciseId: REMO, sets: [pending(12, 20)], planned: kept }, { exerciseId: SQUAT, sets: [pending(null, null)] }]), dayName: 'Peito' }
     const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5, reps: { min: 6, max: 8 } }, { exerciseId: SQUAT, role: 'main', sets: 4, reps: { min: 3, max: 5 } }] } as const
     const { rows } = describeSession(started, plansWith(edited), false, nameOf)
-    expect(lift(rows, REMO).planned).toEqual(kept)
-    expect(lift(rows, SQUAT)).toMatchObject({ planned: null, rirTarget: null })
-    expect(lift(describeSession(started, [], false, nameOf).rows, REMO).planned).toEqual(kept)
+    expect(lift(rows, REMO).target?.quiet).toBe('alvo 12–15 · RIR 0–3')
+    expect(lift(rows, SQUAT).target).toBeNull()
+    expect(lift(describeSession(started, [], false, nameOf).rows, REMO).target?.quiet).toBe('alvo 12–15 · RIR 0–3')
   })
 
   it('a session saved before it kept its plan shows the plan as it stands now', () => {
-    const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5 }] }
-    expect(lift(describeSession(mid, plansWith(edited), false, nameOf).rows, REMO).planned).toEqual(edited.exercises[0])
+    const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], reps: { min: 6, max: 8 } }] }
+    expect(lift(describeSession(mid, plansWith(edited), false, nameOf).rows, REMO).target?.quiet).toBe('Última 40 kg × 10 · alvo 6–8 · RIR 1–2')
   })
 
   it('a set can be ticked with reps, and a done set can always be unticked', () => {
@@ -303,6 +301,6 @@ describe('the tally of the session card', () => {
 
   it('a session with no Workout Day plans no Exercise', () => {
     const free = { ...mid, workoutDayId: null }
-    expect(describeSession(free, plansWith(PEITO), false, nameOf).rows.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.planned] : []))).toEqual([null, null, null])
+    expect(describeSession(free, plansWith(PEITO), false, nameOf).rows.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.target?.quiet.includes('alvo') ?? false] : []))).toEqual([false, false, false])
   })
 })

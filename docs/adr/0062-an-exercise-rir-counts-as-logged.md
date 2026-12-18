@@ -6,6 +6,6 @@ With RIR held per Exercise ([ADR-0061](0061-rir-is-held-per-exercise.md)), the S
 
 ## Consequences
 
-- The reason line names the hardest set's resolved RIR, so an Exercise RIR of 0 reads "RIR 0" and "Chegou à falha".
+- The hardest set's resolved RIR decides the cause, so an Exercise RIR of 0 reads "Chegou à falha" in the change line. The logged RIR itself is not shown.
 - Changing the Exercise RIR of an earlier session changes what the next suggestion reads. A session already started keeps its saved target and reason ([ADR-0038](0038-the-session-keeps-the-reason-with-the-target.md)).
 - Stored sessions have no Exercise RIR, so no Suggested Target from them changes.

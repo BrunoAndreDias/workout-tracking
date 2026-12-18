@@ -47,7 +47,7 @@ Above 5 the button turns red and the Exercise reads "Dor acima de 5: pára este 
 Unlike an Exercise Note or an After-effect, which are free text no rule reads, the score drives the Suggested Target and "Exercícios a rever" ([ADR-0067](adr/0067-pain-above-5-holds-the-load.md)).
 The pain rules read the Exercise's latest sessions with a done set or a score, so stopping before any set counts; the kg and reps still come from the last session with done sets.
 When the latest has pain above 5, the next Suggested Target never raises the load, bodyweight's first kilo included, and keeps the reps at most at the top of the range.
-Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8"
+Drops still happen, after two sessions below the range or on a change of target, and the reason names the pain: "Dor 6 no último treino: mantém 60 kg × 8".
 The plan's row of the Exercise reads "Dor" while its latest session has pain above 5.
 When its last two sessions both have pain above 5, Treino → Registo lists it at once under "Exercícios a rever" as "Dor em 2 treinos seguidos", mid-block and Principal included, for an Exercise planned in the current block ([ADR-0068](adr/0068-pain-reviews-an-exercise-mid-block.md)).
 The row offers "Trocar", the swap of an Exercise Run, and, for an Exercise with a load, "Baixar carga", which marks the latest session so the next Suggested Target comes down one load step with its reps worked out again.

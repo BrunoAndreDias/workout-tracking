@@ -7,7 +7,6 @@ import type { TimedNote } from '../domain/notes.ts'
 import type { IsoDate, LocalDateTime } from '../domain/types.ts'
 import type { AppData } from '../modules/storage/session.ts'
 import { AFTER_EFFECT_DAYS } from '../domain/sessions.ts'
-import { rangeText } from '../domain/numbers.ts'
 import type { Split, WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { templateDayNames } from '../domain/splits.ts'
 import { NO_EQUIPMENT, plural } from './texts.ts'
@@ -17,8 +16,6 @@ const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'jul
 const monthOf = (date: IsoDate) => MONTHS[Number(date.slice(5, 7)) - 1]
 
 export const formatLongDate = (date: IsoDate) => `${WEEKDAYS[weekdayOf(date)]}, ${dayOfMonth(date)} de ${monthOf(date)}`
-
-export const formatPlanned = ({ sets, reps }: { sets: number; reps: { min: number; max: number } }) => `${sets} × ${rangeText(reps)}`
 
 export const splitDayNames = (split: Split) => templateDayNames(split).join(' · ')
 

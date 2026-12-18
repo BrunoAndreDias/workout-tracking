@@ -6,5 +6,5 @@ We chose this over the old "reps + RIR − target" arithmetic because that one m
 
 ## Consequences
 
-- The reason line names the deciding set's RIR and the target it aimed at, and the cause when that decided. A change of target reads "Semana leve: alvo RIR X." going into a light block, "Volta ao alvo RIR X." coming out, and "Novo alvo: RIR X." for any other change, such as a new Role or a session from before RIR Targets that aimed at its single old RIR. Whether a target was light comes from the flag the session kept, never from its numbers.
+- The reason has a change line, shown only when the app changes something, and a quiet line with the last session, the rep range and the RIR Target. The change line names the cause when that decided. A change of target reads "Semana leve: alvo RIR X" going into a light block, "Volta ao alvo RIR X" coming out, and "Novo alvo: RIR X" for any other change, such as a new Role or a session from before RIR Targets that aimed at its single old RIR. Whether a target was light comes from the flag the session kept, never from its numbers.
 - A session that kept no target never aimed at a light one, so it is read against the Role's normal target, even when the next session is in a light block.

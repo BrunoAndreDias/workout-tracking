@@ -25,3 +25,12 @@ export async function removePlanned(day, name) {
 export async function setPlannedCardioMinutes(day, minutes) {
   await editPlanned(day, 'Cardio', (panel) => panel.getByRole('textbox', { name: 'Minutos de cardio' }).fill(String(minutes)))
 }
+
+export async function logCardio(session, minutes) {
+  const cardio = session.getByRole('group', { name: 'Cardio', exact: true })
+  const field = cardio.getByRole('textbox', { name: 'Minutos de cardio' })
+  await field.fill(String(minutes))
+  await field.press('Enter')
+  const tick = cardio.getByRole('button', { name: 'Cardio feito' })
+  if ((await tick.getAttribute('aria-pressed')) !== 'true') await tick.click()
+}

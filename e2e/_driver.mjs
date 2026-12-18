@@ -18,7 +18,7 @@ export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession } from './_focus.mjs'
 export { liftTarget, openLift, removeLastSet, removeSessionExercise } from './_lifts.mjs'
-export { closePlanned, editPlanned, openPlanned, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
+export { closePlanned, editPlanned, logCardio, openPlanned, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
 import { closePlanned, openPlanned, setPlannedCardioMinutes } from './_plans.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
@@ -203,15 +203,6 @@ export async function addPlannedCardio(day, minutes) {
   await openAddChoice(day)
   await day.getByRole('button', { name: 'Cardio', exact: true }).click()
   await setPlannedCardioMinutes(day, minutes)
-}
-
-export async function logCardio(session, minutes) {
-  const cardio = session.getByRole('group', { name: 'Cardio', exact: true })
-  const field = cardio.getByRole('textbox', { name: 'Minutos de cardio' })
-  await field.fill(String(minutes))
-  await field.press('Enter')
-  const tick = cardio.getByRole('button', { name: 'Cardio feito' })
-  if ((await tick.getAttribute('aria-pressed')) !== 'true') await tick.click()
 }
 
 export async function openPicker(scope, query) {

@@ -44,10 +44,10 @@ Each feature file starts with an H1 and one paragraph describing what the user s
 
 ## Features
 
-- [Início](./home.md): the home page a bare URL opens, with `Hoje` (the start picker), `Esta semana` and `Plano ativo`, and the `Secções` bottom bar that switches between `Início` and `Treino`, or from 900 px the sidebar that folds into a rail.
+- [Início](./home.md): the home page a bare URL opens, headed by today's date, with `Hoje` (the start picker and `Outro dia`), the `Esta semana` strip, `Como está o corpo?` and `Plano ativo`, and the `Secções` bottom bar that switches between `Início` and `Treino`, or from 900 px the sidebar that folds into a rail.
 - [Workouts](./workouts.md): the `Treino` view, with Workout Plans made of a Training Split and Training Blocks, the exercise catalog, the session logger per date with suggested sets ticked with a check button, below 900 px its focus view, the dock and the finish screen, `Registo`'s session cards, the end-of-session feel, and After-effects on the sessions of the last three days.
 - [Focus view](./focus-view.md): below 900 px a session's own view with its top bar and `Mais` menu, the dock with the next set and the Rest, the finish screen with `Como correu?` and `Concluir`, `Registo`'s session cards, and the hash `#treino/<date>/<session id>`.
-- [Start picker](./start-picker.md): the days of the current block as equal buttons with when each was last trained, the preview of the Suggested Targets and `Começar <day>`, on `Início` and `Registo`.
+- [Start picker](./start-picker.md): a card leading with the selected day of the current block (when it was last trained, its Exercises and sets, the Exercises whose Suggested Target changed, the block's notices) and `Começar <day>`, then the other days as `Outro dia` chips and `Treino livre`, on `Início` and `Registo`.
 - [Rest bar and dock](./rest-timer.md): the `Descanso` bar a ticked set starts at the bottom of `Registo`, and below 900 px the dock of the focus view that shows it with the next set, its length from the Exercise's Role, `−15`, `+15`, `Saltar`, and `Vai!` at zero.
 - [Definições](./settings.md): the ⚙ button beside the theme toggle in the top bar and its panel, with the Rest length of each Role, `Alterado` and `Repor`, kept in the Settings Store.
 - [Cardio](./cardio.md): a Workout Day's planned Cardio and a session's logged one, whole minutes, added through `Adicionar`, with `Cardio feito`, and read as `Cardio` in the calendar when it is all a session counts.

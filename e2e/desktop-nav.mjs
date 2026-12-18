@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, loadApp, longDate, noHorizontalScroll, offlineLine, openFresh, openPage, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
+import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, homeTitle, homeTitleText, loadApp, longDate, noHorizontalScroll, offlineLine, openFresh, openPage, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [FAILED_LOAD], today: null })
@@ -19,13 +19,13 @@ const pageTitle = () => page.locator('main:not([hidden]) h2').first().textConten
 const currentItems = () => sections.locator('[aria-current="page"]').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
 const width = async (locator) => (await locator.boundingBox()).width
 const DESTINATIONS = [
-  { name: 'Início', title: 'Olá', shows: page.getByRole('region', { name: 'Hoje' }) },
+  { name: 'Início', title: homeTitleText(new Date()), shows: page.getByRole('region', { name: 'Hoje' }) },
   { name: 'Registo', title: 'Registo', shows: page.locator('.date-title').first() },
   { name: 'Plano de treino', title: 'Plano de treino', shows: page.getByRole('heading', { name: 'Novo plano de treino' }) },
   { name: 'Material', title: 'Material', shows: page.getByRole('textbox', { name: 'Nome do novo local' }) },
 ]
 
-await page.getByRole('heading', { name: 'Olá' }).waitFor()
+await homeTitle(page).waitFor()
 assert(await item('Início').getAttribute('aria-current') === 'page', 'at 1280 px a bare URL opens Início, current in the Secções sidebar')
 for (const from of ['Início', 'Material']) {
   for (const { name, title, shows } of DESTINATIONS) {

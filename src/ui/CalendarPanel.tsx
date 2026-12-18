@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
-import { addMonths, monthOf, monthWeeks, readsAsCardio, sessionsInMonth } from '../domain/calendar.ts'
+import { addMonths, monthOf, monthWeeks, sessionsInMonth } from '../domain/calendar.ts'
 import type { IsoDate } from '../domain/types.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
-import { formatDayNumber, formatEndFeel, formatLongDate, formatMonthName, formatMonthYear, formatWeekdayDay, sessionTitle, WEEKDAYS_SHORT } from './format.ts'
+import { calendarTitle, formatDayNumber, formatEndFeel, formatLongDate, formatMonthName, formatMonthYear, formatWeekdayDay, WEEKDAYS_SHORT } from './format.ts'
 import { ChevronIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
-import { CARDIO } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -14,8 +13,6 @@ interface Props {
   onPick: (date: IsoDate) => void
   onClose: () => void
 }
-
-const calendarTitle = (session: WorkoutSession, plans: readonly WorkoutPlan[]) => (readsAsCardio(session) ? CARDIO : sessionTitle(session, plans))
 
 const sessionLine = (session: WorkoutSession, plans: readonly WorkoutPlan[]) =>
   [calendarTitle(session, plans), formatEndFeel(session)].filter((part) => part !== null).join(' · ')

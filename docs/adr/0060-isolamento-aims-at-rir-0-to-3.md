@@ -7,4 +7,4 @@ Supersedes the Isolamento part of [ADR-0001](0001-rir-targets-per-role.md). Isol
 - A set at RIR 0 on an Isolamento target is on target, so the Suggested Target adds one rep instead of taking one off with "Chegou à falha".
 - The Suggested Target aims at the lower end of the target, so after a load step it re-estimates the reps with Epley at RIR 0, and a set with no RIR logged counts as RIR 0.
 - A light block aims Isolamento at 2–5.
-- A session keeps the target it aimed at, so one that aimed at 1–3 is read against 1–3. The next one says "Novo alvo: RIR 0–3." and gets one more rep for the lower end. Workout Plans keep only the Role, so nothing stored changes.
+- A session keeps the target it aimed at, so one that aimed at 1–3 is read against 1–3. The next one says "Novo alvo: RIR 0–3" and gets one more rep for the lower end. Workout Plans keep only the Role, so nothing stored changes.

@@ -89,7 +89,6 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
         return (
           <>
             <DateStepper date={date} today={today} onDate={goTo} label="Data do treino" />
-            {date <= today && <RecentSessions date={date} />}
 
             <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
               {sessions.map((s) => {
@@ -119,6 +118,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
                 )}
               </section>
             )}
+            {date <= today && <RecentSessions date={date} />}
             <RestBar rest={rest} name={rest ? knownNames(state.exercises)(rest.exerciseId) : ''} onNudge={nudge} onSkip={skip} />
           </>
         )

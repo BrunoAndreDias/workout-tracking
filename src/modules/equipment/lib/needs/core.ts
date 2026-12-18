@@ -1,0 +1,30 @@
+import type { BuiltInEquipmentId } from '../materials.ts'
+import type { CORE } from '../../../../domain/catalog/core.ts'
+
+export const CORE_NEEDS = {
+  'cable-crunches': ['cable', 'cable-rope'],
+  'hanging-leg-raises': ['pull-up-bar'],
+  planks: [],
+  'ab-wheel-rollouts': ['ab-wheel'],
+  'dead-bugs': [],
+  'reverse-crunches': [],
+  'side-planks': [],
+  'hollow-holds': [],
+  'hanging-knee-raises': ['pull-up-bar'],
+  'toes-to-bar': ['pull-up-bar'],
+  'captains-chair-leg-raises': ['captains-chair'],
+  'decline-sit-ups': ['adjustable-bench'],
+  'machine-crunches': ['ab-crunch-machine'],
+  'cable-woodchoppers': ['cable', 'cable-single-handle'],
+  'cable-pallof-presses': ['cable', 'cable-single-handle'],
+  'russian-twists': ['weight-plate'],
+  'bicycle-crunches': [],
+  crunches: [],
+  'v-ups': [],
+  'mountain-climbers': [],
+  'bird-dogs': [],
+  'weighted-planks': ['weight-plate'],
+  'dumbbell-side-bends': ['dumbbells'],
+  'landmine-twists': ['landmine'],
+  'dragon-flags': ['bench'],
+} as const satisfies Record<(typeof CORE)[number]['id'], readonly BuiltInEquipmentId[]>

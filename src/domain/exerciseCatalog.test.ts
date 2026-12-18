@@ -17,8 +17,8 @@ describe('exercise catalog', () => {
 
   it('searches by every word of the query, within a muscle group', () => {
     expect(names(pickerList('lat pull-downs', null, null, 'sameMovement').others)).toEqual(['Lat Pull-Downs'])
-    expect(names(pickerList('grip wide', null, null, 'sameMovement').others)).toEqual(['Wide-Grip Lat Pulldown'])
-    expect(names(pickerList('curl', 'hamstrings', null, 'sameMovement').others)).toEqual(['Leg Curls'])
+    expect(names(pickerList('grip wide pulldown', null, null, 'sameMovement').others)).toEqual(['Wide-Grip Lat Pulldown'])
+    expect(names(pickerList('curl', 'hamstrings', null, 'sameMovement').others)).toEqual(['Leg Curls', 'Standing Cable Leg Curls'])
     expect(pickerList('', 'calves', null, 'sameMovement').others.every((e) => e.muscle === 'calves' || e.primary.includes('calves'))).toBe(true)
   })
 

@@ -1,6 +1,6 @@
 # Dictation (Ditado)
 
-Every note field has a mic button in the textarea's top-right corner: an Exercise's note in a session (`Nota de <exercise>`, after `Nota`), `Notas do treino`, and the After-effects in `Como está o corpo?` (`Como está o corpo`, and `Nota de <exercise>` after `Nota`). The user taps it, speaks European Portuguese, taps again, and the transcription is appended to the note. Transcription runs on the device with Whisper small (Transformers.js in a Web Worker). Audio never leaves the device; only the model files (about 250 MB, once, then browser-cached) are downloaded, and only when the user first dictates. The button is absent where `MediaRecorder` or `getUserMedia` is missing.
+Every note field has a mic button in the textarea's top-right corner: an Exercise's note in a session (`Nota de <exercise>`, after `Nota`), `Notas do treino` (below 900 px on the session's finish screen, `Mais` → `Terminar treino`), and the After-effects in `Como está o corpo?` (`Como está o corpo`, and `Nota de <exercise>` after `Nota`). The user taps it, speaks European Portuguese, taps again, and the transcription is appended to the note. Transcription runs on the device with Whisper small (Transformers.js in a Web Worker). Audio never leaves the device; only the model files (about 250 MB, once, then browser-cached) are downloaded, and only when the user first dictates. The button is absent where `MediaRecorder` or `getUserMedia` is missing.
 
 ## Sub-features
 
@@ -14,7 +14,7 @@ Every note field has a mic button in the textarea's top-right corner: an Exercis
 
 ## How to get to it (user POV)
 
-- `Treino` view, `Registo`, on a started session (`Começar <day>`, a day button or `Treino livre`): `Notas do treino`, and `Nota de <exercise>` after `Nota`.
+- `Treino` view, `Registo`, on a started session (`Começar <day>`, a day button or `Treino livre`): `Notas do treino` (from 900 px at the foot of the session card; below 900 px the focus view holds it on the finish screen, opened with `openFinish(page)` from `e2e/_driver.mjs`), and `Nota de <exercise>` after `Nota` in the Exercise's group.
 - `Treino` view, `Como está o corpo?` (open a row first; on a date one to three days after a session): `Como está o corpo`, and `Nota de <exercise>` after `Nota`.
 
 ## Driving it with session.mjs

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, synced, todayIso, WORKOUT_PLANS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openHome, openLift, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, synced, todayIso, WORKOUT_PLANS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
 import { pressRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -118,6 +118,13 @@ await page.screenshot({ path: `${SHOTS}/blocks-registo-desktop.png`, fullPage: t
 await page.setViewportSize({ width: 390, height: 844 })
 assert(await noHorizontalScroll(page, []), 'Registo with the notice has no horizontal scroll at 390 px')
 await page.screenshot({ path: `${SHOTS}/blocks-registo-mobile.png`, fullPage: true })
+const registoCard = await page.locator('.day-empty').innerText()
+await openHome(page)
+const homeNotice = page.getByRole('region', { name: 'Hoje' }).getByRole('region', { name: 'Novo bloco' })
+assert((await homeNotice.locator('p').allTextContents()).join('|') === 'Começa o Bloco B esta semana.|Entram: Cable Curls|Saem: Standing Barbell Curls', 'Início’s Hoje card shows the same new-block notice')
+assert(await page.locator('.home-card').innerText() === registoCard, 'and reads exactly as Registo’s card for today')
+await page.screenshot({ path: `${SHOTS}/blocks-home-mobile.png`, fullPage: true })
+await openWorkoutTab(page, 'Registo')
 await startDay(page, 'Upper A')
 const session = page.getByRole('region', { name: 'Upper A', exact: true })
 assert((await session.locator('.lift-name').allTextContents()).at(-1) === 'Cable Curls', 'starting Upper A logs Bloco B’s exercises')

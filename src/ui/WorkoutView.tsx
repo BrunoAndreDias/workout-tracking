@@ -4,13 +4,11 @@ import type { IsoDate, WorkoutSessionId } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
 import { knownNames } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
-import type { BlockChange } from '../modules/block-state/index.ts'
 import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
-import type { Exercise, WorkoutBlock, WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
+import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
 import { FocusSession } from './FocusSession.tsx'
-import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { RestBar } from './RestBar.tsx'
 import { useRest } from './useRest.ts'
 import { useSidebarWidth } from './useMedia.ts'
@@ -37,18 +35,6 @@ interface Props {
   onFocus: (sessionId: WorkoutSessionId) => void
   onBack: () => void
   onConclude: () => void
-}
-
-function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
-  if (entering.length === 0 && leaving.length === 0) return null
-  const nameOf = knownNames(exercises)
-  return (
-    <section className="block-notice" aria-label="Novo bloco">
-      <p className="block-notice-title">Começa o {block.name} esta semana.</p>
-      {entering.length > 0 && <p>Entram: {entering.map(nameOf).join(', ')}</p>}
-      {leaving.length > 0 && <p>Saem: {leaving.map(nameOf).join(', ')}</p>}
-    </section>
-  )
 }
 
 const TABS = [
@@ -128,13 +114,8 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
                 date={date}
                 className="card day-empty"
                 labelId={titleId}
-                lead={
-                  <>
-                    {now?.position.kind === 'inBlock' && now.position.entered && <BlockNotice block={now.block} changes={now.position.entered.changes} exercises={state.exercises} />}
-                    {activePlan && now && <ExerciseRunsNotice plan={activePlan} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} today={today} />}
-                    {date === today && <p className="muted">Hoje</p>}
-                  </>
-                }
+                today={today}
+                lead={date === today && <p className="muted">Hoje</p>}
                 titleId={titleId}
                 level={2}
                 onStart={start}

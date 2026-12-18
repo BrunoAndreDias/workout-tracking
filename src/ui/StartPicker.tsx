@@ -3,11 +3,12 @@ import type { ReactNode } from 'react'
 import { decimalText } from '../domain/numbers.ts'
 import type { IsoDate, WorkoutDayId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
-import type { WorkoutDay } from '../domain/workouts.ts'
+import type { Exercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import { blockState } from '../modules/block-state/index.ts'
-import type { BlockState } from '../modules/block-state/index.ts'
+import type { BlockChange, BlockState } from '../modules/block-state/index.ts'
 import { startPreview } from '../modules/start-picker/index.ts'
 import type { ChangedTarget, TargetChange } from '../modules/start-picker/index.ts'
+import { ExerciseRunsNotice } from './ExerciseRunsNotice.tsx'
 import { formatLoad } from './format.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { plural, startTitle } from './texts.ts'
@@ -15,12 +16,25 @@ import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   date: IsoDate
+  today: IsoDate
   className: string
   labelId: string
   lead: ReactNode
   titleId: string
   level: 2 | 3
   onStart: (day: WorkoutDay | null) => void
+}
+
+function BlockNotice({ block, changes: { entering, leaving }, exercises }: { block: WorkoutBlock; changes: BlockChange; exercises: readonly Exercise[] }) {
+  if (entering.length === 0 && leaving.length === 0) return null
+  const nameOf = knownNames(exercises)
+  return (
+    <section className="block-notice" aria-label="Novo bloco">
+      <p className="block-notice-title">Começa o {block.name} esta semana.</p>
+      {entering.length > 0 && <p>Entram: {entering.map(nameOf).join(', ')}</p>}
+      {leaving.length > 0 && <p>Saem: {leaving.map(nameOf).join(', ')}</p>}
+    </section>
+  )
 }
 
 const NO_PLAN_TEXT = 'Ainda não tens plano de treino. Cria um em Plano de treino, ou regista um treino livre.'
@@ -77,7 +91,7 @@ function restText({ exercises, sameAsLast }: { exercises: number; sameAsLast: bo
   return sameAsLast ? `+ ${plural(exercises, 'exercício igual', 'exercícios iguais')} à última vez` : `+ ${plural(exercises, 'exercício', 'exercícios')}`
 }
 
-export function StartPicker({ date, className, labelId, lead, titleId, level, onStart }: Props) {
+export function StartPicker({ date, today, className, labelId, lead, titleId, level, onStart }: Props) {
   const { state } = useWorkouts()
   const readOnly = useReadOnly()
   const otherId = useId()
@@ -114,6 +128,8 @@ export function StartPicker({ date, className, labelId, lead, titleId, level, on
   return (
     <>
       <section className={className} aria-labelledby={labelId}>
+        {now.position.kind === 'inBlock' && now.position.entered && <BlockNotice block={now.block} changes={now.position.entered.changes} exercises={state.exercises} />}
+        {activePlan && <ExerciseRunsNotice plan={activePlan} block={now.block} due={now.runs.flatMap((r) => (r.status === 'due' ? [r] : []))} today={today} />}
         {lead}
         <Title id={titleId} className={sessionsOnDate > 0 ? 'start-again' : 'sr-only'}>
           {startTitle(sessionsOnDate)}

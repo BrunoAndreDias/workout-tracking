@@ -53,7 +53,7 @@ export function HomeView({ today, onOpenLog, onOpenDate, onOpenPlan }: Props) {
           </button>
         </section>
       ) : (
-        <StartPicker key={today} date={today} className="card home-card" labelId={todayId} lead={todayLabel} titleId={titleId} level={3} onStart={start} />
+        <StartPicker key={today} date={today} today={today} className="card home-card" labelId={todayId} lead={todayLabel} titleId={titleId} level={3} onStart={start} />
       )}
       <WeekStrip week={figures.week} sessions={figures.sessionsThisWeek} today={today} plans={state.plans} onOpenDate={onOpenDate} />
       <RecentSessions date={today} />

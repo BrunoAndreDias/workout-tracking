@@ -42,6 +42,10 @@
 .progression-band { flex-wrap: wrap; }
 .progression-band .count-input { box-sizing: border-box; flex: none; width: 72px; height: 44px; padding: 0 8px; text-align: center; }
 .progression-nivel .segment { padding: 0 6px; font-size: 14px; }
+.progression-spacer { visibility: hidden; }
+@media (max-width: 640px) {
+  .progression-spacer { display: none; }
+}
 .progression-from { box-sizing: border-box; width: 72px; flex: none; text-align: center; }
 .progression-warning { flex: none; color: var(--danger); }
 .settings-changed { display: flex; align-items: center; gap: 8px; }

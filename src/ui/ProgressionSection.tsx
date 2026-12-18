@@ -41,6 +41,11 @@ function BandRow({ index }: { index: number }) {
       <span className="result-sub">kg → +</span>
       <CountField required label={`Passo da ${label} em kg`} decimal min={STEP_MIN} max={STEP_MAX} placeholder={null} value={band.step} onCommit={(step) => edit({ step })} />
       <span className="result-sub">kg</span>
+      {first && (
+        <span className="link-btn progression-spacer" aria-hidden="true">
+          Remover
+        </span>
+      )}
       {!first && (
         <button type="button" className="link-btn" aria-label={`Remover a ${label}`} disabled={readOnly} onClick={() => dispatch({ type: 'setLoadBands', bands: bands.filter((_, i) => i !== index) })}>
           Remover

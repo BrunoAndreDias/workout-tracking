@@ -340,7 +340,7 @@ export const V1_SESSIONS = JSON.stringify({ version: 1, sessions: [{ id: 'ws-old
 
 export const seedV1Sessions = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.workoutSessions, V1_SESSIONS])
 
-export const earlierSessions = (page) => page.getByRole('heading', { name: 'Treinos anteriores' })
+export const earlierSessions = (page) => page.getByRole('heading', { name: 'Como está o corpo?', exact: true })
 
 export async function exportBackupFile(page, scope) {
   const [download] = await Promise.all([page.waitForEvent('download'), scope.getByRole('button', { name: 'Exportar dados' }).click()])

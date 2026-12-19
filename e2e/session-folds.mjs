@@ -34,9 +34,8 @@ assert(await noHorizontalScroll(page, []), 'the session has no horizontal scroll
 
 const box = async (locator) => locator.boundingBox().then((b) => `${Math.round(b.width)}×${Math.round(b.height)}`)
 const sizes = [`Kg da série 1 de ${BENCH}`, `Repetições da série 1 de ${BENCH}`].map((label) => box(lift(BENCH).getByLabel(label)))
-sizes.push(box(lift(BENCH).getByRole('button', { name: `RIR da série 1 de ${BENCH}` })), box(lift(BENCH).getByRole('button', { name: `Série 1 de ${BENCH} feita` })))
-const circle = await lift(BENCH).locator('.rir-set').first().evaluate((e) => getComputedStyle(e, '::before').inset)
-assert((await Promise.all(sizes)).join(' ') === '72×46 60×46 44×44 46×46' && circle === '2px', `kg and reps are 46 px tall, the RIR circle 40 px in a 44 px button, the tick 46 px (got ${(await Promise.all(sizes)).join(' ')}, inset ${circle})`)
+sizes.push(box(lift(BENCH).getByRole('button', { name: `Série 1 de ${BENCH} feita` })))
+assert((await Promise.all(sizes)).join(' ') === '72×46 60×46 46×46' && await lift(BENCH).getByRole('button', { name: /^RIR da série/ }).count() === 0, `kg and reps are 46 px tall, the tick 46 px, and no set row holds a RIR button (got ${(await Promise.all(sizes)).join(' ')})`)
 assert(await session.getByRole('button', { name: /^Remover/ }).count() === 0, 'no remove button sits in a head or a set row')
 
 for (const n of [1, 2, 3]) await tick(BENCH, n)

@@ -54,15 +54,15 @@ describe('the rows of the session card', () => {
     expect(lift(card(on([{ exerciseId: SUPINO, sets: [] }])).rows, SUPINO).complete).toBe(false)
   })
 
-  it('shows each set’s resolved RIR and where it comes from: its own, the Exercise’s, or none', () => {
-    expect(lift(card(mid).rows, REMO).sets.map((s) => [s.resolvedRir, s.rirFrom])).toEqual([[null, 'none'], [null, 'none'], [null, 'none']])
+  it('keeps a set’s own RIR beside the Exercise RIR, and clearing neither touches the other', () => {
+    expect(lift(card(mid).rows, REMO).sets.map((s) => s.rir)).toEqual([null, null, null])
     const logged = log(mid, [
       { type: 'setExerciseRir', sessionId: S1, exerciseId: REMO, rir: 3 },
       { type: 'setSetRir', sessionId: S1, exerciseId: REMO, index: 2, rir: 0 },
+      { type: 'setExerciseRir', sessionId: S1, exerciseId: REMO, rir: null },
     ])
     const remo = lift(card(logged).rows, REMO)
-    expect(remo.rir).toBe(3)
-    expect(remo.sets.map((s) => [s.resolvedRir, s.rirFrom])).toEqual([[3, 'exercise'], [3, 'exercise'], [0, 'own']])
+    expect(remo.rir).toBeNull()
     expect(remo.sets.map((s) => s.rir)).toEqual([null, null, 0])
   })
 

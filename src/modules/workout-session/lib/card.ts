@@ -7,7 +7,7 @@ import { countedCardioMinutes } from '../../../domain/sessionCardio.ts'
 import type { RirTargets } from '../../../domain/progression.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { kgText, rangeText, roundKg } from '../../../domain/numbers.ts'
-import { doneSets, isPainful, loggedCounts, resolvedRir } from '../../../domain/workouts.ts'
+import { doneSets, isPainful, loggedCounts } from '../../../domain/workouts.ts'
 import type { LoggedSet, PlannedAtStart, RirTarget, SessionExercise, SetTarget, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
 import { readLast, readReason, reasonWord } from '../../suggested-target/reason.ts'
@@ -20,9 +20,7 @@ const DIAL_RIRS = [0, 1, 2, 3, 4, 5] as const
 const TOP_RIR = DIAL_RIRS[DIAL_RIRS.length - 1]
 const START_WITH_NO_TARGET = 2
 
-type RirFrom = 'own' | 'exercise' | 'none'
-
-type SetRow = LoggedSet & { readonly canTick: boolean; readonly resolvedRir: number | null; readonly rirFrom: RirFrom }
+type SetRow = LoggedSet & { readonly canTick: boolean }
 
 interface DialRir {
   readonly rir: number
@@ -73,9 +71,8 @@ export interface SessionCard {
   readonly tally: Tally
 }
 
-function setRow(set: LoggedSet, exercise: SessionExercise): SetRow {
-  const rirFrom: RirFrom = set.rir !== null ? 'own' : exercise.rir !== undefined ? 'exercise' : 'none'
-  return { ...set, canTick: canTickSet(set), resolvedRir: resolvedRir(set, exercise), rirFrom }
+function setRow(set: LoggedSet): SetRow {
+  return { ...set, canTick: canTickSet(set) }
 }
 
 const loadText = (kg: number | null) => (kg === null ? 'peso corporal' : kgText(kg))
@@ -108,7 +105,7 @@ function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: bo
   return {
     exerciseId,
     name: nameOf(exerciseId),
-    sets: sets.map((s) => setRow(s, exercise)),
+    sets: sets.map(setRow),
     done,
     complete: sets.length > 0 && done === sets.length,
     rir: exercise.rir ?? null,

@@ -236,17 +236,7 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
             <label className="set-field">
               <CountField placeholder={null} value={set.reps} required={false} decimal={false} min={0} max={MAX_TYPED} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
             </label>
-            <DialButton
-              className={`rir-set rir-from-${set.rirFrom}`}
-              label={`RIR da série ${index + 1} de ${name}`}
-              text={set.resolvedRir === null ? 'RIR' : String(set.resolvedRir)}
-              value={set.resolvedRir}
-              start={dialStart}
-              items={rirDial}
-              clearText="= exercício"
-              disabled={readOnly}
-              onPick={(picked) => dispatch({ type: 'setSetRir', sessionId, exerciseId, index, rir: picked })}
-            />
+            <span className="set-rir">{set.done && set.rir !== null ? `RIR ${set.rir}` : null}</span>
             <button
               type="button"
               className="set-tick"

@@ -21,9 +21,9 @@ Preconditions:
 
 - Fresh context, which opens on `Treino`. Build state through the UI with `createWorkoutPlan(page, { name, days })`, `workoutDay(page, name)`, `addPlannedCardio(day, minutes)`, `logCardio(session, minutes)` (types the minutes and marks it done) and `openAddChoice(scope)` from `e2e/_driver.mjs`.
 
-- **Plan.** `app.workoutTab('Plano de treino')`, `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `addPlannedCardio(await workoutDay(page, 'Upper'), 25)`: Upper's last `.planned-name` is `Cardio` and its `.planned-figure` reads `25 min` (`addPlannedCardio` types the minutes in the panel). `app.stored().workoutPlans` is version 7 with the day's `cardio: { minutes: 25, at: 8 }`.
+- **Plan.** `app.workoutTab('Plano de treino')`, `createWorkoutPlan(page, { name: 'Força', days: 3 })`, then `addPlannedCardio(await workoutDay(page, 'Upper'), 25)`: Upper's last `.planned-name` is `Cardio` and its `.planned-figure` reads `25 min` (`addPlannedCardio` types the minutes in the panel). `app.stored().workoutPlans` is at `WORKOUT_PLANS_SCHEMA_VERSION` (10) with the day's `cardio: { minutes: 25, at: 8 }`.
 - **Start.** `app.workoutTab('Registo')`, `Começar Upper`: the region `Upper` ends with the group `Cardio`, `Minutos de cardio` `25`, `Cardio feito` not pressed.
-- **Log.** Fill `Minutos de cardio` with `40`, then click `Cardio feito`: it is pressed and the foot reads `Cardio feito: 40 min`. `app.stored().workoutSessions` is version 9 with `cardio: { done: true, minutes: 40, at: 5 }`, and the plan still says 25.
+- **Log.** Fill `Minutos de cardio` with `40`, then click `Cardio feito`: it is pressed and the foot reads `Cardio feito: 40 min`. `app.stored().workoutSessions` is version 9 with `cardio: { done: true, minutes: 40, at: 8 }` (the day's place), and the plan still says 25.
 - **Calendar.** With `today: FIXED_TODAY` in `openPage`, log a mixed `Upper` (a done set and `logCardio(upper, 30)`) and on another date a `Treino livre` with `logCardio(livre, 20)`, then open the calendar from the date heading: the first date reads `Upper`, the second `Cardio`.
 - **Blank.** `Outro treino neste dia`, `Treino livre`, `openAddChoice(livre)`, `Cardio`: `Minutos de cardio` is empty and `Cardio feito` disabled.
 
@@ -32,3 +32,4 @@ Preconditions:
 - `Adicionar` toggles the choice: `openAddChoice(scope)` opens it only when it is closed.
 - Both the plan panel and the session group use the textbox name `Minutos de cardio`: scope it to the panel (`openPlanned(day, 'Cardio')`) or to the group `Cardio`.
 - A done Cardio of 0 minutes counts for nothing, so the foot shows no `Cardio feito:` line for it.
+- The recipe above is at the default 1280 px. Below 900 px a session has no `Adicionar`: its focus view's `Mais` menu has `Adicionar cardio` (absent while the session has one), and the dock's `Cardio feito` marks it. `addSessionCardio(scope)` and `logCardio(session, minutes)` handle both widths.

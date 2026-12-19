@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, leaveFocus, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
+import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, leaveFocus, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, serverReachableAgain, SHOTS, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 
 const browser = await chromium.launch()
@@ -7,7 +7,7 @@ const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b
 
 for (const mobile of [true, false]) {
   const where = mobile ? 'phone' : 'desktop'
-  const { page, noErrors } = await openPage(browser, { mobile, expectErrors: [FAILED_LOAD], today: null })
+  const { page, noErrors } = await openPage(browser, { mobile, expectErrors: [FAILED_LOAD], today: REAL_CLOCK })
   const posted = []
   let stalls = false
   const feedbackRoute = (route) => {

@@ -1,11 +1,11 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, daysAgo, leaveFocus, loadApp, noHorizontalScroll, liftTarget, openFresh, openPage, openWorkoutTab, putSessions, readStored, SETTINGS_SCHEMA_VERSION, SHOTS, startDay, synced, toIsoDate } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, daysAgo, leaveFocus, loadApp, noHorizontalScroll, liftTarget, openFresh, openPage, openWorkoutTab, putSessions, readStored, SETTINGS_SCHEMA_VERSION, SHOTS, startDay, synced, toIsoDate, FIXED_TODAY } from './_driver.mjs'
 import { pressRir } from './_dial.mjs'
-import { openSettings } from './_settings.mjs'
+import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
+const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: true, expectErrors: [] })
 
 const BENCH = 'Flat Barbell Bench Press'
 const SQUAT = 'Barbell Squats'
@@ -67,7 +67,7 @@ assert((await progression.getByRole('button', { name: 'Repor a progressão' }).c
 await page.screenshot({ path: `${SHOTS}/progression-bands.png` })
 const stored = await settingsStore()
 assert(stored?.version === SETTINGS_SCHEMA_VERSION && JSON.stringify(stored.progression.bands) === '[{"from":0,"step":1},{"from":25,"step":2.5},{"from":100,"step":5}]', 'the bands are written to the settings Store at the current version')
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 
 const start = page.getByRole('button', { name: 'Começar Upper', exact: true })
 await page.getByRole('group', { name: 'Dia de treino' }).getByRole('button', { name: /^Upper / }).click()
@@ -91,7 +91,7 @@ assert(await noHorizontalScroll(page, ['.settings']), 'the Nível explanation ad
 await progression.screenshot({ path: `${SHOTS}/progression-nivel-explained-phone.png` })
 assert((await progression.getByText('O novo Nível vale a partir do próximo treino').count()) === 1, 'and the panel says it applies from the next session')
 await page.screenshot({ path: `${SHOTS}/progression-nivel.png` })
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 await leaveFocus(page)
 await page.getByRole('button', { name: 'Outro treino neste dia' }).click()
 await startDay(page, 'Lower')
@@ -150,7 +150,7 @@ await nivel('Personalizado').check()
 confirmNext(page, /Repor todas as definições/, { accept: true })
 await panel.getByRole('button', { name: 'Repor tudo' }).click()
 assert(await nivel('Intermédio').isChecked() && !(await nivel('Personalizado').isChecked()), 'Repor tudo after an unedited Personalizado leaves Personalizado')
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 
 noErrors()
 await browser.close()

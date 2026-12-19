@@ -1,11 +1,11 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, earlierSessions, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, seedV1Sessions, SHOTS, storageFullLine, synced, V1_SESSIONS, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION, REAL_CLOCK } from './_driver.mjs'
 import { setTheme } from './_settings.mjs'
 const URL = await appUrl()
 
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: REAL_CLOCK })
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 
@@ -32,7 +32,7 @@ await setTheme(page, 'Floresta')
 await full.waitFor({ state: 'detached' })
 assert(await page.evaluate((key) => localStorage.getItem(key), DEVICE_ADDRESS.theme) === 'floresta', 'the next theme saved clears the line')
 
-const migrated = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const migrated = await openPage(browser, { mobile: false, expectErrors: [], today: REAL_CLOCK })
 const old = migrated.page
 await seedV1Sessions(old)
 await old.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.exercises, JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'x1', name: 'Supino' }] })])

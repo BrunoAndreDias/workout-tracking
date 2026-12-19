@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { DEFAULT_PROGRESSION } from '../src/domain/progression.ts'
 import { readFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, leaveFocus, loadApp, longDate, noHorizontalScroll, openFinish, openLift, openPage, openSessionCard, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
+import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, leaveFocus, loadApp, longDate, noHorizontalScroll, openFinish, openLift, openPage, openSessionCard, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine, REAL_CLOCK } from './_driver.mjs'
 import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
@@ -24,7 +24,7 @@ async function addGymAndSync(page) {
 }
 
 const browser = await chromium.launch()
-const blocked = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [], today: null })
+const blocked = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [], today: REAL_CLOCK })
 const page = blocked.page
 await seedStored(page, URL, seeded)
 await blockStorage(page)
@@ -93,7 +93,7 @@ await closeSettings(page)
 assert(Object.keys(file.stores).join() === Object.keys(seeded).join() && file.stores.workoutSessions.sessions.map((s) => s.id).join() === 'ws-1', 'Exportar dados exports the server’s copy of every store')
 blocked.noErrors()
 
-const offline = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [FAILED_LOAD], today: null })
+const offline = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [FAILED_LOAD], today: REAL_CLOCK })
 await seedStored(offline.page, URL, fixture.stores)
 await blockStorage(offline.page)
 const unreachable = await failStoreRequests(offline.page, { method: null, store: null, status: null })
@@ -115,7 +115,7 @@ await readOnlyLine(offline.page).waitFor()
 assert(await offline.page.getByRole('region', { name: 'Upper', exact: true }).count() === 1, 'Recarregar with the server back shows its sessions')
 offline.noErrors()
 
-const unread = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:workout-sessions failed/], today: null })
+const unread = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:workout-sessions failed/], today: REAL_CLOCK })
 await seedStored(unread.page, URL, fixture.stores)
 await failReadOnNextLoad(unread.page, STORE_ADDRESS.workoutSessions)
 await loadApp(unread.page, URL + DAY)
@@ -128,7 +128,7 @@ await unread.page.getByRole('region', { name: 'Upper', exact: true }).waitFor()
 assert(await unreadLine(unread.page).count() === 0, 'Recarregar reads the sessions again and the line is gone')
 unread.noErrors()
 
-const atStart = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:workout-sessions failed/], today: null })
+const atStart = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:workout-sessions failed/], today: REAL_CLOCK })
 await seedStored(atStart.page, URL, fixture.stores)
 await failFirstReadOnNextLoad(atStart.page, STORE_ADDRESS.workoutSessions)
 await loadApp(atStart.page, URL + DAY)
@@ -142,7 +142,7 @@ await atStart.page.getByRole('region', { name: 'Upper', exact: true }).waitFor()
 assert(await unreadLine(atStart.page).count() === 0, 'Recarregar syncs the sessions and the line is gone')
 atStart.noErrors()
 
-const midSession = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:equipment failed/], today: null })
+const midSession = await openPage(browser, { mobile: true, expectErrors: [/^Reading workout-tracking:equipment failed/], today: REAL_CLOCK })
 await seedStored(midSession.page, URL, fixture.stores)
 await loadApp(midSession.page, URL + DAY)
 await midSession.page.evaluate((key) => {

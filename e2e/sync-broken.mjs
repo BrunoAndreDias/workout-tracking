@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addGym, appUrl, assert, blockStorage, clickAndReload, failStoreRequests, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readOnlyLine, serverGyms, SHOTS, synced } from './_driver.mjs'
+import { addGym, appUrl, assert, blockStorage, clickAndReload, failStoreRequests, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readOnlyLine, serverGyms, SHOTS, synced, REAL_CLOCK } from './_driver.mjs'
 import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const BROKEN = 'O servidor respondeu com um erro. As alterações ficam neste navegador, e o Treino tenta outra vez a cada minuto.'
@@ -7,7 +7,7 @@ const SYNC_ERROR = /^Sync: the server answered with an error 500/
 const START_ERROR = /^Reading the server copy failed: the server answered with an error 500/
 
 const browser = await chromium.launch()
-const synced500 = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD, SYNC_ERROR], today: null })
+const synced500 = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD, SYNC_ERROR], today: REAL_CLOCK })
 const { page } = synced500
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
@@ -26,7 +26,7 @@ await broken.waitFor({ state: 'detached' })
 assert(await serverGyms(page, URL) === 'Casa', 'once the server answers, the change kept in the browser is sent and the line goes')
 synced500.noErrors()
 
-const blocked = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD, START_ERROR], today: null })
+const blocked = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD, START_ERROR], today: REAL_CLOCK })
 await blockStorage(blocked.page)
 const startFailing = await failStoreRequests(blocked.page, { status: 500, method: null, store: null })
 await loadApp(blocked.page, URL + '#treino')

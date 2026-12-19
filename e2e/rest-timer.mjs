@@ -1,10 +1,10 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, reloadApp, removeLastSet, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
-import { openSettings } from './_settings.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, reloadApp, removeLastSet, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS, REAL_CLOCK, startDay } from './_driver.mjs'
+import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
+const { page, noErrors } = await openPage(browser, { today: REAL_CLOCK, mobile: true, expectErrors: [] })
 const noon = new Date(`${FIXED_TODAY}T12:00:00`)
 await page.clock.install({ time: noon })
 await page.addInitScript(() => {
@@ -51,7 +51,7 @@ await openWorkoutTab(page, 'Registo')
 const session = page.getByRole('region', { name: 'Upper', exact: true })
 
 async function startUpper() {
-  await page.getByRole('button', { name: 'Começar Upper' }).click()
+  await startDay(page, 'Upper')
   for (const name of [BENCH, ROWS]) {
     await removeLastSet(session, name)
     await removeLastSet(session, name)
@@ -172,7 +172,7 @@ assert((await lengthOf('Abs')) === '0:15' && (await minusAbs.isDisabled()), 'a r
 await page.screenshot({ path: `${SHOTS}/rest-timer-settings.png` })
 await panel.getByRole('button', { name: 'Repor o descanso de Abs' }).click()
 assert((await lengthOf('Abs')) === '1:00', 'Repor puts Abs back to 1:00')
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 await page.clock.runFor(20)
 const stored = JSON.parse((await settingsStore()) ?? 'null')
 assert(stored?.version === SETTINGS_SCHEMA_VERSION && stored.rest.main === 195 && stored.rest.abs === 60 && stored.sound === true, 'the change is written to the settings Store')
@@ -183,7 +183,7 @@ await bar.getByRole('button', { name: 'Saltar' }).click()
 panel = await openSettings(page)
 await panel.getByRole('button', { name: 'Repor o descanso de Principal' }).click()
 assert((await lengthOf('Principal')) === '3:00' && (await rowOf('Principal').getByText('Alterado').count()) === 0, 'Repor puts Principal back to 3:00 and drops Alterado')
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 await tick(1)
 await tick(1)
 await shows('3:00', 'and the next rest is 3:00 again')
@@ -194,7 +194,7 @@ const som = panel.getByRole('switch', { name: 'Som' })
 assert(await som.isChecked(), 'Som is on by default')
 await som.click()
 assert(!(await som.isChecked()), 'the switch turns Som off')
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 await page.clock.runFor(20)
 assert(JSON.parse((await settingsStore()) ?? 'null')?.sound === false, 'Som off is written to the settings Store')
 const before = (await device()).tones
@@ -206,7 +206,7 @@ assert((await device()).tones === before, 'with Som off the end of the rest is s
 await page.clock.runFor(4_000)
 panel = await openSettings(page)
 await panel.getByRole('switch', { name: 'Som' }).click()
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 
 await tick(1)
 await tick(1)

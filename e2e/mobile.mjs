@@ -1,9 +1,9 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closePicker, createWorkoutPlan, noHorizontalScroll, openFinish, openFresh, openPage, openPicker, openSessionCard, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePicker, createWorkoutPlan, noHorizontalScroll, openFinish, openFresh, openPage, openPicker, openSessionCard, openWorkoutTab, SHOTS, workoutDay, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 const W = 390
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: REAL_CLOCK })
 await page.route('**/api/feedback', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: { enabled: true } }) : route.abort()))
 await openFresh(page, URL + '#treino')
 const dialog = page.getByRole('dialog')

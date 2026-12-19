@@ -1,9 +1,9 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, homeTitle, homeTitleText, loadApp, longDate, noHorizontalScroll, offlineLine, openFresh, openPage, reloadApp, serverReachableAgain, SHOTS } from './_driver.mjs'
+import { addGymWhileServerUnreachable, appUrl, assert, createWorkoutPlan, FAILED_LOAD, homeTitle, homeTitleText, loadApp, longDate, noHorizontalScroll, offlineLine, openFresh, openPage, reloadApp, serverReachableAgain, SHOTS, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [FAILED_LOAD], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [FAILED_LOAD], today: REAL_CLOCK })
 await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.route('**/api/feedback', (route) => route.fulfill({ json: { enabled: true } }))
 await openFresh(page, URL)

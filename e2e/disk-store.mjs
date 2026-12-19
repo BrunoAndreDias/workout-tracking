@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readDiskStores } from '../server/diskStores.ts'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced, testDb, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { addGym, addGymWhileServerUnreachable, appUrl, assert, clickAndReload, confirmNext, conflictLine, createWorkoutPlan, earlierSessions, exportBackupFile, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, reloadApp, resetServer, seedV1Sessions, serverReachableAgain, SHOTS, STORE_REQUESTS, synced, testDb, EXERCISES_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION, REAL_CLOCK } from './_driver.mjs'
 import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const DB = testDb()
@@ -12,7 +12,7 @@ const gyms = () => JSON.parse(row('equipment').doc).gyms.map((g) => g.name).join
 const browser = await chromium.launch()
 const devices = []
 async function device({ mobile, expectErrors }) {
-  const opened = await openPage(browser, { mobile, acceptDownloads: true, expectErrors, today: null })
+  const opened = await openPage(browser, { mobile, acceptDownloads: true, expectErrors, today: REAL_CLOCK })
   const { page } = opened
   devices.push(opened)
   return { context: page.context(), page, open: () => loadApp(page, URL + '#treino') }

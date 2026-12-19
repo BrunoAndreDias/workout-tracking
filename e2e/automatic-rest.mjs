@@ -1,10 +1,10 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, removeLastSet, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced } from './_driver.mjs'
-import { openSettings } from './_settings.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, removeLastSet, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced, REAL_CLOCK, startDay } from './_driver.mjs'
+import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const a = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
+const a = await openPage(browser, { today: REAL_CLOCK, mobile: true, expectErrors: [] })
 const { page } = a
 
 const BENCH = 'Flat Barbell Bench Press'
@@ -19,7 +19,7 @@ assert((await settingsStore(page)) === null, 'a fresh browser holds no settings 
 await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
 await openWorkoutTab(page, 'Registo')
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 const session = page.getByRole('region', { name: 'Upper', exact: true })
 for (const name of [BENCH, ROWS]) {
   await removeLastSet(session, name)
@@ -43,7 +43,7 @@ assert((await panel.getByText('Começa quando marcas uma série feita').count())
 assert((await panel.getByRole('button', { name: 'Repor o descanso entre séries' }).count()) === 0, 'the section has no Repor while it holds the defaults')
 assert((await panel.getByRole('button', { name: 'Repor tudo' }).count()) === 0, 'Repor tudo is not offered')
 await page.screenshot({ path: `${SHOTS}/automatic-rest-on.png` })
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 
 await inSession(page)
 await set(1).click()
@@ -53,7 +53,7 @@ panel = await openSettings(page)
 await panel.getByRole('switch', { name: 'Descanso automático' }).click()
 await bar(page).waitFor({ state: 'hidden' })
 assert((await restValue(page))?.rest === null, 'switching it off ends the running rest at once and clears its device value')
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 await reloadApp(page)
 assert((await bar(page).isVisible()) === false, 'a reload shows no bar')
 
@@ -73,14 +73,14 @@ assert(!(await panel.getByRole('switch', { name: 'Descanso automático' }).isChe
 assert((await panel.getByText('Desligado: nenhuma barra de descanso').count()) === 1, 'with the off hint')
 assert((await panel.locator('.settings-rest').count()) === 0 && (await panel.getByRole('switch', { name: 'Som' }).count()) === 0, 'the lengths and Som are hidden while it is off')
 await page.screenshot({ path: `${SHOTS}/automatic-rest-off.png` })
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 await synced(page)
 
-const b = await openPage(browser, { today: null, mobile: true, expectErrors: [] })
+const b = await openPage(browser, { today: REAL_CLOCK, mobile: true, expectErrors: [] })
 await loadApp(b.page, URL + '#treino')
 const panelB = await openSettings(b.page)
 assert(!(await panelB.getByRole('switch', { name: 'Descanso automático' }).isChecked()), 'a second device on the same data reads the switch off')
-await panelB.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(b.page)
 
 panel = await openSettings(page)
 await panel.getByRole('switch', { name: 'Descanso automático' }).click()
@@ -106,7 +106,7 @@ assert((await panel.getByRole('switch', { name: 'Som' }).isChecked()) && (await 
 assert((await repor.count()) === 0, 'and Repor goes away')
 const headHeight = async () => (await panel.locator('.settings-head').first().boundingBox())?.height
 for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-  await panel.getByRole('button', { name: 'Fechar' }).click()
+  await closeSettings(page)
   await page.setViewportSize(size)
   panel = await openSettings(page)
   const without = await headHeight()
@@ -114,7 +114,7 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
   assert((await repor.count()) === 1 && without === (await headHeight()), `the section header keeps its height with and without Repor at ${size.width} px`)
   await panel.getByRole('switch', { name: 'Som' }).click()
 }
-await panel.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(page)
 await page.setViewportSize({ width: 390, height: 844 })
 
 await inSession(page)
@@ -129,7 +129,7 @@ await panel2.getByRole('switch', { name: 'Descanso automático' }).click()
 assert(!(await panel2.getByRole('switch', { name: 'Descanso automático' }).isChecked()), 'the other device switches it off')
 await sentOff
 await synced(b.page)
-await panel2.getByRole('button', { name: 'Fechar' }).click()
+await closeSettings(b.page)
 await reloadApp(page)
 assert((await bar(page).isVisible()) === false && (await restValue(page))?.rest === null, 'a change that arrives from another device ends the running rest and clears its device value')
 

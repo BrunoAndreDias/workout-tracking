@@ -1,8 +1,8 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closePlanned, confirmNext, createWorkoutPlan, mondayWeeksAgo, openFresh, openPage, openPlanned, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removeLastSet, removePlanned, removeSessionExercise, SHOTS, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePlanned, confirmNext, createWorkoutPlan, mondayWeeksAgo, openFresh, openPage, openPlanned, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removeLastSet, removePlanned, removeSessionExercise, SHOTS, workoutDay, FIXED_TODAY } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: FIXED_TODAY })
 await openFresh(page, URL + '#treino')
 
 const BENCH = 'Flat Barbell Bench Press'

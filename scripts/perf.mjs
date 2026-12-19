@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
-import { createWorkoutPlan, fetchServerStores, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, saveStore, synced, todayIso } from '../e2e/_driver.mjs'
+import { createWorkoutPlan, fetchServerStores, mondayWeeksAgo, openPage, openWorkoutTab, putSessions, putStore, readStored, saveStore, synced, todayIso, FIXED_TODAY } from '../e2e/_driver.mjs'
 import { cliArgs, positiveInteger } from './cliArgs.ts'
 import { START_TIMEOUT_MS, startTestServer } from './testServer.mjs'
 import { perfRecord } from './perfRecord.ts'
@@ -36,7 +36,7 @@ async function startServer(dir) {
 }
 
 async function seed(browser, url) {
-  const { page } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+  const { page } = await openPage(browser, { mobile: false, expectErrors: [], today: FIXED_TODAY })
   await page.goto(url + '#treino')
   await openWorkoutTab(page, 'Plano de treino')
   await createWorkoutPlan(page, { name: 'Upper/Lower', days: 4 })
@@ -126,7 +126,7 @@ const shown = async (cdp) => {
 
 async function measureOnce(browser, url, expected) {
   await restoreStores(url, expected.stores)
-  const { page, errors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+  const { page, errors } = await openPage(browser, { mobile: true, expectErrors: [], today: FIXED_TODAY })
   const context = page.context()
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`))
   const cdp = await context.newCDPSession(page)
@@ -207,7 +207,7 @@ async function profile(page, cdp, label, loadsPage, work) {
 
 async function profileRun(url) {
   const browser = await chromium.launch()
-  const { page } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+  const { page } = await openPage(browser, { mobile: true, expectErrors: [], today: FIXED_TODAY })
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
   await page.addInitScript(PAINT_OBSERVER)

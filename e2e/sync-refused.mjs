@@ -1,10 +1,10 @@
 import { chromium } from 'playwright'
-import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, failStoreRequests, FAILED_LOAD, noHorizontalScroll, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, storeSent, synced } from './_driver.mjs'
+import { addGym, appUrl, assert, clickAndReload, createWorkoutPlan, failStoreRequests, FAILED_LOAD, noHorizontalScroll, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, storeSent, synced, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 const REFUSED = 'O servidor recusou uma alteração. Fica guardada neste navegador. Exporta os dados e recarrega.'
 
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD], today: REAL_CLOCK })
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 

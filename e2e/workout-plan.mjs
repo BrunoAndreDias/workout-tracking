@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, closePicker, closePlanned, createWorkoutPlan, editPlanned, exactly, FIXED_TODAY, noHorizontalScroll, openFresh, openPage, openPicker, openPlanned, openWorkoutTab, readStored, removePlanned, SHOTS, swapExercise, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
+import { addExercise, appUrl, assert, closePicker, closePlanned, createWorkoutPlan, editPlanned, exactly, FIXED_TODAY, noHorizontalScroll, openFresh, openPage, openPicker, openPlanned, openSwapOnThisDay, openWorkoutTab, readStored, removePlanned, SHOTS, swapExercise, workoutDay, WORKOUT_PLANS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: false, expectErrors: [] })
@@ -41,7 +41,7 @@ await editPlanned(upper, 'Flat Barbell Bench Press', async (panel) => {
 assert(await weekSets('Peito') === '9 séries' && await figure('Flat Barbell Bench Press') === '3 × 6–8', 'the − and + buttons take it back to 3 sets, 9')
 
 const benchPanel = await openPlanned(upper, 'Flat Barbell Bench Press')
-await benchPanel.getByRole('button', { name: 'Trocar exercício', exact: true }).click()
+await openSwapOnThisDay(benchPanel)
 const picker = page.getByRole('dialog', { name: 'Trocar exercício' })
 assert((await picker.getByRole('region', { name: 'Mesmo movimento' }).locator('.result-name').first().textContent()) === BENCH, 'swapping lists the same movement first')
 await picker.getByRole('button', { name: 'Fechar', exact: true }).click()

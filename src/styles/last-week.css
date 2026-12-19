@@ -1,0 +1,6 @@
+/* semana passada */
+.last-week { padding: var(--card-padding); display: flex; flex-direction: column; gap: 10px; }
+.last-week-counts { font-size: 15px; font-weight: 600; }
+.last-week-action { display: grid; gap: 8px; justify-items: start; }
+.last-week .start-row .secondary { flex: none; }
+.light-pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }

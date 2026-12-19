@@ -17,7 +17,7 @@ const beats = (a: Score, b: Score): number => a[0] - b[0] || a[1] - b[1]
 
 const better = (a: Score, b: Score): Score => (beats(b, a) > 0 ? b : a)
 
-interface WeekBest {
+export interface WeekBest {
   readonly light: boolean
   readonly done: boolean
   readonly withoutLoad: boolean

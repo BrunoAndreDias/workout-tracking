@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addDays } from '../../../domain/dates.ts'
 import { block, cycle, date, pending, REMO, SUPINO, trained } from '../../../domain/workoutFixtures.ts'
 import type { PlanOf } from '../../../domain/workouts.ts'
-import { blockState, lightWeeksOf, startingSets } from '../index.ts'
+import { blockState, naturalLightWeeks, startingSets } from '../index.ts'
 import { BLOCK_A, BLOCK_B, BLOCKS_AB, MONDAY } from './blockFixtures.ts'
 
 const changes = (plan: ReturnType<typeof cycle>, sessions: ReturnType<typeof trained>[], on: string) => {
@@ -113,7 +113,7 @@ describe('the sets a Light Week starts with', () => {
   })
 
   it('lists the block’s light weeks', () => {
-    expect(lightWeeksOf(twelveWeeks(6))).toEqual([6, 12])
-    expect(lightWeeksOf(twelveWeeks(13))).toEqual([])
+    expect(naturalLightWeeks(twelveWeeks(6))).toEqual([6, 12])
+    expect(naturalLightWeeks(twelveWeeks(13))).toEqual([])
   })
 })

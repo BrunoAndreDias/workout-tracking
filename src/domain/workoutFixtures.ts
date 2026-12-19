@@ -80,6 +80,7 @@ export const cycle = (startOn: string | null, blocks: PlanOf<'ulf'>['blocks'], b
   split: 'ulf',
   blocks,
   start: startOn === null ? null : { blockId: ids.block(blockId), since: date(startOn) },
+  earlyLight: [],
 })
 
 export const trained = (on: string, dayId: string | null = null) => session(`s-${on}`, on, [{ exerciseId: SQUAT, sets: [done(5, 100)] }], dayId)

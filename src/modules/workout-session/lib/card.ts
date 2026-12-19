@@ -132,12 +132,12 @@ function tally(session: WorkoutSession, nameOf: (id: ExerciseId) => string): Tal
   }
 }
 
-export function describeSession(session: WorkoutSession, plans: readonly WorkoutPlan[], light: boolean, rir: RirTargets, nameOf: (id: ExerciseId) => string): SessionCard {
+export function describeSession(session: WorkoutSession, plans: readonly WorkoutPlan[], lightFor: (exerciseId: ExerciseId) => boolean, rir: RirTargets, nameOf: (id: ExerciseId) => string): SessionCard {
   const origin = originOf(session, plans)
   const rows = cardioRows(session.exercises, session.cardio).map((row): CardRow => {
     if (row.kind === 'cardio') return { kind: 'cardio', cardio: { done: row.cardio.done, minutes: row.cardio.minutes, canTick: canTickCardio(row.cardio) } }
     const { exercise } = row
-    return { kind: 'exercise', exercise: exerciseRow(origin, exercise, light, rir, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
+    return { kind: 'exercise', exercise: exerciseRow(origin, exercise, lightFor(exercise.exerciseId), rir, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
   })
   return { rows, tally: tally(session, nameOf) }
 }

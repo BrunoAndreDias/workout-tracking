@@ -29,20 +29,21 @@ const daysB: BlockOf<'ulf'>['days'] = [
   { id: ids.day('b3'), name: 'Full body leve', exercises: [] },
 ]
 
-const PLAN: PlanOf<'ulf'> = {
+export const PLAN: PlanOf<'ulf'> = {
   id: ids.plan('p'),
   name: 'Força',
   split: 'ulf',
   blocks: [{ ...block('A', 2, daysA), lightEvery: 2 }, { ...block('B', 1, daysB), lightEvery: 1 }],
   start: { blockId: ids.block('A'), since: date('2026-10-05') },
+  earlyLight: [],
 }
 
-const stored = (sessions: readonly WorkoutSession[]) => ({
+const stored = (sessions: readonly WorkoutSession[], plan: PlanOf<'ulf'>) => ({
   exercises: JSON.stringify({ version: EXERCISES_SCHEMA_VERSION, exercises: EXERCISES }),
-  workoutPlans: JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [PLAN], activePlanId: PLAN.id }),
+  workoutPlans: JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [plan], activePlanId: plan.id }),
   workoutSessions: JSON.stringify({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }),
 })
 
-export const rowsOf = (sessions: readonly WorkoutSession[], today = '2026-10-21') => chartRows(stored(sessions), date(today))
+export const rowsOf = (sessions: readonly WorkoutSession[], today = '2026-10-21', plan: PlanOf<'ulf'> = PLAN) => chartRows(stored(sessions, plan), date(today))
 
 export const benchSet = (reps: number, kg: number | null, rir: number | null = null) => ({ exerciseId: BENCH, sets: [done(reps, kg, rir)] })

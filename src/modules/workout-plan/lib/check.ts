@@ -1,3 +1,4 @@
+import { mondayOf } from '../../../domain/dates.ts'
 import { blockExercises } from '../../../domain/exerciseRuns.ts'
 import { trimmedName } from '../../../domain/names.ts'
 import { hasSplitDays } from '../../../domain/splits.ts'
@@ -22,6 +23,7 @@ export const PLAN_RULES = {
   names: 'names are not blank',
   activePlan: 'the active plan exists, or is none when there are no plans',
   cycleStart: 'a cycle start names a block of its plan',
+  earlyLight: 'early light weeks start on a Monday, one each, and name some Exercises once each, or none for the whole week',
 } as const
 
 export type PlanRule = (typeof PLAN_RULES)[keyof typeof PLAN_RULES]
@@ -58,6 +60,12 @@ function blockRule<S extends Split>(split: S, block: BlockOf<S>): PlanRule | nul
   return block.runs.every((r) => isRunWeeks(r.weeks)) ? null : PLAN_RULES.runWeeks
 }
 
+function earlyLightRule(plan: WorkoutPlan): PlanRule | null {
+  const weeks = plan.earlyLight
+  if (!isUnique(weeks.map((w) => w.from)) || weeks.some((w) => mondayOf(w.from) !== w.from)) return PLAN_RULES.earlyLight
+  return weeks.every((w) => w.exerciseIds === null || (w.exerciseIds.length > 0 && isUnique(w.exerciseIds))) ? null : PLAN_RULES.earlyLight
+}
+
 function planRule(plan: WorkoutPlan): PlanRule | null {
   if (isBlank(plan.name)) return PLAN_RULES.names
   const blocks: readonly BlockOf<Split>[] = plan.blocks
@@ -66,7 +74,8 @@ function planRule(plan: WorkoutPlan): PlanRule | null {
     const broken = blockRule(plan.split, block)
     if (broken) return broken
   }
-  return plan.start === null || blocks.some((b) => b.id === plan.start?.blockId) ? null : PLAN_RULES.cycleStart
+  if (plan.start !== null && !blocks.some((b) => b.id === plan.start?.blockId)) return PLAN_RULES.cycleStart
+  return earlyLightRule(plan)
 }
 
 export function brokenPlanRule({ plans, activePlanId }: WorkoutPlanState): PlanRule | null {

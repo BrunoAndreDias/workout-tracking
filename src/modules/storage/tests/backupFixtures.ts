@@ -22,6 +22,7 @@ export const PEITO = {
   split: 'ulf',
   blocks: [{ id: ids.block('wb-1'), name: 'Bloco A', weeks: 1, lightEvery: null, days: [PEITO_DAY, restDay('wd-1b'), restDay('wd-1c')], runs: [{ exerciseId: SUPINO, weeks: null, since: date('2026-05-04') }] }],
   start: { blockId: ids.block('wb-1'), since: date('2026-05-04') },
+  earlyLight: [],
 } satisfies WorkoutPlan
 export const workout = (id: string, exerciseId: ExerciseId): WorkoutSession => ({
   id: ids.session(id),

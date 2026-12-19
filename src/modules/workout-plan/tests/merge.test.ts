@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { block, cycle, ids, P, PEITO, REMO, SUPINO } from '../../../domain/workoutFixtures.ts'
+import { block, cycle, date, ids, P, PEITO, REMO, SUPINO } from '../../../domain/workoutFixtures.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import type { WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { mergePlans } from '../plansMerge.ts'
@@ -27,6 +27,13 @@ describe('merging a file’s Workout Plans', () => {
     const added = merged.plans.plans[1].blocks[0]
     expect(added.days[0].exercises.map((p) => p.exerciseId)).toEqual([BENCH, REMO])
     expect(added.runs.map((r) => r.exerciseId)).toEqual([BENCH, REMO])
+  })
+
+  it('gives the added plans’ early light weeks the Exercise ids the mapping names', () => {
+    const withEarly = { ...FILE, earlyLight: [{ from: date('2026-11-09'), exerciseIds: [SUPINO] }, { from: date('2026-11-16'), exerciseIds: null }] }
+    const merged = mergePlans(mine, [withEarly], (id) => (id === SUPINO ? BENCH : id))
+    if (merged.kind !== 'accepted') throw new Error(merged.rule)
+    expect(merged.plans.plans[1].earlyLight).toEqual([{ from: '2026-11-09', exerciseIds: [BENCH] }, { from: '2026-11-16', exerciseIds: null }])
   })
 
   it('refuses a file plan whose block id the user already has', () => {

@@ -19,8 +19,8 @@ export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession } from './_focus.mjs'
 export { liftTarget, openLift, removeLastSet, removeSessionExercise } from './_lifts.mjs'
-export { closePlanned, editPlanned, logCardio, openPlanned, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
-import { closePlanned, openPlanned, setPlannedCardioMinutes } from './_plans.mjs'
+export { closePlanned, editPlanned, logCardio, openPlanned, openSwapOnThisDay, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
+import { closePlanned, openPlanned, openSwapOnThisDay, setPlannedCardioMinutes } from './_plans.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
@@ -228,7 +228,7 @@ export async function addExercise(scope, name) {
 
 export async function swapExercise(scope, from, to) {
   const panel = await openPlanned(scope, from)
-  await panel.getByRole('button', { name: 'Trocar exercício', exact: true }).click()
+  await openSwapOnThisDay(panel)
   await pickExercise(scope.page(), to)
   await closePlanned(scope.page().getByRole('dialog', { name: to, exact: true }))
 }

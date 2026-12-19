@@ -40,7 +40,7 @@ describe('workout storage', () => {
     saveStore(page, 'workoutPlans', readValue(parseWorkoutPlans(plans(PLAN))))
     saveStore(page, 'workoutSessions', sessionsRead(sessions(SESSION)))
     const { exercises, workoutPlans, workoutSessions } = page.loadAll()
-    expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [{ id: 'e1', name: 'Supino' }], workoutPlans: { plans: [PLAN], activePlanId: 'p1' }, workoutSessions: [SESSION] })
+    expect({ exercises, workoutPlans, workoutSessions }).toEqual({ exercises: [{ id: 'e1', name: 'Supino' }], workoutPlans: { plans: [{ ...PLAN, earlyLight: [] }], activePlanId: 'p1' }, workoutSessions: [SESSION] })
   })
 
   it('puts a plans document of an older version aside and starts with no plan', () => {

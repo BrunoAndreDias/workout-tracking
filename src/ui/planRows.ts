@@ -1,12 +1,12 @@
-import { lightWeeksOf } from '../modules/block-state/index.ts'
 import type { BlockState } from '../modules/block-state/index.ts'
 import type { VolumeSummary } from '../domain/volume.ts'
 import { plural } from './texts.ts'
 
-function lightWeekNote({ position, light, nextLight }: BlockState): string[] {
+function lightWeekNote({ position, light, lightExercises, lightWeeks, nextLight }: BlockState): string[] {
   if (light) return ['semana leve']
+  if (lightExercises.length > 0) return ['semana leve em alguns exercícios']
   if (position.kind !== 'inBlock') return []
-  const next = lightWeeksOf(position.block).find((week) => week > position.week)
+  const next = lightWeeks.find((week) => week > position.week)
   if (next !== undefined) return [`semana leve na ${next}`]
   return nextLight ? ['próxima semana leve'] : []
 }

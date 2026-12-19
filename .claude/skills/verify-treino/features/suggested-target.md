@@ -1,6 +1,6 @@
 # Suggested Target
 
-The text and numbers a session started from a day gets for each planned Exercise: the suggested sets and the target line under the Exercise's name, `Hoje 50 kg × 6` with a badge and `Última vez …`, which a tap opens on the reason. `docs/glossary-progression.md` holds the rules.
+The text and numbers a session started from a day gets for each planned Exercise: the suggested sets and the target line under the Exercise's name, `Hoje 50 kg × 6` with a badge and `Última vez …`, which a tap opens on the reason. In the phone focus view the card has no `Hoje …` text: the suggestion is the large kg and reps figures of the first pending set (`67,5` × `7`), with the badge and `Última vez …` beside them and the same tap to the reason. `docs/glossary-progression.md` holds the rules.
 
 ## Sub-features
 

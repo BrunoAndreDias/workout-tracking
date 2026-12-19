@@ -118,11 +118,6 @@ It counts only when done at 1 minute or more, and then only for the calendar.
 A session also has free-text notes: one Timed Note about the workout as a whole, and an Exercise Note for each of its Exercises.
 The session names the Muscle Groups its done sets trained, with their sets.
 At its end the user may rate how it felt on five words, Muito mal, Mal, Normal, Bem and Muito bem (1 to 5), and on the following days write its After-effects. The card from 900 px asks it as "No fim do treino". On a phone it is "Como correu?" on the finish screen.
-Below 900 px a session opens in the **focus view**: a slim top bar (Voltar, the title, the sets done of the total, `Mais`), the session, and a dock at the bottom holding the next set's button, the Rest, or `Terminar treino` once every set is done.
-Registo shows one summary card for each session instead, and the view has its own hash, `#treino/<date>/<session id>`.
-The finish screen shows the sets done, the Exercises and how many went up, with the rating, the After-effects and the note.
-Nothing is stored for finishing: it is a screen, not a state.
-An Exercise **went up** when its best done set beats the best done set of the last earlier session that holds it: more kg, or more reps at the same kg. One with no earlier session did not go up. The next set of the dock is the first pending set of the Exercise last ticked, else the first pending set of the session.
 A date may hold more than one session.
 One module, Workout Session, holds the rules for logging a session and what its card shows, and one check refuses both a session change and a stored session that breaks them.
 Treino → Registo shows one date at a time; tapping it opens a calendar of its month, which browses any month, marks each date holding a session with a done set or a counted Cardio with its Workout Day, or "Cardio" when the Cardio is all it counts, and how it felt at the end, and opens today or an earlier date, never a later one.
@@ -131,7 +126,7 @@ _Avoid_: Workout (as a type name), training log
 **Logged Set**:
 One set of a Workout Session: the load in kg, to two decimals at most (typing more rounds them, [ADR-0007](docs/adr/0007-kg-to-two-decimals.md)), or no load for a bodyweight set, the reps, a RIR of its own only from an older session, and whether it is done.
 Only a done set counts, everywhere: in the session's counts, the training weeks, the muscle groups trained and the next Suggested Target.
-A set becomes done only by the user's tap, and only with reps; typing kg or reps never marks it.
+A set becomes done only by the user's tap, and only with reps; typing kg or reps never marks it. In the focus view the tap is the dock's "Série <n> feita" on the first pending set of the current Exercise, and a done set is un-ticked from the current Exercise's rows once every set of it is done (from `Feitos`).
 Typed kg or reps carry on to later pending sets still holding the old value.
 A set stays pending until then, kept with what was suggested or typed, and clearing a done set's reps makes it pending again.
 Its RIR, reps in reserve, is the set's own when it has one, else its Exercise's: that resolved RIR is what the card, the Suggested Target and the charts read ([ADR-0061](docs/adr/0061-rir-is-held-per-exercise.md)).
@@ -154,6 +149,8 @@ A RIR a Logged Set holds from a session saved before [ADR-0073](docs/adr/0073-a-
 A done set that holds one shows `RIR 1` as quiet text beside its reps, which cannot be changed.
 "Adicionar série" copies the last set's kg and reps, never a RIR of its own.
 A session saved before Exercise RIRs, version 7 or older, reads each set's RIR as its own.
+
+**Focus view**, **Current Exercise** and **Finish screen**: see [docs/glossary-focus.md](docs/glossary-focus.md), the terms for the phone view of a session, one set at a time.
 
 **Rest** and **Settings**: see [docs/glossary-rest.md](docs/glossary-rest.md), the terms for the countdown between sets and the user's choices, Descanso automático included.
 

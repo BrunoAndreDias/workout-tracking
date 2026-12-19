@@ -23,11 +23,11 @@ Preconditions: a fresh `openApp`, or a server seeded with `e2e/fixtures/treino-b
 - **Render throws.** `page.route('**/src/ui/SyncLine.tsx*', (r) => r.fulfill({ contentType: 'text/javascript', body: "export function SyncLine() { throw new Error('x') }" }))` and reload: the same heading shows.
 - **Export.** `app.download(page.getByRole('button', { name: 'Exportar dados' }))`: `treino-<today>.json`, and its `stores` equal what the server held. `e2e/crash.mjs` drives all of this, but not the skipped store.
 - **Skipped store.** `putStore(page, APP_URL, 'equipment', { version: 999 })`, then the failed start and `Exportar dados`: `getByRole('alert')` reads `Não foi possível exportar: material. Os dados guardados no navegador não se conseguem ler e ficaram de fora do ficheiro.`, and the file has no `equipment`.
-- **Failed export.** The driver's `failExport(page)`, then `Exportar dados`: `getByRole('alert')` reads `Não foi possível exportar os dados.` `e2e/crash.mjs` drives this.
+- **Failed export.** The driver's `failExport(page)`, then `Exportar dados`: `getByRole('alert')` reads `Não foi possível exportar os dados.` The fault logs `Error: export test`: pass `/Error: export test/` in `expectErrors`. `e2e/crash.mjs` drives this.
 - **Export bug.** On the loaded app, `page.evaluate(() => { Storage.prototype.getItem = () => { throw new TypeError('export bug') } })`, then `Exportar dados` in `Dados` (open `Definições` first): the crash page shows. Its `Exportar dados` then shows `Não foi possível exportar os dados.` Put `getItem` back before `Recarregar`. Pass `/export bug/` in `expectErrors`. `e2e/crash.mjs` drives this.
 
 ## Gotchas
 
-- Both faults log console errors. Pass them to `openApp` as `expectErrors`, as `e2e/crash.mjs` does: `/^Failed to load resource: net::ERR_FAILED/` and `/Failed to fetch dynamically imported module: .*\/src\/App\.tsx/` for the aborted `App.tsx`, and the thrown message (for example `/Error: x/`) for the render. `close()` fails on any other error, and on an expected one that never appeared.
+- Every fault logs console errors (`failExport` and the export bug: see their bullets). Pass them to `openApp` as `expectErrors`, as `e2e/crash.mjs` does: `/^Failed to load resource: net::ERR_FAILED/` and `/Failed to fetch dynamically imported module: .*\/src\/App\.tsx/` for the aborted `App.tsx`, and the thrown message (for example `/Error: x/`) for the render. `close()` fails on any other error, and on an expected one that never appeared.
 - Unroute before `Recarregar`, or the page crashes again.
 - **Paths you didn't drive:** a path not driven is reported as not verified. A different path to the same feature is no substitute.

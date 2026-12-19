@@ -10,7 +10,7 @@ In `Definições`, the section `Aparência` holds one segmented choice of three 
 
 ## How to get to it (user POV)
 
-- `Definições` (see [settings.md](settings.md)) → the section `Aparência`, under `Descanso entre séries`: the radios `Claro`, `Escuro`, `Floresta`.
+- `Definições` (see [settings.md](settings.md)) → the section `Aparência`, after `Descanso entre séries` and `Progressão` and before `Dados`: the radios `Claro`, `Escuro`, `Floresta`.
 
 ## Driving it with session.mjs
 
@@ -28,5 +28,5 @@ Preconditions:
 
 ## Gotchas
 
-- `app.stored()` reads only the four data stores, not the theme key. Read the key with `page.evaluate`.
+- `app.stored()` reads only the five data stores (`exercises`, `workoutPlans`, `workoutSessions`, `equipment`, `settings`), not the theme key. Read the key with `page.evaluate`.
 - A layout or colour change should be checked in all three themes. Pick through `Aparência` rather than setting `data-theme` by hand.

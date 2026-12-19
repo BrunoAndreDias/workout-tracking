@@ -94,6 +94,11 @@ const changes = {
     { type: 'setAfterEffect', ...supino, date: date('2026-10-07'), text: '', now },
     { type: 'setAfterEffect', ...supino, date: date('2026-10-06'), text: 'Hoje', now },
   ],
+  appendNote: [
+    { type: 'appendNote', ...s, target: { kind: 'session' }, text: 'dois ovos', now },
+    { type: 'appendNote', ...supino, target: { kind: 'exercise', exerciseId: supino.exerciseId }, text: 'dois ovos', now },
+    { type: 'appendNote', ...supino, target: { kind: 'after', date: date('2026-10-06'), exerciseId: supino.exerciseId }, text: 'dois ovos', now },
+  ],
   addSessionCardio: [{ type: 'addSessionCardio', ...s }],
   setSessionCardio: [
     { type: 'setSessionCardio', ...s, minutes: 30 },

@@ -152,6 +152,7 @@ export function SessionAfterAndNote({ session }: { session: WorkoutSession }) {
         label="Notas do treino"
         placeholder="Como correu o treino, ajustes"
         onEdit={(text, now) => dispatch({ type: 'setSessionNote', sessionId, text, now })}
+        onAppend={(text, now) => dispatch({ type: 'appendNote', sessionId, target: { kind: 'session' }, text, now })}
       />
     </>
   )
@@ -316,6 +317,7 @@ function LiftActions({ sessionId, lift }: { sessionId: WorkoutSessionId; lift: E
           label={noteOf(name)}
           placeholder="Dores, desconforto, como correu"
           onEdit={(text, now) => dispatch({ type: 'setExerciseNote', sessionId, exerciseId, text, now })}
+          onAppend={(text, now) => dispatch({ type: 'appendNote', sessionId, target: { kind: 'exercise', exerciseId }, text, now })}
         />
       )}
     </>

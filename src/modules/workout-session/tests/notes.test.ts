@@ -83,3 +83,27 @@ describe('end feel and After-effects', () => {
       expect(refusal(start, change)).toBe('an After-effect is dated after its session, on the session or one of its Exercises')
   })
 })
+
+describe('a dictated note', () => {
+  const append = (target: Extract<SessionChange, { type: 'appendNote' }>['target'], text: string, now: string): SessionChange => ({ type: 'appendNote', sessionId: S1, target, text, now: at(now) })
+
+  it('is added after whatever the note holds when it arrives, keeping the edits made meanwhile', () => {
+    const typed = log(start, [
+      { type: 'setExerciseNote', sessionId: S1, exerciseId: SUPINO, text: 'A', now: at('2026-10-06T18:40:00') },
+      { type: 'setExerciseNote', sessionId: S1, exerciseId: SUPINO, text: 'A joelho', now: at('2026-10-06T18:41:00') },
+    ])
+    const s = log(typed, [append({ kind: 'exercise', exerciseId: SUPINO }, 'dois ovos', '2026-10-06T18:42:00')])
+    expect(s.exercises[0].note).toEqual({ text: 'A joelho dois ovos', createdAt: '2026-10-06T18:40:00', updatedAt: '2026-10-06T18:42:00' })
+    const session = log(start, [append({ kind: 'session' }, 'dois ovos', '2026-10-06T19:00:00')])
+    expect(session.note?.text).toBe('dois ovos')
+    const effect = log(start, [append({ kind: 'after', date: date('2026-10-07'), exerciseId: null }, 'dois ovos', '2026-10-07T08:00:00')])
+    expect(effect.after?.[0].note.text).toBe('dois ovos')
+  })
+
+  it('changes nothing for a blank text or an Exercise the session no longer has, and logs no refusal', () => {
+    const s = log(start, [append({ kind: 'exercise', exerciseId: SUPINO }, 'Bem', '2026-10-06T18:40:00')])
+    expect(log(s, [append({ kind: 'exercise', exerciseId: SUPINO }, '  ', '2026-10-06T18:41:00')])).toBe(s)
+    expect(log(s, [append({ kind: 'exercise', exerciseId: ids.exercise('agachamento') }, 'Bem', '2026-10-06T18:41:00')])).toBe(s)
+    expect(log(s, [append({ kind: 'after', date: date('2026-10-07'), exerciseId: ids.exercise('agachamento') }, 'Bem', '2026-10-07T08:00:00')])).toBe(s)
+  })
+})

@@ -71,6 +71,8 @@ export default function App({ page }: { page: PageData }) {
   const { access } = page
   const sync = access.kind === 'synced' ? access.sync : null
   const view = useSyncExternalStore(page.subscribe, page.current)
+  const saveCrash = useSyncExternalStore(page.subscribe, page.crashed)
+  if (saveCrash) throw saveCrash.error
   const [section, setSection] = useState<Section>(() => routeFromHash().section)
   const [routeDate, setRouteDate] = useState(() => routeDateOf(routeFromHash()))
   const [routeFocus, setRouteFocus] = useState(() => routeFocusOf(routeFromHash()))

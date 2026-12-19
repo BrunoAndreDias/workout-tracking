@@ -13,6 +13,8 @@ import type { StoredRead } from '../../../domain/storedRead.ts'
 
 const PLAN_VERSIONS = [5, 6, 7, 8, 9, 10] as const
 
+const CARDIO_SINCE = 6
+
 export const UPPER_LOWER_SINCE = 7
 
 const LIGHT_EVERY_SINCE = 8
@@ -66,7 +68,7 @@ function parseDay(raw: unknown, version: PlanVersion): WorkoutDay | null {
   if (!isRecord(raw) || !isWorkoutDayId(raw.id) || typeof raw.name !== 'string') return null
   const exercises = parseList(raw.exercises, parsePlanned)
   if (!exercises) return null
-  const cardio = version > 5 ? parseCardio(raw.cardio) : undefined
+  const cardio = version >= CARDIO_SINCE ? parseCardio(raw.cardio) : undefined
   return cardio === null ? null : { id: raw.id, name: raw.name, exercises, ...(cardio && { cardio }) }
 }
 

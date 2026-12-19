@@ -7,6 +7,7 @@ import { describeSession } from '../modules/workout-session/sessionCard.ts'
 import { currentPick, currentRow, dockAction, pickAfterTick, pickOf, queueAround, startingPick } from '../modules/workout-session/sessionFocus.ts'
 import type { FocusPick } from '../modules/workout-session/sessionFocus.ts'
 import { restoredPick, rememberPick } from './focusPick.ts'
+import { ExerciseEndCard } from './ExerciseEndCard.tsx'
 import { ExerciseSheet } from './ExerciseSheet.tsx'
 import { FinishScreen } from './FinishScreen.tsx'
 import { CurrentCardio, CurrentExercise } from './FocusCurrent.tsx'
@@ -15,6 +16,7 @@ import { FocusQueue } from './FocusQueue.tsx'
 import { confirmRemoval, removeSessionQuestion } from './removals.ts'
 import { SessionDock } from './SessionDock.tsx'
 import { SessionPicker } from './WorkoutSessionCard.tsx'
+import { useEndedExercise } from './useEndedExercise.ts'
 import { useSettings } from './settingsContext.ts'
 import { useRestView } from './useRestClock.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
@@ -39,7 +41,12 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
   const [picking, setPicking] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [sheetFor, setSheetFor] = useState<ExerciseId | null>(null)
+  const [sheetOnNote, setSheetOnNote] = useState(false)
   const closedFor = useRef<ExerciseId | null>(null)
+  const openSheet = (exerciseId: ExerciseId) => {
+    setSheetOnNote(false)
+    setSheetFor(exerciseId)
+  }
   const closeSheet = () => {
     closedFor.current = sheetFor
     setSheetFor(null)
@@ -51,9 +58,11 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
     if (document.activeElement !== null && document.activeElement !== document.body) return
     document.querySelector<HTMLElement>(`button[data-exercise-id="${CSS.escape(exerciseId)}"]`)?.focus()
   }, [sheetFor])
+  const { ended, close: closeEnded } = useEndedExercise(session, rows)
   const current = currentPick(rows, chosen)
   const row = currentRow(rows, current)
   const sheetRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === sheetFor)
+  const endedRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === ended)
   if (sheetFor !== null && sheetRow === undefined) setSheetFor(null)
   const queue = queueAround(rows, current)
   const action = dockAction(rows, current)
@@ -111,12 +120,23 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
         onDelete={remove}
       />
       <div className="focus-list">
-        {row?.kind === 'exercise' && <CurrentExercise key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} resting={resting} onOpenSheet={() => setSheetFor(row.exercise.exerciseId)} />}
+        {endedRow?.kind === 'exercise' && endedRow.exercise.done === endedRow.exercise.sets.length && (
+          <ExerciseEndCard
+            sessionId={sessionId}
+            lift={endedRow.exercise}
+            onNote={() => {
+              setSheetOnNote(true)
+              setSheetFor(endedRow.exercise.exerciseId)
+            }}
+            onClose={closeEnded}
+          />
+        )}
+        {row?.kind === 'exercise' && <CurrentExercise key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} resting={resting} onOpenSheet={() => openSheet(row.exercise.exerciseId)} />}
         {row?.kind === 'cardio' && <CurrentCardio key="cardio" sessionId={sessionId} cardio={row.cardio} resting={resting} />}
-        <FocusQueue queue={queue} onPick={pickFromList} onOpenSheet={setSheetFor} />
+        <FocusQueue queue={queue} onPick={pickFromList} onOpenSheet={openSheet} />
         <SessionPicker session={session} title={title} picking={picking} onPicking={setPicking} />
       </div>
-      {sheetRow?.kind === 'exercise' && <ExerciseSheet sessionId={sessionId} lift={sheetRow.exercise} onClose={closeSheet} />}
+      {sheetRow?.kind === 'exercise' && <ExerciseSheet sessionId={sessionId} lift={sheetRow.exercise} noteFirst={sheetOnNote} onClose={closeSheet} />}
       <SessionDock action={action} rest={rest} now={now} view={view} onTick={tick} onContinue={carryOn} onFinish={() => setFinishing(true)} onNudge={onNudge} onSkip={onSkip} />
     </section>
   )

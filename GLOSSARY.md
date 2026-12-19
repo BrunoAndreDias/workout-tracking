@@ -135,7 +135,7 @@ _Avoid_: Rep set, entry; "filled" for done; superset (not a stored concept: Exer
 
 **Exercise RIR** (RIR do exercício):
 The only RIR the user can set: one optional RIR, 0 to 5+, that a session Exercise holds for every set of it with none of its own, done sets included, and that counts as logged for the Suggested Target ([ADR-0062](docs/adr/0062-an-exercise-rir-counts-as-logged.md)).
-From 900 px every open Exercise shows it on a pill at its foot, `RIR` or `RIR 2`; below 900 px it is a row of buttons in the Exercise's sheet ([docs/glossary-focus.md](docs/glossary-focus.md)).
+From 900 px every open Exercise shows it on a pill at its foot, `RIR` or `RIR 2`; below 900 px it is a row of buttons in the Exercise's sheet and in the end card that follows its last tick ([docs/glossary-focus.md](docs/glossary-focus.md)).
 A session shows its first Exercise with a pending set open, and the rest folded.
 Ticking an Exercise's last set keeps it open and opens the next with a pending set; a tick on another Exercise folds every finished one.
 A tap opens a folded Exercise and a tap on its name folds it; one opened with sets pending stays open until then, and an added one opens.

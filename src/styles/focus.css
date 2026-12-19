@@ -136,3 +136,14 @@
 .exercise-sheet .sets { max-width: none; }
 .exercise-sheet .dictate-btn { top: 0; right: 0; width: 44px; height: 44px; }
 .exercise-sheet .note-field .notes-input { padding-right: 52px; }
+
+/* The card that asks about an Exercise once its last set is ticked: RIR, Dor and Nota. */
+.end-card { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 8px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+.end-card-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.end-card-head .queue-tick { background: var(--accent); color: var(--on-accent); }
+.end-card-title { flex: 1 1 auto; min-width: 0; }
+.end-card-name { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.end-card-sub { margin: 0; font-size: 14px; color: var(--ink-2); }
+.end-card-close { flex: none; width: 44px; height: 44px; color: var(--ink-2); }
+.end-card .sheet-title { font-size: 14px; color: var(--ink-2); }
+.end-card-note { align-self: flex-start; min-width: 44px; min-height: 44px; margin-left: -12px; padding: 0 12px; border: 0; background: transparent; font-size: 16px; font-weight: 600; color: var(--accent); }

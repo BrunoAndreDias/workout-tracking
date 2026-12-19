@@ -5,7 +5,7 @@ import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import type { SessionCardio, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
 import { describeSession } from '../sessionCard.ts'
 import type { CardRow } from '../sessionCard.ts'
-import { currentPick, dockAction, pickAfterTick, queueAround, startingPick, wentUp } from '../sessionFocus.ts'
+import { currentPick, dockAction, endedExercise, pickAfterTick, queueAround, startingPick, wentUp } from '../sessionFocus.ts'
 import type { FocusPick } from '../sessionFocus.ts'
 
 const NAMES = new Map<ExerciseId, string>([
@@ -103,6 +103,58 @@ describe('the dock of the focus view', () => {
     expect(dockAction(rowsOf(finished), exercise(SQUAT))).toEqual({ kind: 'finish' })
     expect(dockAction(rowsOf(finished), null)).toEqual({ kind: 'finish' })
     expect(dockAction(rowsOf(on('2026-10-06', [])), null)).toEqual({ kind: 'finish' })
+  })
+})
+
+describe('the Exercise whose end the focus view asks about', () => {
+  const before = on('2026-10-06', [
+    { exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), pending(8, 60)] },
+    { exerciseId: REMO, sets: [pending(10, 40), pending(10, 40)] },
+  ])
+  const afterLast = on('2026-10-06', [
+    { exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), done(8, 60)] },
+    { exerciseId: REMO, sets: [pending(10, 40), pending(10, 40)] },
+  ])
+  const afterRemo = on('2026-10-06', [
+    { exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), done(8, 60)] },
+    { exerciseId: REMO, sets: [done(10, 40), pending(10, 40)] },
+  ])
+
+  it('is the Exercise whose last pending set was just ticked', () => {
+    expect(endedExercise(rowsOf(before), rowsOf(afterLast), null)).toBe(SUPINO)
+  })
+
+  it('stays unasked while a set of the Exercise is still pending', () => {
+    const mid = on('2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), pending(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40)] }])
+    const first = on('2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60), pending(8, 60), pending(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40)] }])
+    expect(endedExercise(rowsOf(first), rowsOf(mid), null)).toBeNull()
+  })
+
+  it('goes away at the next tick on another Exercise, and stays through a change that ticked nothing', () => {
+    expect(endedExercise(rowsOf(afterLast), rowsOf(afterRemo), SUPINO)).toBeNull()
+    expect(endedExercise(rowsOf(afterRemo), rowsOf(afterRemo), SUPINO)).toBe(SUPINO)
+  })
+
+  it('goes away at a Cardio tick', () => {
+    const cardio = (done: boolean) => rowsOf(afterLast, { done, minutes: 20, at: 1 })
+    expect(endedExercise(cardio(false), cardio(true), SUPINO)).toBeNull()
+  })
+
+  it('comes back when the last set is un-ticked and ticked again', () => {
+    expect(endedExercise(rowsOf(afterLast), rowsOf(before), SUPINO)).toBeNull()
+    expect(endedExercise(rowsOf(before), rowsOf(afterLast), null)).toBe(SUPINO)
+  })
+
+  it('drops the card for good once the Exercise has a pending set, also after that set is removed', () => {
+    const added = on('2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), done(8, 60), pending(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40), pending(10, 40)] }])
+    expect(endedExercise(rowsOf(afterLast), rowsOf(added), SUPINO)).toBeNull()
+    expect(endedExercise(rowsOf(added), rowsOf(afterLast), null)).toBeNull()
+  })
+
+  it('also asks about the last Exercise of the session', () => {
+    const lone = on('2026-10-06', [{ exerciseId: SQUAT, sets: [pending(5, 80)] }])
+    const loneDone = on('2026-10-06', [{ exerciseId: SQUAT, sets: [done(5, 80)] }])
+    expect(endedExercise(rowsOf(lone), rowsOf(loneDone), null)).toBe(SQUAT)
   })
 })
 

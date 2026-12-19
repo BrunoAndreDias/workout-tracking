@@ -107,7 +107,7 @@ assert(await count() === '5/6' && await label() === 'Série 2 de 2', 'the card s
 await dockButton.click()
 await rest.waitFor({ state: 'detached' })
 assert(await count() === '6/6' && await rest.count() === 0 && await finishButton.count() === 1, 'ticking the last pending set while a rest runs turns the dock into Terminar treino, not the countdown')
-assert(await today.getByRole('group').count() === 0 && (await queueNames('Feitos')).join('|') === `${LIFT}|${HAMMER}|${CURLS}`, 'with nothing left the three Exercises are under Feitos')
+assert(await today.locator('.focus-card').count() === 0 && (await queueNames('Feitos')).join('|') === `${LIFT}|${HAMMER}|${CURLS}`, 'with nothing left the three Exercises are under Feitos')
 
 await finishButton.click()
 await page.getByRole('heading', { name: 'Treino livre feito' }).waitFor()

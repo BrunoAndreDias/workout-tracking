@@ -68,7 +68,7 @@ The preview lists up to three Planned Exercises whose Suggested Target, worked o
 _Avoid_: Next day, rotation
 
 **Dor** (pain score):
-How much an Exercise hurt in one Workout Session, a whole number from 0 to 10, one per Exercise per session, logged with the round "Dor" button beside the RIR one on the session card from 900 px, and below 900 px with a row of buttons 0 to 10 in the Exercise's sheet.
+How much an Exercise hurt in one Workout Session, a whole number from 0 to 10, one per Exercise per session, logged with the round "Dor" button beside the RIR one on the session card from 900 px, and below 900 px with a row of buttons 0 to 10 in the Exercise's sheet and in the end card that follows its last tick.
 It can be logged as soon as the Exercise is open, before or between sets; 0 is logged as no pain, and "— nenhuma" clears it.
 Above 5 the button turns red and the Exercise reads "Dor acima de 5: pára este exercício.", text only.
 Unlike an Exercise Note or an After-effect, which are free text no rule reads, the score drives the Suggested Target and "Exercícios a rever" ([ADR-0067](adr/0067-pain-above-5-holds-the-load.md)).

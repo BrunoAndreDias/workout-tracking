@@ -1,3 +1,4 @@
+import { MAX_TYPED } from '../../../domain/numbers.ts'
 import { isRole } from '../../../domain/splits.ts'
 import { afterEffectFits, afterEffectKey, isCardioPlace, isKg, isLoggedCardioMinutes, isPain, isPainful, isRepRange, isReps, isRir, isSetCount } from '../../../domain/workouts.ts'
 import type { LoggedSet, PlannedAtStart, RepRange, SessionCardio, SessionExercise, SetTarget, WorkoutSession } from '../../../domain/workouts.ts'
@@ -88,6 +89,17 @@ function exerciseRule(exercise: StoredExercise): SessionRule | null {
   return isPlannedAtStart(planned) ? null : SESSION_RULES.planned
 }
 
+const isOffset = (offset: number): boolean => Number.isInteger(offset) && Math.abs(offset) <= MAX_TYPED
+
+function isSupersets({ supersets, exercises }: StoredSession): boolean {
+  const members = (supersets ?? []).flat()
+  return (
+    (supersets ?? []).every((s) => s.length >= 2) &&
+    members.every((m) => isOffset(m.offset) && exercises.some((e) => e.exerciseId === m.exerciseId)) &&
+    isUnique(members.map((m) => m.exerciseId))
+  )
+}
+
 const keepsPlan = ({ dayName, exercises }: StoredSession): boolean => dayName !== undefined || exercises.some((e) => e.planned !== undefined)
 
 export function brokenSessionRule(session: StoredSession): SessionRule | null {
@@ -95,6 +107,7 @@ export function brokenSessionRule(session: StoredSession): SessionRule | null {
   if (dayName !== undefined && dayName.trim() === '') return SESSION_RULES.dayName
   if (session.workoutDayId === null && keepsPlan(session)) return SESSION_RULES.keptPlan
   if (!isUnique(exercises.map((e) => e.exerciseId))) return SESSION_RULES.onceInSession
+  if (!isSupersets(session)) return SESSION_RULES.supersetShape
   for (const exercise of exercises) {
     const broken = exerciseRule(exercise)
     if (broken) return broken

@@ -4,11 +4,26 @@ import { memoryStorage } from '../memoryStorage.ts'
 import { failingStorage, saveStore } from '../testing.ts'
 import { exportBackupFrom, parseBackup } from '../session.ts'
 import { EXERCISES_SCHEMA_VERSION } from '../../../domain/workoutStorage.ts'
-import { filled, PEITO, PEITO_DAY, parsed, restDay, SUPINO_EXERCISE } from './backupFixtures.ts'
+import { filled, PEITO, PEITO_DAY, parsed, restDay, SUPINO_EXERCISE, workout } from './backupFixtures.ts'
 import { storedSessions } from '../../workout-session/testing.ts'
 import { EQUIPMENT_SCHEMA_VERSION } from '../../equipment/equipmentDocument.ts'
-import type { WorkoutPlan } from '../../../domain/workouts.ts'
+import type { WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
+import { ids, SUPINO } from '../../../domain/workoutFixtures.ts'
 import { openOn } from './pages.ts'
+
+describe('a session with a superset in a Backup', () => {
+  it('is exported and read back with its superset', () => {
+    const storage = filled()
+    const page = openOn(storage)
+    const row = { sets: [{ done: false as const, reps: 8, kg: 60, rir: null }] }
+    const remo = { id: ids.exercise('ex-remo'), name: 'Remo' }
+    const held: WorkoutSession = { ...workout('ws-3', SUPINO), exercises: [{ exerciseId: SUPINO, ...row }, { exerciseId: remo.id, ...row }], supersets: [[{ exerciseId: SUPINO, offset: 0 }, { exerciseId: remo.id, offset: 0 }]] }
+    saveStore(page, 'exercises', [SUPINO_EXERCISE, remo])
+    saveStore(page, 'workoutSessions', [held])
+    const { file } = exportBackupFrom(storage, new Date('2026-06-01T10:00:00Z'))
+    expect(parsed(JSON.parse(JSON.stringify(file))).workoutSessions).toEqual([held])
+  })
+})
 
 describe('exporting a Backup with no Storage Session, as the crash page does', () => {
   it('writes every Store as stored', () => {

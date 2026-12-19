@@ -10,14 +10,17 @@ import { restoredPick, rememberPick } from './focusPick.ts'
 import { ExerciseEndCard } from './ExerciseEndCard.tsx'
 import { ExerciseSheet } from './ExerciseSheet.tsx'
 import { FinishScreen } from './FinishScreen.tsx'
-import { CurrentCardio, CurrentExercise } from './FocusCurrent.tsx'
+import { FocusCurrentCard } from './FocusCurrentCard.tsx'
 import { FocusBar } from './FocusBar.tsx'
+import { JoinSheet } from './JoinSheet.tsx'
 import { FocusQueue } from './FocusQueue.tsx'
 import { confirmRemoval, removeSessionQuestion } from './removals.ts'
 import { SessionDock } from './SessionDock.tsx'
 import { SessionPicker } from './WorkoutSessionCard.tsx'
 import { useEndedExercise } from './useEndedExercise.ts'
+import { useJoin } from './useJoin.ts'
 import { useSettings } from './settingsContext.ts'
+import { joinedNotice } from './texts.ts'
 import { useRestView } from './useRestClock.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -36,7 +39,8 @@ interface Props {
 export function FocusSession({ session, light, title, rest, onNudge, onSkip, onBack, onDeleted, onConclude }: Props) {
   const { state, dispatch } = useWorkouts()
   const { state: { progression } } = useSettings()
-  const { rows, tally } = describeSession(session, state.plans, light, progression.rir, knownNames(state.exercises))
+  const card = describeSession(session, state.plans, light, progression.rir, knownNames(state.exercises))
+  const { rows, tally } = card
   const [chosen, setChosen] = useState<FocusPick | null>(() => restoredPick(session.id) ?? startingPick(rows))
   const [picking, setPicking] = useState(false)
   const [finishing, setFinishing] = useState(false)
@@ -58,14 +62,15 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
     if (document.activeElement !== null && document.activeElement !== document.body) return
     document.querySelector<HTMLElement>(`button[data-exercise-id="${CSS.escape(exerciseId)}"]`)?.focus()
   }, [sheetFor])
-  const { ended, close: closeEnded } = useEndedExercise(session, rows)
+  const { lifts: endedLifts, close: closeEnded } = useEndedExercise(session, card)
   const current = currentPick(rows, chosen)
   const row = currentRow(rows, current)
   const sheetRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === sheetFor)
-  const endedRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === ended)
   if (sheetFor !== null && sheetRow === undefined) setSheetFor(null)
-  const queue = queueAround(rows, current)
-  const action = dockAction(rows, current)
+  const sheetInSuperset = card.blocks.some((b) => b.progress.some((m) => m.exerciseId === sheetFor))
+  const queue = queueAround(card, current)
+  const action = dockAction(card, current)
+  const joins = useJoin(session, card, current)
   const { now, view } = useRestView(rest)
   const resting = rest !== null && view !== null && action.kind !== 'finish'
   const sessionId = session.id
@@ -84,11 +89,13 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
     switch (action.kind) {
       case 'set':
         if (current.kind === 'exercise') dispatch({ type: 'setSetDone', sessionId, exerciseId: current.exerciseId, index: action.setNumber - 1, done: true })
-        choose(pickAfterTick(rows, current))
+        joins.forget()
+        choose(pickAfterTick(card, current))
         return
       case 'cardio':
         dispatch({ type: 'setSessionCardioDone', sessionId, done: true })
-        choose(pickAfterTick(rows, current))
+        joins.forget()
+        choose(pickAfterTick(card, current))
         return
       case 'continue':
       case 'finish':
@@ -97,7 +104,7 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
   }
   const carryOn = () => {
     const [first] = queue.upNext
-    if (first) pickFromList(pickOf(first))
+    if (first) pickFromList(first.kind === 'superset' ? first.pick : pickOf(first))
   }
   const remove = () => {
     if (!confirmRemoval(removeSessionQuestion(title))) return
@@ -120,23 +127,29 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
         onDelete={remove}
       />
       <div className="focus-list">
-        {endedRow?.kind === 'exercise' && endedRow.exercise.done === endedRow.exercise.sets.length && (
-          <ExerciseEndCard
-            sessionId={sessionId}
-            lift={endedRow.exercise}
-            onNote={() => {
-              setSheetOnNote(true)
-              setSheetFor(endedRow.exercise.exerciseId)
-            }}
-            onClose={closeEnded}
-          />
+        <ExerciseEndCard
+          sessionId={sessionId}
+          lifts={endedLifts}
+          onNote={(exerciseId) => {
+            setSheetOnNote(true)
+            setSheetFor(exerciseId)
+          }}
+          onClose={closeEnded}
+        />
+        <FocusCurrentCard sessionId={sessionId} row={row} block={joins.block} resting={resting} onPick={(exerciseId) => pickFromList({ kind: 'exercise', exerciseId })} onOpenSheet={openSheet} onJoin={joins.show} />
+        {joins.joined && (
+          <p className="join-notice" role="status">
+            <span>{joinedNotice(joins.joined.count)}</span>
+            <button type="button" className="join-undo" onClick={joins.undo}>
+              Anular
+            </button>
+          </p>
         )}
-        {row?.kind === 'exercise' && <CurrentExercise key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} resting={resting} onOpenSheet={() => openSheet(row.exercise.exerciseId)} />}
-        {row?.kind === 'cardio' && <CurrentCardio key="cardio" sessionId={sessionId} cardio={row.cardio} resting={resting} />}
         <FocusQueue queue={queue} onPick={pickFromList} onOpenSheet={openSheet} />
         <SessionPicker session={session} title={title} picking={picking} onPicking={setPicking} />
       </div>
-      {sheetRow?.kind === 'exercise' && <ExerciseSheet sessionId={sessionId} lift={sheetRow.exercise} noteFirst={sheetOnNote} onClose={closeSheet} />}
+      {sheetRow?.kind === 'exercise' && <ExerciseSheet sessionId={sessionId} lift={sheetRow.exercise} inSuperset={sheetInSuperset} noteFirst={sheetOnNote} onClose={closeSheet} />}
+      {joins.open && <JoinSheet withNames={joins.withNames} candidates={joins.candidates} onJoin={joins.join} onClose={joins.hide} />}
       <SessionDock action={action} rest={rest} now={now} view={view} onTick={tick} onContinue={carryOn} onFinish={() => setFinishing(true)} onNudge={onNudge} onSkip={onSkip} />
     </section>
   )

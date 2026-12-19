@@ -150,6 +150,13 @@ export interface AfterEffect {
 
 export type SessionCardio = { readonly done: false; readonly minutes: number | null; readonly at: number } | { readonly done: true; readonly minutes: number; readonly at: number }
 
+export interface SupersetMember {
+  readonly exerciseId: ExerciseId
+  readonly offset: number
+}
+
+export type Superset = readonly SupersetMember[]
+
 export interface WorkoutSession {
   readonly id: WorkoutSessionId
   readonly date: IsoDate
@@ -157,6 +164,7 @@ export interface WorkoutSession {
   readonly dayName?: string
   readonly exercises: readonly SessionExercise[]
   readonly cardio?: SessionCardio
+  readonly supersets?: readonly Superset[]
   readonly note?: TimedNote
   readonly feel?: Rating
   readonly after?: readonly AfterEffect[]

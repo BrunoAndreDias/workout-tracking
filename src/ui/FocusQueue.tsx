@@ -1,11 +1,11 @@
 import { ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId } from '../domain/types.ts'
 import type { CardRow } from '../modules/workout-session/sessionCard.ts'
-import type { FocusPick, FocusQueue as Queue } from '../modules/workout-session/sessionFocus.ts'
+import type { FocusPick, FocusQueue as Queue, SupersetGroup, UpNext } from '../modules/workout-session/sessionFocus.ts'
 import { pickOf } from '../modules/workout-session/sessionFocus.ts'
 import { formatSetsRun } from './format.ts'
 import { CheckIcon } from './icons.tsx'
-import { CARDIO } from './texts.ts'
+import { CARDIO, plural, SUPERSET } from './texts.ts'
 
 interface Props {
   queue: Queue
@@ -26,10 +26,14 @@ export function FocusQueue({ queue, onPick, onOpenSheet }: Props) {
           <ul className="focus-queue-list">
             {upNext.map((row, index) => (
               <li key={rowKey(row)}>
-                <button type="button" className={index === 0 ? 'queue-row queue-row-first' : 'queue-row'} data-exercise-id={row.kind === 'exercise' ? row.exercise.exerciseId : undefined} onClick={() => onPick(pickOf(row))}>
-                  <span className="queue-ring" aria-hidden="true" />
-                  <UpNextRow row={row} />
-                </button>
+                {row.kind === 'superset' ? (
+                  <SupersetRows group={row} first={index === 0} onPick={onPick} />
+                ) : (
+                  <button type="button" className={index === 0 ? 'queue-row queue-row-first' : 'queue-row'} data-exercise-id={row.kind === 'exercise' ? row.exercise.exerciseId : undefined} onClick={() => onPick(pickOf(row))}>
+                    <span className="queue-ring" aria-hidden="true" />
+                    <UpNextRow row={row} />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -58,7 +62,24 @@ export function FocusQueue({ queue, onPick, onOpenSheet }: Props) {
   )
 }
 
-const rowKey = (row: CardRow): string => (row.kind === 'cardio' ? 'cardio' : row.exercise.exerciseId)
+const rowKey = (row: UpNext): string => (row.kind === 'cardio' ? 'cardio' : row.kind === 'superset' ? `superset-${row.rows.map((lift) => lift.exerciseId).join('+')}` : row.exercise.exerciseId)
+
+function SupersetRows({ group, first, onPick }: { group: SupersetGroup; first: boolean; onPick: (pick: FocusPick) => void }) {
+  const [lead] = group.rows
+  return (
+    <button type="button" className={first ? 'queue-row queue-group queue-row-first' : 'queue-row queue-group'} data-exercise-id={lead?.exerciseId} onClick={() => onPick(group.pick)}>
+      <span className="queue-ring" aria-hidden="true" />
+      <span className="queue-text">
+        <span className="queue-name">{SUPERSET} · {group.rows.length} exercícios</span>
+        {group.rows.map((lift) => (
+          <span key={lift.exerciseId} className="queue-sub">
+            {lift.name} · {plural(lift.sets.filter((set) => !set.done).length, 'série', 'séries')}
+          </span>
+        ))}
+      </span>
+    </button>
+  )
+}
 
 function UpNextRow({ row }: { row: CardRow }) {
   if (row.kind === 'cardio') {

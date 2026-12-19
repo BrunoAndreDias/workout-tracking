@@ -33,6 +33,19 @@ describe('merging a Backup', () => {
     ])
   })
 
+  it('a session brings its superset, which follows the Exercises merged by name', () => {
+    const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'supino' }
+    const remo = { id: ids.exercise('ex-remo'), name: 'Remo' }
+    const row = { sets: [{ done: false as const, reps: 8, kg: 60, rir: null }] }
+    const theirs: WorkoutSession = {
+      ...workout('ws-2', theirSupino.id),
+      exercises: [{ exerciseId: theirSupino.id, ...row }, { exerciseId: remo.id, ...row }],
+      supersets: [[{ exerciseId: theirSupino.id, offset: 0 }, { exerciseId: remo.id, offset: -1 }]],
+    }
+    const data = mergedInto(filled(), { ...EMPTY, exercises: [theirSupino, remo], workoutSessions: [theirs] })
+    expect(data.workoutSessions.find((s) => s.id === theirs.id)?.supersets).toEqual([[{ exerciseId: SUPINO, offset: 0 }, { exerciseId: remo.id, offset: -1 }]])
+  })
+
   it('a plan brings its Exercise Runs, which follow an Exercise merged by name', () => {
     const theirSupino = { id: ids.exercise('ex-their-supino'), name: 'supino' }
     const [block] = PEITO.blocks

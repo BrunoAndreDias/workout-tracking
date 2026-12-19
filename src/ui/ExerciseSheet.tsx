@@ -18,11 +18,12 @@ const nothingToFold = () => undefined
 interface Props {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
+  inSuperset: boolean
   noteFirst: boolean
   onClose: () => void
 }
 
-export function ExerciseSheet({ sessionId, lift, noteFirst, onClose }: Props) {
+export function ExerciseSheet({ sessionId, lift, inSuperset, noteFirst, onClose }: Props) {
   const { dispatch } = useWorkouts()
   const readOnly = useReadOnly()
   const { removeLastSet, removeExercise } = useLiftRemovals(sessionId, lift)
@@ -65,6 +66,11 @@ export function ExerciseSheet({ sessionId, lift, noteFirst, onClose }: Props) {
           <LiftSetRows sessionId={sessionId} lift={lift} onFold={nothingToFold} />
         </section>
         <div className="sheet-actions">
+          {inSuperset && (
+            <button type="button" className="sheet-action" disabled={readOnly} onClick={() => dispatch({ type: 'leaveSuperset', sessionId, exerciseId })}>
+              Tirar do superset
+            </button>
+          )}
           <button type="button" className="sheet-action" disabled={readOnly} onClick={() => dispatch({ type: 'addSet', sessionId, exerciseId })}>
             <PlusIcon size={16} />
             Adicionar série

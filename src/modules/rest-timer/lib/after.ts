@@ -5,6 +5,7 @@ import { originOf, plannedOf } from '../../workout-session/keptPlan.ts'
 import type { SessionChange } from '../../workout-session/sessionChange.ts'
 import { startingRole } from '../../workout-plan/startingRole.ts'
 import { canTickSet } from '../../workout-session/setTick.ts'
+import { roundTickIn } from '../../workout-session/sessionSuperset.ts'
 import type { RestLengths } from '../../settings/settings.ts'
 
 type SetDone = Extract<SessionChange, { type: 'setSetDone' }>
@@ -49,7 +50,10 @@ export function restAfter(change: SessionChange, context: RestContext): RestAfte
   const set = exercise?.sets[change.index]
   if (!session || !exercise || !set || set.done || !canTickSet(set)) return KEEP
   if (!context.automatic || context.readOnly || session.date < context.today || pendingSets(session) === 1) return KEEP
-  const ms = context.lengths[roleOf(session, exercise, context.workouts)] * 1000
+  const tick = roundTickIn(session, change.exerciseId)
+  if (tick.kind === 'inside') return KEEP
+  const resting = session.exercises.filter((e) => (tick.kind === 'ends' ? tick.ticked.includes(e.exerciseId) : e === exercise))
+  const ms = Math.max(...resting.map((e) => context.lengths[roleOf(session, e, context.workouts)])) * 1000
   const rest = { sessionId: session.id, exerciseId: change.exerciseId, setIndex: change.index, startedAt: context.now, endsAt: context.now + ms, total: ms }
   return { kind: 'start', rest }
 }

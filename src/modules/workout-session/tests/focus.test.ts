@@ -5,8 +5,8 @@ import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import type { SessionCardio, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
 import { describeSession } from '../sessionCard.ts'
 import type { CardRow } from '../sessionCard.ts'
-import { currentPick, dockAction, endedExercise, pickAfterTick, queueAround, startingPick, wentUp } from '../sessionFocus.ts'
-import type { FocusPick } from '../sessionFocus.ts'
+import { currentPick, dockAction, endedExercises, pickAfterTick, queueAround, startingPick, wentUp } from '../sessionFocus.ts'
+import type { FocusPick, UpNext } from '../sessionFocus.ts'
 
 const NAMES = new Map<ExerciseId, string>([
   [SUPINO, 'Supino'],
@@ -17,10 +17,11 @@ const nameOf = (id: ExerciseId) => NAMES.get(id) ?? '?'
 
 const on = (date: string, exercises: readonly SessionExercise[], id = `s-${date}`): WorkoutSession => session(id, date, exercises)
 
-const rowsOf = (s: WorkoutSession, cardio?: SessionCardio): readonly CardRow[] => describeSession(cardio ? { ...s, cardio } : s, [], () => false, DEFAULT_PROGRESSION.rir, nameOf).rows
+const cardOf = (s: WorkoutSession, cardio?: SessionCardio) => describeSession(cardio ? { ...s, cardio } : s, [], () => false, DEFAULT_PROGRESSION.rir, nameOf)
+const rowsOf = (s: WorkoutSession, cardio?: SessionCardio): readonly CardRow[] => cardOf(s, cardio).rows
 const exercise = (id: ExerciseId): FocusPick => ({ kind: 'exercise', exerciseId: id })
 const CARDIO: FocusPick = { kind: 'cardio' }
-const nameAt = (row: CardRow | undefined) => (row?.kind === 'exercise' ? row.exercise.name : row?.kind)
+const nameAt = (row: UpNext | CardRow | undefined) => (row?.kind === 'exercise' ? row.exercise.name : row?.kind === 'superset' ? 'superset' : row?.kind)
 
 describe('the current Exercise of the focus view', () => {
   const mid = on('2026-10-06', [
@@ -49,28 +50,28 @@ describe('the current Exercise of the focus view', () => {
   })
 
   it('stays on the Exercise ticked while it has another pending set, else goes to the first of A seguir', () => {
-    expect(pickAfterTick(rowsOf(mid), exercise(SUPINO))).toEqual(exercise(SUPINO))
+    expect(pickAfterTick(cardOf(mid), exercise(SUPINO))).toEqual(exercise(SUPINO))
     const lastOne = on('2026-10-06', [
       { exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), pending(8, 60)] },
       { exerciseId: REMO, sets: [pending(10, 40)] },
     ])
-    expect(pickAfterTick(rowsOf(lastOne), exercise(SUPINO))).toEqual(exercise(REMO))
+    expect(pickAfterTick(cardOf(lastOne), exercise(SUPINO))).toEqual(exercise(REMO))
   })
 
   it('has nothing current after the last tick of the session, and goes on to a pending Cardio', () => {
     const last = on('2026-10-06', [{ exerciseId: SUPINO, sets: [pending(8, 60)] }])
-    expect(pickAfterTick(rowsOf(last), exercise(SUPINO))).toBeNull()
-    expect(pickAfterTick(rowsOf(last, { done: false, minutes: 20, at: 1 }), exercise(SUPINO))).toEqual(CARDIO)
+    expect(pickAfterTick(cardOf(last), exercise(SUPINO))).toBeNull()
+    expect(pickAfterTick(cardOf(last, { done: false, minutes: 20, at: 1 }), exercise(SUPINO))).toEqual(CARDIO)
   })
 
   it('lists the others in session order, those with a pending set under A seguir and the rest under Feitos', () => {
-    const queue = queueAround(rowsOf(mid, { done: true, minutes: 20, at: 1 }), exercise(SUPINO))
+    const queue = queueAround(cardOf(mid, { done: true, minutes: 20, at: 1 }), exercise(SUPINO))
     expect(queue.upNext.map(nameAt)).toEqual(['Remo'])
     expect(queue.finished.map(nameAt)).toEqual(['cardio', 'Agachamento'])
   })
 
   it('shows the Cardio under A seguir while it is pending', () => {
-    expect(queueAround(rowsOf(mid, { done: false, minutes: null, at: 1 }), exercise(SUPINO)).upNext.map(nameAt)).toEqual(['cardio', 'Remo'])
+    expect(queueAround(cardOf(mid, { done: false, minutes: null, at: 1 }), exercise(SUPINO)).upNext.map(nameAt)).toEqual(['cardio', 'Remo'])
   })
 })
 
@@ -82,27 +83,27 @@ describe('the dock of the focus view', () => {
   ])
 
   it('ticks the first pending set of the current Exercise', () => {
-    expect(dockAction(rowsOf(mid), exercise(SUPINO))).toEqual({ kind: 'set', setNumber: 2, canTick: true })
+    expect(dockAction(cardOf(mid), exercise(SUPINO))).toEqual({ kind: 'set', setNumber: 2, canTick: true, round: null })
   })
 
   it('cannot tick a set with no reps, and says so through canTick', () => {
-    expect(dockAction(rowsOf(mid), exercise(REMO))).toEqual({ kind: 'set', setNumber: 1, canTick: false })
+    expect(dockAction(cardOf(mid), exercise(REMO))).toEqual({ kind: 'set', setNumber: 1, canTick: false, round: null })
   })
 
   it('ticks the Cardio when it is current and pending', () => {
-    expect(dockAction(rowsOf(mid, { done: false, minutes: 30, at: 3 }), CARDIO)).toEqual({ kind: 'cardio', canTick: true })
-    expect(dockAction(rowsOf(mid, { done: false, minutes: null, at: 3 }), CARDIO)).toEqual({ kind: 'cardio', canTick: false })
+    expect(dockAction(cardOf(mid, { done: false, minutes: 30, at: 3 }), CARDIO)).toEqual({ kind: 'cardio', canTick: true })
+    expect(dockAction(cardOf(mid, { done: false, minutes: null, at: 3 }), CARDIO)).toEqual({ kind: 'cardio', canTick: false })
   })
 
   it('continues to the next Exercise when the current one has no pending set but another does', () => {
-    expect(dockAction(rowsOf(mid), exercise(SQUAT))).toEqual({ kind: 'continue' })
+    expect(dockAction(cardOf(mid), exercise(SQUAT))).toEqual({ kind: 'continue' })
   })
 
   it('finishes once nothing is pending, also with nothing current', () => {
     const finished = on('2026-10-06', [{ exerciseId: SQUAT, sets: [done(5, 80)] }])
-    expect(dockAction(rowsOf(finished), exercise(SQUAT))).toEqual({ kind: 'finish' })
-    expect(dockAction(rowsOf(finished), null)).toEqual({ kind: 'finish' })
-    expect(dockAction(rowsOf(on('2026-10-06', [])), null)).toEqual({ kind: 'finish' })
+    expect(dockAction(cardOf(finished), exercise(SQUAT))).toEqual({ kind: 'finish' })
+    expect(dockAction(cardOf(finished), null)).toEqual({ kind: 'finish' })
+    expect(dockAction(cardOf(on('2026-10-06', [])), null)).toEqual({ kind: 'finish' })
   })
 })
 
@@ -121,40 +122,40 @@ describe('the Exercise whose end the focus view asks about', () => {
   ])
 
   it('is the Exercise whose last pending set was just ticked', () => {
-    expect(endedExercise(rowsOf(before), rowsOf(afterLast), null)).toBe(SUPINO)
+    expect(endedExercises(cardOf(before), cardOf(afterLast), [])).toEqual([SUPINO])
   })
 
   it('stays unasked while a set of the Exercise is still pending', () => {
     const mid = on('2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), pending(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40)] }])
     const first = on('2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60), pending(8, 60), pending(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40)] }])
-    expect(endedExercise(rowsOf(first), rowsOf(mid), null)).toBeNull()
+    expect(endedExercises(cardOf(first), cardOf(mid), [])).toEqual([])
   })
 
   it('goes away at the next tick on another Exercise, and stays through a change that ticked nothing', () => {
-    expect(endedExercise(rowsOf(afterLast), rowsOf(afterRemo), SUPINO)).toBeNull()
-    expect(endedExercise(rowsOf(afterRemo), rowsOf(afterRemo), SUPINO)).toBe(SUPINO)
+    expect(endedExercises(cardOf(afterLast), cardOf(afterRemo), [SUPINO])).toEqual([])
+    expect(endedExercises(cardOf(afterRemo), cardOf(afterRemo), [SUPINO])).toEqual([SUPINO])
   })
 
   it('goes away at a Cardio tick', () => {
-    const cardio = (done: boolean) => rowsOf(afterLast, { done, minutes: 20, at: 1 })
-    expect(endedExercise(cardio(false), cardio(true), SUPINO)).toBeNull()
+    const cardio = (done: boolean) => cardOf(afterLast, { done, minutes: 20, at: 1 })
+    expect(endedExercises(cardio(false), cardio(true), [SUPINO])).toEqual([])
   })
 
   it('comes back when the last set is un-ticked and ticked again', () => {
-    expect(endedExercise(rowsOf(afterLast), rowsOf(before), SUPINO)).toBeNull()
-    expect(endedExercise(rowsOf(before), rowsOf(afterLast), null)).toBe(SUPINO)
+    expect(endedExercises(cardOf(afterLast), cardOf(before), [SUPINO])).toEqual([])
+    expect(endedExercises(cardOf(before), cardOf(afterLast), [])).toEqual([SUPINO])
   })
 
   it('drops the card for good once the Exercise has a pending set, also after that set is removed', () => {
     const added = on('2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), done(8, 60), pending(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40), pending(10, 40)] }])
-    expect(endedExercise(rowsOf(afterLast), rowsOf(added), SUPINO)).toBeNull()
-    expect(endedExercise(rowsOf(added), rowsOf(afterLast), null)).toBeNull()
+    expect(endedExercises(cardOf(afterLast), cardOf(added), [SUPINO])).toEqual([])
+    expect(endedExercises(cardOf(added), cardOf(afterLast), [])).toEqual([])
   })
 
   it('also asks about the last Exercise of the session', () => {
     const lone = on('2026-10-06', [{ exerciseId: SQUAT, sets: [pending(5, 80)] }])
     const loneDone = on('2026-10-06', [{ exerciseId: SQUAT, sets: [done(5, 80)] }])
-    expect(endedExercise(rowsOf(lone), rowsOf(loneDone), null)).toBe(SQUAT)
+    expect(endedExercises(cardOf(lone), cardOf(loneDone), [])).toEqual([SQUAT])
   })
 })
 

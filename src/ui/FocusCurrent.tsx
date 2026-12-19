@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { MAX_TYPED } from '../domain/numbers.ts'
 import { steppedLoad } from '../domain/progression.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
@@ -21,33 +22,55 @@ interface ExerciseProps {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
   resting: boolean
+  foot: ReactNode
   onOpenSheet: () => void
 }
 
-export function CurrentExercise({ sessionId, lift, resting, onOpenSheet }: ExerciseProps) {
+export function CurrentExercise({ sessionId, lift, resting, foot, onOpenSheet }: ExerciseProps) {
+  const { sets } = lift
+  const index = sets.findIndex((set) => !set.done)
+  const label = index === -1 ? `${lift.done}/${sets.length} séries feitas` : `${resting ? 'A seguir · ' : ''}Série ${index + 1} de ${sets.length}`
+  return (
+    <div className="focus-current">
+      <div className="focus-set-head">
+        <p className="focus-set-label">{label}</p>
+        <Segments sets={sets} />
+      </div>
+      <div className="focus-card" role="group" aria-label={lift.name}>
+        <CurrentFigures sessionId={sessionId} lift={lift} setLine={null} onOpenSheet={onOpenSheet} />
+        {foot}
+      </div>
+    </div>
+  )
+}
+
+interface FiguresProps {
+  sessionId: WorkoutSessionId
+  lift: ExerciseRow
+  setLine: string | null
+  onOpenSheet: () => void
+}
+
+export function CurrentFigures({ sessionId, lift, setLine, onOpenSheet }: FiguresProps) {
   const { dispatch } = useWorkouts()
   const { state: { progression: { bands } } } = useSettings()
-  const sheetButton = <SheetButton exerciseId={lift.exerciseId} name={lift.name} onOpen={onOpenSheet} />
   const { exerciseId, name, sets, painful, target } = lift
   const index = sets.findIndex((set) => !set.done)
   const set = sets[index]
+  const head = (
+    <div className="focus-card-head">
+      <h3 className="focus-card-name">{name}</h3>
+      <SheetButton exerciseId={exerciseId} name={name} onOpen={onOpenSheet} />
+    </div>
+  )
   const painLine = painful && <p className="lift-stop" role="status">Dor acima de 5: pára este exercício.</p>
   if (!set) {
     return (
-      <div className="focus-current">
-        <div className="focus-set-head">
-          <p className="focus-set-label">{lift.done}/{sets.length} séries feitas</p>
-          <Segments sets={sets} />
-        </div>
-        <div className="focus-card" role="group" aria-label={name}>
-          <div className="focus-card-head">
-            <h3 className="focus-card-name">{name}</h3>
-            {sheetButton}
-          </div>
-          {painLine}
-          <LiftSetRows sessionId={sessionId} lift={lift} onFold={nothingToFold} />
-        </div>
-      </div>
+      <>
+        {head}
+        {painLine}
+        <LiftSetRows sessionId={sessionId} lift={lift} onFold={nothingToFold} />
+      </>
     )
   }
   const number = index + 1
@@ -58,37 +81,27 @@ export function CurrentExercise({ sessionId, lift, resting, onOpenSheet }: Exerc
   const kgUp = kgTo(1)
   const reps = set.reps
   return (
-    <div className="focus-current">
-      <div className="focus-set-head">
-        <p className="focus-set-label">
-          {resting && 'A seguir · '}Série {number} de {sets.length}
-        </p>
-        <Segments sets={sets} />
-      </div>
-      <div className="focus-card" role="group" aria-label={name}>
-        <div className="focus-card-head">
-          <h3 className="focus-card-name">{name}</h3>
-          {sheetButton}
+    <>
+      {head}
+      {setLine !== null && <p className="focus-set-line">{setLine}</p>}
+      {painLine}
+      <LiftTarget target={target} figures />
+      <div className="focus-figures">
+        <div className="focus-figure" data-chars={chars(set.kg)}>
+          <CountField value={set.kg} required={false} decimal min={0} max={MAX_TYPED} placeholder="—" label={`Kg da série ${number} de ${name}`} onCommit={setKg} />
+          <Stepper what="kg" canDown={kgDown !== null} canUp={kgUp !== null} onDown={() => setKg(kgDown)} onUp={() => setKg(kgUp)}>
+            <span className="focus-unit">kg</span>
+          </Stepper>
         </div>
-        {painLine}
-        <LiftTarget target={target} figures />
-        <div className="focus-figures">
-          <div className="focus-figure" data-chars={chars(set.kg)}>
-            <CountField value={set.kg} required={false} decimal min={0} max={MAX_TYPED} placeholder="—" label={`Kg da série ${number} de ${name}`} onCommit={setKg} />
-            <Stepper what="kg" canDown={kgDown !== null} canUp={kgUp !== null} onDown={() => setKg(kgDown)} onUp={() => setKg(kgUp)}>
-              <span className="focus-unit">kg</span>
-            </Stepper>
-          </div>
-          <span className="focus-times" aria-hidden="true">×</span>
-          <div className="focus-figure" data-chars={chars(reps)}>
-            <CountField value={reps} required={false} decimal={false} min={0} max={MAX_TYPED} placeholder="—" label={`Repetições da série ${number} de ${name}`} onCommit={setReps} />
-            <Stepper what="repetições" canDown={reps !== null && reps > 0} canUp={(reps ?? 0) < MAX_TYPED} onDown={() => setReps((reps ?? 1) - 1)} onUp={() => setReps((reps ?? 0) + 1)}>
-              <span className="focus-unit">reps</span>
-            </Stepper>
-          </div>
+        <span className="focus-times" aria-hidden="true">×</span>
+        <div className="focus-figure" data-chars={chars(reps)}>
+          <CountField value={reps} required={false} decimal={false} min={0} max={MAX_TYPED} placeholder="—" label={`Repetições da série ${number} de ${name}`} onCommit={setReps} />
+          <Stepper what="repetições" canDown={reps !== null && reps > 0} canUp={(reps ?? 0) < MAX_TYPED} onDown={() => setReps((reps ?? 1) - 1)} onUp={() => setReps((reps ?? 0) + 1)}>
+            <span className="focus-unit">reps</span>
+          </Stepper>
         </div>
       </div>
-    </div>
+    </>
   )
 }
 

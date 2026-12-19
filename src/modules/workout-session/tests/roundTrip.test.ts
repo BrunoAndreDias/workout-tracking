@@ -21,6 +21,7 @@ const rich: WorkoutSession = {
     { exerciseId: REMO, sets: [pending(null, null)] },
   ]),
   cardio: { done: true, minutes: 20, at: 1 },
+  supersets: [[{ exerciseId: SUPINO, offset: 1 }, { exerciseId: REMO, offset: 0 }]],
   note: note('Bom treino'),
   feel: 4,
   after: [{ date: date('2026-10-07'), exerciseId: SUPINO, note: note('Pulso') }],
@@ -110,6 +111,16 @@ const changes = {
     { type: 'setSessionCardioDone', ...s, done: true },
   ],
   removeSessionCardio: [{ type: 'removeSessionCardio', ...s }],
+  joinSuperset: [
+    { type: 'joinSuperset', ...supino, joining: [REMO] },
+    { type: 'joinSuperset', ...supino, joining: [AGACHAMENTO] },
+  ],
+  leaveSuperset: [{ type: 'leaveSuperset', ...supino }],
+  setSupersets: [
+    { type: 'setSupersets', ...s, supersets: [[{ exerciseId: SUPINO, offset: 1 }, { exerciseId: REMO, offset: -1 }]] },
+    { type: 'setSupersets', ...s, supersets: [] },
+    { type: 'setSupersets', ...s, supersets: [[{ exerciseId: SUPINO, offset: 0 }, { exerciseId: AGACHAMENTO, offset: 0 }]] },
+  ],
 } satisfies { [T in SessionChange['type']]: Extract<SessionChange, { type: T }>[] }
 
 const everyChange: SessionChange[] = Object.values(changes).flat()

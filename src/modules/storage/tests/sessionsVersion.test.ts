@@ -40,8 +40,9 @@ describe('workout sessions at the current version', () => {
     ['every optional key', FULL],
     ['an Exercise RIR', HELD_RIR],
     ['a pain score and a lower-load mark', { ...FULL, exercises: [{ ...FULL.exercises[0], pain: 7, lowerLoad: true }] }],
+    ['a superset', { ...FULL, exercises: [FULL.exercises[0], { exerciseId: 'e2', sets: [{ done: false, kg: null, reps: null, rir: null }] }], supersets: [[{ exerciseId: 'e1', offset: 1 }, { exerciseId: 'e2', offset: -1 }]] }],
   ])('saves %s at the current version and reads it back', (_, held) => {
-    const storage = memoryStorage(storedExercises('e1'))
+    const storage = memoryStorage(storedExercises('e1', 'e2'))
     const page = openOn(storage)
     saveStore(page, 'workoutSessions', sessionsRead(storedSessions([held])))
     expect(JSON.parse(storage.data[ADDRESS])).toEqual({ version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions: [held] })
@@ -49,6 +50,7 @@ describe('workout sessions at the current version', () => {
   })
 
   it.each([
+    [9, FULL, FULL],
     [8, HELD_RIR, HELD_RIR],
     [7, FULL, FULL],
     [4, WITHOUT_REASON, WITHOUT_REASON],

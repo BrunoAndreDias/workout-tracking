@@ -61,6 +61,7 @@ export function blockState(plan: WorkoutPlan, sessions: readonly WorkoutSession[
 export interface EarlyLightOffer {
   readonly from: IsoDate
   readonly lands: 'thisWeek' | 'nextWeek'
+  readonly landsIn: WorkoutBlock
   readonly available: boolean
   readonly cancel: IsoDate | null
 }
@@ -71,14 +72,17 @@ export function earlyLightOffer(plan: WorkoutPlan, sessions: readonly WorkoutSes
   if (position.kind !== 'inBlock') return null
   const { from, lands } = targetWeek(sessions, date)
   const cancel = untrainedEarlyLight(plan, sessions, date)
-  const { marks, ahead } = lightAhead(plan, sessions, trained, position, date)
-  const taken = lands === 'thisWeek' ? lightOfWeek(position.block, position.week, marks).all : isNextWeekLight(plan, position, [...marks, ...ahead], false)
-  return { from, lands, cancel, available: cancel === null && !taken }
+  const { marks } = lightAhead(plan, sessions, trained, position, date)
+  const taken = lightOfWeek(position.block, position.week, marks).all
+  const blocks: readonly WorkoutBlock[] = plan.blocks
+  const nextBlock = blocks[(blocks.indexOf(position.block) + 1) % blocks.length]
+  const landsIn = lands === 'nextWeek' && position.week >= position.block.weeks ? nextBlock : position.block
+  return { from, lands, landsIn, cancel, available: cancel === null && !taken }
 }
 
 export const currentBlock = (plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): WorkoutBlock => plannedBlock(plan, blockPosition(plan, trainingWeeks(sessions, date), date))
 
-export const lastWeek = (plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek => lastWeekOf(currentBlock(plan, sessions, today), sessions, today)
+export const lastWeek = (plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek => lastWeekOf((week) => currentBlock(plan, sessions, week), sessions, today)
 
 export function painStates(plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate, bands: readonly LoadBand[]): PainState[] {
   return painsIn(currentBlock(plan, sessions, today), sessions, today, bands)

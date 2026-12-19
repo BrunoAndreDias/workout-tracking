@@ -83,6 +83,17 @@ describe('the Semana passada numbers', () => {
     expect(read(week(2, { id: SUPINO, sets: at(100) }), week(3, { id: SUPINO, sets: at(50), target: light }))).toEqual({ kind: 'light', week: monday(3) })
   })
 
+  it('reads a light week with no previous Scored Week as light, not as nothing to compare', () => {
+    const light: SetTarget = { kg: 50, reps: 6, rir: 4, light: true }
+    expect(read(week(3, { id: SUPINO, sets: at(50), target: light }))).toEqual({ kind: 'light', week: monday(3) })
+  })
+
+  it('takes the Exercises of the block that week belonged to, on week 1 of the next block', () => {
+    const plan = cycle(FIRST, [block('A', 2, [...DAYS]), block('B', 4, [{ ...DAYS[0], exercises: [planned(SUPINO, 'main')] }, DAYS[1], DAYS[2]])], 'A')
+    const sessions = [week(1, { id: SQUAT, sets: at(100) }), week(2, { id: SQUAT, sets: at(80) })]
+    expect(compared(lastWeek(plan, sessions, monday(3)))).toMatchObject({ fell: 1, moves: [{ exerciseId: SQUAT, kind: 'fall' }] })
+  })
+
   it('in a partly light week leaves the lightened Exercises out', () => {
     const light: SetTarget = { kg: 50, reps: 6, rir: 4, light: true }
     const result = compared(read(week(2, { id: SUPINO, sets: at(100) }, { id: SQUAT, sets: at(100) }), week(3, { id: SUPINO, sets: at(50), target: light }, { id: SQUAT, sets: at(80) })))

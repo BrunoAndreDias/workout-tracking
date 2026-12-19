@@ -97,12 +97,12 @@ function compareWeek(block: WorkoutBlock, sessions: readonly WorkoutSession[], w
       counted.ranLight++
       continue
     }
-    counted.ranNormal++
     const before = [...weeks].filter(([w, best]) => w < week && best.done && !best.light).sort(([a], [b]) => b.localeCompare(a))[0]
     if (!before) {
       counted.unmatched = true
       continue
     }
+    counted.ranNormal++
     const verdict = verdictOf(now, before[1])
     if (verdict.kind === 'same') counted.same++
     else if (verdict.kind === 'rise') {
@@ -121,12 +121,13 @@ function compareWeek(block: WorkoutBlock, sessions: readonly WorkoutSession[], w
 
 const FIRST_LOOKBACK_WEEKS = 4
 
-export function lastWeekOf(block: WorkoutBlock, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek {
+export function lastWeekOf(blockOf: (week: IsoDate) => WorkoutBlock, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek {
   const current = mondayOf(today)
   const trained = sessions.filter((s) => mondayOf(s.date) < current && s.exercises.some((e) => e.sets.some(isDone))).map((s) => mondayOf(s.date))
   const week = trained.reduce<IsoDate | null>((latest, w) => (latest === null || w > latest ? w : latest), null)
   if (week === null) return { kind: 'none' }
   const earliest = trained.reduce((least, w) => (w < least ? w : least), week)
+  const block = blockOf(week)
   const roleOf = blockRoles(block)
   let from = addDays(week, -7 * FIRST_LOOKBACK_WEEKS)
   let counted = compareWeek(block, sessions, week, exerciseWeeks(sessions, from, current, roleOf))

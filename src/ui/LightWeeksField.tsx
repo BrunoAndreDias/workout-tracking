@@ -28,8 +28,8 @@ function hint(block: WorkoutBlock, weeks: readonly number[], partial: readonly n
   if (block.lightEvery === 1) return `Todas as semanas são leves: ${WHAT_IT_DOES}.`
   const whole = weeks.filter((w) => !partial.includes(w))
   const sentences = [
-    ...(whole.length > 0 ? [`${whole.length > 1 ? 'Semanas leves' : 'Semana leve'}: ${listed(whole)}, com ${WHAT_IT_DOES}.`] : block.lightEvery === null ? [] : [`O bloco tem ${plural(block.weeks, 'semana', 'semanas')}: não chega a ter semana leve.`]),
-    ...(partial.length > 0 ? [`${partial.length > 1 ? 'Semanas' : 'Semana'} ${listed(partial)} só em alguns exercícios.`] : []),
+    ...(whole.length > 0 ? [`${whole.length > 1 ? 'Semanas leves' : 'Semana leve'}: ${listed(whole)}, com ${WHAT_IT_DOES}.`] : block.lightEvery === null || partial.length > 0 ? [] : [`O bloco tem ${plural(block.weeks, 'semana', 'semanas')}: não chega a ter semana leve.`]),
+    ...(partial.length > 0 ? [`${partial.length > 1 ? 'Semanas' : 'Semana'} ${listed(partial)} ${partial.length > 1 ? 'leves' : 'leve'} só em alguns exercícios.`] : []),
   ]
   return sentences.length > 0 ? sentences.join(' ') : null
 }

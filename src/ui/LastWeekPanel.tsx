@@ -117,9 +117,11 @@ export function LastWeekPanel({ plan, today }: Props) {
                   <li key={move.exerciseId} className="start-row">
                     <span className="start-row-name">{name}</span>
                     <strong className="start-row-target">{changeText(move)}</strong>
-                    <button type="button" className="secondary" aria-label={`Trocar ${name} (semana passada)`} disabled={readOnly} onClick={() => setSwapping(move.exerciseId)}>
-                      Trocar
-                    </button>
+                    {planned.includes(move.exerciseId) && (
+                      <button type="button" className="secondary" aria-label={`Trocar ${name} (semana passada)`} disabled={readOnly} onClick={() => setSwapping(move.exerciseId)}>
+                        Trocar
+                      </button>
+                    )}
                   </li>
                 )
               })}
@@ -142,7 +144,7 @@ export function LastWeekPanel({ plan, today }: Props) {
           </button>
         </div>
       )}
-      {lightening && offer && <LightWeekPicker plan={plan} exerciseIds={planned} preticked={fallen} offer={offer} onClose={() => setLightening(false)} />}
+      {lightening && offer && <LightWeekPicker plan={plan} exerciseIds={blockExercises(offer.landsIn)} preticked={fallen.filter((id) => blockExercises(offer.landsIn).includes(id))} offer={offer} onClose={() => setLightening(false)} />}
       {swapping && (
         <ExercisePicker
           eyebrow={`Trocar ${nameOf(swapping)}`}

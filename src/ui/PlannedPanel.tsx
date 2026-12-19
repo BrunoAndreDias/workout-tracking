@@ -162,7 +162,7 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onSw
         <ExercisePicker
           eyebrow={swapping === 'all' ? `${name} em todos os dias` : day.name}
           current={name}
-          order="sameMovement"
+          order={swapping === 'all' ? 'otherAngle' : 'sameMovement'}
           exercises={exercises}
           taken={(swapping === 'all' ? daysWith : [day]).flatMap((d) => d.exercises.map((x) => nameOf(x.exerciseId)))}
           onPick={swap}

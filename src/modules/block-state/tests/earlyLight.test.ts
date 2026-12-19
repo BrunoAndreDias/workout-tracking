@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../../../domain/dates.ts'
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
-import { block, cycle, date, SQUAT, SUPINO, trained } from '../../../domain/workoutFixtures.ts'
+import { block, cycle, date, ids, SQUAT, SUPINO, trained } from '../../../domain/workoutFixtures.ts'
 import type { EarlyLightWeek, PlanOf, WorkoutPlan } from '../../../domain/workouts.ts'
 import { blockState, earlyLightOffer, lightFor } from '../index.ts'
 import { BLOCK_A, BLOCK_B, MONDAY } from './blockFixtures.ts'
@@ -72,6 +72,13 @@ describe('an early light week', () => {
     expect(now.partialLightWeeks).toEqual([4])
   })
 
+  it('ignores a mark naming only Exercises the block no longer plans', () => {
+    const now = blockState(planWith(some(4, ids.exercise('gone'))), trainedBefore(4), mondayOfWeek(4))
+    expect(now.lightExercises).toEqual([])
+    expect(now.lightWeeks).toEqual([6, 12])
+    expect(now.partialLightWeeks).toEqual([])
+  })
+
   it('is read by the week it landed on, not by a week with no sessions that came before it', () => {
     const plan = planWith(whole(4))
     expect(blockState(plan, trainedBefore(5), mondayOfWeek(3)).light).toBe(false)
@@ -89,6 +96,20 @@ describe('offering an early light week', () => {
   it('is hidden when this week is already a planned light week, whether the rhythm’s or an early one', () => {
     expect(earlyLightOffer(planWith(), trainedBefore(6), mondayOfWeek(6))?.available).toBe(false)
     expect(earlyLightOffer(planWith(whole(3)), trainedBefore(3), mondayOfWeek(3))).toMatchObject({ available: false, cancel: mondayOfWeek(3) })
+  })
+
+  it('stays offered for next week when only next week is light, since this week is not', () => {
+    const trainedNow = [...trainedBefore(5), trained(mondayOfWeek(5))]
+    expect(earlyLightOffer(planWith(), trainedNow, addDays(mondayOfWeek(5), 2))).toMatchObject({ lands: 'nextWeek', available: true })
+  })
+
+  it('lands in the next block when this is the last week of its block', () => {
+    const a = { ...block('A', 2, BLOCK_A.days), lightEvery: null }
+    const b = { ...block('B', 4, BLOCK_B.days), lightEvery: null }
+    const plan = planOf([a, b])
+    const inA = [trained(mondayOfWeek(1)), trained(mondayOfWeek(2))]
+    expect(earlyLightOffer(plan, inA, addDays(mondayOfWeek(2), 2))?.landsIn.id).toBe(b.id)
+    expect(earlyLightOffer(plan, inA.slice(0, 1), addDays(mondayOfWeek(2), 2))?.landsIn.id).toBe(a.id)
   })
 
   it('offers to cancel an early light week until its week holds a done set', () => {

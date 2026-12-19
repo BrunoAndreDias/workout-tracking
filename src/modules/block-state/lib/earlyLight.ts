@@ -1,4 +1,5 @@
 import { addDays, mondayOf } from '../../../domain/dates.ts'
+import { blockExercises } from '../../../domain/exerciseRuns.ts'
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
 import { isDone } from '../../../domain/workouts.ts'
 import type { WorkoutBlock, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
@@ -17,7 +18,6 @@ export interface WeekLight {
   readonly exerciseIds: readonly ExerciseId[]
 }
 
-
 interface EarlyLightWeeks {
   readonly marks: readonly LightMark[]
   readonly upcoming: readonly (readonly ExerciseId[] | null)[]
@@ -34,7 +34,8 @@ export function lightOfWeek(block: WorkoutBlock, week: number | null, marks: rea
   const restart = marks.filter((m) => m.exerciseIds === null && m.week <= week).reduce<LightMark | null>((latest, m) => (latest === null || m.week > latest.week ? m : latest), null)
   const rhythm = restart === null ? natural : restart.week === week || (block.lightEvery !== null && (week - restart.week) % block.lightEvery === 0)
   if (rhythm || here.some((m) => m.exerciseIds === null)) return { all: true, exerciseIds: [] }
-  return { all: false, exerciseIds: [...new Set(here.flatMap((m) => m.exerciseIds ?? []))] }
+  const inBlock = blockExercises(block)
+  return { all: false, exerciseIds: [...new Set(here.flatMap((m) => m.exerciseIds ?? []))].filter((id) => inBlock.includes(id)) }
 }
 
 export const isLightAt = (light: WeekLight): boolean => light.all || light.exerciseIds.length > 0
@@ -64,7 +65,7 @@ export function earlyLightWeeks(plan: WorkoutPlan, sessions: readonly WorkoutSes
 
 export function untrainedEarlyLight(plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): IsoDate | null {
   const horizon = addDays(mondayOf(date), 7)
-  const waiting = (plan.earlyLight).filter((mark) => mark.from <= horizon && firstTrainedWeek(sessions, mark.from) === null)
+  const waiting = plan.earlyLight.filter((mark) => mark.from <= horizon && firstTrainedWeek(sessions, mark.from) === null)
   return waiting.at(-1)?.from ?? null
 }
 

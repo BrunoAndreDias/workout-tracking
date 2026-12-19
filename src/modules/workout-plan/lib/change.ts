@@ -113,12 +113,12 @@ const cancellingEarlyLight =
   }
 
 const swappedInEarlyLight =
-  (exerciseId: ExerciseId): ((newId: ExerciseId) => PlanFn) =>
+  (blockId: WorkoutBlockId, exerciseId: ExerciseId): ((newId: ExerciseId) => PlanFn) =>
   (newId) =>
   (plan) => {
     const weeks = plan.earlyLight
     const named = (w: EarlyLightWeek) => w.exerciseIds?.includes(exerciseId) === true
-    if (!weeks.some(named) || plan.blocks.some((b) => blockExercises(b).includes(exerciseId))) return plan
+    if (!weeks.some(named) || plan.blocks.some((b) => b.id === blockId && blockExercises(b).includes(exerciseId))) return plan
     const mapped = weeks.map((w) => (named(w) && w.exerciseIds ? { ...w, exerciseIds: [...new Set(w.exerciseIds.map((id) => (id === exerciseId ? newId : id)))] } : w))
     return withEarlyLight(mapped)(plan)
   }
@@ -283,9 +283,9 @@ function applyChange(state: PlansAndExercises, change: PlanChange): Applied {
         keepPlan,
       )
     case 'swapPlannedExercise':
-      return bringIn(state, change, (id) => onDay(change.dayId, swapIn(change.exerciseId, id)), swappedRun(change.exerciseId, change.today), swappedInEarlyLight(change.exerciseId))
+      return bringIn(state, change, (id) => onDay(change.dayId, swapIn(change.exerciseId, id)), swappedRun(change.exerciseId, change.today), swappedInEarlyLight(change.blockId, change.exerciseId))
     case 'swapExerciseRun':
-      return bringIn(state, change, (id) => replaceIn(change.exerciseId, id), swappedRun(change.exerciseId, change.today), swappedInEarlyLight(change.exerciseId))
+      return bringIn(state, change, (id) => replaceIn(change.exerciseId, id), swappedRun(change.exerciseId, change.today), swappedInEarlyLight(change.blockId, change.exerciseId))
     case 'setExerciseRunWeeks':
       return applied(updateBlock(state, change.planId, change.blockId, settingRun(change.exerciseId, (r) => (r.weeks === change.weeks ? r : { ...r, weeks: change.weeks }))))
     case 'keepExerciseRun':

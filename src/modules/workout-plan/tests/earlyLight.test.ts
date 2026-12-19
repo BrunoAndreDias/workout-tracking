@@ -49,6 +49,17 @@ describe('an early light week on the plan', () => {
   })
 })
 
+describe('an early light week when blocks share an Exercise', () => {
+  it('follows the swap in the block that was swapped, though another block still plans the Exercise', () => {
+    const shared = sharedExercise()
+    const both = plansAfter([{ type: 'addBlock', planId: P, blockId: ids.block('b2'), copyOf: B }], created)
+    expect(both.plans[0].blocks.every((b) => b.days.some((d) => d.exercises.some((p) => p.exerciseId === shared)))).toBe(true)
+    const marked = plansAfter([{ type: 'startEarlyLightWeek', planId: P, from: MONDAY, exerciseIds: [shared] }], both)
+    const swapped = plansAfter([{ type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: shared, name: 'Supino novo', newExerciseId: ids.exercise('e-new'), today: TODAY }], marked)
+    expect(early(swapped)).toEqual([{ from: MONDAY, exerciseIds: [ids.exercise('e-new')] }])
+  })
+})
+
 describe('swapping an Exercise on every day', () => {
   it('replaces it on each day of the block that plans it, with one new Exercise Run', () => {
     const shared = sharedExercise()

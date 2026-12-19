@@ -9,7 +9,6 @@ const supersetOf = (day: WorkoutDay, exerciseId: ExerciseId): PlannedSuperset | 
 
 const sameLists = (a: readonly PlannedSuperset[], b: readonly PlannedSuperset[]): boolean => a.length === b.length && a.every((s, i) => s.length === b[i].length && s.every((id, j) => id === b[i][j]))
 
-// The key is left out when there is none, and the supersets sit in the day's order.
 function withSupersets(day: WorkoutDay, supersets: readonly PlannedSuperset[]): WorkoutDay {
   const order = day.exercises.map((p) => p.exerciseId)
   const kept = supersets.filter((s) => s.length >= 2).toSorted((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
@@ -36,7 +35,6 @@ export const joinedWithNext =
     return withSupersets(day, [...supersetsOf(day).filter((s) => s !== before && s !== after), joined])
   }
 
-// An Exercise leaving the middle of a superset splits it in two, and a part left with one Exercise is no superset.
 export const leftSuperset =
   (exerciseId: ExerciseId) =>
   (day: WorkoutDay): WorkoutDay => {
@@ -62,7 +60,6 @@ type PlannedRow =
   | { readonly kind: 'cardio'; readonly cardio: PlannedCardio }
   | { readonly kind: 'superset'; readonly exercises: readonly PlannedExercise[] }
 
-// The day's rows in order, the Exercises of a superset gathered into one row.
 export function plannedRows(day: WorkoutDay): PlannedRow[] {
   const rows: PlannedRow[] = []
   for (const row of cardioRows(day.exercises, day.cardio)) {

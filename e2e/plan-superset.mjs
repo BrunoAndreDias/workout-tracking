@@ -5,7 +5,6 @@ const browser = await chromium.launch()
 
 const BENCH = 'Flat Barbell Bench Press'
 const CRUNCHES = 'Cable Crunches'
-const RAISES = 'Dumbbell Lateral Raises'
 const CURLS = 'Standing Barbell Curls'
 const PRESS_DOWNS = 'Cable Press-Downs'
 const JOIN = 'Juntar com o seguinte'

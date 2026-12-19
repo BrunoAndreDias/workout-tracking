@@ -8,7 +8,7 @@ import { plansAfter } from '../plansAfter.ts'
 import { hasNextToJoin, plannedRows } from '../plannedSuperset.ts'
 import { parseWorkoutPlans, plansToDoc } from '../plansDocument.ts'
 import { UPPER, created, day, storedPlans } from './planFixtures.ts'
-import { readValue } from '../../../domain/workoutFixtures.ts'
+import { block, cycle, readValue } from '../../../domain/workoutFixtures.ts'
 
 const [BENCH, ROWS, PRESS, PULL_UPS, RAISES, CURLS, PRESSDOWNS, CRUNCHES] = UPPER.exercises.map((p) => p.exerciseId)
 const at = { planId: P, blockId: B, dayId: UPPER.id }
@@ -43,8 +43,8 @@ describe('a superset on a Workout Day', () => {
     expect(hasNextToJoin(day(created), CRUNCHES)).toBe(false)
     expect(hasNextToJoin(day(created), CURLS)).toBe(true)
     expect(hasNextToJoin(day(withCardio), CRUNCHES)).toBe(false)
-    const [first, ...rest] = withCardio.plans[0].blocks[0].days
-    const midCardio: PlansAndExercises = { ...withCardio, plans: [{ ...withCardio.plans[0], blocks: [{ ...withCardio.plans[0].blocks[0], days: [{ ...first, cardio: { minutes: 30, at: 2 } }, ...rest] }] }] }
+    const trimmed = after([PRESS, PULL_UPS, RAISES, CURLS, PRESSDOWNS, CRUNCHES].map((exerciseId): PlanChange => ({ type: 'removePlannedExercise', ...at, exerciseId })))
+    const midCardio = after([{ type: 'addPlannedCardio', ...at }, { type: 'addPlannedExercise', ...at, name: 'Supino', newExerciseId: ids.exercise('e-supino'), today: TODAY }], trimmed)
     expect(hasNextToJoin(day(midCardio), ROWS)).toBe(false)
     expect(changePlans(midCardio, join(ROWS))).toEqual({ kind: 'unchanged' })
     expect(hasNextToJoin(day(after([join(BENCH)])), BENCH)).toBe(false)
@@ -106,15 +106,20 @@ describe('a superset on a Workout Day', () => {
 
 describe('a stored superset', () => {
   const rich = after([join(CURLS)])
-  const stored = (state: PlansAndExercises, version?: number) => {
+  interface Doc {
+    version: number
+    plans: { blocks: { days: object[] }[] }[]
+    activePlanId: unknown
+  }
+  const stored = (state: PlansAndExercises, version?: number): Doc => {
     const { plans, activePlanId } = plansToDoc(state)
-    return { ...storedPlans(JSON.parse(JSON.stringify(plans)), activePlanId), ...(version !== undefined && { version }) }
+    const doc: Doc = JSON.parse(JSON.stringify(storedPlans(plans, activePlanId)))
+    return version === undefined ? doc : { ...doc, version }
   }
   const withDay = (state: PlansAndExercises, edit: object) => {
     const doc = stored(state)
-    const days = doc.plans[0].blocks[0].days
-    days[0] = { ...days[0], ...edit }
-    return doc
+    const plan = doc.plans[0]
+    return { ...doc, plans: [{ ...plan, blocks: [{ ...plan.blocks[0], days: [{ ...plan.blocks[0].days[0], ...edit }, ...plan.blocks[0].days.slice(1)] }] }] }
   }
 
   it('reads back as it was written', () => {
@@ -159,8 +164,9 @@ describe('a stored superset', () => {
 
 describe('a superset in a Backup merge', () => {
   it('follows the Exercise ids the merge maps', () => {
-    const withSuperset = after([join(CURLS)])
-    const theirs = { ...withSuperset.plans[0], id: ids.plan('p-file'), start: null, blocks: withSuperset.plans[0].blocks.map((b) => ({ ...b, id: ids.block('b-file'), days: b.days.map((d) => ({ ...d, id: ids.day(`${d.id}-file`) })) })) }
+    const rest = (id: string) => ({ id: ids.day(id), name: id, exercises: [] })
+    const day = { ...UPPER, id: ids.day('d-file'), supersets: [[CURLS, PRESSDOWNS]] }
+    const theirs = { ...cycle(null, [block('b-file', 4, [day, rest('d-2'), rest('d-3')])], 'b-file'), id: ids.plan('p-file') }
     const merged = mergePlans({ plans: [], activePlanId: null }, [theirs], (id) => (id === CURLS ? ids.exercise('mapped-curls') : id))
     if (merged.kind !== 'accepted') throw new Error(merged.rule)
     expect(merged.plans.plans[0].blocks[0].days[0].supersets).toEqual([['mapped-curls', PRESSDOWNS]])

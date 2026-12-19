@@ -4,7 +4,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root, and each `docs/glossary-*.md` it links to (here `docs/glossary-storage.md`, for the storage terms, `docs/glossary-material.md`, for Material and Locais, `docs/glossary-notes.md`, for the notes, `docs/glossary-progression.md`, for the RIR Target, the Suggested Target, Progressão (Nível, Passo de carga, Faixa), the start picker and Light Weeks, and `docs/glossary-volume.md`, for how training volume is counted, and `docs/glossary-rest.md`, for the Rest and the Settings, and `docs/glossary-focus.md`, for the phone view of a session).
+- **`GLOSSARY.md`** at the repo root, and each `docs/glossary-*.md` it links to (here `docs/glossary-storage.md`, for the storage terms, `docs/glossary-material.md`, for Material and Locais, `docs/glossary-notes.md`, for the notes, `docs/glossary-progression.md`, for the RIR Target, the Suggested Target, Progressão (Nível, Passo de carga, Faixa), the start picker and Light Weeks, and `docs/glossary-volume.md`, for how training volume is counted, and `docs/glossary-rest.md`, for the Rest and the Settings, `docs/glossary-focus.md`, for the phone view of a session, and `docs/glossary-superset.md`, for Exercises done in turn).
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in.
 
 ## Use the glossary's vocabulary

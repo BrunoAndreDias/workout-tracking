@@ -131,7 +131,7 @@ Typed kg or reps carry on to later pending sets still holding the old value.
 A set stays pending until then, kept with what was suggested or typed, and clearing a done set's reps makes it pending again.
 Its RIR, reps in reserve, is the set's own when it has one, else its Exercise's: that resolved RIR is what the card, the Suggested Target and the charts read ([ADR-0061](docs/adr/0061-rir-is-held-per-exercise.md)).
 Sets logged before done sets existed count as done when they have reps.
-_Avoid_: Rep set, entry; "filled" for done; superset (not a stored concept: Exercises done in turn each take their own Exercise RIR)
+_Avoid_: Rep set, entry; "filled" for done
 
 **Exercise RIR** (RIR do exercício):
 The only RIR the user can set: one optional RIR, 0 to 5+, that a session Exercise holds for every set of it with none of its own, done sets included, and that counts as logged for the Suggested Target ([ADR-0062](docs/adr/0062-an-exercise-rir-counts-as-logged.md)).
@@ -144,6 +144,8 @@ In the sheet below 900 px the values 0 to 5+ are one row of buttons: a tap picks
 Values inside the RIR Target are green.
 Clearing it leaves every set's own RIR in place.
 _Avoid_: Session RIR (there is none)
+
+**Superset** and **round**: see [docs/glossary-superset.md](docs/glossary-superset.md), Exercises of one session done in turn with no rest between them.
 
 **A set's own RIR**:
 A RIR a Logged Set holds from a session saved before [ADR-0073](docs/adr/0073-a-set-no-longer-takes-a-rir-of-its-own.md). It wins over the Exercise RIR and is still read everywhere; no set row has a RIR control.

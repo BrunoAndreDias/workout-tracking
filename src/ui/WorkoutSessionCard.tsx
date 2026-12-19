@@ -6,7 +6,7 @@ import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { describeSession, foldOf, foldsAfter, foldsAtStart } from '../modules/workout-session/sessionCard.ts'
-import type { CardFolds, CardRow, ExerciseFold, ExerciseRow, FoldEvent, SessionCard } from '../modules/workout-session/sessionCard.ts'
+import type { CardFolds, CardRow, ExerciseFold, ExerciseRow, FoldEvent, SessionCard, SupersetBlock } from '../modules/workout-session/sessionCard.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { AfterEffects } from './AfterEffects.tsx'
 import { CountField } from './CountField.tsx'
@@ -22,7 +22,7 @@ import { useLiftRemovals } from './useLiftRemovals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
-import { CARDIO, END_FEEL, EXERCISE, noteOf } from './texts.ts'
+import { CARDIO, END_FEEL, EXERCISE, noteOf, SUPERSET } from './texts.ts'
 import { useSettings } from './settingsContext.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
@@ -37,7 +37,7 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const { state: { progression } } = useSettings()
   const [picking, setPicking] = useState(false)
-  const { rows, tally } = describeSession(session, plans, light, progression.rir, knownNames(exercises))
+  const { rows, tally, blocks } = describeSession(session, plans, light, progression.rir, knownNames(exercises))
   const [folds, setFolds] = useState<CardFolds>(() => foldsAtStart(rows))
   const sessionId = session.id
   return (
@@ -47,7 +47,7 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
         <DeleteSessionButton sessionId={sessionId} title={title} />
       </header>
 
-      <SessionLifts sessionId={sessionId} rows={rows} folds={folds} onFold={(event) => setFolds((current) => foldsAfter(current, rows, event))} />
+      <SessionLifts sessionId={sessionId} rows={rows} blocks={blocks} folds={folds} onFold={(event) => setFolds((current) => foldsAfter(current, rows, event))} />
 
       <div className="session-foot">
         {(tally.total > 0 || tally.cardioMinutes > 0) && (
@@ -70,12 +70,28 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
 interface LiftsProps {
   sessionId: WorkoutSessionId
   rows: readonly CardRow[]
+  blocks: readonly SupersetBlock[]
   folds: CardFolds
   onFold: (event: FoldEvent) => void
 }
 
-function SessionLifts({ sessionId, rows, folds, onFold }: LiftsProps) {
-  return rows.map((row) => (row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} fold={foldOf(folds, row.exercise)} onFold={onFold} />))
+function SessionLifts({ sessionId, rows, blocks, folds, onFold }: LiftsProps) {
+  const shown = new Set<ExerciseId>()
+  const lift = (exercise: ExerciseRow) => <Lift key={exercise.exerciseId} sessionId={sessionId} lift={exercise} fold={foldOf(folds, exercise)} onFold={onFold} />
+  return rows.flatMap((row) => {
+    if (row.kind === 'cardio') return [<SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} />]
+    const { exerciseId } = row.exercise
+    const block = blocks.find((b) => b.progress.some((m) => m.exerciseId === exerciseId))
+    if (!block) return [lift(row.exercise)]
+    if (shown.has(exerciseId)) return []
+    for (const m of block.members) shown.add(m.exercise.exerciseId)
+    return [
+      <div key={`superset-${exerciseId}`} className="session-superset" role="group" aria-label={SUPERSET}>
+        <p className="session-superset-label">{SUPERSET}</p>
+        {block.members.map((m) => lift(m.exercise))}
+      </div>,
+    ]
+  })
 }
 
 function SetsTally({ done, total }: { done: number; total: number }) {

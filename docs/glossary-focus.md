@@ -21,6 +21,18 @@ It holds the finished Exercise's name with a check and `3 séries · como foi?`,
 The card never blocks: it goes away on its close button, at the next tick on another Exercise, or for good once its Exercise has a pending set again (`Adicionar série` or an un-tick).
 Nothing is stored for an unanswered one, and only a tick that completes the Exercise brings it back, with the picked values.
 Finishing the session's last Exercise shows it too, with `Terminar treino` in the dock.
+**Superset** in the focus view ([ADR-0077](adr/0077-a-superset-is-stored-on-the-session.md)): `Fazer outro em conjunto`, one line at the foot of the current Exercise's card while it has a pending set, opens the sheet **Fazer em conjunto**.
+It lists the Exercises with a pending set that are not in the current block, grouped by Role (`Principal`, `Secundário`, `Isolamento`, `Abs`, `Outros` for one with no Role), each with a checkbox, its pending sets and next kg × reps.
+Shortcuts at the top tick a whole group in one tap, one for each Role present (`Isolamentos · 3`) and `Tudo o que falta · 5`, and a second tap clears it. `Juntar 3 exercícios` is off with nothing picked.
+Joining adds the picked Exercises after the current one, in session order, and stays on the set the user was on. `3 exercícios juntos` with `Anular` shows until the next tick and puts the session back exactly.
+A superset shows as one card headed `Superset · ronda 2 de 3`, with a segment for each round.
+The current Exercise is open with its figures; every other Exercise of the round is one row, a check when ticked in this round, else its place in the round, and its next kg × reps.
+A tap on a row makes it current, for when the order changes on the day.
+An Exercise with no pending set that was not ticked in the round drops out of the card and shows under `Feitos`.
+In the dock a tick in a superset reads `Feito`, with `segue <Exercise>, sem descanso` under it while the round has another Exercise to go, and `Feito` alone at the round's last Exercise, where the Rest follows. The dock moves to the next Exercise still to tick in the round, going round from the one ticked, and to the first of the next round after the last.
+A superset that is not the current block is one row under `A seguir`, `Superset · 2 exercícios`, picked with one tap: the first Exercise still to tick in it becomes current.
+The Exercise sheet has `Tirar do superset` for an Exercise in one, and a superset left with one Exercise is no longer one.
+At the superset's end, when its last pending set is ticked, the end card reads `Superset feito` and holds the `RIR`, `Dor` and `+ Nota` rows once for each Exercise, under its name. An Exercise that finishes while another still has a pending set asks nothing until then.
 The dock ticks the current set and moves the card on: to the same Exercise while it has a pending set, else to the first row of `A seguir`.
 A Cardio is a row too: as the current one it shows its minutes with `−` and `+` (5 min), and the dock says `Cardio feito`.
 Which Exercise is current is kept in the page, not stored: a reload in the same tab keeps it, and a new tab starts at the first Exercise with a pending set.

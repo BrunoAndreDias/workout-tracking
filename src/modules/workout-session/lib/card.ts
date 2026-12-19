@@ -12,8 +12,11 @@ import type { LoggedSet, PlannedAtStart, RirTarget, Role, SessionExercise, SetTa
 import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
 import { readLast, readReason, reasonWord } from '../../suggested-target/reason.ts'
 import type { LastSession } from '../../suggested-target/reason.ts'
+import { startingRole } from '../../workout-plan/startingRole.ts'
 import { originOf, plannedOf } from './kept.ts'
 import type { SessionOrigin } from './kept.ts'
+import { progressOf, roundOf } from './round.ts'
+import type { MemberProgress } from './round.ts'
 import { canTickCardio, canTickSet } from './tick.ts'
 
 const DIAL_RIRS = [0, 1, 2, 3, 4, 5] as const
@@ -39,6 +42,7 @@ export interface ExerciseRow {
   readonly exerciseId: ExerciseId
   readonly name: string
   readonly role: Role | null
+  readonly restRole: Role
   readonly sets: readonly SetRow[]
   readonly done: number
   readonly complete: boolean
@@ -67,9 +71,26 @@ interface Tally {
   readonly muscles: readonly DayMuscle[]
 }
 
+type BlockState = 'ticked' | 'toGo' | 'out'
+
+interface BlockMember {
+  readonly exercise: ExerciseRow
+  readonly state: BlockState
+  readonly place: number | null
+}
+
+export interface SupersetBlock {
+  readonly members: readonly BlockMember[]
+  readonly progress: readonly MemberProgress[]
+  readonly round: number
+  readonly rounds: number
+  readonly toGo: readonly ExerciseId[]
+}
+
 export interface SessionCard {
   readonly rows: readonly CardRow[]
   readonly tally: Tally
+  readonly blocks: readonly SupersetBlock[]
 }
 
 function setRow(set: LoggedSet): SetRow {
@@ -107,6 +128,7 @@ function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: bo
     exerciseId,
     name: nameOf(exerciseId),
     role: planned?.role ?? null,
+    restRole: planned?.role ?? startingRole(nameOf(exerciseId)),
     sets: sets.map(setRow),
     done,
     complete: sets.length > 0 && done === sets.length,
@@ -134,6 +156,21 @@ function tally(session: WorkoutSession, nameOf: (id: ExerciseId) => string): Tal
   }
 }
 
+function describeBlocks(session: WorkoutSession, rows: readonly CardRow[]): readonly SupersetBlock[] {
+  const lifts = new Map(rows.flatMap((row) => (row.kind === 'exercise' ? [[row.exercise.exerciseId, row.exercise] as const] : [])))
+  return (session.supersets ?? []).map((superset) => {
+    const progress = progressOf(superset, session.exercises)
+    const round = roundOf(progress)
+    const states = progress.map((m): BlockState => (round.ticked.includes(m.exerciseId) ? 'ticked' : round.toGo.includes(m.exerciseId) ? 'toGo' : 'out'))
+    const places = states.map((state, i) => (state === 'out' ? null : states.slice(0, i + 1).filter((s) => s !== 'out').length))
+    const members = progress.flatMap((m, i) => {
+      const exercise = lifts.get(m.exerciseId)
+      return exercise ? [{ exercise, state: states[i] ?? 'out', place: places[i] ?? null }] : []
+    })
+    return { members, progress, round: round.number, rounds: round.rounds, toGo: round.toGo }
+  })
+}
+
 export function describeSession(session: WorkoutSession, plans: readonly WorkoutPlan[], lightFor: (exerciseId: ExerciseId) => boolean, rir: RirTargets, nameOf: (id: ExerciseId) => string): SessionCard {
   const origin = originOf(session, plans)
   const rows = cardioRows(session.exercises, session.cardio).map((row): CardRow => {
@@ -141,7 +178,7 @@ export function describeSession(session: WorkoutSession, plans: readonly Workout
     const { exercise } = row
     return { kind: 'exercise', exercise: exerciseRow(origin, exercise, lightFor(exercise.exerciseId), rir, session.after?.filter((a) => a.exerciseId === exercise.exerciseId).length ?? 0, nameOf) }
   })
-  return { rows, tally: tally(session, nameOf) }
+  return { rows, tally: tally(session, nameOf), blocks: describeBlocks(session, rows) }
 }
 
 export type ExerciseFold = 'open' | 'folded'

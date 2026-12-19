@@ -345,6 +345,7 @@ describe('the tally of the session card', () => {
   it('a session with only a Cardio has one row and no sets', () => {
     const cardioOnly = withCardio(on([]), { done: true, minutes: 30, at: 0 })
     expect(card(cardioOnly)).toEqual({
+      blocks: [],
       rows: [{ kind: 'cardio', cardio: { done: true, minutes: 30, canTick: true } }],
       tally: { done: 0, total: 0, cardioMinutes: 30, muscles: [] },
     })
@@ -352,7 +353,7 @@ describe('the tally of the session card', () => {
 
   it('a session started blank has no rows and an empty tally', () => {
     const blank = session('s2', '2026-10-06', [])
-    expect(describeSession(blank, [], () => false, DEFAULT_PROGRESSION.rir, nameOf)).toEqual({ rows: [], tally: { done: 0, total: 0, cardioMinutes: 0, muscles: [] } })
+    expect(describeSession(blank, [], () => false, DEFAULT_PROGRESSION.rir, nameOf)).toEqual({ rows: [], blocks: [], tally: { done: 0, total: 0, cardioMinutes: 0, muscles: [] } })
   })
 
   it('a session with no Workout Day plans no Exercise', () => {

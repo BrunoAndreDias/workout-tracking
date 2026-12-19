@@ -20,6 +20,7 @@ export const SESSION_RULES = {
   dayName: 'a kept Workout Day name is not blank',
   keptPlan: 'only a session started from a Workout Day keeps its plan',
   onceInSession: 'an Exercise appears once in a session',
+  supersetShape: 'a superset holds two or more Exercises of the session, each in at most one superset, with a whole offset',
   oneAfterEffect: 'one After-effect per date and Exercise',
   cardioPlace: 'a Cardio sits among the session’s rows',
   sessionIds: 'session ids are unique',

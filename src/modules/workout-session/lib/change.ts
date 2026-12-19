@@ -6,7 +6,7 @@ import type { Rating } from '../../../domain/rating.ts'
 import { lastDoneSets } from '../../../domain/sessions.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutSessionId } from '../../../domain/types.ts'
 import { EMPTY_SET, isPainful } from '../../../domain/workouts.ts'
-import type { Exercise, LoggedSet, PendingSet, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
+import type { Exercise, LoggedSet, PendingSet, SessionExercise, Superset, WorkoutSession } from '../../../domain/workouts.ts'
 import { changeCardio } from './cardio.ts'
 import type { SessionCardioChange } from './cardio.ts'
 import { brokenSessionRule } from './check.ts'
@@ -14,6 +14,7 @@ import { editAfterEffect, withOptional } from './optional.ts'
 import { edited, refusedBy, SESSION_RULES, thenEdit } from './rules.ts'
 import type { Edited, SessionRule } from './rules.ts'
 import { addSet, removeSet, setDone, setKg, setOwnRir, setReps } from './sets.ts'
+import { joinSuperset, withoutFromSupersets, withSupersets } from './superset.ts'
 
 type NoteTarget =
   | { kind: 'session' }
@@ -37,6 +38,9 @@ export type SessionChange =
   | { type: 'appendNote'; sessionId: WorkoutSessionId; target: NoteTarget; text: string; now: LocalDateTime }
   | { type: 'setSessionFeel'; sessionId: WorkoutSessionId; feel: Rating | null }
   | { type: 'setAfterEffect'; sessionId: WorkoutSessionId; date: IsoDate; exerciseId: ExerciseId | null; text: string; now: LocalDateTime }
+  | { type: 'joinSuperset'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; joining: readonly ExerciseId[] }
+  | { type: 'leaveSuperset'; sessionId: WorkoutSessionId; exerciseId: ExerciseId }
+  | { type: 'setSupersets'; sessionId: WorkoutSessionId; supersets: readonly Superset[] }
   | SessionCardioChange
 
 export interface SessionHistory {
@@ -89,7 +93,7 @@ function addExercise(session: WorkoutSession, change: Extract<SessionChange, { t
 function removeExercise(session: WorkoutSession, exerciseId: ExerciseId): Edited<WorkoutSession> {
   if (!session.exercises.some((e) => e.exerciseId === exerciseId)) return refusedBy(SESSION_RULES.knownExercise)
   const after = session.after?.filter((a) => a.exerciseId !== exerciseId)
-  return edited(withOptional(withoutExercise(session, exerciseId), 'after', after?.length ? after : undefined))
+  return edited(withOptional(withoutExercise(withoutFromSupersets(session, exerciseId), exerciseId), 'after', after?.length ? after : undefined))
 }
 
 function setPain(exercise: SessionExercise, pain: number | null): SessionExercise {
@@ -145,6 +149,14 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
       return edited(withOptional(session, 'feel', change.feel ?? undefined))
     case 'setAfterEffect':
       return editAfterEffect(session, change.date, change.exerciseId, change.text, change.now)
+    case 'joinSuperset':
+      return session.exercises.some((e) => e.exerciseId === change.exerciseId) && change.joining.every((id) => session.exercises.some((e) => e.exerciseId === id))
+        ? edited(joinSuperset(session, change.exerciseId, change.joining))
+        : refusedBy(SESSION_RULES.knownExercise)
+    case 'leaveSuperset':
+      return edited(withoutFromSupersets(session, change.exerciseId))
+    case 'setSupersets':
+      return edited(withSupersets(session, change.supersets))
     case 'addSessionCardio':
     case 'setSessionCardio':
     case 'setSessionCardioDone':

@@ -7,13 +7,13 @@ import { isRecord } from '../../../domain/records.ts'
 import { acceptedVersion, latestVersion } from '../../../domain/schemaVersions.ts'
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
 import { parseList } from '../../../domain/workoutStorage.ts'
-import type { AfterEffect, WorkoutSession } from '../../../domain/workouts.ts'
+import type { AfterEffect, Superset, WorkoutSession } from '../../../domain/workouts.ts'
 import { checkSessions } from './check.ts'
 import type { StoredCardio, StoredExercise, StoredPlanned, StoredSession, StoredSet, StoredTarget } from './check.ts'
 import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
 import type { StoredRead } from '../../../domain/storedRead.ts'
 
-const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
+const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
 
 const NOTE_SINCE = 2
 
@@ -32,6 +32,8 @@ const DAY_NAME_SINCE = 7
 const RIR_SINCE = 8
 
 const PAIN_SINCE = 9
+
+const SUPERSETS_SINCE = 10
 
 export const WORKOUT_SESSIONS_SCHEMA_VERSION = latestVersion(SESSION_VERSIONS)
 
@@ -105,6 +107,14 @@ function parseSessionCardio(raw: unknown): StoredCardio | null | undefined {
   return { done: raw.done, minutes: raw.minutes, at: raw.at }
 }
 
+function parseSuperset(raw: unknown): Superset | null {
+  return parseList(raw, (member) => (isRecord(member) && isExerciseId(member.exerciseId) && isNumber(member.offset) ? { exerciseId: member.exerciseId, offset: member.offset } : null))
+}
+
+function parseSupersets(raw: unknown): readonly Superset[] | null | undefined {
+  return raw === undefined ? undefined : parseList(raw, parseSuperset)
+}
+
 function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]): StoredSession | null {
   if (!isRecord(raw) || !isWorkoutSessionId(raw.id) || typeof raw.date !== 'string') return null
   const date = parseIsoDate(raw.date)
@@ -117,7 +127,8 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
   const after = raw.after === undefined ? [] : parseList(raw.after, parseAfterEffect)
   const cardio = version >= CARDIO_SINCE ? parseSessionCardio(raw.cardio) : undefined
   const dayName = version >= DAY_NAME_SINCE ? raw.dayName : undefined
-  if (!after || cardio === null || (dayName !== undefined && typeof dayName !== 'string')) return null
+  const supersets = version >= SUPERSETS_SINCE ? parseSupersets(raw.supersets) : undefined
+  if (!after || cardio === null || supersets === null || (dayName !== undefined && typeof dayName !== 'string')) return null
   return {
     id: raw.id,
     date,
@@ -125,6 +136,7 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
     ...(dayName !== undefined && { dayName }),
     exercises,
     ...(cardio && { cardio }),
+    ...(supersets && { supersets }),
     ...(note && { note }),
     ...(raw.feel !== undefined && { feel: raw.feel }),
     ...(after.length > 0 && { after }),

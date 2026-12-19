@@ -1,15 +1,28 @@
 import type { ExerciseId } from '../../../domain/types.ts'
-import type { CardRow } from './card.ts'
+import type { CardRow, ExerciseRow, SessionCard, SupersetBlock } from './card.ts'
+import { roundTick } from './round.ts'
 
 export type FocusPick = { readonly kind: 'exercise'; readonly exerciseId: ExerciseId } | { readonly kind: 'cardio' }
 
+export interface SupersetGroup {
+  readonly kind: 'superset'
+  readonly rows: readonly ExerciseRow[]
+  readonly pick: FocusPick
+}
+
+export type UpNext = CardRow | SupersetGroup
+
 export interface FocusQueue {
-  readonly upNext: readonly CardRow[]
+  readonly upNext: readonly UpNext[]
   readonly finished: readonly CardRow[]
 }
 
+interface DockRound {
+  readonly then: string | null
+}
+
 export type DockAction =
-  | { readonly kind: 'set'; readonly setNumber: number; readonly canTick: boolean }
+  | { readonly kind: 'set'; readonly setNumber: number; readonly canTick: boolean; readonly round: DockRound | null }
   | { readonly kind: 'cardio'; readonly canTick: boolean }
   | { readonly kind: 'continue' }
   | { readonly kind: 'finish' }
@@ -44,23 +57,66 @@ export function currentPick(rows: readonly CardRow[], chosen: FocusPick | null):
   return currentRow(rows, chosen) ? chosen : firstPendingExcept(rows, null)
 }
 
-export function pickAfterTick(rows: readonly CardRow[], ticked: FocusPick): FocusPick | null {
-  const row = currentRow(rows, ticked)
-  return row && pendingSets(row) > 1 ? ticked : firstPendingExcept(rows, ticked)
+const exercisePick = (exerciseId: ExerciseId): FocusPick => ({ kind: 'exercise', exerciseId })
+
+export function blockOf(card: SessionCard, pick: FocusPick | null): SupersetBlock | undefined {
+  if (pick?.kind !== 'exercise') return undefined
+  return card.blocks.find((block) => block.progress.some((m) => m.exerciseId === pick.exerciseId))
 }
 
-export function queueAround(rows: readonly CardRow[], current: FocusPick | null): FocusQueue {
-  const others = rows.filter((row) => !samePick(pickOf(row), current))
-  return { upNext: others.filter(isPending), finished: others.filter((row) => !isPending(row)) }
+export function pickAfterTick(card: SessionCard, ticked: FocusPick): FocusPick | null {
+  const block = blockOf(card, ticked)
+  if (block && ticked.kind === 'exercise') {
+    const tick = roundTick(block.progress, ticked.exerciseId)
+    if (tick.kind === 'inside') return exercisePick(tick.next)
+    if (tick.kind === 'ends' && tick.next !== null) return exercisePick(tick.next)
+  }
+  const row = currentRow(card.rows, ticked)
+  return row && pendingSets(row) > 1 ? ticked : firstPendingExcept(card.rows, ticked)
 }
 
-export function dockAction(rows: readonly CardRow[], current: FocusPick | null): DockAction {
-  const row = currentRow(rows, current)
+const activeIds = (block: SupersetBlock | undefined): ReadonlySet<ExerciseId> => new Set(block?.members.filter((m) => m.state !== 'out').map((m) => m.exercise.exerciseId))
+
+function groupOf(card: SessionCard, pending: readonly CardRow[], row: CardRow): SupersetGroup | null {
+  if (row.kind === 'cardio') return null
+  const block = card.blocks.find((b) => b.progress.some((m) => m.exerciseId === row.exercise.exerciseId))
+  const open = new Set(pending.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.exerciseId] : [])))
+  const rows = block?.members.map((m) => m.exercise).filter((lift) => open.has(lift.exerciseId)) ?? []
+  const first = rows[0]
+  if (!block || first === undefined || rows.length < 2) return null
+  return { kind: 'superset', rows, pick: exercisePick(block.toGo[0] ?? first.exerciseId) }
+}
+
+export function queueAround(card: SessionCard, current: FocusPick | null): FocusQueue {
+  const inBlock = activeIds(blockOf(card, current))
+  const others = card.rows.filter((row) => !samePick(pickOf(row), current) && !(row.kind === 'exercise' && inBlock.has(row.exercise.exerciseId)))
+  const pending = others.filter(isPending)
+  const grouped = new Set<ExerciseId>()
+  const upNext = pending.flatMap((row): UpNext[] => {
+    if (row.kind === 'exercise' && grouped.has(row.exercise.exerciseId)) return []
+    const group = groupOf(card, pending, row)
+    if (!group) return [row]
+    for (const lift of group.rows) grouped.add(lift.exerciseId)
+    return [group]
+  })
+  return { upNext, finished: others.filter((row) => !isPending(row)) }
+}
+
+export function dockAction(card: SessionCard, current: FocusPick | null): DockAction {
+  const row = currentRow(card.rows, current)
   if (row?.kind === 'cardio' && !row.cardio.done) return { kind: 'cardio', canTick: row.cardio.canTick }
   if (row?.kind === 'exercise') {
     const index = row.exercise.sets.findIndex((set) => !set.done)
     const set = row.exercise.sets[index]
-    if (set) return { kind: 'set', setNumber: index + 1, canTick: set.canTick }
+    if (set) return { kind: 'set', setNumber: index + 1, canTick: set.canTick, round: roundAfter(card, row.exercise.exerciseId) }
   }
-  return rows.some(isPending) ? { kind: 'continue' } : { kind: 'finish' }
+  return card.rows.some(isPending) ? { kind: 'continue' } : { kind: 'finish' }
+}
+
+function roundAfter(card: SessionCard, exerciseId: ExerciseId): DockRound | null {
+  const block = blockOf(card, exercisePick(exerciseId))
+  if (!block) return null
+  const tick = roundTick(block.progress, exerciseId)
+  const next = tick.kind === 'inside' ? block.members.find((m) => m.exercise.exerciseId === tick.next) : undefined
+  return { then: next?.exercise.name ?? null }
 }

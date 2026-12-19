@@ -27,6 +27,7 @@ export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR 
 export { inFocusView, leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession, skipRest } from './_focus.mjs'
 export { closeSheet, exerciseNames, liftTarget, openLift, openSheet, removeLastSet, removeSessionExercise } from './_lifts.mjs'
 export { closePlanned, editPlanned, logCardio, openPlanned, openSwapOnThisDay, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
+export { blockCurrent, blockRows, joinedNotice, joinInTurn, joinLine, leaveSuperset, openJoinSheet, roundSegments, supersetDock, supersetHeading, undoJoin } from './_superset.mjs'
 export { addExercise, addPlannedCardio, addSessionCardio, closePicker, openAddChoice, openPicker, pickExercise, swapExercise } from './_picker.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 

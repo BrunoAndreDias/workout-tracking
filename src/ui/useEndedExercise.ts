@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import type { ExerciseId } from '../domain/types.ts'
 import type { WorkoutSession } from '../domain/workouts.ts'
-import { endedExercise } from '../modules/workout-session/sessionFocus.ts'
-import type { CardRow } from '../modules/workout-session/sessionCard.ts'
+import { endedExercises } from '../modules/workout-session/sessionFocus.ts'
+import type { ExerciseRow, SessionCard } from '../modules/workout-session/sessionCard.ts'
 
-export function useEndedExercise(session: WorkoutSession, rows: readonly CardRow[]): { ended: ExerciseId | null; close: () => void } {
-  const [seen, setSeen] = useState({ session, rows })
-  const [ended, setEnded] = useState<ExerciseId | null>(null)
+export function useEndedExercise(session: WorkoutSession, card: SessionCard): { lifts: readonly ExerciseRow[]; close: () => void } {
+  const [seen, setSeen] = useState({ session, card })
+  const [ended, setEnded] = useState<readonly ExerciseId[]>([])
   if (seen.session !== session) {
-    setSeen({ session, rows })
-    setEnded(endedExercise(seen.rows, rows, ended))
+    setSeen({ session, card })
+    setEnded(endedExercises(seen.card, card, ended))
   }
-  return { ended, close: () => setEnded(null) }
+  const rows = card.rows.flatMap((row) => (row.kind === 'exercise' ? [row.exercise] : []))
+  const lifts = ended.flatMap((id) => rows.filter((lift) => lift.exerciseId === id))
+  return { lifts: lifts.every((lift) => lift.done === lift.sets.length) ? lifts : [], close: () => setEnded([]) }
 }

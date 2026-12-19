@@ -19,6 +19,20 @@ interface Props {
   onSkip: () => void
 }
 
+const tickTitle = (action: TickAction): string => (action.kind === 'cardio' ? 'Cardio feito' : action.round ? 'Feito' : `Série ${action.setNumber} feita`)
+
+type TickAction = Extract<DockAction, { kind: 'set' | 'cardio' }>
+
+function TickText({ action }: { action: TickAction }) {
+  const then = action.kind === 'set' ? action.round?.then : null
+  return (
+    <span className="dock-next-text">
+      <span className="dock-next-title">{tickTitle(action)}</span>
+      {then && <span className="dock-next-sub">segue {then}, sem descanso</span>}
+    </span>
+  )
+}
+
 export function SessionDock({ action, rest, now, view, onTick, onContinue, onFinish, onNudge, onSkip }: Props) {
   const readOnly = useReadOnly()
   if (rest && view && action.kind !== 'finish') {
@@ -79,7 +93,7 @@ export function SessionDock({ action, rest, now, view, onTick, onContinue, onFin
       return (
         <div className="focus-dock">
           <button type="button" className="primary dock-next" disabled={readOnly || !action.canTick} onClick={onTick}>
-            <span className="dock-next-title">{action.kind === 'set' ? `Série ${action.setNumber} feita` : 'Cardio feito'}</span>
+            <TickText action={action} />
             <CheckIcon inline={false} />
           </button>
         </div>

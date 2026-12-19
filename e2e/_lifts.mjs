@@ -25,7 +25,7 @@ export async function closeSheet(session, name) {
 export async function openLift(session, name) {
   const page = session.page()
   const lift = session.getByRole('group', { name, exact: true })
-  const queued = session.locator('.queue-row:not(.queue-row-done)').filter({ has: page.getByText(name, { exact: true }) })
+  const queued = session.locator('.queue-row:not(.queue-row-done), .block-row').filter({ has: page.getByText(name, { exact: true }) })
   const folded = lift.locator('.lift-summary')
   if (onPhone(session) && (await lift.count()) === 0 && (await queued.count()) === 0) return openSheet(session, name)
   if ((await lift.count()) === 0 && (await queued.count()) > 0) await queued.click()

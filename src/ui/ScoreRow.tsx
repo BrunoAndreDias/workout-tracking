@@ -2,6 +2,7 @@ import type { DialItem } from './DialButton.tsx'
 
 interface ScoreProps {
   label: string
+  level: 'h3' | 'h4' | 'h5'
   hint: string | null
   items: readonly DialItem[]
   value: number | null
@@ -9,13 +10,13 @@ interface ScoreProps {
   onPick: (value: number | null) => void
 }
 
-export function ScoreRow({ label, hint, items, value, disabled, onPick }: ScoreProps) {
+export function ScoreRow({ label, level: Heading, hint, items, value, disabled, onPick }: ScoreProps) {
   const top = items.at(-1)?.value ?? 0
   const picked = value === null ? null : Math.min(value, top)
   return (
     <div className="sheet-section" role="group" aria-label={label}>
       <div className="sheet-title-row">
-        <h3 className="sheet-title">{label}</h3>
+        <Heading className="sheet-title">{label}</Heading>
         {hint !== null && <span className="sheet-hint">{hint}</span>}
       </div>
       <div className="score-row">

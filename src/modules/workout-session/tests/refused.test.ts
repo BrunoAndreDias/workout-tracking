@@ -34,7 +34,14 @@ const twoOnOneDate = { ...one, after: [afterEffect('2026-10-07'), afterEffect('2
 const pastTheRows = { ...one, cardio: { done: false, minutes: 20, at: 2 } } as const
 const partMinutes = { ...one, cardio: { done: false, minutes: 2.5, at: 1 } } as const
 
+const unknownMember = { ...one, supersets: [[{ exerciseId: SUPINO, offset: 0 }, { exerciseId: REMO, offset: 0 }]] }
+const alone = { ...one, supersets: [[{ exerciseId: SUPINO, offset: 0 }]] }
+const inTwo = { ...on([{ exerciseId: SUPINO, sets: [] }, { exerciseId: REMO, sets: [] }]), supersets: [[{ exerciseId: SUPINO, offset: 0 }, { exerciseId: REMO, offset: 0 }], [{ exerciseId: SUPINO, offset: 0 }, { exerciseId: REMO, offset: 0 }]] }
+const SUPERSET_RULE = 'a superset holds two or more Exercises of the session, each in at most one superset, with a whole offset'
+
 const table: readonly Row[] = [
+  { rule: SUPERSET_RULE, change: [one, { type: 'setSupersets', sessionId: S1, supersets: unknownMember.supersets }], stored: stored(unknownMember) },
+  { rule: SUPERSET_RULE, change: [inTwo, feel], stored: stored(inTwo) },
   { rule: 'kg are 0 to 9999, or none', change: [one, { ...set, kg: 10000 }], stored: stored(kg10000) },
   { rule: 'reps are whole, 0 to 9999, or none', change: [one, { ...set, type: 'setSetReps', reps: 7.5 }], stored: stored(reps7_5) },
   { rule: 'RIR is whole, 0 to 10', change: [one, { ...set, type: 'setSetRir', rir: 11 }], stored: stored(rir11) },
@@ -49,6 +56,12 @@ const table: readonly Row[] = [
   { rule: 'a Cardio sits among the session’s rows', change: [pastTheRows, feel], stored: stored(pastTheRows) },
   { rule: 'logged Cardio minutes are whole, 0 to 9999, or none', change: [withCardio, { type: 'setSessionCardio', sessionId: S1, minutes: 2.5 }], stored: stored(partMinutes) },
 ]
+
+describe('a stored session with a superset of one Exercise', () => {
+  it('is refused, though a change never leaves one', () => {
+    expect(readRefusal(stored(alone))).toBe(SUPERSET_RULE)
+  })
+})
 
 describe('a session change and a stored session that break the same rule are both refused, naming it', () => {
   it.each(table.map((row) => [row.rule, row] as const))('%s', (rule, row) => {

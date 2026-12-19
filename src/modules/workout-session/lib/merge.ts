@@ -7,7 +7,9 @@ import type { SessionRule } from './rules.ts'
 type SessionsMerged = { readonly kind: 'accepted'; readonly sessions: readonly WorkoutSession[] } | { readonly kind: 'refused'; readonly rule: SessionRule }
 
 function mapSessionExercises(session: WorkoutSession, mapId: (id: ExerciseId) => ExerciseId): WorkoutSession {
-  const mapped = { ...session, exercises: withIdsMapped(session.exercises, mapId) }
+  const exercises = withIdsMapped(session.exercises, mapId)
+  const supersets = session.supersets?.map((s) => s.map((m) => ({ ...m, exerciseId: mapId(m.exerciseId) })))
+  const mapped = { ...session, exercises, ...(supersets && { supersets }) }
   if (!session.after) return mapped
   return { ...mapped, after: session.after.map((a) => ({ ...a, exerciseId: a.exerciseId && mapId(a.exerciseId) })) }
 }

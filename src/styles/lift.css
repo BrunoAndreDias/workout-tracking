@@ -42,3 +42,5 @@
 .lift-more .icon-btn { width: 44px; height: 44px; color: var(--ink-2); }
 .lift-more .more-menu { top: auto; bottom: calc(100% + 4px); }
 .lift > .note-field { max-width: 560px; }
+.session-superset { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 0 12px; border-left: 3px solid var(--accent); }
+.session-superset-label { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }

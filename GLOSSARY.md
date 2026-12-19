@@ -100,9 +100,9 @@ Each Role has its RIR Target.
 An Exercise added by hand starts as Abs for core work, Secundário for a catalog compound and Isolamento otherwise.
 A Planned Exercise always has one of these four: the app ignores any other value instead of storing it, since the stored plans would no longer read.
 
-**RIR Target**, **Suggested Target**, **Start picker**, **Dor**, **Light Week**, **Light Week Rhythm**, **Stall**, **Scored Week** and **Manter**: see [docs/glossary-progression.md](docs/glossary-progression.md),
-the terms for the effort a set aims at, the kg × reps a session suggests from the last one and its preview before a start,
-the pain that holds it, the weeks that deload, and when an Exercise comes up for review.
+**RIR Target**, **Suggested Target**, **Start picker**, **Dor**, **Light Week**, **Early Light Week**, **Light Week Rhythm**, **Semana passada**, **Stall**, **Scored Week** and **Manter**: see [docs/glossary-progression.md](docs/glossary-progression.md),
+the effort a set aims at, the kg × reps a session suggests and its preview,
+the pain that holds it, the weeks that deload, last week's falls and an Exercise's review.
 
 **Workout Session** (Treino):
 What was trained on one calendar date (`YYYY-MM-DD`, the user's local day).

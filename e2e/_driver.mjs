@@ -21,7 +21,7 @@ export { exactly, FlowError } from './_errors.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
 export { inFocusView, leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession, skipRest } from './_focus.mjs'
 export { exerciseNames, liftTarget, openLift, removeLastSet, removeSessionExercise } from './_lifts.mjs'
-export { closePlanned, editPlanned, logCardio, openPlanned, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
+export { closePlanned, editPlanned, logCardio, openPlanned, openSwapOnThisDay, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
 export { addExercise, addPlannedCardio, addSessionCardio, closePicker, openAddChoice, openPicker, pickExercise, swapExercise } from './_picker.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 

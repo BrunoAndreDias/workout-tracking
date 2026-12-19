@@ -37,7 +37,7 @@ export function FinishScreen({ session, title, onBack, onConclude }: Props) {
   const { state, dispatch } = useWorkouts()
   const { state: { progression } } = useSettings()
   const nameOf = knownNames(state.exercises)
-  const { tally } = describeSession(session, state.plans, false, progression.rir, nameOf)
+  const { tally } = describeSession(session, state.plans, () => false, progression.rir, nameOf)
   const up = wentUp(state.sessions, session, nameOf)
   const sessionId = session.id
   const { exercises } = loggedCounts(session)

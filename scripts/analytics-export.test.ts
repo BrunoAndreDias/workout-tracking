@@ -48,6 +48,7 @@ const PLAN: PlanOf<'ulf'> = {
     ]),
   ],
   start: { blockId: ids.block('A'), since: date('2026-10-05') },
+  earlyLight: [],
 }
 
 function withPlan() {

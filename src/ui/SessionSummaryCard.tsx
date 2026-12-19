@@ -15,7 +15,7 @@ interface Props {
 export function SessionSummaryCard({ session, plans, title, onOpen }: Props) {
   const { state: { exercises } } = useWorkouts()
   const { state: { progression } } = useSettings()
-  const { tally: { done, total, cardioMinutes } } = describeSession(session, plans, false, progression.rir, knownNames(exercises))
+  const { tally: { done, total, cardioMinutes } } = describeSession(session, plans, () => false, progression.rir, knownNames(exercises))
   const feel = formatEndFeel(session)
   const pending = done < total
   return (

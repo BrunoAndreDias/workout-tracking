@@ -17,7 +17,7 @@ const nameOf = (id: ExerciseId) => NAMES.get(id) ?? '?'
 const withCardio = (s: WorkoutSession, cardio: SessionCardio): WorkoutSession => ({ ...s, cardio })
 const on = (exercises: readonly SessionExercise[]) => session('s1', '2026-10-06', exercises, 'd-peito')
 const plansWith = (day: WorkoutDay) => [cycle(null, [block('b', 8, [day, { id: ids.day('d2'), name: 'Dia 2', exercises: [] }, { id: ids.day('d3'), name: 'Dia 3', exercises: [] }])], 'b')]
-const card = (s: WorkoutSession) => describeSession(s, plansWith(PEITO), false, DEFAULT_PROGRESSION.rir, nameOf)
+const card = (s: WorkoutSession) => describeSession(s, plansWith(PEITO), () => false, DEFAULT_PROGRESSION.rir, nameOf)
 
 function lift(rows: readonly CardRow[], exerciseId: ExerciseId): ExerciseRow {
   const row = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === exerciseId)
@@ -72,14 +72,14 @@ describe('the rows of the session card', () => {
   })
 
   it('names the current Nível’s target for an Exercise with no kept target, and leaves a kept target alone', () => {
-    const { rows } = describeSession(mid, plansWith(PEITO), false, NIVEIS[2]?.rir ?? DEFAULT_PROGRESSION.rir, nameOf)
+    const { rows } = describeSession(mid, plansWith(PEITO), () => false, NIVEIS[2]?.rir ?? DEFAULT_PROGRESSION.rir, nameOf)
     expect([REMO, SUPINO].map((id) => lift(rows, id).target?.aim?.split(' · ').at(-1))).toEqual(['RIR 1–2', 'RIR 1–2'])
     expect(lift(rows, SUPINO).dial.filter((d) => d.inTarget).map((d) => d.rir)).toEqual([1, 2])
     expect(lift(rows, SUPINO).dial.map((d) => d.rir)).toEqual([0, 1, 2, 3, 4, 5])
   })
 
   it('in a light block, an Exercise that kept no target names its Role’s light target, and one that kept one keeps it', () => {
-    const { rows } = describeSession(mid, plansWith(PEITO), true, DEFAULT_PROGRESSION.rir, nameOf)
+    const { rows } = describeSession(mid, plansWith(PEITO), () => true, DEFAULT_PROGRESSION.rir, nameOf)
     expect([REMO, SUPINO].map((id) => lift(rows, id).target?.aim?.split(' · ').at(-1))).toEqual(['RIR 1–2', 'RIR 4'])
     expect(lift(rows, SUPINO).dial.filter((d) => d.inTarget).map((d) => d.rir)).toEqual([4])
   })
@@ -172,15 +172,15 @@ describe('the rows of the session card', () => {
     const kept = { role: 'isolation', sets: 3, reps: { min: 12, max: 15 } } as const
     const started = { ...on([{ exerciseId: REMO, sets: [pending(12, 20)], planned: kept }, { exerciseId: SQUAT, sets: [pending(null, null)] }]), dayName: 'Peito' }
     const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], sets: 5, reps: { min: 6, max: 8 } }, { exerciseId: SQUAT, role: 'main', sets: 4, reps: { min: 3, max: 5 } }] } as const
-    const { rows } = describeSession(started, plansWith(edited), false, DEFAULT_PROGRESSION.rir, nameOf)
+    const { rows } = describeSession(started, plansWith(edited), () => false, DEFAULT_PROGRESSION.rir, nameOf)
     expect(lift(rows, REMO).target?.aim).toBe('alvo 12–15 · RIR 0–3')
     expect(lift(rows, SQUAT).target).toBeNull()
-    expect(lift(describeSession(started, [], false, DEFAULT_PROGRESSION.rir, nameOf).rows, REMO).target?.aim).toBe('alvo 12–15 · RIR 0–3')
+    expect(lift(describeSession(started, [], () => false, DEFAULT_PROGRESSION.rir, nameOf).rows, REMO).target?.aim).toBe('alvo 12–15 · RIR 0–3')
   })
 
   it('a session saved before it kept its plan shows the plan as it stands now', () => {
     const edited = { ...PEITO, exercises: [{ ...PEITO.exercises[1], reps: { min: 6, max: 8 } }] }
-    expect(lift(describeSession(mid, plansWith(edited), false, DEFAULT_PROGRESSION.rir, nameOf).rows, REMO).target?.aim).toBe('alvo 6–8 · RIR 1–2')
+    expect(lift(describeSession(mid, plansWith(edited), () => false, DEFAULT_PROGRESSION.rir, nameOf).rows, REMO).target?.aim).toBe('alvo 6–8 · RIR 1–2')
   })
 
   it('a set can be ticked with reps, and a done set can always be unticked', () => {
@@ -352,11 +352,11 @@ describe('the tally of the session card', () => {
 
   it('a session started blank has no rows and an empty tally', () => {
     const blank = session('s2', '2026-10-06', [])
-    expect(describeSession(blank, [], false, DEFAULT_PROGRESSION.rir, nameOf)).toEqual({ rows: [], tally: { done: 0, total: 0, cardioMinutes: 0, muscles: [] } })
+    expect(describeSession(blank, [], () => false, DEFAULT_PROGRESSION.rir, nameOf)).toEqual({ rows: [], tally: { done: 0, total: 0, cardioMinutes: 0, muscles: [] } })
   })
 
   it('a session with no Workout Day plans no Exercise', () => {
     const free = { ...mid, workoutDayId: null }
-    expect(describeSession(free, plansWith(PEITO), false, DEFAULT_PROGRESSION.rir, nameOf).rows.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.target?.aim?.includes('alvo') ?? false] : []))).toEqual([false, false, false])
+    expect(describeSession(free, plansWith(PEITO), () => false, DEFAULT_PROGRESSION.rir, nameOf).rows.flatMap((r) => (r.kind === 'exercise' ? [r.exercise.target?.aim?.includes('alvo') ?? false] : []))).toEqual([false, false, false])
   })
 })

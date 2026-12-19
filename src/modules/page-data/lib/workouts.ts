@@ -94,6 +94,8 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction, progr
     case 'setBlockLightEvery':
     case 'removeBlock':
     case 'setCycleStart':
+    case 'startEarlyLightWeek':
+    case 'cancelEarlyLightWeek':
     case 'addPlannedExercise':
     case 'swapPlannedExercise':
     case 'setPlannedExercise':

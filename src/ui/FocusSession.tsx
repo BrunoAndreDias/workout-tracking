@@ -19,7 +19,7 @@ import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
   session: WorkoutSession
-  light: boolean
+  light: (exerciseId: ExerciseId) => boolean
   title: string
   rest: Rest | null
   onNudge: (seconds: number) => void

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseWorkoutPlans } from '../plansDocument.ts'
+import { parseWorkoutPlans, plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../plansDocument.ts'
 import { storedPlans } from './planFixtures.ts'
-import { readValue } from '../../../domain/workoutFixtures.ts'
+import { newerVersion, readValue } from '../../../domain/workoutFixtures.ts'
 
 const V7_PLANS = 7
 const V8_PLANS = 8
+const V9_PLANS = 9
 const ROW = { exerciseId: 'e1', role: 'main', sets: 4, reps: { min: 6, max: 6 } }
 const RUN = { exerciseId: 'e1', weeks: 10, since: '2026-09-28' }
 const day = (id: string, exercises: object[] = []) => ({ id, name: id, exercises })
@@ -85,6 +86,13 @@ describe('the plans document', () => {
     ['a start on a block not in the plan', plans({ ...PLAN, start: { blockId: 'b9', since: '2026-10-05' } })],
     ['a start on a bad date', plans({ ...PLAN, start: { blockId: 'b1', since: '2026-02-30' } })],
     ['no start key', plans({ id: 'p1', name: 'Força', split: 'ulf', blocks: [BLOCK] })],
+    ['an early light week on a Tuesday', plans({ ...PLAN, earlyLight: [{ from: '2026-10-06', exerciseIds: null }] })],
+    ['two early light weeks from one Monday', plans({ ...PLAN, earlyLight: [{ from: '2026-10-05', exerciseIds: null }, { from: '2026-10-05', exerciseIds: ['e1'] }] })],
+    ['an early light week naming no Exercise', plans({ ...PLAN, earlyLight: [{ from: '2026-10-05', exerciseIds: [] }] })],
+    ['an early light week naming an Exercise twice', plans({ ...PLAN, earlyLight: [{ from: '2026-10-05', exerciseIds: ['e1', 'e1'] }] })],
+    ['an early light week with no exerciseIds key', plans({ ...PLAN, earlyLight: [{ from: '2026-10-05' }] })],
+    ['an early light week from a bad date', plans({ ...PLAN, earlyLight: [{ from: '2026-02-30', exerciseIds: null }] })],
+    ['early light weeks that are not a list', plans({ ...PLAN, earlyLight: 'sim' })],
     ['a version 1 plan in a version 5 document', plans({ id: 'p1', name: 'Força', days: DAYS })],
   ])('rejects plans with %s', (_, raw) => {
     expect(parseWorkoutPlans(raw)).toMatchObject({ kind: 'refused', rule: expect.any(String) })
@@ -158,3 +166,33 @@ describe('a plan’s stored start', () => {
   })
 })
 
+
+describe('a plan’s early light weeks', () => {
+  const EARLY = [{ from: '2026-10-12', exerciseIds: null }, { from: '2026-10-19', exerciseIds: ['e1'] }]
+  const earlyOf = (raw: unknown) => readValue(parseWorkoutPlans(raw)).plans[0].earlyLight
+
+  it('reads a version 9 document, which has none, as a plan with an empty list', () => {
+    const read = readValue(parseWorkoutPlans({ ...plans(PLAN), version: V9_PLANS }))
+    expect(read.plans[0].earlyLight).toEqual([])
+  })
+
+  it('ignores the key in a version 9 document, which predates it', () => {
+    expect(earlyOf({ ...plans({ ...PLAN, earlyLight: EARLY }), version: V9_PLANS })).toEqual([])
+  })
+
+  it('round-trips the version 10 weeks, each whole or naming its Exercises', () => {
+    const doc = { version: WORKOUT_PLANS_SCHEMA_VERSION, ...plansToDoc(readValue(parseWorkoutPlans(plans({ ...PLAN, earlyLight: EARLY })))) }
+    expect(JSON.parse(JSON.stringify(doc))).toMatchObject({ plans: [{ earlyLight: EARLY }] })
+    expect(earlyOf(JSON.parse(JSON.stringify(doc)))).toEqual(EARLY)
+  })
+
+  it('leaves the key out of the stored plan when it has no early light week, and reads it back as an empty list', () => {
+    const read = readValue(parseWorkoutPlans(plans({ ...PLAN, earlyLight: [] })))
+    expect(read.plans[0].earlyLight).toEqual([])
+    expect('earlyLight' in plansToDoc(read).plans[0]).toBe(false)
+  })
+
+  it('is refused by a build that predates the version holding them', () => {
+    expect(parseWorkoutPlans({ ...plans(PLAN), version: newerVersion(WORKOUT_PLANS_SCHEMA_VERSION) })).toMatchObject({ kind: 'refused' })
+  })
+})

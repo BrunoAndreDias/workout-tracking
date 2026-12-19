@@ -10,6 +10,12 @@ export async function closePlanned(panel) {
   await panel.waitFor({ state: 'detached' })
 }
 
+export async function openSwapOnThisDay(panel) {
+  await panel.getByRole('button', { name: 'Trocar exercício', exact: true }).click()
+  const where = panel.getByRole('group', { name: 'Trocar em' })
+  if ((await where.count()) > 0) await where.getByRole('button', { name: /^Só em / }).click()
+}
+
 export async function editPlanned(day, name, edit) {
   const panel = await openPlanned(day, name)
   await edit(panel)

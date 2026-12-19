@@ -1,6 +1,6 @@
 import { exactly, FlowError } from './_errors.mjs'
 import { inFocusView, openMenuItem } from './_focus.mjs'
-import { closePlanned, openPlanned, setPlannedCardioMinutes } from './_plans.mjs'
+import { closePlanned, openPlanned, openSwapOnThisDay, setPlannedCardioMinutes } from './_plans.mjs'
 
 const PICKER_TITLE = /^(Adicionar|Trocar) exercício$/
 
@@ -61,7 +61,7 @@ export async function addExercise(scope, name) {
 
 export async function swapExercise(scope, from, to) {
   const panel = await openPlanned(scope, from)
-  await panel.getByRole('button', { name: 'Trocar exercício', exact: true }).click()
+  await openSwapOnThisDay(panel)
   await pickExercise(scope.page(), to)
   await closePlanned(scope.page().getByRole('dialog', { name: to, exact: true }))
 }

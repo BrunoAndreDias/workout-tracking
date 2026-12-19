@@ -40,8 +40,9 @@ function BlockNotice({ block, changes: { entering, leaving }, exercises }: { blo
 
 const NO_PLAN_TEXT = 'Ainda não tens plano de treino. Cria um em Plano de treino, ou regista um treino livre.'
 
-function lightWeekNote({ light, nextLight }: BlockState): string[] {
+function lightWeekNote({ light, lightExercises, nextLight }: BlockState): string[] {
   if (light) return ['semana leve']
+  if (lightExercises.length > 0) return ['semana leve em alguns exercícios']
   return nextLight ? ['próxima semana leve'] : []
 }
 

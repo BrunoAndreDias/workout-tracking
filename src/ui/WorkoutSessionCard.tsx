@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { MUSCLE_GROUP_LABEL } from '../domain/anatomy.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { decimalText, MAX_TYPED } from '../domain/numbers.ts'
-import type { WorkoutSessionId } from '../domain/types.ts'
+import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import { isPainful, knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { describeSession, foldOf, foldsAfter, foldsAtStart } from '../modules/workout-session/sessionCard.ts'
@@ -29,7 +29,7 @@ import { useWorkouts } from './workoutStoreContext.ts'
 interface Props {
   session: WorkoutSession
   plans: readonly WorkoutPlan[]
-  light: boolean
+  light: (exerciseId: ExerciseId) => boolean
   title: string
 }
 

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closePlanned, createWorkoutPlan, editPlanned, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openPlanned, openWorkoutTab, pickExercise, putSessions, putStore, readStored, reloadApp, SHOTS, todayIso, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePlanned, openSwapOnThisDay, createWorkoutPlan, editPlanned, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openPlanned, openWorkoutTab, pickExercise, putSessions, putStore, readStored, reloadApp, SHOTS, todayIso, workoutDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -108,7 +108,7 @@ await openWorkoutTab(page, 'Plano de treino')
 const upperAgain = await workoutDay(page, 'Upper')
 assert(await row(upperAgain, 'Standing Dumbbell Curls').locator('.run-line').textContent() === 'exercício na semana 1 de 12', 'the plan shows the new exercise in its first week')
 const pressDowns = await openPlanned(upperAgain, 'Cable Press-Downs')
-await pressDowns.getByRole('button', { name: 'Trocar exercício', exact: true }).click()
+await openSwapOnThisDay(pressDowns)
 assert((await firstSection()) === 'Mesmo movimento', 'a swap from the plan still lists the same movement first')
 await page.getByRole('dialog', { name: 'Trocar exercício' }).getByRole('button', { name: 'Fechar', exact: true }).click()
 await closePlanned(pressDowns)

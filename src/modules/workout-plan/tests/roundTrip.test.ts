@@ -98,6 +98,15 @@ const changes = {
     { type: 'keepExerciseRun', planId: P, blockId: B, exerciseId: BENCH, today: date('2026-11-16') },
     { type: 'keepExerciseRun', planId: P, blockId: B, exerciseId: ids.exercise('not-in-this-block'), today: TODAY },
   ],
+  startEarlyLightWeek: [
+    { type: 'startEarlyLightWeek', planId: P, from: date('2026-11-09'), exerciseIds: null },
+    { type: 'startEarlyLightWeek', planId: P, from: date('2026-11-09'), exerciseIds: [BENCH] },
+    { type: 'startEarlyLightWeek', planId: P, from: date('2026-11-10'), exerciseIds: [BENCH] },
+    { type: 'startEarlyLightWeek', planId: P, from: date('2026-11-09'), exerciseIds: [] },
+  ],
+  cancelEarlyLightWeek: [
+    { type: 'cancelEarlyLightWeek', planId: P, from: date('2026-11-09') },
+  ],
   swapExerciseRun: [
     { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: BENCH, name: 'Peito novo', newExerciseId: ids.exercise('e-peito'), today: TODAY },
     { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: BENCH, name: 'Supino', newExerciseId: ids.exercise('e-y'), today: TODAY },

@@ -19,7 +19,7 @@ import { workoutReducer } from './workouts.ts'
 import type { WorkoutAction } from './workouts.ts'
 import type { Browser } from './open.ts'
 
-export interface SaveCrash {
+interface SaveCrash {
   readonly error: unknown
 }
 

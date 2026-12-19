@@ -49,6 +49,11 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
     rememberPick(sessionId, pick)
   }
 
+  const pickFromList = (pick: FocusPick) => {
+    choose(pick)
+    window.scrollTo({ top: 0 })
+  }
+
   const tick = () => {
     if (current === null) return
     switch (action.kind) {
@@ -67,7 +72,7 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
   }
   const carryOn = () => {
     const [first] = queue.upNext
-    if (first) choose(pickOf(first))
+    if (first) pickFromList(pickOf(first))
   }
   const remove = () => {
     if (!confirmRemoval(removeSessionQuestion(title))) return
@@ -92,7 +97,7 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
       <div className="focus-list">
         {row?.kind === 'exercise' && <CurrentExercise key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} resting={resting} />}
         {row?.kind === 'cardio' && <CurrentCardio key="cardio" sessionId={sessionId} cardio={row.cardio} resting={resting} />}
-        <FocusQueue queue={queue} onPick={choose} />
+        <FocusQueue queue={queue} onPick={pickFromList} />
         <SessionPicker session={session} title={title} picking={picking} onPicking={setPicking} />
       </div>
       <SessionDock action={action} rest={rest} now={now} view={view} onTick={tick} onContinue={carryOn} onFinish={() => setFinishing(true)} onNudge={onNudge} onSkip={onSkip} />

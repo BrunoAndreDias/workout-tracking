@@ -217,7 +217,7 @@ async function profileRun(url) {
     await page.locator('.set-row').first().waitFor()
   })
   const kg = page.locator('input[aria-label^="Kg da série"]').first()
-  await profile(page, cdp, '20 kg keystrokes', false, async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
+  await profile(page, cdp, '20 kg entries, typed key by key', false, async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })
   const tab = (name) => page.locator('nav[aria-label="Treino"]').getByRole('button', { name, exact: true }).click()
   await page.getByRole('button', { name: 'Voltar', exact: true }).click()
   await profile(page, cdp, 'open Plano de treino', false, async () => { await tab('Plano de treino'); await page.locator('.plan-row').first().waitFor() })

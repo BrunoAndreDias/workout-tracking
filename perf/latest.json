@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-19T08:02:52.751Z",
-  "commit": "56d33614",
+  "at": "2026-12-19T11:36:25.242Z",
+  "commit": "753e6ef8+dirty",
   "label": "",
   "cpuSlowdown": 4,
   "work": {
@@ -11,69 +11,69 @@
   "runs": 7,
   "metrics": {
     "coldLoadMs": {
-      "median": 154.6,
-      "min": 152.5,
-      "max": 171.5
+      "median": 160,
+      "min": 158,
+      "max": 165
     },
     "warmLoadMs": {
-      "median": 68.8,
-      "min": 64.7,
-      "max": 77.3
+      "median": 278,
+      "min": 277,
+      "max": 281
     },
     "fcpMs": {
-      "median": 160.7,
-      "min": 158.3,
-      "max": 177.9
+      "median": 0,
+      "min": 0,
+      "max": 0
     },
     "lcpMs": {
-      "median": 160.7,
-      "min": 158.3,
-      "max": 177.9
+      "median": 163.1,
+      "min": 159.3,
+      "max": 180.9
     },
     "startSessionMs": {
-      "median": 27.4,
-      "min": 25.8,
-      "max": 28.1
+      "median": 24,
+      "min": 24,
+      "max": 25
     },
     "tickMs": {
-      "median": 7.1,
-      "min": 5.4,
-      "max": 9
+      "median": 6,
+      "min": 5,
+      "max": 6.5
     },
     "typeKgMs": {
-      "median": 2.6,
+      "median": 2,
       "min": 2,
-      "max": 3.1
+      "max": 2
     },
     "planTabMs": {
-      "median": 12.2,
-      "min": 11,
-      "max": 13.6
+      "median": 25,
+      "min": 12,
+      "max": 26
     },
     "registoTabMs": {
-      "median": 5.6,
-      "min": 4.8,
-      "max": 6.9
+      "median": 6,
+      "min": 5,
+      "max": 6
     },
     "jsKB": {
-      "median": 132.2,
-      "min": 132.2,
-      "max": 132.2
+      "median": 0,
+      "min": 0,
+      "max": 0
     },
     "cssKB": {
-      "median": 11.3,
-      "min": 11.3,
-      "max": 11.3
+      "median": 0,
+      "min": 0,
+      "max": 0
     },
     "fontKB": {
-      "median": 96.9,
-      "min": 96.9,
-      "max": 96.9
+      "median": 0,
+      "min": 0,
+      "max": 0
     },
     "apiKB": {
-      "median": 13.3,
-      "min": 13.3,
-      "max": 13.3
+      "median": 0,
+      "min": 0,
+      "max": 0
     }
   }
 }

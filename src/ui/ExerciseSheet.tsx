@@ -1,7 +1,7 @@
+import { useCallback } from 'react'
 import { ROLE_LABEL } from '../domain/splits.ts'
 import type { WorkoutSessionId } from '../domain/types.ts'
 import type { ExerciseRow } from '../modules/workout-session/sessionCard.ts'
-import type { DialItem } from './DialButton.tsx'
 import { PlusIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -10,6 +10,7 @@ import { EXERCISE, noteOf } from './texts.ts'
 import { useLiftRemovals } from './useLiftRemovals.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 import { PAIN_ITEMS, rirItems } from './scoreItems.ts'
+import { ScoreRow } from './ScoreRow.tsx'
 import { LiftSetRows } from './WorkoutSessionCard.tsx'
 
 const nothingToFold = () => undefined
@@ -17,13 +18,17 @@ const nothingToFold = () => undefined
 interface Props {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
+  noteFirst: boolean
   onClose: () => void
 }
 
-export function ExerciseSheet({ sessionId, lift, onClose }: Props) {
+export function ExerciseSheet({ sessionId, lift, noteFirst, onClose }: Props) {
   const { dispatch } = useWorkouts()
   const readOnly = useReadOnly()
   const { removeLastSet, removeExercise } = useLiftRemovals(sessionId, lift)
+  const focusNote = useCallback((section: HTMLElement | null) => {
+    if (noteFirst) section?.querySelector('textarea')?.focus()
+  }, [noteFirst])
   const { exerciseId, name, role, sets, rir, pain, painful, target } = lift
   const head = (
     <div className="sheet-target">
@@ -44,7 +49,7 @@ export function ExerciseSheet({ sessionId, lift, onClose }: Props) {
         />
         <ScoreRow label="Dor" hint="0 nenhuma · 10 a pior" items={PAIN_ITEMS} value={pain} disabled={readOnly} onPick={(picked) => dispatch({ type: 'setExercisePain', sessionId, exerciseId, pain: picked })} />
         {painful && <p className="lift-stop" role="status">Dor acima de 5: pára este exercício.</p>}
-        <section className="sheet-section">
+        <section className="sheet-section" ref={focusNote}>
           <SectionTitle>Nota</SectionTitle>
           <TimedNoteField
             id={null}
@@ -80,33 +85,4 @@ export function ExerciseSheet({ sessionId, lift, onClose }: Props) {
 
 function SectionTitle({ children }: { children: string }) {
   return <h3 className="sheet-title">{children}</h3>
-}
-
-interface ScoreProps {
-  label: string
-  hint: string
-  items: readonly DialItem[]
-  value: number | null
-  disabled: boolean
-  onPick: (value: number | null) => void
-}
-
-function ScoreRow({ label, hint, items, value, disabled, onPick }: ScoreProps) {
-  const top = items.at(-1)?.value ?? 0
-  const picked = value === null ? null : Math.min(value, top)
-  return (
-    <div className="sheet-section" role="group" aria-label={label}>
-      <div className="sheet-title-row">
-        <h3 className="sheet-title">{label}</h3>
-        <span className="sheet-hint">{hint}</span>
-      </div>
-      <div className="score-row">
-        {items.map(({ value: item, text, tone }) => (
-          <button key={item} type="button" className={tone === null ? 'score-btn' : `score-btn score-${tone}`} aria-pressed={picked === item} disabled={disabled} onClick={() => onPick(picked === item ? null : item)}>
-            {text}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
 }

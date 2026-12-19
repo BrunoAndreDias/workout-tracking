@@ -17,7 +17,7 @@ interface ExerciseLogged {
 }
 
 export function removeExerciseQuestion(name: string, exercise: ExerciseLogged): string | null {
-  const logged = exercise.sets.filter(holdsData).length
+  const logged = exercise.sets.filter((set) => set.done).length
   const lost = [
     ...(logged > 0 ? [plural(logged, 'série registada', 'séries registadas')] : []),
     ...(exercise.note ? ['a nota'] : []),

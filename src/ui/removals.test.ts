@@ -11,8 +11,13 @@ describe('which removals ask first', () => {
   })
 
   it('asks before removing an Exercise and names the sets logged for it', () => {
-    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60), pending(7, 60), pending(null, null)], note: undefined, pain: null, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 2 séries registadas.')
+    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60), done(7, 60), pending(null, null)], note: undefined, pain: null, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 2 séries registadas.')
     expect(removeExerciseQuestion('Supino', { sets: [done(8, 60)], note: undefined, pain: null, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 1 série registada.')
+  })
+
+  it('counts only done sets, not pending sets holding a Suggested Target or a typed value', () => {
+    expect(removeExerciseQuestion('Supino', { sets: [done(8, 60), pending(8, 60), pending(8, 60, 2)], note: undefined, pain: null, afterEffects: 0 })).toBe('Remover “Supino”? Perdes 1 série registada.')
+    expect(removeExerciseQuestion('Supino', { sets: [pending(8, 60), pending(8, 60)], note: undefined, pain: null, afterEffects: 0 })).toBeNull()
   })
 
   it('counts the Exercise Note and its After-effects as logged too', () => {

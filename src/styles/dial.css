@@ -7,12 +7,6 @@
 .rir-lift:not(.dial-none)::before, .pain-lift:not(.dial-none)::before { border: 2px solid var(--ink); }
 .pain-lift.pain-alarm { color: var(--danger); }
 .pain-lift.pain-alarm::before { border: 2px solid var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
-.rir-set { justify-self: end; font-size: 15px; }
-.rir-set::before { inset: 2px; }
-.rir-set.dial-none { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
-.rir-from-exercise { color: var(--muted); }
-.rir-from-exercise::before { border: 1.5px solid var(--rule); background: var(--rule); }
-.rir-from-own::before { border: 2px solid var(--ink); }
 .dial { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .dial-face { position: absolute; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-raised); }
 .dial-value { position: absolute; transform: translate(-50%, -50%); font: 500 30px/1 var(--font-serif); white-space: nowrap; color: var(--ink); }

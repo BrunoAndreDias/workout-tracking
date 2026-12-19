@@ -1,5 +1,7 @@
 # RIR is held per Exercise, and a set has one only by exception
 
+Amended by [ADR-0073](0073-a-set-no-longer-takes-a-rir-of-its-own.md): the UI no longer writes a set's own RIR; the model still reads one.
+
 Before this, RIR lived only on the Logged Set, and the session card offered RIR chips only for the first Exercise with a pending set, aimed at its first pending set. In a superset of three Exercises done in turn, the second and third got no chips until the first was complete, and an Exercise done at one effort took a pick per set.
 
 Each session Exercise now holds one optional RIR, the Exercise RIR. It counts as the RIR of every set of that Exercise that has none of its own, done sets included. A set keeps its own RIR only when the user gives it one, and its own wins over the Exercise's. Every reader asks for the resolved RIR, the set's own or else the Exercise's. Every open Exercise shows a RIR button, so a superset needs no grouping concept: superset is not a stored concept.

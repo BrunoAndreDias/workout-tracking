@@ -14,6 +14,7 @@
 .set-row { display: grid; grid-template-columns: 16px auto auto minmax(44px, 1fr) 46px; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .set-row .count-input { width: 72px; height: 46px; padding: 0 8px; font-size: 18px; text-align: center; }
 .set-row .set-field + .set-field .count-input { width: 60px; }
+.set-rir { justify-self: end; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 .set-done .count-input { background: var(--accent-tint); border-color: transparent; }
 .set-tick { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--input-border); background: var(--surface); font-size: 18px; color: var(--faint); }
 .set-row .set-tick { width: 46px; height: 46px; }

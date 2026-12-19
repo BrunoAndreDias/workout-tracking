@@ -129,7 +129,7 @@ Treino → Registo shows one date at a time; tapping it opens a calendar of its 
 _Avoid_: Workout (as a type name), training log
 
 **Logged Set**:
-One set of a Workout Session: the load in kg, to two decimals at most (typing more rounds them, [ADR-0007](docs/adr/0007-kg-to-two-decimals.md)), or no load for a bodyweight set, the reps, an optional RIR of its own, and whether it is done.
+One set of a Workout Session: the load in kg, to two decimals at most (typing more rounds them, [ADR-0007](docs/adr/0007-kg-to-two-decimals.md)), or no load for a bodyweight set, the reps, a RIR of its own only from an older session, and whether it is done.
 Only a done set counts, everywhere: in the session's counts, the training weeks, the muscle groups trained and the next Suggested Target.
 A set becomes done only by the user's tap, and only with reps; typing kg or reps never marks it.
 Typed kg or reps carry on to later pending sets still holding the old value.
@@ -139,7 +139,7 @@ Sets logged before done sets existed count as done when they have reps.
 _Avoid_: Rep set, entry; "filled" for done; superset (not a stored concept: Exercises done in turn each take their own Exercise RIR)
 
 **Exercise RIR** (RIR do exercício):
-One optional RIR, 0 to 5 or more, that a session Exercise holds for every set of it with none of its own, done sets included, and that counts as logged for the Suggested Target ([ADR-0062](docs/adr/0062-an-exercise-rir-counts-as-logged.md)).
+The only RIR the user can set: one optional RIR, 0 to 5+, that a session Exercise holds for every set of it with none of its own, done sets included, and that counts as logged for the Suggested Target ([ADR-0062](docs/adr/0062-an-exercise-rir-counts-as-logged.md)).
 Every open Exercise shows it on a pill at its foot, `RIR` or `RIR 2`.
 A session shows its first Exercise with a pending set open, and the rest folded.
 Ticking an Exercise's last set keeps it open and opens the next with a pending set; a tick on another Exercise folds every finished one.
@@ -149,9 +149,9 @@ Values inside the RIR Target are green.
 Clearing it leaves every set's own RIR in place.
 _Avoid_: Session RIR (there is none)
 
-**A set's own RIR** (RIR da série):
-A RIR a Logged Set holds only when the user gives it one, by exception; it wins over the Exercise RIR.
-Each set row shows its resolved RIR in a small circle, dashed with the word RIR with none, grey from the Exercise and outlined in black when its own, and the circle opens the same dial, whose bottom centre "= exercício" drops the set's own RIR.
+**A set's own RIR**:
+A RIR a Logged Set holds from a session saved before [ADR-0073](docs/adr/0073-a-set-no-longer-takes-a-rir-of-its-own.md). It wins over the Exercise RIR and is still read everywhere; no set row has a RIR control.
+A done set that holds one shows `RIR 1` as quiet text beside its reps, which cannot be changed.
 "Adicionar série" copies the last set's kg and reps, never a RIR of its own.
 A session saved before Exercise RIRs, version 7 or older, reads each set's RIR as its own.
 

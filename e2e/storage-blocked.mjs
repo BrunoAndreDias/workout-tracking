@@ -42,7 +42,7 @@ assert(await page.getByRole('menuitem', { name: 'Eliminar treino' }).isDisabled(
 await page.keyboard.press('Escape')
 await upper.getByRole('button', { name: /^Supino/ }).click()
 assert(await upper.getByRole('textbox', { name: 'Kg da série 1 de Supino' }).isDisabled(), 'and typing a weight')
-assert(await upper.getByRole('button', { name: 'RIR de Supino' }).isDisabled() && await upper.getByRole('button', { name: 'RIR da série 1 de Supino' }).isDisabled(), 'and both RIR buttons')
+assert(await upper.getByRole('button', { name: 'RIR de Supino' }).isDisabled(), 'and the RIR button')
 await openFinish(page)
 const note = page.getByRole('textbox', { name: 'Notas do treino' })
 assert(await note.isDisabled(), 'and writing a note')

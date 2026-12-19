@@ -50,7 +50,7 @@ interface LightPickerProps {
 function LightWeekPicker({ plan, exerciseIds, preticked, offer, onClose }: LightPickerProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const readOnly = useReadOnly()
-  const [ticked, setTicked] = useState<ReadonlySet<ExerciseId>>(new Set(preticked))
+  const [ticked, setTicked] = useState<ReadonlySet<ExerciseId>>(() => new Set(preticked))
   const nameOf = knownNames(exercises)
   const toggle = (id: ExerciseId) => setTicked((now) => (now.has(id) ? new Set([...now].filter((x) => x !== id)) : new Set([...now, id])))
   const start = () => {

@@ -34,6 +34,10 @@ export const MUSCLES_TITLE = 'Músculos por semana'
 export const FINISH_WORKOUT = 'Terminar treino'
 export const FEEL_QUESTION = 'Como correu?'
 export const SUPERSET = 'Superset'
+
+export const JOIN_WITH_NEXT = 'Juntar com o seguinte'
+
+export const LEAVE_SUPERSET = 'Tirar do superset'
 export const JOIN_ANOTHER = 'Fazer outro em conjunto'
 export const roundHeading = (round: number, rounds: number) => `${SUPERSET} · ronda ${round} de ${rounds}`
 export const joinedNotice = (count: number) => plural(count, 'exercício junto', 'exercícios juntos')

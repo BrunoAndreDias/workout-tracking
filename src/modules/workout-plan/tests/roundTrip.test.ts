@@ -112,6 +112,11 @@ const changes = {
     { type: 'swapExerciseRun', planId: P, blockId: B, exerciseId: BENCH, name: 'Supino', newExerciseId: ids.exercise('e-y'), today: TODAY },
   ],
   removePlannedExercise: [{ type: 'removePlannedExercise', ...where, exerciseId: BENCH }],
+  joinPlannedSuperset: [
+    { type: 'joinPlannedSuperset', ...where, exerciseId: BENCH },
+    { type: 'joinPlannedSuperset', ...where, exerciseId: ids.exercise('not-in-this-day') },
+  ],
+  leavePlannedSuperset: [{ type: 'leavePlannedSuperset', ...where, exerciseId: BENCH }],
   addPlannedCardio: [{ type: 'addPlannedCardio', ...where }],
   setPlannedCardio: [
     { type: 'setPlannedCardio', ...where, minutes: 45 },

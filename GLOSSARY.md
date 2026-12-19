@@ -145,7 +145,7 @@ Values inside the RIR Target are green.
 Clearing it leaves every set's own RIR in place.
 _Avoid_: Session RIR (there is none)
 
-**Superset** and **round**: see [docs/glossary-superset.md](docs/glossary-superset.md), Exercises of one session done in turn with no rest between them.
+**Superset** and **round**: see [docs/glossary-superset.md](docs/glossary-superset.md), Exercises of one session done in turn with no rest between them, which a Workout Day can hold too.
 
 **A set's own RIR**:
 A RIR a Logged Set holds from a session saved before [ADR-0073](docs/adr/0073-a-set-no-longer-takes-a-rir-of-its-own.md). It wins over the Exercise RIR and is still read everywhere; no set row has a RIR control.

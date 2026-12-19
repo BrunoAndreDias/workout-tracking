@@ -8,8 +8,8 @@ import { decimalText, rangeText } from '../domain/numbers.ts'
 import { ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutBlockId, WorkoutDayId, WorkoutPlanId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
-import type { PlannedCardio, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
-import { cardioRows } from '../domain/cardioRows.ts'
+import type { PlannedCardio, PlannedExercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
+import { plannedRows } from '../modules/workout-plan/plannedSuperset.ts'
 import type { PainState, RunState } from '../modules/block-state/index.ts'
 import { AddChoice } from './AddChoice.tsx'
 import { useEquipment } from './equipmentContext.ts'
@@ -18,7 +18,7 @@ import { materialText } from './format.ts'
 import { MissingLine } from './MissingLine.tsx'
 import { ChevronIcon } from './icons.tsx'
 import { CardioPanel, ExercisePanel } from './PlannedPanel.tsx'
-import { CARDIO, EXERCISE, midSentence, reviewText, setCount } from './texts.ts'
+import { CARDIO, EXERCISE, midSentence, reviewText, setCount, SUPERSET } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 function DayMuscles({ day, muscles }: { day: string; muscles: readonly DayMuscle[] }) {
@@ -98,42 +98,53 @@ export function DayEditor({ planId, block, day, before, runs, pains, today }: Da
   const editedExercise = editing?.kind === 'exercise' ? day.exercises.find((p) => p.exerciseId === editing.exerciseId) : undefined
   if (editing !== null && (editing.kind === 'exercise' ? editedExercise === undefined : day.cardio === undefined)) setEditing(null)
 
+  const plannedItem = (p: PlannedExercise) => {
+    const name = nameOf(p.exerciseId)
+    const run = runs?.find((r) => r.exerciseId === p.exerciseId)
+    const isNew = before !== null && !before.has(p.exerciseId)
+    const missing = missingAt(equipment, name)
+    return (
+      <li key={p.exerciseId} className="planned">
+        <button type="button" className="planned-open" aria-label={`Editar ${name}`} onClick={() => setEditing({ kind: 'exercise', exerciseId: p.exerciseId })}>
+          <span className="planned-main">
+            <span className={isNew ? 'planned-name planned-new' : 'planned-name'}>
+              {name}
+              {isNew && ' · novo'}
+            </span>
+            <span className="planned-sub">
+              <span className="role-label">{ROLE_LABEL[p.role]}</span>
+              {run && (
+                <>
+                  {' · '}
+                  <RunLine run={run} />
+                </>
+              )}
+            </span>
+            {missing.length > 0 && <MissingLine as="span" material={materialText(equipment, missing)} />}
+            {pains.some((pain) => pain.exerciseId === p.exerciseId) && <span className="pain-flag">Dor</span>}
+          </span>
+          <span className="planned-figure">{`${decimalText(p.sets)} × ${rangeText(p.reps)}`}</span>
+          <ChevronIcon left={false} />
+        </button>
+      </li>
+    )
+  }
+
   return (
     <section className={muscles.length > 0 ? 'card workout-day day-trains' : 'card workout-day'} aria-label={day.name}>
       {muscles.length > 0 && <DayMuscles day={day.name} muscles={muscles} />}
       <div className="day-planned">
         {day.exercises.length === 0 && !day.cardio && <p className="muted workout-empty">Sem exercícios. Adiciona o primeiro abaixo.</p>}
         <ul className="planned-list">
-          {cardioRows(day.exercises, day.cardio).map((row) => {
+          {plannedRows(day).map((row) => {
             if (row.kind === 'cardio') return <CardioRow key="cardio" cardio={row.cardio} onOpen={() => setEditing({ kind: 'cardio' })} />
-            const p = row.exercise
-            const name = nameOf(p.exerciseId)
-            const run = runs?.find((r) => r.exerciseId === p.exerciseId)
-            const isNew = before !== null && !before.has(p.exerciseId)
-            const missing = missingAt(equipment, name)
+            if (row.kind === 'exercise') return plannedItem(row.exercise)
             return (
-              <li key={p.exerciseId} className="planned">
-                <button type="button" className="planned-open" aria-label={`Editar ${name}`} onClick={() => setEditing({ kind: 'exercise', exerciseId: p.exerciseId })}>
-                  <span className="planned-main">
-                    <span className={isNew ? 'planned-name planned-new' : 'planned-name'}>
-                      {name}
-                      {isNew && ' · novo'}
-                    </span>
-                    <span className="planned-sub">
-                      <span className="role-label">{ROLE_LABEL[p.role]}</span>
-                      {run && (
-                        <>
-                          {' · '}
-                          <RunLine run={run} />
-                        </>
-                      )}
-                    </span>
-                    {missing.length > 0 && <MissingLine as="span" material={materialText(equipment, missing)} />}
-                    {pains.some((pain) => pain.exerciseId === p.exerciseId) && <span className="pain-flag">Dor</span>}
-                  </span>
-                  <span className="planned-figure">{`${decimalText(p.sets)} × ${rangeText(p.reps)}`}</span>
-                  <ChevronIcon left={false} />
-                </button>
+              <li key={row.exercises[0].exerciseId} className="planned-superset">
+                <p className="planned-superset-label">{SUPERSET}</p>
+                <ul className="planned-list" aria-label={SUPERSET}>
+                  {row.exercises.map(plannedItem)}
+                </ul>
               </li>
             )
           })}

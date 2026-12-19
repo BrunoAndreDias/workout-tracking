@@ -12,7 +12,7 @@ const mapPlanExercises = (plan: WorkoutPlan, mapId: (id: ExerciseId) => Exercise
   withPlan(plan, (p) => ({
     ...p,
     earlyLight: p.earlyLight.map((w) => ({ ...w, exerciseIds: w.exerciseIds && w.exerciseIds.map(mapId) })),
-    blocks: mapBlocks(p.blocks, (b) => ({ ...b, days: mapDays(b, (d) => ({ ...d, exercises: withIdsMapped(d.exercises, mapId) })), runs: withIdsMapped(b.runs, mapId) })),
+    blocks: mapBlocks(p.blocks, (b) => ({ ...b, days: mapDays(b, (d) => ({ ...d, exercises: withIdsMapped(d.exercises, mapId), ...(d.supersets && { supersets: d.supersets.map((s) => s.map(mapId)) }) })), runs: withIdsMapped(b.runs, mapId) })),
   }))
 
 export function mergePlans(current: WorkoutPlanState, incoming: readonly WorkoutPlan[], mapId: (id: ExerciseId) => ExerciseId): PlansMerged {

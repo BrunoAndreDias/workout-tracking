@@ -6,12 +6,12 @@ import { acceptedVersion, latestVersion } from '../../../domain/schemaVersions.t
 import { ACCESSORY_WEEKS, forSplit, hasSplitDays, isRole, isSplit } from '../../../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId, WorkoutPlanId } from '../../../domain/types.ts'
 import { parseList } from '../../../domain/workoutStorage.ts'
-import type { BlockOf, CycleStart, EarlyLightWeek, ExerciseRun, PlannedCardio, PlannedExercise, PlanOf, RepRange, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
+import type { BlockOf, CycleStart, EarlyLightWeek, ExerciseRun, PlannedCardio, PlannedExercise, PlannedSuperset, PlanOf, RepRange, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { brokenPlanRule } from './check.ts'
 import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
 import type { StoredRead } from '../../../domain/storedRead.ts'
 
-const PLAN_VERSIONS = [5, 6, 7, 8, 9, 10] as const
+const PLAN_VERSIONS = [5, 6, 7, 8, 9, 10, 11] as const
 
 const CARDIO_SINCE = 6
 
@@ -22,6 +22,8 @@ const LIGHT_EVERY_SINCE = 8
 const STALL_REVIEW_SINCE = 9
 
 const EARLY_LIGHT_SINCE = 10
+
+const SUPERSETS_SINCE = 11
 
 const OLD_ACCESSORY_WEEKS = 8
 
@@ -64,12 +66,18 @@ function parseCardio(raw: unknown): PlannedCardio | null | undefined {
   return { minutes: raw.minutes, at: raw.at }
 }
 
+function parseSupersets(raw: unknown, version: PlanVersion): readonly PlannedSuperset[] | null | undefined {
+  if (version < SUPERSETS_SINCE || raw === undefined) return undefined
+  return parseList(raw, (s) => parseList(s, (id) => (isExerciseId(id) ? id : null)))
+}
+
 function parseDay(raw: unknown, version: PlanVersion): WorkoutDay | null {
   if (!isRecord(raw) || !isWorkoutDayId(raw.id) || typeof raw.name !== 'string') return null
   const exercises = parseList(raw.exercises, parsePlanned)
   if (!exercises) return null
   const cardio = version >= CARDIO_SINCE ? parseCardio(raw.cardio) : undefined
-  return cardio === null ? null : { id: raw.id, name: raw.name, exercises, ...(cardio && { cardio }) }
+  const supersets = parseSupersets(raw.supersets, version)
+  return cardio === null || supersets === null ? null : { id: raw.id, name: raw.name, exercises, ...(cardio && { cardio }), ...(supersets && { supersets }) }
 }
 
 interface ReadBlock {

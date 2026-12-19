@@ -84,6 +84,14 @@ export const SwapIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" /></svg>
 )
 
+export const JoinIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M12 3v7m0 4v7M8 7l4 4 4-4M8 17l4-4 4 4" /></svg>
+)
+
+export const SplitIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M12 11V3m0 18v-8M8 7l4-4 4 4M8 17l4 4 4-4" /></svg>
+)
+
 export const MoreIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
 )

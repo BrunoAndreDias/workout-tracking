@@ -107,3 +107,19 @@ describe('a Workout Day’s planned Cardio in a Backup', () => {
     expect(openOn(target).loadAll().workoutPlans.plans[0].blocks[0].days[0].cardio).toEqual(cardio)
   })
 })
+
+describe('a Workout Day’s superset in a Backup', () => {
+  it('a Backup carries it, and restoring it brings it back', () => {
+    const remo = { id: ids.exercise('ex-remo'), name: 'Remo' }
+    const planned = { exerciseId: remo.id, role: 'main' as const, sets: 3, reps: { min: 8, max: 12 } }
+    const day = { ...PEITO_DAY, exercises: [...PEITO_DAY.exercises, planned], supersets: [[SUPINO, remo.id]] }
+    const plan: WorkoutPlan = { ...PEITO, blocks: [{ ...PEITO.blocks[0], days: [day, restDay('wd-1b'), restDay('wd-1c')], runs: [...PEITO.blocks[0].runs, { exerciseId: remo.id, weeks: null, since: PEITO.blocks[0].runs[0].since }] }] }
+    const storage = memoryStorage({})
+    saveStore(openOn(storage), 'exercises', [SUPINO_EXERCISE, remo])
+    saveStore(openOn(storage), 'workoutPlans', { plans: [plan], activePlanId: PEITO.id })
+    const { file } = exportBackupFrom(storage, new Date('2026-06-01T10:00:00Z'))
+    const target = memoryStorage({})
+    expect(openOn(target).restore(parsed(JSON.parse(JSON.stringify(file))), 'replace')).toEqual({ ok: true })
+    expect(openOn(target).loadAll().workoutPlans.plans[0].blocks[0].days[0].supersets).toEqual([[SUPINO, remo.id]])
+  })
+})

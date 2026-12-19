@@ -1,4 +1,3 @@
-import { withoutExercise } from '../../../domain/cardioRows.ts'
 import { mint } from '../../../domain/brands.ts'
 import { blockExercises } from '../../../domain/exerciseRuns.ts'
 import { isExerciseId } from '../../../domain/ids.ts'
@@ -12,6 +11,7 @@ import { mapBlocks } from './blocks.ts'
 import { brokenPlanRule, PLAN_RULES } from './check.ts'
 import type { PlanRule } from './check.ts'
 import { startingRole } from './role.ts'
+import { joinedWithNext, leftSuperset, swappedInSupersets, withoutPlanned } from './superset.ts'
 import { syncRuns } from './runs.ts'
 import { blockDayId, templateBlock } from './template.ts'
 
@@ -41,6 +41,8 @@ export type PlanChange =
   | { type: 'keepExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; today: IsoDate }
   | { type: 'swapExerciseRun'; planId: WorkoutPlanId; blockId: WorkoutBlockId; exerciseId: ExerciseId; name: string; newExerciseId: ExerciseId; today: IsoDate }
   | ({ type: 'removePlannedExercise'; exerciseId: ExerciseId } & DayAddress)
+  | ({ type: 'joinPlannedSuperset'; exerciseId: ExerciseId } & DayAddress)
+  | ({ type: 'leavePlannedSuperset'; exerciseId: ExerciseId } & DayAddress)
   | ({ type: 'addPlannedCardio' } & DayAddress)
   | ({ type: 'setPlannedCardio'; minutes: number } & DayAddress)
   | ({ type: 'removePlannedCardio' } & DayAddress)
@@ -199,7 +201,7 @@ const swapIn =
   (exerciseId: ExerciseId, newId: ExerciseId): DayFn =>
   (day) => {
     const exercises = mapSame(day.exercises, (p) => (p.exerciseId === exerciseId && p.exerciseId !== newId ? { ...p, exerciseId: newId } : p))
-    return exercises === day.exercises ? day : { ...day, exercises }
+    return exercises === day.exercises ? day : swappedInSupersets(exerciseId, newId)({ ...day, exercises })
   }
 
 const samePlanned = (a: PlannedExercise, b: PlannedExercise): boolean => a.exerciseId === b.exerciseId && a.role === b.role && a.sets === b.sets && a.reps.min === b.reps.min && a.reps.max === b.reps.max
@@ -219,7 +221,7 @@ const settingRun =
   }
 
 const replaceIn = (exerciseId: ExerciseId, newId: ExerciseId): DayFn => (day) =>
-  day.exercises.some((p) => p.exerciseId === newId) ? withoutExercise(day, exerciseId) : swapIn(exerciseId, newId)(day)
+  day.exercises.some((p) => p.exerciseId === newId) ? withoutPlanned(day, exerciseId) : swapIn(exerciseId, newId)(day)
 
 const swappedRun =
   (exerciseId: ExerciseId, today: IsoDate) =>
@@ -293,7 +295,11 @@ function applyChange(state: PlansAndExercises, change: PlanChange): Applied {
     case 'setPlannedExercise':
       return applied(updateBlockDays(state, change.planId, change.blockId, onDay(change.dayId, settingPlanned(change.planned)), noFreshRuns))
     case 'removePlannedExercise':
-      return applied(updateBlockDays(state, change.planId, change.blockId, onDay(change.dayId, (d) => withoutExercise(d, change.exerciseId)), noFreshRuns))
+      return applied(updateBlockDays(state, change.planId, change.blockId, onDay(change.dayId, (d) => withoutPlanned(d, change.exerciseId)), noFreshRuns))
+    case 'joinPlannedSuperset':
+      return applied(updateDay(state, change, joinedWithNext(change.exerciseId)))
+    case 'leavePlannedSuperset':
+      return applied(updateDay(state, change, leftSuperset(change.exerciseId)))
     case 'addPlannedCardio':
       return applied(updateDay(state, change, addCardio))
     case 'setPlannedCardio':

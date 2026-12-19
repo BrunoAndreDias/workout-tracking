@@ -3,7 +3,7 @@ import { cardioFromPlan } from '../../../domain/sessionCardio.ts'
 import { daysOf } from '../../../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
 import { EMPTY_SET } from '../../../domain/workouts.ts'
-import type { PendingSet, SessionExercise, WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
+import type { PendingSet, SessionExercise, Superset, WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
 import { blockState, lightFor, startingSets } from '../../block-state/index.ts'
 import { startSuggestions } from '../../suggested-target/startSuggestions.ts'
 import { SESSION_RULES } from './rules.ts'
@@ -34,7 +34,8 @@ function plannedSession(sessions: readonly WorkoutSession[], { day, lightFor: li
     const set: PendingSet = { done: false, kg: s.target.kg, reps: s.target.reps, rir: null }
     return { exerciseId: p.exerciseId, sets: Array(count).fill(set), target: s.target, reason: s.reason, planned }
   })
-  return { id, date, workoutDayId: day.id, dayName: day.name, exercises, ...(day.cardio && { cardio: cardioFromPlan(day.cardio) }) }
+  const supersets = day.supersets?.map((s): Superset => s.map((exerciseId) => ({ exerciseId, offset: 0 })))
+  return { id, date, workoutDayId: day.id, dayName: day.name, exercises, ...(day.cardio && { cardio: cardioFromPlan(day.cardio) }), ...(supersets && { supersets }) }
 }
 
 export function newSession(state: WorkoutState, dayId: WorkoutDayId | null, date: IsoDate, id: WorkoutSessionId, progression: Progression): Started {

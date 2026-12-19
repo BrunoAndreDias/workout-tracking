@@ -72,6 +72,14 @@ describe('a new session', () => {
     expect(startFrom(planned(PEITO), PEITO.id, ON, ids.session('c'), DEFAULT_PROGRESSION)).not.toHaveProperty('cardio')
   })
 
+  it('from a day with a superset gets the same superset, as the session stores one, and the day keeps its own', () => {
+    const day = { ...PEITO, supersets: [[SUPINO, REMO]] }
+    const started = startFrom(planned(day), day.id, ON, ids.session('s'), DEFAULT_PROGRESSION)
+    expect(started.supersets).toEqual([[{ exerciseId: SUPINO, offset: 0 }, { exerciseId: REMO, offset: 0 }]])
+    expect(sessionsRead(JSON.parse(JSON.stringify(storedSessions([started]))))).toEqual([started])
+    expect(startFrom(planned(PEITO), PEITO.id, ON, ids.session('s'), DEFAULT_PROGRESSION)).not.toHaveProperty('supersets')
+  })
+
   it('from a Workout Day keeps the day name and each Planned Exercise as planned, which the stored check reads back', () => {
     const started = startFrom(planned(PEITO), PEITO.id, ON, ids.session('new'), DEFAULT_PROGRESSION)
     expect(started.dayName).toBe('Peito')

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
-import { addPlannedCardio, addSessionCardio, appUrl, assert, createWorkoutPlan, FIXED_TODAY, leaveFocus, logCardio, longDate, openFinish, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay } from './_driver.mjs'
+import { addPlannedCardio, addSessionCardio, appUrl, assert, createWorkoutPlan, FIXED_TODAY, leaveFocus, logCardio, longDate, openFinish, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay, startDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY, expectErrors: [] })
@@ -30,7 +30,7 @@ await addPlannedCardio(await workoutDay(page, 'Upper'), 25)
 await openWorkoutTab(page, 'Registo')
 
 await goBack(4)
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 const upper = page.getByRole('region', { name: 'Upper', exact: true })
 await upper.getByRole('group', { name: 'Flat Barbell Bench Press' }).getByLabel('Repetições da série 1').fill('8')
 await page.getByRole('button', { name: 'Série 1 feita', exact: true }).click()

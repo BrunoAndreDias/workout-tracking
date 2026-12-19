@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { addPlannedCardio, appUrl, logCardio, assert, confirmNext, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, setPlannedCardioMinutes, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION, REAL_CLOCK } from './_driver.mjs'
+import { addPlannedCardio, appUrl, logCardio, assert, confirmNext, createWorkoutPlan, openAddChoice, openFresh, openPage, openWorkoutTab, readStored, reloadApp, setPlannedCardioMinutes, workoutDay, WORKOUT_SESSIONS_SCHEMA_VERSION, REAL_CLOCK, startDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: REAL_CLOCK })
@@ -19,7 +19,7 @@ const typeMinutes = async (scope, text) => {
 }
 const storedSessions = async () => (await readStored(page)).workoutSessions
 
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 const upper = page.getByRole('region', { name: 'Upper', exact: true })
 await upper.waitFor()
 assert(await minutes(upper).inputValue() === '25' && await tick(upper).getAttribute('aria-pressed') === 'false', 'a session started from a day with a Cardio gets it pending at the planned minutes')

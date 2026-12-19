@@ -52,6 +52,7 @@ export function ExerciseSheet({ sessionId, lift, onClose }: Props) {
             label={noteOf(name)}
             placeholder="Dores, desconforto, como correu"
             onEdit={(text, now) => dispatch({ type: 'setExerciseNote', sessionId, exerciseId, text, now })}
+            onAppend={(text, now) => dispatch({ type: 'appendNote', sessionId, target: { kind: 'exercise', exerciseId }, text, now })}
           />
         </section>
         <section className="sheet-section">

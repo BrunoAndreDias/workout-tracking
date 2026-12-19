@@ -1,6 +1,7 @@
 import { withoutExercise } from '../../../domain/cardioRows.ts'
 import { resolveExercise } from '../../../domain/names.ts'
 import { editNote } from '../../../domain/notes.ts'
+import { appendDictation } from '../../dictation/appendDictation.ts'
 import type { Rating } from '../../../domain/rating.ts'
 import { lastDoneSets } from '../../../domain/sessions.ts'
 import type { ExerciseId, IsoDate, LocalDateTime, WorkoutSessionId } from '../../../domain/types.ts'
@@ -13,6 +14,11 @@ import { editAfterEffect, withOptional } from './optional.ts'
 import { edited, refusedBy, SESSION_RULES, thenEdit } from './rules.ts'
 import type { Edited, SessionRule } from './rules.ts'
 import { addSet, removeSet, setDone, setKg, setOwnRir, setReps } from './sets.ts'
+
+type NoteTarget =
+  | { kind: 'session' }
+  | { kind: 'exercise'; exerciseId: ExerciseId }
+  | { kind: 'after'; date: IsoDate; exerciseId: ExerciseId | null }
 
 export type SessionChange =
   | { type: 'addSessionExercise'; sessionId: WorkoutSessionId; name: string; newExerciseId: ExerciseId }
@@ -28,6 +34,7 @@ export type SessionChange =
   | { type: 'removeSet'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; index: number }
   | { type: 'setExerciseNote'; sessionId: WorkoutSessionId; exerciseId: ExerciseId; text: string; now: LocalDateTime }
   | { type: 'setSessionNote'; sessionId: WorkoutSessionId; text: string; now: LocalDateTime }
+  | { type: 'appendNote'; sessionId: WorkoutSessionId; target: NoteTarget; text: string; now: LocalDateTime }
   | { type: 'setSessionFeel'; sessionId: WorkoutSessionId; feel: Rating | null }
   | { type: 'setAfterEffect'; sessionId: WorkoutSessionId; date: IsoDate; exerciseId: ExerciseId | null; text: string; now: LocalDateTime }
   | SessionCardioChange
@@ -90,6 +97,22 @@ function setPain(exercise: SessionExercise, pain: number | null): SessionExercis
   return isPainful(pain) ? scored : withOptional(scored, 'lowerLoad', undefined)
 }
 
+function appendNote(session: WorkoutSession, change: Extract<SessionChange, { type: 'appendNote' }>): Edited<WorkoutSession> {
+  const { target, text, now } = change
+  switch (target.kind) {
+    case 'session':
+      return edited(withOptional(session, 'note', editNote(session.note, appendDictation(session.note?.text ?? '', text), now)))
+    case 'exercise':
+      if (!session.exercises.some((e) => e.exerciseId === target.exerciseId)) return edited(session)
+      return updateExercise(session, target.exerciseId, (e) => edited(withOptional(e, 'note', editNote(e.note, appendDictation(e.note?.text ?? '', text), now))))
+    case 'after': {
+      if (target.exerciseId !== null && !session.exercises.some((e) => e.exerciseId === target.exerciseId)) return edited(session)
+      const held = session.after?.find((a) => a.date === target.date && a.exerciseId === target.exerciseId)
+      return editAfterEffect(session, target.date, target.exerciseId, appendDictation(held?.note.text ?? '', text), now)
+    }
+  }
+}
+
 function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { type: 'addSessionExercise' }>): Edited<WorkoutSession> {
   switch (change.type) {
     case 'removeSessionExercise':
@@ -116,6 +139,8 @@ function changeOne(session: WorkoutSession, change: Exclude<SessionChange, { typ
       return updateExercise(session, change.exerciseId, (e) => edited(withOptional(e, 'note', editNote(e.note, change.text, change.now))))
     case 'setSessionNote':
       return edited(withOptional(session, 'note', editNote(session.note, change.text, change.now)))
+    case 'appendNote':
+      return appendNote(session, change)
     case 'setSessionFeel':
       return edited(withOptional(session, 'feel', change.feel ?? undefined))
     case 'setAfterEffect':

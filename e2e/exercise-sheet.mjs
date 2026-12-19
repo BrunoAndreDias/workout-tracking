@@ -154,36 +154,69 @@ await rowsSheet.waitFor({ state: 'detached' })
 const landed = await focusedName()
 assert((await rowsDone.count()) === 0 && landed !== 'BODY' && landed.includes(ROWS), `closing the sheet after its Exercise left Feitos puts focus on the Exercise, not on the page (got ${landed})`)
 
-let hold = false
-let release
-const held = new Promise((ok) => { release = ok })
+let hold = null
 await page.context().route('**/__fake-whisper', async (route) => {
-  if (hold) await held
+  if (hold) await hold
   await route.fallback()
 })
+const holdTranscription = () => {
+  let release
+  hold = new Promise((ok) => { release = ok })
+  return () => { hold = null; release() }
+}
+const rowsNote = async () => (await readStored(page)).workoutSessions.sessions[0].exercises.find((e) => e.note !== undefined)?.note.text
+const dictateUntilTranscribing = async () => {
+  const field = rowsSheet.locator('.note-field')
+  await field.getByRole('button', { name: 'Ditar nota' }).click()
+  await holdRecording(field, 800)
+  await field.getByRole('button', { name: 'Parar ditado' }).click()
+  await field.locator('.dictate-status').filter({ hasText: 'A transcrever…' }).waitFor()
+}
+const settles = async (want) => {
+  for (let i = 0; i < 50 && (await rowsNote()) !== want; i++) await page.waitForTimeout(100)
+  return rowsNote()
+}
+
 mic.say('dois ovos')
 await openSheet(session, ROWS)
-const rowsField = rowsSheet.locator('.note-field')
-hold = true
-await rowsField.getByRole('button', { name: 'Ditar nota' }).click()
-await holdRecording(rowsField, 800)
-await rowsField.getByRole('button', { name: 'Parar ditado' }).click()
-await rowsField.locator('.dictate-status').filter({ hasText: 'A transcrever…' }).waitFor()
+let release = holdTranscription()
+await dictateUntilTranscribing()
 await closeSheet(session, ROWS)
 release()
-let noted = ''
-for (let i = 0; i < 50 && !noted.includes('dois ovos'); i++) {
-  await page.waitForTimeout(100)
-  noted = (await readStored(page)).workoutSessions.sessions[0].exercises.find((e) => e.note?.text.includes('dois'))?.note.text ?? ''
-}
-assert(noted === 'dois ovos', `a dictation still transcribing when the sheet closes lands in the Exercise's Note (got "${noted}")`)
+const landed1 = await settles('dois ovos')
+assert(landed1 === 'dois ovos', `a dictation still transcribing when the sheet closes lands in the Exercise's Note (got "${landed1}")`)
 
+release = holdTranscription()
+await openSheet(session, ROWS)
+await dictateUntilTranscribing()
+await closeSheet(session, ROWS)
+await openSheet(session, ROWS)
+const note = rowsSheet.getByRole('textbox', { name: `Nota de ${ROWS}`, exact: true })
+await note.click()
+await note.press('End')
+await note.pressSequentially(' joelho')
+release()
+const landed2 = await settles('dois ovos joelho dois ovos')
+assert(landed2 === 'dois ovos joelho dois ovos', `a late transcript is added after what the Note holds now, keeping the edit made meanwhile (got "${landed2}")`)
+await closeSheet(session, ROWS)
+
+release = holdTranscription()
+await openSheet(session, ROWS)
+await dictateUntilTranscribing()
+confirmNext(page, /^Remover “Bent Over Barbell Rows”\?/, { accept: true })
+await rowsSheet.getByRole('button', { name: `Remover ${ROWS}`, exact: true }).click()
+await rowsSheet.waitFor({ state: 'detached' })
+release()
+await page.waitForTimeout(1500)
+assert((await readStored(page)).workoutSessions.sessions[0].exercises.every((e) => e.note === undefined || !e.note.text.includes('dois ovos dois ovos')) && (await rowsNote()) === undefined, 'a transcript for an Exercise removed while it transcribed writes nothing and raises no error')
+
+const OTHER = await session.locator('.focus-card-name').textContent()
 await page.setViewportSize({ width: 1280, height: 900 })
 await page.getByRole('navigation', { name: 'Secções' }).waitFor()
 const wide = page.getByRole('region', { name: 'Upper', exact: true })
-const next = wide.getByRole('group', { name: 'Bent Over Barbell Rows', exact: true })
-assert((await next.getByRole('button', { name: 'RIR de Bent Over Barbell Rows' }).count()) === 1 && (await next.getByRole('button', { name: 'Dor de Bent Over Barbell Rows' }).count()) === 1 && (await next.getByRole('button', { name: 'Adicionar série a Bent Over Barbell Rows' }).count()) === 1, 'at 1280 px the card keeps its dials and its Série button')
-assert((await page.getByRole('dialog').count()) === 0 && (await next.getByRole('button', { name: 'Mais opções de Bent Over Barbell Rows', exact: true }).count()) === 1, 'with its own ⋯ menu and no sheet')
+const next = wide.getByRole('group', { name: OTHER, exact: true })
+assert((await next.getByRole('button', { name: `RIR de ${OTHER}` }).count()) === 1 && (await next.getByRole('button', { name: `Dor de ${OTHER}` }).count()) === 1 && (await next.getByRole('button', { name: `Adicionar série a ${OTHER}` }).count()) === 1, 'at 1280 px the card keeps its dials and its Série button')
+assert((await page.getByRole('dialog').count()) === 0 && (await next.getByRole('button', { name: `Mais opções de ${OTHER}`, exact: true }).count()) === 1, 'with its own ⋯ menu and no sheet')
 
 noErrors()
 await browser.close()

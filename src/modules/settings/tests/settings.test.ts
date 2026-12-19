@@ -186,6 +186,13 @@ describe('reading the Settings document', () => {
     expect(read(doc(SETTINGS_SCHEMA_VERSION, { progression }))).toMatchObject({ kind: 'read', value: { progression } })
   })
 
+  it('reads progression from the version that added it onward, not only at that version', () => {
+    const progression = { bands: [{ from: 0, step: 2 }], rir: DEFAULT_PROGRESSION.rir }
+    expect(SETTINGS_SCHEMA_VERSION).toBeGreaterThanOrEqual(PROGRESSION_SINCE)
+    expect(read(doc(PROGRESSION_SINCE, { progression }))).toMatchObject({ kind: 'read', value: { progression } })
+    expect(read(doc(PROGRESSION_SINCE - 1, { progression }))).toMatchObject({ kind: 'read', value: { progression: DEFAULT_PROGRESSION } })
+  })
+
   it.each([
     ['no progression', undefined],
     ['an empty table', { bands: [], rir: DEFAULT_PROGRESSION.rir }],

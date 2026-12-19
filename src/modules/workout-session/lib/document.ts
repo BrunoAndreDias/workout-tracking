@@ -15,6 +15,24 @@ import type { StoredRead } from '../../../domain/storedRead.ts'
 
 const SESSION_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 
+const NOTE_SINCE = 2
+
+const DONE_SET_SINCE = 3
+
+const TARGET_SINCE = 3
+
+const REASON_SINCE = 5
+
+const CARDIO_SINCE = 6
+
+const PLANNED_SINCE = 7
+
+const DAY_NAME_SINCE = 7
+
+const RIR_SINCE = 8
+
+const PAIN_SINCE = 9
+
 export const WORKOUT_SESSIONS_SCHEMA_VERSION = latestVersion(SESSION_VERSIONS)
 
 const isOptionalExerciseId = (v: unknown): v is ExerciseId | null => v === null || isExerciseId(v)
@@ -45,14 +63,14 @@ function parsePlanned(raw: unknown): StoredPlanned | null {
 
 function parseSessionExercise(raw: unknown, version: (typeof SESSION_VERSIONS)[number]): StoredExercise | null {
   if (!isRecord(raw) || !isExerciseId(raw.exerciseId)) return null
-  const sets = parseList(raw.sets, (r) => parseSet(r, version < 3))
+  const sets = parseList(raw.sets, (r) => parseSet(r, version < DONE_SET_SINCE))
   const note = parseOptionalNote(raw.note)
-  const target = raw.target === undefined || version < 3 ? undefined : parseTarget(raw.target)
-  const reason = version > 4 && raw.reason !== '' ? raw.reason : undefined
-  const planned = raw.planned === undefined || version < 7 ? undefined : parsePlanned(raw.planned)
-  const rir = version < 8 ? undefined : raw.rir
-  const pain = version < 9 ? undefined : raw.pain
-  const lowerLoad = version < 9 ? undefined : raw.lowerLoad
+  const target = raw.target === undefined || version < TARGET_SINCE ? undefined : parseTarget(raw.target)
+  const reason = version >= REASON_SINCE && raw.reason !== '' ? raw.reason : undefined
+  const planned = raw.planned === undefined || version < PLANNED_SINCE ? undefined : parsePlanned(raw.planned)
+  const rir = version < RIR_SINCE ? undefined : raw.rir
+  const pain = version < PAIN_SINCE ? undefined : raw.pain
+  const lowerLoad = version < PAIN_SINCE ? undefined : raw.lowerLoad
   if (!sets || note === null || target === null || planned === null || (rir !== undefined && !isNumber(rir)) || (pain !== undefined && !isNumber(pain))) return null
   return {
     exerciseId: raw.exerciseId,
@@ -93,12 +111,12 @@ function parseSession(raw: unknown, version: (typeof SESSION_VERSIONS)[number]):
   const { workoutDayId } = raw
   if (!date || (workoutDayId !== null && !isWorkoutDayId(workoutDayId))) return null
   if (raw.feel !== undefined && !isRating(raw.feel)) return null
-  const note = version > 1 ? parseOptionalNote(raw.note) : typeof raw.notes === 'string' ? legacyNote(raw.notes, date) : null
+  const note = version >= NOTE_SINCE ? parseOptionalNote(raw.note) : typeof raw.notes === 'string' ? legacyNote(raw.notes, date) : null
   const exercises = parseList(raw.exercises, (r) => parseSessionExercise(r, version))
   if (!exercises || note === null) return null
   const after = raw.after === undefined ? [] : parseList(raw.after, parseAfterEffect)
-  const cardio = version > 5 ? parseSessionCardio(raw.cardio) : undefined
-  const dayName = version > 6 ? raw.dayName : undefined
+  const cardio = version >= CARDIO_SINCE ? parseSessionCardio(raw.cardio) : undefined
+  const dayName = version >= DAY_NAME_SINCE ? raw.dayName : undefined
   if (!after || cardio === null || (dayName !== undefined && typeof dayName !== 'string')) return null
   return {
     id: raw.id,
@@ -123,4 +141,4 @@ export function readWorkoutSessions(raw: unknown): StoredRead<WorkoutSession[]> 
   return checked.kind === 'checked' ? readOf(checked.sessions) : checked
 }
 
-export const sessionsToDoc = (sessions: readonly WorkoutSession[]): { readonly sessions: readonly WorkoutSession[] } => ({ sessions })
+const sessionsToDoc = (sessions: readonly WorkoutSession[]): { readonly sessions: readonly WorkoutSession[] } => ({ sessions })

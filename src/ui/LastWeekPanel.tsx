@@ -7,7 +7,7 @@ import { daysOf } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan } from '../domain/workouts.ts'
-import { currentBlock, earlyLightOffer, lastWeek } from '../modules/block-state/index.ts'
+import { lastWeekPanel } from '../modules/block-state/index.ts'
 import type { EarlyLightOffer, LastWeekMove } from '../modules/block-state/index.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { Panel } from './Panel.tsx'
@@ -92,7 +92,7 @@ export function LastWeekPanel({ plan, today }: Props) {
   const readOnly = useReadOnly()
   const [swapping, setSwapping] = useState<ExerciseId | null>(null)
   const [lightening, setLightening] = useState(false)
-  const { week, block, offer } = useMemo(() => ({ week: lastWeek(plan, sessions, today), block: currentBlock(plan, sessions, today), offer: earlyLightOffer(plan, sessions, today) }), [plan, sessions, today])
+  const { week, block, offer } = useMemo(() => lastWeekPanel(plan, sessions, today), [plan, sessions, today])
   if (week.kind === 'none') return null
   const nameOf = knownNames(exercises)
   const planned = blockExercises(block)

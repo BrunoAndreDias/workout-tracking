@@ -66,9 +66,7 @@ export interface EarlyLightOffer {
   readonly cancel: IsoDate | null
 }
 
-export function earlyLightOffer(plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): EarlyLightOffer | null {
-  const trained = trainingWeeks(sessions, date)
-  const position = blockPosition(plan, trained, date)
+function offerOf(plan: WorkoutPlan, sessions: readonly WorkoutSession[], trained: TrainingWeeks, position: BlockPosition, date: IsoDate): EarlyLightOffer | null {
   if (position.kind !== 'inBlock') return null
   const { from, lands } = targetWeek(sessions, date)
   const cancel = untrainedEarlyLight(plan, sessions, date)
@@ -80,7 +78,24 @@ export function earlyLightOffer(plan: WorkoutPlan, sessions: readonly WorkoutSes
   return { from, lands, landsIn, cancel, available: cancel === null && !taken }
 }
 
-export const currentBlock = (plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): WorkoutBlock => plannedBlock(plan, blockPosition(plan, trainingWeeks(sessions, date), date))
+export function earlyLightOffer(plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): EarlyLightOffer | null {
+  const trained = trainingWeeks(sessions, date)
+  return offerOf(plan, sessions, trained, blockPosition(plan, trained, date), date)
+}
+
+interface LastWeekPanelState {
+  readonly week: LastWeek
+  readonly block: WorkoutBlock
+  readonly offer: EarlyLightOffer | null
+}
+
+export function lastWeekPanel(plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate): LastWeekPanelState {
+  const trained = trainingWeeks(sessions, today)
+  const position = blockPosition(plan, trained, today)
+  return { week: lastWeekOf((week) => currentBlock(plan, sessions, week), sessions, today), block: plannedBlock(plan, position), offer: offerOf(plan, sessions, trained, position, today) }
+}
+
+const currentBlock = (plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): WorkoutBlock => plannedBlock(plan, blockPosition(plan, trainingWeeks(sessions, date), date))
 
 export const lastWeek = (plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek => lastWeekOf((week) => currentBlock(plan, sessions, week), sessions, today)
 

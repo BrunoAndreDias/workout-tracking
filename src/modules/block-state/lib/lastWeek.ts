@@ -119,14 +119,19 @@ function compareWeek(block: WorkoutBlock, sessions: readonly WorkoutSession[], w
   return counted
 }
 
-const FIRST_LOOKBACK_WEEKS = 4
+const FIRST_LOOKBACK_WEEKS = 1
 
 export function lastWeekOf(blockOf: (week: IsoDate) => WorkoutBlock, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek {
   const current = mondayOf(today)
-  const trained = sessions.filter((s) => mondayOf(s.date) < current && s.exercises.some((e) => e.sets.some(isDone))).map((s) => mondayOf(s.date))
-  const week = trained.reduce<IsoDate | null>((latest, w) => (latest === null || w > latest ? w : latest), null)
-  if (week === null) return { kind: 'none' }
-  const earliest = trained.reduce((least, w) => (w < least ? w : least), week)
+  let week: IsoDate | null = null
+  let earliest: IsoDate | null = null
+  for (const s of sessions) {
+    const monday = mondayOf(s.date)
+    if (monday >= current || !s.exercises.some((e) => e.sets.some(isDone))) continue
+    if (week === null || monday > week) week = monday
+    if (earliest === null || monday < earliest) earliest = monday
+  }
+  if (week === null || earliest === null) return { kind: 'none' }
   const block = blockOf(week)
   const roleOf = blockRoles(block)
   let from = addDays(week, -7 * FIRST_LOOKBACK_WEEKS)

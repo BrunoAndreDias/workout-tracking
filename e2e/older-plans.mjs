@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, closePlanned, exactly, loadApp, mondayWeeksAgo, openPage, openPlanned, openWorkoutTab, planTabs, readServerStore, readStored, seedStored, synced, workoutDay, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { appUrl, assert, closePlanned, exactly, loadApp, mondayWeeksAgo, openPage, openPlanned, openWorkoutTab, planTabs, readServerStore, readStored, seedRefused, seedStored, STORED_RULES, synced, workoutDay, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page: fresh, noErrors: freshNoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
@@ -12,9 +12,9 @@ const v4Plans = {
 }
 await seedStored(fresh, URL, {
   exercises: { version: EXERCISES_SCHEMA_VERSION, exercises: [{ id: 'x1', name: 'Agachamento' }] },
-  workoutPlans: v4Plans,
   workoutSessions: { version: 2, sessions: [{ id: 'old', date: mondayWeeksAgo(1), workoutDayId: 'p', exercises: [{ exerciseId: 'x1', sets: [{ reps: 5, kg: 100 }, { reps: null, kg: 100 }] }] }] },
 })
+await seedRefused(URL, 'workoutPlans', v4Plans, STORED_RULES.unknownVersion)
 await loadApp(fresh, URL + '#treino')
 await openWorkoutTab(fresh, 'Plano de treino')
 assert(await fresh.getByRole('button', { name: 'Criar plano' }).count() === 1 && (await planTabs(fresh)).length === 0, 'a version 4 plan, from before one run per Exercise per block, is not read: the app starts with no plan')

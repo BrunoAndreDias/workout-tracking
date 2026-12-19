@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { addDays, mondayOf, toIsoDate } from '../src/domain/dates.ts'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
+import { parseExercises } from '../src/domain/workoutStorage.ts'
+import { STORED_RULES } from '../src/domain/storedRead.ts'
+import { parseEquipment } from '../src/modules/equipment/equipmentDocument.ts'
+import { parseSettings } from '../src/modules/settings/settings.ts'
 import { readWorkoutSessions, WORKOUT_SESSIONS_SCHEMA_VERSION } from '../src/modules/workout-session/sessionsDocument.ts'
-import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
+import { parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from '../src/modules/workout-plan/plansDocument.ts'
 import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
 import { assertTestServer } from '../scripts/testServerIdentity.mjs'
 import { watchDialogs } from './_dialogs.mjs'
@@ -11,6 +15,7 @@ import { e2eEnv } from './_env.mjs'
 import { leaveFocus } from './_focus.mjs'
 import { typeNumbersKeyByKey } from './_keys.mjs'
 
+export { STORED_RULES }
 export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
 export { EXERCISES_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
 export { EQUIPMENT_SCHEMA_VERSION } from '../src/modules/equipment/equipmentDocument.ts'
@@ -133,29 +138,37 @@ export async function clickAndReload(page, button) {
 export const synced = (page) =>
   page.waitForFunction((key) => (JSON.parse(localStorage.getItem(key) ?? 'null')?.pending ?? []).length === 0, DEVICE_ADDRESS.sync)
 
-function checkSeededPlans(name, doc) {
-  if (name !== 'workoutPlans' || isRetiredPlans(doc)) return
-  const read = parseWorkoutPlans(doc)
-  if (read.kind === 'refused') throw new FlowError(`the app refuses the seeded Workout Plans: ${read.rule}`, 'build them in the shape parseWorkoutPlans reads at the current version, or seed a retired version to see them put aside')
+const READERS = { exercises: parseExercises, workoutPlans: parseWorkoutPlans, workoutSessions: readWorkoutSessions, equipment: parseEquipment, settings: parseSettings }
+
+const refusalOf = (name, doc) => {
+  const read = READERS[name](doc)
+  return read.kind === 'refused' ? read.rule : null
+}
+
+export function checkSeeded(name, doc) {
+  const rule = refusalOf(name, doc)
+  if (rule !== null) throw new FlowError(`the app refuses the seeded ${name}: ${rule}`, `build the document in the shape its reader accepts at the current version, or plant it on purpose with seedRefused(page, url, '${name}', doc, rule)`)
 }
 
 export async function putStore(page, url, name, doc) {
-  checkSeededPlans(name, doc)
+  checkSeeded(name, doc)
   await synced(page)
   const current = await serverEntry(url, name)
   await saveStore(url, STORE_ADDRESS[name], JSON.stringify(doc), current?.rev ?? null)
 }
 
-export function putSessions(page, url, sessions) {
-  const doc = { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions }
-  const read = readWorkoutSessions(doc)
-  if (read.kind === 'refused') throw new FlowError(`the app refuses the seeded sessions: ${read.rule}`, 'build them in the shape readWorkoutSessions reads at the current version')
-  return putStore(page, url, 'workoutSessions', doc)
+export async function seedRefused(url, name, doc, rule) {
+  const actual = refusalOf(name, doc)
+  if (actual !== rule) throw new FlowError(`seedRefused expected the app to refuse ${name} with "${rule}", but ${actual === null ? 'its reader accepts it' : `it refuses with "${actual}"`}`, 'plant the document the reader refuses for the rule the script means, or use putStore for a good one')
+  const current = await serverEntry(url, name)
+  await saveStore(url, STORE_ADDRESS[name], JSON.stringify(doc), current?.rev ?? null)
 }
+
+export const putSessions = (page, url, sessions) => putStore(page, url, 'workoutSessions', { version: WORKOUT_SESSIONS_SCHEMA_VERSION, sessions })
 
 export async function seedStored(page, url, state) {
   const seeded = STORE_NAMES.filter((name) => state[name] != null)
-  for (const name of seeded) checkSeededPlans(name, state[name])
+  for (const name of seeded) checkSeeded(name, state[name])
   await resetServer(page, url)
   for (const name of seeded) await saveStore(url, STORE_ADDRESS[name], JSON.stringify(state[name]), null)
 }

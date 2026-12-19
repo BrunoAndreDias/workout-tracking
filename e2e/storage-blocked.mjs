@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { DEFAULT_PROGRESSION } from '../src/domain/progression.ts'
 import { readFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, leaveFocus, loadApp, longDate, noHorizontalScroll, openFinish, openLift, openPage, openSessionCard, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
+import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, leaveFocus, loadApp, longDate, noHorizontalScroll, openFinish, closeSheet, openPage, openSessionCard, openSheet, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
 import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
@@ -40,9 +40,11 @@ assert(await upper.locator('.queue-row', { hasText: 'Supino' }).count() === 1, '
 await page.getByRole('button', { name: 'Mais', exact: true }).click()
 assert(await page.getByRole('menuitem', { name: 'Eliminar treino' }).isDisabled(), 'a read-only page disables deleting a session')
 await page.keyboard.press('Escape')
-await openLift(upper, 'Supino')
-assert(await upper.getByRole('textbox', { name: 'Kg da série 1 de Supino' }).isDisabled(), 'and typing a weight')
-assert(await upper.getByRole('button', { name: 'RIR de Supino' }).isDisabled(), 'and the RIR button')
+const sheet = await openSheet(upper, 'Supino')
+assert(await sheet.getByRole('textbox', { name: 'Kg da série 1 de Supino' }).isDisabled(), 'and typing a weight in the sheet of an Exercise')
+assert(await sheet.getByRole('group', { name: 'RIR', exact: true }).getByRole('button', { name: '2', exact: true }).isDisabled() && await sheet.getByRole('group', { name: 'Dor', exact: true }).getByRole('button', { name: '2', exact: true }).isDisabled(), 'and the RIR and Dor buttons')
+assert(await sheet.getByRole('button', { name: 'Adicionar série', exact: true }).isDisabled() && await sheet.getByRole('textbox', { name: 'Nota de Supino' }).isDisabled(), 'and adding a set and writing its note')
+await closeSheet(upper, 'Supino')
 await openFinish(page)
 const note = page.getByRole('textbox', { name: 'Notas do treino' })
 assert(await note.isDisabled(), 'and writing a note')

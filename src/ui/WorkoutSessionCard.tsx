@@ -18,7 +18,7 @@ import { RatingScale } from './RatingScale.tsx'
 import { DialButton } from './DialButton.tsx'
 import type { DialItem } from './DialButton.tsx'
 import { DeleteSessionButton } from './DeleteSessionButton.tsx'
-import { confirmRemoval, removeExerciseQuestion, removeSetQuestion } from './removals.ts'
+import { useLiftRemovals } from './useLiftRemovals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
 import { TimedNoteField } from './TimedNoteField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
@@ -157,14 +157,14 @@ export function SessionAfterAndNote({ session }: { session: WorkoutSession }) {
   )
 }
 
-const rirItems = (dial: ExerciseRow['dial']): DialItem[] => {
+export const rirItems = (dial: ExerciseRow['dial']): DialItem[] => {
   const top = dial.at(-1)?.rir
   return dial.map(({ rir, inTarget }) => ({ value: rir, text: rir === top ? `${rir}+` : String(rir), tone: inTarget ? 'target' : null }))
 }
 
 const PAIN_SCORES = 11
 
-const PAIN_ITEMS: readonly DialItem[] = Array.from({ length: PAIN_SCORES }, (_, pain) => ({ value: pain, text: String(pain), tone: isPainful(pain) ? 'alarm' : null }))
+export const PAIN_ITEMS: readonly DialItem[] = Array.from({ length: PAIN_SCORES }, (_, pain) => ({ value: pain, text: String(pain), tone: isPainful(pain) ? 'alarm' : null }))
 
 interface LiftProps {
   sessionId: WorkoutSessionId
@@ -213,7 +213,7 @@ function Lift({ sessionId, lift, fold, onFold }: LiftFoldProps) {
       {painful && <p className="lift-stop" role="status">Dor acima de 5: pára este exercício.</p>}
       <LiftTarget target={target} figures={false} />
       <LiftSetRows sessionId={sessionId} lift={lift} onFold={onFold} />
-      <LiftActions sessionId={sessionId} lift={lift} undoable={false} />
+      <LiftActions sessionId={sessionId} lift={lift} />
     </div>
   )
 }
@@ -266,21 +266,14 @@ export function LiftSetRows({ sessionId, lift, onFold }: LiftProps) {
   )
 }
 
-export function LiftActions({ sessionId, lift, undoable }: { sessionId: WorkoutSessionId; lift: ExerciseRow; undoable: boolean }) {
+function LiftActions({ sessionId, lift }: { sessionId: WorkoutSessionId; lift: ExerciseRow }) {
   const { dispatch } = useWorkouts()
   const { exerciseId, name, sets, rir, dial, dialStart, pain, painful } = lift
   const rirDial = rirItems(dial)
   const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
   const readOnly = useReadOnly()
   const noteId = useId()
-  const lastSet = sets.length - 1
-  const removeLastSet = () => {
-    const set = sets[lastSet]
-    if (set && confirmRemoval(removeSetQuestion(name, lastSet, set))) dispatch({ type: 'removeSet', sessionId, exerciseId, index: lastSet })
-  }
-  const lastDone = sets.findLastIndex((set) => set.done)
-  const undoLast = () => dispatch({ type: 'setSetDone', sessionId, exerciseId, index: lastDone, done: false })
-  const removeExercise = () => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })
+  const { removeLastSet, removeExercise } = useLiftRemovals(sessionId, lift)
   return (
     <>
       <div className="lift-foot">
@@ -320,7 +313,6 @@ export function LiftActions({ sessionId, lift, undoable }: { sessionId: WorkoutS
           label={`Mais opções de ${name}`}
           className="lift-more"
           items={[
-            ...(undoable && lastDone >= 0 ? [{ label: `Desfazer série ${lastDone + 1}`, run: undoLast, danger: false, disabled: readOnly }] : []),
             ...(sets.length > 0 ? [{ label: 'Remover última série', run: removeLastSet, danger: true, disabled: readOnly }] : []),
             { label: `Remover ${name}`, run: removeExercise, danger: true, disabled: readOnly },
           ]}

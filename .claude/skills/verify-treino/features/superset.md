@@ -1,6 +1,6 @@
 # Superset
 
-Two or more Exercises of one Workout Session done in rounds: one set of each, in order, then one Rest. It lives on the session only, never in the Workout Plan, never holds a Cardio, and an Exercise is in at most one (ADR-0077, `docs/glossary-superset.md`). The code is `src/ui/FocusSuperset.tsx`, `JoinSheet.tsx`, `useJoin.ts` and `FocusCurrentCard.tsx`, with the rounds worked out in `src/modules/workout-session/lib/round.ts` and `superset.ts`, and the Rest in `src/modules/rest-timer/lib/after.ts`. `e2e/superset.mjs` drives it, with the flows in `e2e/_superset.mjs` (`joinInTurn`, `openJoinSheet`, `undoJoin`, `leaveSuperset`, `blockRows`, `blockCurrent`, `roundSegments`).
+Two or more Exercises of one Workout Session done in rounds: one set of each, in order, then one Rest. It is stored on the session (ADR-0077) and a Workout Day can hold the same supersets (ADR-0078, `plans.md`), which starting the day copies to the session; the session keeps its own copy, so a change in one never changes the other. A superset never holds a Cardio, and an Exercise is in at most one (`docs/glossary-superset.md`). The code is `src/ui/FocusSuperset.tsx`, `JoinSheet.tsx`, `useJoin.ts` and `FocusCurrentCard.tsx`, with the rounds worked out in `src/modules/workout-session/lib/round.ts` and `superset.ts`, and the Rest in `src/modules/rest-timer/lib/after.ts`. `e2e/superset.mjs` drives it, with the flows in `e2e/_superset.mjs` (`joinInTurn`, `openJoinSheet`, `undoJoin`, `leaveSuperset`, `blockRows`, `blockCurrent`, `roundSegments`).
 
 ## Sub-features
 
@@ -15,11 +15,12 @@ Two or more Exercises of one Workout Session done in rounds: one set of each, in
 - `superset-end` when the last member has no pending set, the end card reads `Superset feito` with a section for each Exercise (named by it) holding its own `RIR`, `Dor` and `+ Nota`; each value is stored on its own Exercise. A member that finishes early gets no card until the whole superset ends.
 - `superset-leave` the Exercise sheet's `Tirar do superset` (the first action) takes one member out; with one left the superset goes, and both are single Exercises with their done sets.
 - `superset-desktop` from 900 px the session card groups the members under a `Superset` label (`.session-superset`, group `Superset`) in the superset's own order (the block's order), which can differ from session order; ticking the first starts no Rest, the last starts the round's Rest.
-- `superset-storage` `supersets` on the session (`[[{ exerciseId, offset }]]`, left out when none), Workout Sessions version 10. A session from an earlier version reads with no superset, and Backup export and import carry it.
+- `superset-from-plan` `Começar <day>` on a day with a superset opens a session whose members are that superset (offset 0, the round and Rest as above); `Tirar do superset` in the session leaves the plan's superset in place, so the next session starts with it.
+- `superset-storage` `supersets` on the session (`[[{ exerciseId, offset }]]`, left out when none), Workout Sessions version 10. A session from an earlier version reads with no superset, and Backup export and import carry it. The day's own `supersets` are in `plans.md`.
 
 ## How to get to it (user POV)
 
-- Below 900 px: `Começar <day>` or a free session, tick a set, then `Fazer outro em conjunto` under the current Exercise's card. From 900 px a superset exists only if one was made on a phone or imported; there is no way to join there.
+- Below 900 px: `Começar <day>` or a free session, tick a set, then `Fazer outro em conjunto` under the current Exercise's card. From 900 px a superset exists only if the day's plan holds one, one was made on a phone or one was imported; the session card has no way to join or leave there.
 
 ## Driving it with session.mjs
 

@@ -37,8 +37,13 @@
 .focus-card .lift-today-line { gap: 0; }
 .focus-card .lift-reason { padding-bottom: 4px; }
 .focus-figures { display: flex; align-items: flex-start; justify-content: center; gap: 4px; padding: 6px 0 10px; }
-.focus-figure { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; gap: 6px; }
+.focus-figure { container-type: inline-size; display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; gap: 6px; }
 .focus-figure .count-input { width: 100%; height: 76px; padding: 0; border-color: transparent; background: transparent; font-size: clamp(44px, 16vw, 64px); font-weight: 700; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.focus-figure[data-chars='4'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 35cqw); }
+.focus-figure[data-chars='5'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 28cqw); }
+.focus-figure[data-chars='6'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 23cqw); }
+.focus-figure[data-chars='7'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 20cqw); }
+.focus-figure[data-chars='8'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 17.5cqw); }
 .focus-figure .count-input::placeholder { color: var(--ink-2); font-weight: 700; }
 .focus-figure .stepper { gap: 8px; }
 .focus-figure .stepper-btn { width: 48px; height: 48px; }

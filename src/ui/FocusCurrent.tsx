@@ -66,14 +66,14 @@ export function CurrentExercise({ sessionId, lift, resting }: ExerciseProps) {
         {painLine}
         <LiftTarget target={target} figures />
         <div className="focus-figures">
-          <div className="focus-figure">
+          <div className="focus-figure" data-chars={chars(set.kg)}>
             <CountField value={set.kg} required={false} decimal min={0} max={MAX_TYPED} placeholder="—" label={`Kg da série ${number} de ${name}`} onCommit={setKg} />
             <Stepper what="kg" canDown={kgDown !== null} canUp={kgUp !== null} onDown={() => setKg(kgDown)} onUp={() => setKg(kgUp)}>
               <span className="focus-unit">kg</span>
             </Stepper>
           </div>
           <span className="focus-times" aria-hidden="true">×</span>
-          <div className="focus-figure">
+          <div className="focus-figure" data-chars={chars(reps)}>
             <CountField value={reps} required={false} decimal={false} min={0} max={MAX_TYPED} placeholder="—" label={`Repetições da série ${number} de ${name}`} onCommit={setReps} />
             <Stepper what="repetições" canDown={reps !== null && reps > 0} canUp={(reps ?? 0) < MAX_TYPED} onDown={() => setReps((reps ?? 1) - 1)} onUp={() => setReps((reps ?? 0) + 1)}>
               <span className="focus-unit">reps</span>
@@ -85,6 +85,8 @@ export function CurrentExercise({ sessionId, lift, resting }: ExerciseProps) {
     </div>
   )
 }
+
+const chars = (value: number | null) => Math.min(8, Math.max(3, String(value ?? '').length))
 
 function Segments({ sets }: { sets: ExerciseRow['sets'] }) {
   const current = sets.findIndex((set) => !set.done)

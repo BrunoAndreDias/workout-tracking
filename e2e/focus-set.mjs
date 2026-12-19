@@ -72,6 +72,25 @@ await kgOf(BENCH, 1).fill('67,5')
 await repsOf(BENCH, 1).fill('7')
 await kgOf(BENCH, 1).blur()
 assert(await figures(BENCH, 1) === '67,5 × 7', 'a typed kg and reps put the figures back at 67,5 × 7')
+const unclipped = (field) => field.evaluate((el) => el.scrollWidth <= el.clientWidth)
+for (const width of [390, 320]) {
+  await page.setViewportSize({ width, height: 844 })
+  for (const kg of ['102,5', '142,25', '72,12']) {
+    await kgOf(BENCH, 1).fill(kg)
+    await kgOf(BENCH, 1).blur()
+    assert(await kgOf(BENCH, 1).inputValue() === kg && await unclipped(kgOf(BENCH, 1)), `${kg} kg shows in full at ${width} px`)
+    assert(await noHorizontalScroll(page, []), `and the page does not scroll sideways with ${kg} at ${width} px`)
+  }
+  if (width === 390) {
+    await kgOf(BENCH, 1).fill('102,5')
+    await kgOf(BENCH, 1).blur()
+    await page.screenshot({ path: `${SHOTS}/focus-view-kg-102-5.png` })
+  }
+}
+await page.setViewportSize({ width: 390, height: 844 })
+await kgOf(BENCH, 1).fill('67,5')
+await kgOf(BENCH, 1).blur()
+assert(await figures(BENCH, 1) === '67,5 × 7', 'the figures are back at 67,5 × 7')
 assert(await page.locator('input[inputmode="decimal"]').count() === 1 && await kgOf(BENCH, 1).getAttribute('inputmode') === 'decimal', 'the kg figure opens the decimal keyboard')
 
 await dockButton.click()

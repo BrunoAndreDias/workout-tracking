@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, closeSheet, confirmNext, createWorkoutPlan, daysAgo, leaveFocus, loadApp, noHorizontalScroll, liftTarget, openFresh, openPage, openSheet, openWorkoutTab, putSessions, readStored, SETTINGS_SCHEMA_VERSION, SHOTS, startDay, synced, toIsoDate, REAL_CLOCK } from './_driver.mjs'
+import { appUrl, assert, closeSheet, confirmNext, createWorkoutPlan, daysAgo, leaveFocus, loadApp, noHorizontalScroll, liftTarget, openFresh, openPage, openSheet, openWorkoutTab, putSessions, readStored, SETTINGS_SCHEMA_VERSION, SHOTS, startDay, synced, toIsoDate, FIXED_TODAY } from './_driver.mjs'
 import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()

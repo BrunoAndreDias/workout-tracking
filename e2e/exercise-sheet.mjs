@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closeSheet, confirmNext, createWorkoutPlan, dictationSettled, fakeWhisper, FAKE_MIC_ARGS, FIXED_TODAY, holdRecording, noHorizontalScroll, openFresh, openPage, openSheet, openWorkoutTab, readStored, reloadApp, SHOTS, skipRest, startDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, closeSheet, confirmNext, createWorkoutPlan, dictationSettled, fakeWhisper, FAKE_MIC_ARGS, FIXED_TODAY, holdRecording, noHorizontalScroll, openFresh, openPage, openSheet, openWorkoutTab, readStored, reloadApp, SHOTS, skipRest, startDay } from './_driver.mjs'
 
 const URL = await appUrl()
 const browser = await chromium.launch({ args: FAKE_MIC_ARGS })
@@ -134,6 +134,8 @@ confirmNext(page, message, { accept: true })
 await sheet.getByRole('button', { name: `Remover ${BENCH}`, exact: true }).click()
 await sheet.waitFor({ state: 'detached' })
 assert((await card.count()) === 0 && (await readStored(page)).workoutSessions.sessions[0].exercises.every((e) => e.pain !== 6), 'accepting removes the Exercise and closes the sheet')
+await addExercise(session, BENCH)
+assert((await card.count()) === 1 && (await sheet.count()) === 0, 'adding the removed Exercise back does not reopen its sheet')
 
 const ROWS = 'Bent Over Barbell Rows'
 const rowsSheet = page.getByRole('dialog', { name: ROWS, exact: true })

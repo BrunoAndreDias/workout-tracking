@@ -67,6 +67,7 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
   const row = currentRow(rows, current)
   const sheetRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === sheetFor)
   const endedRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === ended)
+  if (sheetFor !== null && sheetRow === undefined) setSheetFor(null)
   const queue = queueAround(rows, current)
   const action = dockAction(rows, current)
   const { now, view } = useRestView(rest)

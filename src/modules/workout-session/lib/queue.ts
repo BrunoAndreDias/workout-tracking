@@ -29,7 +29,7 @@ export type DockAction =
 
 const CARDIO: FocusPick = { kind: 'cardio' }
 
-function samePick(a: FocusPick | null, b: FocusPick | null): boolean {
+export function samePick(a: FocusPick | null, b: FocusPick | null): boolean {
   if (a === null || b === null) return a === b
   return a.kind === 'cardio' ? b.kind === 'cardio' : b.kind === 'exercise' && a.exerciseId === b.exerciseId
 }
@@ -39,6 +39,8 @@ export const pickOf = (row: CardRow): FocusPick => (row.kind === 'cardio' ? CARD
 const pendingSets = (row: CardRow): number => (row.kind === 'cardio' ? 0 : row.exercise.sets.filter((set) => !set.done).length)
 
 const isPending = (row: CardRow): boolean => (row.kind === 'cardio' ? !row.cardio.done : pendingSets(row) > 0)
+
+export const isPendingRow = (row: CardRow | undefined): boolean => row !== undefined && isPending(row)
 
 export const currentRow = (rows: readonly CardRow[], pick: FocusPick | null): CardRow | undefined => rows.find((row) => samePick(pickOf(row), pick))
 

@@ -1,5 +1,5 @@
 export { endedExercises } from './lib/ended.ts'
 export { wentUp } from './lib/focus.ts'
 export type { WentUp } from './lib/focus.ts'
-export { blockOf, currentPick, currentRow, dockAction, pickAfterTick, pickOf, queueAround, startingPick } from './lib/queue.ts'
+export { blockOf, currentPick, currentRow, dockAction, isPendingRow, pickAfterTick, pickOf, queueAround, samePick, startingPick } from './lib/queue.ts'
 export type { DockAction, FocusPick, FocusQueue, SupersetGroup, UpNext } from './lib/queue.ts'

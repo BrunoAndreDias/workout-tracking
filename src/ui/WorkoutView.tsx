@@ -21,6 +21,7 @@ import { SessionSummaryCard } from './SessionSummaryCard.tsx'
 import { StartPicker } from './StartPicker.tsx'
 import { startTitle } from './texts.ts'
 import { WorkoutPlanEditor } from './WorkoutPlanEditor.tsx'
+import type { CardFolds } from '../modules/workout-session/sessionCard.ts'
 import { WorkoutSessionCard } from './WorkoutSessionCard.tsx'
 import { useWorkouts, WorkoutStoreContext } from './workoutStoreContext.ts'
 
@@ -54,6 +55,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
   const { rest, dispatch: logDispatch, nudge, skip } = useRest(restRecord, today)
   const readOnly = useReadOnly()
   const sidebar = useSidebarWidth()
+  const [foldMemory] = useState(() => new Map<WorkoutSessionId, CardFolds>())
   const sessions = sessionsOn(state.sessions, date)
   const adding = addingAfter?.date === date && addingAfter.count === sessions.length
   const activePlan = state.plans.find((p) => p.id === state.activePlanId)
@@ -94,7 +96,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
             <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>
               {sessions.map((s) =>
                 sidebar ? (
-                  <WorkoutSessionCard key={s.id} session={s} plans={state.plans} light={lightFor(s)} title={sessionTitle(s, state.plans)} />
+                  <WorkoutSessionCard key={s.id} session={s} plans={state.plans} light={lightFor(s)} title={sessionTitle(s, state.plans)} foldMemory={foldMemory} />
                 ) : (
                   <SessionSummaryCard key={s.id} session={s} plans={state.plans} title={sessionTitle(s, state.plans)} onOpen={() => onFocus(s.id)} />
                 ),

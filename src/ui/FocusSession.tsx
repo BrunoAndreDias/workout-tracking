@@ -4,7 +4,7 @@ import type { ExerciseId } from '../domain/types.ts'
 import type { WorkoutSession } from '../domain/workouts.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import { describeSession } from '../modules/workout-session/sessionCard.ts'
-import { currentPick, currentRow, dockAction, pickAfterTick, pickOf, queueAround, startingPick } from '../modules/workout-session/sessionFocus.ts'
+import { currentPick, currentRow, dockAction, isPendingRow, pickAfterTick, pickOf, queueAround, samePick, startingPick } from '../modules/workout-session/sessionFocus.ts'
 import type { FocusPick } from '../modules/workout-session/sessionFocus.ts'
 import { restoredPick, rememberPick } from './focusPick.ts'
 import { ExerciseEndCard } from './ExerciseEndCard.tsx'
@@ -77,6 +77,13 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
   const choose = (pick: FocusPick | null) => {
     setChosen(pick)
     rememberPick(sessionId, pick)
+  }
+
+  const pendingNow = isPendingRow(row)
+  const [watched, setWatched] = useState({ pick: current, pending: pendingNow })
+  if (watched.pending !== pendingNow || !samePick(watched.pick, current)) {
+    setWatched({ pick: current, pending: pendingNow })
+    if (watched.pending && !pendingNow && samePick(watched.pick, current)) choose(startingPick(rows.filter((r) => !samePick(pickOf(r), current))))
   }
 
   const pickFromList = (pick: FocusPick) => {

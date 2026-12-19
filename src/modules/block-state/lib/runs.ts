@@ -6,7 +6,7 @@ import { exerciseWeeks, stalledFor } from './stall.ts'
 import type { RunReview, RunState } from './state.ts'
 import type { TrainingWeeks } from './trainingWeeks.ts'
 
-function blockRoles(block: WorkoutBlock): (id: ExerciseId) => Role | undefined {
+export function blockRoles(block: WorkoutBlock): (id: ExerciseId) => Role | undefined {
   const roles = new Map<ExerciseId, Role>()
   for (const day of daysOf(block)) {
     for (const p of day.exercises) if (roles.get(p.exerciseId) !== 'main') roles.set(p.exerciseId, p.role)

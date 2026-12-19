@@ -23,7 +23,14 @@ const before = plansAfter(
 
 const run = expectPresent(before.plans[0].blocks[0].runs.find((r) => r.weeks !== null))
 const KEPT_ON = date('2026-10-12')
-const state = plansAfter([{ type: 'keepExerciseRun', planId: P, blockId: B, exerciseId: run.exerciseId, today: KEPT_ON }], before)
+const EARLY = date('2026-11-09')
+const state = plansAfter(
+  [
+    { type: 'keepExerciseRun', planId: P, blockId: B, exerciseId: run.exerciseId, today: KEPT_ON },
+    { type: 'startEarlyLightWeek', planId: P, from: EARLY, exerciseIds: null },
+  ],
+  before,
+)
 const planned = expectPresent(day(state).exercises.find((e) => e.exerciseId === BENCH))
 const at = { planId: P, blockId: B, dayId: UPPER.id }
 const block = { planId: P, blockId: B }
@@ -57,6 +64,14 @@ const cases: { readonly [T in PlanChange['type']]: { readonly sameValue: Extract
   keepExerciseRun: {
     sameValue: { type: 'keepExerciseRun', ...block, exerciseId: run.exerciseId, today: KEPT_ON },
     changes: { type: 'keepExerciseRun', ...block, exerciseId: run.exerciseId, today: TODAY },
+  },
+  startEarlyLightWeek: {
+    sameValue: { type: 'startEarlyLightWeek', planId: P, from: EARLY, exerciseIds: null },
+    changes: { type: 'startEarlyLightWeek', planId: P, from: EARLY, exerciseIds: [BENCH] },
+  },
+  cancelEarlyLightWeek: {
+    sameValue: { type: 'cancelEarlyLightWeek', planId: P, from: date('2026-11-16') },
+    changes: { type: 'cancelEarlyLightWeek', planId: P, from: EARLY },
   },
   swapExerciseRun: { sameValue: null, changes: { type: 'swapExerciseRun', ...block, exerciseId: run.exerciseId, name: 'Supino', newExerciseId: SUPINO, today: TODAY } },
   removePlannedExercise: {

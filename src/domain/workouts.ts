@@ -95,12 +95,18 @@ export interface CycleStart {
   readonly since: IsoDate
 }
 
+export interface EarlyLightWeek {
+  readonly from: IsoDate
+  readonly exerciseIds: readonly ExerciseId[] | null
+}
+
 export interface PlanOf<S extends Split> {
   readonly id: WorkoutPlanId
   readonly name: string
   readonly split: S
   readonly blocks: readonly [BlockOf<S>, ...BlockOf<S>[]]
   readonly start: CycleStart | null
+  readonly earlyLight?: readonly EarlyLightWeek[]
 }
 
 export type WorkoutPlan = PlanOf<'ulf'> | PlanOf<'ul'> | PlanOf<'ul2'>

@@ -11,9 +11,9 @@ interface ExerciseSuggestion {
   readonly reason: string
 }
 
-export function startSuggestions(sessions: readonly WorkoutSession[], day: WorkoutDay, light: boolean, date: IsoDate, progression: Progression): ExerciseSuggestion[] {
+export function startSuggestions(sessions: readonly WorkoutSession[], day: WorkoutDay, lightFor: (exerciseId: ExerciseId) => boolean, date: IsoDate, progression: Progression): ExerciseSuggestion[] {
   return day.exercises.flatMap((p) => {
-    const rir = roleRir(p.role, light, progression.rir)
+    const rir = roleRir(p.role, lightFor(p.exerciseId), progression.rir)
     const s = suggest(sessions, p.exerciseId, date, rir, fixedRoleRir(p.role, false), p.reps, progression.bands)
     if (!s) return []
     const target: SetTarget = { kg: s.kg, reps: s.reps, rir: rir.min, ...(rir.max > rir.min && { rirMax: rir.max }), ...(rir.light && { light: true as const }) }

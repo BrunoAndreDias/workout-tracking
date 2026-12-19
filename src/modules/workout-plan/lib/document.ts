@@ -6,18 +6,20 @@ import { acceptedVersion, latestVersion } from '../../../domain/schemaVersions.t
 import { ACCESSORY_WEEKS, forSplit, hasSplitDays, isRole, isSplit } from '../../../domain/splits.ts'
 import type { IsoDate, WorkoutBlockId, WorkoutPlanId } from '../../../domain/types.ts'
 import { parseList } from '../../../domain/workoutStorage.ts'
-import type { BlockOf, CycleStart, ExerciseRun, PlannedCardio, PlannedExercise, PlanOf, RepRange, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
+import type { BlockOf, CycleStart, EarlyLightWeek, ExerciseRun, PlannedCardio, PlannedExercise, PlanOf, RepRange, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 import { brokenPlanRule } from './check.ts'
 import { readOf, refusedBy, STORED_RULES } from '../../../domain/storedRead.ts'
 import type { StoredRead } from '../../../domain/storedRead.ts'
 
-const PLAN_VERSIONS = [5, 6, 7, 8, 9] as const
+const PLAN_VERSIONS = [5, 6, 7, 8, 9, 10] as const
 
 export const UPPER_LOWER_SINCE = 7
 
 const LIGHT_EVERY_SINCE = 8
 
 const STALL_REVIEW_SINCE = 9
+
+const EARLY_LIGHT_SINCE = 10
 
 const OLD_ACCESSORY_WEEKS = 8
 
@@ -83,6 +85,7 @@ interface ReadPlan {
   readonly split: Split
   readonly blocks: readonly ReadBlock[]
   readonly start: CycleStart | null
+  readonly earlyLight: readonly EarlyLightWeek[]
 }
 
 function parseLightEvery(raw: Record<string, unknown>, version: PlanVersion): number | null | undefined {
@@ -107,6 +110,20 @@ function parseStart(raw: unknown): CycleStart | null | undefined {
   return since && { blockId: raw.blockId, since }
 }
 
+function parseEarlyLightWeek(raw: unknown): EarlyLightWeek | null {
+  if (!isRecord(raw) || typeof raw.from !== 'string') return null
+  const from = parseIsoDate(raw.from)
+  if (!from) return null
+  if (raw.exerciseIds === null) return { from, exerciseIds: null }
+  const exerciseIds = parseList(raw.exerciseIds, (r) => (isExerciseId(r) ? r : null))
+  return exerciseIds && { from, exerciseIds }
+}
+
+function parseEarlyLight(raw: unknown, version: PlanVersion): readonly EarlyLightWeek[] | null {
+  if (version < EARLY_LIGHT_SINCE || raw === undefined) return []
+  return parseList(raw, parseEarlyLightWeek)
+}
+
 function parseSplit(raw: unknown, version: PlanVersion): Split | null {
   if (version >= UPPER_LOWER_SINCE) return isSplit(raw) ? raw : null
   if (raw === 'ppf') return 'ulf'
@@ -117,9 +134,10 @@ function parsePlan(raw: unknown, version: PlanVersion): ReadPlan | null {
   if (!isRecord(raw) || !isWorkoutPlanId(raw.id) || typeof raw.name !== 'string') return null
   const split = parseSplit(raw.split, version)
   const blocks = parseList(raw.blocks, (r) => parseBlock(r, version))
-  if (!split || !blocks) return null
+  const earlyLight = parseEarlyLight(raw.earlyLight, version)
+  if (!split || !blocks || !earlyLight) return null
   const start = parseStart(raw.start)
-  return start === null ? null : { id: raw.id, name: raw.name, split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null }
+  return start === null ? null : { id: raw.id, name: raw.name, split, blocks: withDefaultNames(blocks, defaultBlockName), start: start ?? null, earlyLight }
 }
 
 function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | null {
@@ -129,7 +147,8 @@ function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | nul
     blocks.push({ ...block, days: block.days })
   }
   const [first, ...rest] = blocks
-  return first ? { ...plan, split, blocks: [first, ...rest] } : null
+  const { earlyLight, ...fields } = plan
+  return first ? { ...fields, split, blocks: [first, ...rest], ...(earlyLight.length > 0 && { earlyLight }) } : null
 }
 
 const typedPlan = (plan: ReadPlan): WorkoutPlan | null => forSplit(plan.split, (split) => checkedPlan(plan, split))

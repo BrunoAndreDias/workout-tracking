@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { resolveExercise } from '../domain/names.ts'
 import { MAX_TYPED } from '../domain/numbers.ts'
-import { ROLE_LABEL } from '../domain/splits.ts'
+import { daysOf, ROLE_LABEL } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate, WorkoutPlanId } from '../domain/types.ts'
 import { knownNames, MAX_BLOCK_WEEKS, ROLES } from '../domain/workouts.ts'
 import type { PlannedCardio, PlannedExercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
@@ -78,7 +78,7 @@ interface ExerciseProps extends Common {
 export function ExercisePanel({ planId, block, day, planned: p, run, today, onSwap, onClose }: ExerciseProps) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const readOnly = useReadOnly()
-  const [swapping, setSwapping] = useState(false)
+  const [swapping, setSwapping] = useState<'asking' | 'day' | 'all' | null>(null)
   const nameOf = knownNames(exercises)
   const name = nameOf(p.exerciseId)
   const blockId = block.id
@@ -86,10 +86,12 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onSw
   const weeks = block.runs.find((r) => r.exerciseId === p.exerciseId)?.weeks ?? null
   const set = (change: Partial<PlannedExercise>) => dispatch({ type: 'setPlannedExercise', planId, blockId, dayId, planned: { ...p, ...change } })
   const setWeeks = (next: number | null) => dispatch({ type: 'setExerciseRunWeeks', planId, blockId, exerciseId: p.exerciseId, weeks: next })
+  const daysWith = daysOf(block).filter((d) => d.exercises.some((x) => x.exerciseId === p.exerciseId))
   const swap = (picked: string) => {
     const newExerciseId = newId(isExerciseId)
     const resolved = resolveExercise(exercises, picked, newExerciseId)
-    dispatch({ type: 'swapPlannedExercise', planId, blockId, dayId, exerciseId: p.exerciseId, name: picked, newExerciseId, today })
+    const where = { planId, blockId, exerciseId: p.exerciseId, name: picked, newExerciseId, today }
+    dispatch(swapping === 'all' ? { type: 'swapExerciseRun', ...where } : { type: 'swapPlannedExercise', ...where, dayId })
     if (resolved.kind === 'resolved') onSwap(resolved.id)
   }
   const firstWeeks = Math.min(block.weeks, MAX_BLOCK_WEEKS)
@@ -129,10 +131,20 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onSw
             Sem limite
           </button>
         </div>
-        <button type="button" className="edit-action" disabled={readOnly} onClick={() => setSwapping(true)}>
+        <button type="button" className="edit-action" disabled={readOnly} onClick={() => setSwapping(daysWith.length > 1 ? 'asking' : 'day')}>
           <SwapIcon />
           Trocar exercício
         </button>
+        {swapping === 'asking' && (
+          <div className="role-choice" role="group" aria-label="Trocar em">
+            <button type="button" className="role-option" disabled={readOnly} onClick={() => setSwapping('day')}>
+              Só em {day.name}
+            </button>
+            <button type="button" className="role-option" disabled={readOnly} onClick={() => setSwapping('all')}>
+              Em todos os dias ({daysWith.length})
+            </button>
+          </div>
+        )}
         <button
           type="button"
           className="edit-remove"
@@ -146,15 +158,15 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onSw
           Remover de {day.name}
         </button>
       </div>
-      {swapping && (
+      {(swapping === 'day' || swapping === 'all') && (
         <ExercisePicker
-          eyebrow={day.name}
+          eyebrow={swapping === 'all' ? `${name} em todos os dias` : day.name}
           current={name}
           order="sameMovement"
           exercises={exercises}
-          taken={day.exercises.map((x) => nameOf(x.exerciseId))}
+          taken={(swapping === 'all' ? daysWith : [day]).flatMap((d) => d.exercises.map((x) => nameOf(x.exerciseId)))}
           onPick={swap}
-          onClose={() => setSwapping(false)}
+          onClose={() => setSwapping(null)}
         />
       )}
     </Panel>

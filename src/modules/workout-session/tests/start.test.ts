@@ -37,6 +37,22 @@ describe('a new session', () => {
     expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null)], planned: REMO_PLAN })
   })
 
+  it('in an early light week starts only the ticked Exercises light, and the rest as planned', () => {
+    const state = planned(PEITO, HISTORY, null, '2026-09-28')
+    const early = { ...state, plans: state.plans.map((p) => ({ ...p, earlyLight: [{ from: date('2026-10-05'), exerciseIds: [SUPINO] }] })) }
+    const [supino, remo] = startFrom(early, PEITO.id, ON, ids.session('new'), DEFAULT_PROGRESSION).exercises
+    expect(supino).toMatchObject({ sets: Array(3).fill(pending(6, 62.5)), target: { rir: 4, light: true } })
+    expect(remo).toEqual({ exerciseId: REMO, sets: [pending(null, null), pending(null, null)], planned: REMO_PLAN })
+  })
+
+  it('in a whole early light week starts every Exercise light', () => {
+    const state = planned(PEITO, HISTORY, null, '2026-09-28')
+    const early = { ...state, plans: state.plans.map((p) => ({ ...p, earlyLight: [{ from: date('2026-10-05'), exerciseIds: null }] })) }
+    const [supino, remo] = startFrom(early, PEITO.id, ON, ids.session('new'), DEFAULT_PROGRESSION).exercises
+    expect(supino?.sets).toHaveLength(3)
+    expect(remo?.sets).toHaveLength(1)
+  })
+
   it('in the week before a Light Week starts every planned set at the normal target', () => {
     const [supino] = startFrom(planned(PEITO, HISTORY, 2, '2026-09-28'), PEITO.id, date('2026-10-02'), ids.session('new'), DEFAULT_PROGRESSION).exercises
     expect(supino?.sets).toHaveLength(4)

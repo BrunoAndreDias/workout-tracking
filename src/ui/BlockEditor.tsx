@@ -5,6 +5,7 @@ import { blockExercises } from '../domain/exerciseRuns.ts'
 import type { IsoDate } from '../domain/types.ts'
 import { MAX_BLOCK_WEEKS } from '../domain/workouts.ts'
 import type { WorkoutBlock, WorkoutPlan } from '../domain/workouts.ts'
+import { blockState, naturalLightWeeks } from '../modules/block-state/index.ts'
 import type { PainState, RunState } from '../modules/block-state/index.ts'
 import { CountField } from './CountField.tsx'
 import { DayEditor } from './DayEditor.tsx'
@@ -22,10 +23,12 @@ interface SettingsProps {
 }
 
 export function BlockSettings({ plan, block, today }: SettingsProps) {
-  const { dispatch } = useWorkouts()
+  const { state, dispatch } = useWorkouts()
   const titleId = useId()
   const readOnly = useReadOnly()
   const planId = plan.id
+  const now = blockState(plan, state.sessions, today)
+  const lightWeeks = now.block.id === block.id ? now.lightWeeks : naturalLightWeeks(block)
   const blockId = block.id
   const blocks = blocksOf(plan)
   const startHere = () => {
@@ -77,7 +80,7 @@ export function BlockSettings({ plan, block, today }: SettingsProps) {
           {START_HERE}
         </button>
       </div>
-      <LightWeeksField block={block} onChange={(lightEvery) => dispatch({ type: 'setBlockLightEvery', planId, blockId, lightEvery })} />
+      <LightWeeksField block={block} weeks={lightWeeks} onChange={(lightEvery) => dispatch({ type: 'setBlockLightEvery', planId, blockId, lightEvery })} />
     </section>
   )
 }

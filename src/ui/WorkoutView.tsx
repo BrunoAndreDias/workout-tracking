@@ -1,13 +1,14 @@
 import { useEffect, useId, useState } from 'react'
 import { isWorkoutSessionId, newId } from '../domain/ids.ts'
-import type { IsoDate, WorkoutSessionId } from '../domain/types.ts'
+import type { ExerciseId, IsoDate, WorkoutSessionId } from '../domain/types.ts'
 import { sessionsOn } from '../domain/sessions.ts'
 import { knownNames } from '../domain/workouts.ts'
-import { blockState } from '../modules/block-state/index.ts'
+import { blockState, lightFor as lightForExercise } from '../modules/block-state/index.ts'
 import type { RestRecord } from '../modules/rest-timer/restRecord.ts'
 import type { WorkoutDay, WorkoutSession } from '../domain/workouts.ts'
 import { DateStepper } from './DateStepper.tsx'
 import { EquipmentView } from './EquipmentView.tsx'
+import { LastWeekPanel } from './LastWeekPanel.tsx'
 import { FocusSession } from './FocusSession.tsx'
 import { RestBar } from './RestBar.tsx'
 import { useRest } from './useRest.ts'
@@ -67,7 +68,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
     dispatch({ type: 'startSession', sessionId, date, dayId: day?.id ?? null })
     if (!sidebar) onFocus(sessionId)
   }
-  const lightFor = (s: WorkoutSession) => now?.light === true && days.some(({ day }) => day.id === s.workoutDayId)
+  const lightFor = (s: WorkoutSession) => (id: ExerciseId) => now !== undefined && lightForExercise(now, id) && days.some(({ day }) => day.id === s.workoutDayId)
   const focused = sessions.find((s) => s.id === focus)
 
   useEffect(() => {
@@ -87,6 +88,7 @@ export function WorkoutView({ date, today, onDate, restRecord, tab, onTab, revea
       case 'log':
         return (
           <>
+            {activePlan && <LastWeekPanel plan={activePlan} today={today} />}
             <DateStepper date={date} today={today} onDate={goTo} label="Data do treino" />
 
             <WorkoutStoreContext value={{ state, dispatch: logDispatch }}>

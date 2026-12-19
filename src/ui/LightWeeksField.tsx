@@ -1,7 +1,6 @@
 import { DEFAULT_LIGHT_EVERY, LIGHT_RIR_EXTRA } from '../domain/splits.ts'
 import { MAX_BLOCK_WEEKS } from '../domain/workouts.ts'
 import type { WorkoutBlock } from '../domain/workouts.ts'
-import { lightWeeksOf } from '../modules/block-state/index.ts'
 import { CountField } from './CountField.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { plural } from './texts.ts'
@@ -25,20 +24,20 @@ function listed(weeks: readonly number[]): string {
   return weeks.length > 1 ? `${weeks.slice(0, -1).join(', ')} e ${last}` : `${last}`
 }
 
-function hint(block: WorkoutBlock): string | null {
+function hint(block: WorkoutBlock, weeks: readonly number[]): string | null {
   if (block.lightEvery === null) return null
   if (block.lightEvery === 1) return `Todas as semanas são leves: ${WHAT_IT_DOES}.`
-  const weeks = lightWeeksOf(block)
   if (weeks.length === 0) return `O bloco tem ${plural(block.weeks, 'semana', 'semanas')}: não chega a ter semana leve.`
   return `${weeks.length > 1 ? 'Semanas leves' : 'Semana leve'}: ${listed(weeks)}, com ${WHAT_IT_DOES}.`
 }
 
 interface Props {
   block: WorkoutBlock
+  weeks: readonly number[]
   onChange: (lightEvery: number | null) => void
 }
 
-export function LightWeeksField({ block, onChange }: Props) {
+export function LightWeeksField({ block, weeks, onChange }: Props) {
   const readOnly = useReadOnly()
   const rhythm = rhythmOf(block.lightEvery)
   const pick = (next: Rhythm) => {
@@ -51,7 +50,7 @@ export function LightWeeksField({ block, onChange }: Props) {
         return onChange(Math.max(2, Math.min(DEFAULT_LIGHT_EVERY, block.weeks)))
     }
   }
-  const text = hint(block)
+  const text = hint(block, weeks)
   return (
     <div className="light-weeks">
       <div className="block-fields">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { date, session, newerVersion } from '../../../domain/workoutFixtures.ts'
 import { chartRows } from '../index.ts'
-import { BENCH, benchSet, rowsOf } from './fixtures.ts'
+import { BENCH, benchSet, PLAN, PULL, RDL, rowsOf } from './fixtures.ts'
 import { WORKOUT_SESSIONS_SCHEMA_VERSION } from '../../workout-session/sessionsDocument.ts'
 
 describe('chartRows: planned sets', () => {
@@ -12,6 +12,21 @@ describe('chartRows: planned sets', () => {
       ['2026-10-12', 3, true],
       ['2026-10-19', 1, true],
     ])
+  })
+
+  it('cuts only the Exercises an early light week ticked, and marks only their rows light', () => {
+    const early = { ...PLAN, earlyLight: [{ from: date('2026-10-05'), exerciseIds: [RDL] }] }
+    const { planned } = rowsOf([session('s1', '2026-10-06', [benchSet(8, 60)])], '2026-10-07', early)
+    expect(planned.map((p) => [p.exerciseId, p.sets, p.light])).toEqual([
+      [BENCH, 4, false],
+      [RDL, 2, true],
+      [PULL, 2, false],
+    ])
+  })
+
+  it('cuts every Exercise of a whole early light week', () => {
+    const early = { ...PLAN, earlyLight: [{ from: date('2026-10-05'), exerciseIds: null }] }
+    expect(rowsOf([], '2026-10-07', early).planned.map((p) => [p.sets, p.light])).toEqual([[3, true], [2, true], [1, true]])
   })
 
   it('lists no planned sets before the plan was started', () => {

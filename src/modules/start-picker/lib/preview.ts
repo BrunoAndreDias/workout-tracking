@@ -4,7 +4,7 @@ import { daysOf } from '../../../domain/splits.ts'
 import type { Progression } from '../../../domain/progression.ts'
 import type { ExerciseId, IsoDate, WorkoutDayId } from '../../../domain/types.ts'
 import type { SetTarget, WorkoutState } from '../../../domain/workouts.ts'
-import { blockState, startingSets } from '../../block-state/index.ts'
+import { blockState, lightFor, startingSets } from '../../block-state/index.ts'
 import { startSuggestions } from '../../suggested-target/startSuggestions.ts'
 
 export type TargetChange = { readonly kind: 'kg'; readonly by: number } | { readonly kind: 'reps'; readonly by: number }
@@ -39,9 +39,10 @@ function changeOf(state: WorkoutState, exerciseId: ExerciseId, date: IsoDate, ta
 export function startPreview(state: WorkoutState, dayId: WorkoutDayId, date: IsoDate, progression: Progression): StartPreview | null {
   const plan = state.plans.find((p) => p.id === state.activePlanId)
   if (!plan) return null
-  const { block, light } = blockState(plan, state.sessions, date)
-  const day = daysOf(block).find((d) => d.id === dayId)
+  const now = blockState(plan, state.sessions, date)
+  const day = daysOf(now.block).find((d) => d.id === dayId)
   if (!day) return null
+  const light = (id: ExerciseId) => lightFor(now, id)
   const suggestions = startSuggestions(state.sessions, day, light, date, progression)
   const all = day.exercises.map((p) => {
     const target = suggestions.find((s) => s.exerciseId === p.exerciseId)?.target ?? null
@@ -53,7 +54,7 @@ export function startPreview(state: WorkoutState, dayId: WorkoutDayId, date: Iso
   const sameAsLast = changing.length <= SHOWN && all.every((row) => row.change.kind !== 'neverDone')
   return {
     exercises: all.length,
-    sets: day.exercises.reduce((n, p) => n + startingSets(p.sets, light), 0),
+    sets: day.exercises.reduce((n, p) => n + startingSets(p.sets, light(p.exerciseId)), 0),
     cardioMinutes: day.cardio?.minutes ?? null,
     changed,
     rest: restCount > 0 ? { exercises: restCount, sameAsLast } : null,

@@ -1,10 +1,10 @@
 import type { Progression } from '../../../domain/progression.ts'
 import { cardioFromPlan } from '../../../domain/sessionCardio.ts'
 import { daysOf } from '../../../domain/splits.ts'
-import type { IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
+import type { ExerciseId, IsoDate, WorkoutDayId, WorkoutSessionId } from '../../../domain/types.ts'
 import { EMPTY_SET } from '../../../domain/workouts.ts'
 import type { PendingSet, SessionExercise, WorkoutDay, WorkoutSession, WorkoutState } from '../../../domain/workouts.ts'
-import { blockState, startingSets } from '../../block-state/index.ts'
+import { blockState, lightFor, startingSets } from '../../block-state/index.ts'
 import { startSuggestions } from '../../suggested-target/startSuggestions.ts'
 import { SESSION_RULES } from './rules.ts'
 import type { SessionRule } from './rules.ts'
@@ -13,22 +13,22 @@ type Started = { readonly kind: 'started'; readonly session: WorkoutSession } | 
 
 interface BlockDay {
   readonly day: WorkoutDay
-  readonly light: boolean
+  readonly lightFor: (exerciseId: ExerciseId) => boolean
 }
 
 function currentBlockDay(state: WorkoutState, dayId: WorkoutDayId, date: IsoDate): BlockDay | undefined {
   const plan = state.plans.find((p) => p.id === state.activePlanId)
   if (!plan) return undefined
-  const { block, light } = blockState(plan, state.sessions, date)
-  const day = daysOf(block).find((d) => d.id === dayId)
-  return day && { day, light }
+  const now = blockState(plan, state.sessions, date)
+  const day = daysOf(now.block).find((d) => d.id === dayId)
+  return day && { day, lightFor: (id) => lightFor(now, id) }
 }
 
-function plannedSession(sessions: readonly WorkoutSession[], { day, light }: BlockDay, date: IsoDate, id: WorkoutSessionId, progression: Progression): WorkoutSession {
+function plannedSession(sessions: readonly WorkoutSession[], { day, lightFor: light }: BlockDay, date: IsoDate, id: WorkoutSessionId, progression: Progression): WorkoutSession {
   const suggestions = startSuggestions(sessions, day, light, date, progression)
   const exercises = day.exercises.map((p): SessionExercise => {
     const planned = { role: p.role, sets: p.sets, reps: p.reps }
-    const count = startingSets(p.sets, light)
+    const count = startingSets(p.sets, light(p.exerciseId))
     const s = suggestions.find((x) => x.exerciseId === p.exerciseId)
     if (!s) return { exerciseId: p.exerciseId, sets: Array(count).fill(EMPTY_SET), planned }
     const set: PendingSet = { done: false, kg: s.target.kg, reps: s.target.reps, rir: null }

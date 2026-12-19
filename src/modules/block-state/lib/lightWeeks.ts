@@ -1,17 +1,22 @@
+import type { ExerciseId } from '../../../domain/types.ts'
 import type { WorkoutBlock, WorkoutPlan } from '../../../domain/workouts.ts'
+import { isLightAt, lightOfWeek } from './earlyLight.ts'
+import type { LightMark, WeekLight } from './earlyLight.ts'
 import type { BlockPosition } from './state.ts'
 
-export const isLightWeek = (block: WorkoutBlock, week: number | null): boolean =>
-  block.lightEvery !== null && (week === null ? block.lightEvery === 1 : week % block.lightEvery === 0)
+export const lightWeeksOf = (block: WorkoutBlock, marks: readonly LightMark[]): number[] =>
+  Array.from({ length: block.weeks }, (_, i) => i + 1).filter((week) => isLightAt(lightOfWeek(block, week, marks)))
 
-export const lightWeeksOf = (block: WorkoutBlock): number[] => Array.from({ length: block.weeks }, (_, i) => i + 1).filter((week) => isLightWeek(block, week))
+export const naturalLightWeeks = (block: WorkoutBlock): number[] => lightWeeksOf(block, [])
 
 export const startingSets = (planned: number, light: boolean): number => (light ? Math.max(1, Math.round((planned * 2) / 3)) : planned)
 
-export function isNextWeekLight(plan: WorkoutPlan, position: BlockPosition): boolean {
+export const isLightFor = (light: WeekLight, exerciseId: ExerciseId): boolean => light.all || light.exerciseIds.includes(exerciseId)
+
+export function isNextWeekLight(plan: WorkoutPlan, position: BlockPosition, marks: readonly LightMark[], upcoming: boolean): boolean {
   if (position.kind !== 'inBlock') return false
-  if (position.week < position.block.weeks) return isLightWeek(position.block, position.week + 1)
+  if (position.week < position.block.weeks) return isLightAt(lightOfWeek(position.block, position.week + 1, marks))
   const blocks: readonly WorkoutBlock[] = plan.blocks
   const next = blocks[(blocks.indexOf(position.block) + 1) % blocks.length]
-  return isLightWeek(next, 1)
+  return upcoming || lightOfWeek(next, 1, []).all
 }

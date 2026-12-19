@@ -1,8 +1,8 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, assert, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, assert, createWorkoutPlan, noHorizontalScroll, openFresh, openPage, openPicker, openWorkoutTab, SHOTS, workoutDay, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: REAL_CLOCK })
 await openFresh(page, URL + '#treino')
 
 const INCLINE = 'Incline Barbell Bench Press'

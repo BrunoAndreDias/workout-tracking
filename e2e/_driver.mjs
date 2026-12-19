@@ -53,10 +53,12 @@ export const FAILED_LOAD = /^Failed to load resource/
 
 export const FIXED_TODAY = '2026-03-15'
 
+export const REAL_CLOCK = Symbol('real clock')
+
 export async function openPage(browser, { mobile, expectErrors, today, ...options }) {
   const page = await browser.newPage({ ...(mobile ? PHONE : DESKTOP), ...options })
   typeNumbersKeyByKey(page)
-  if (today !== null) await page.clock.setFixedTime(new Date(`${today}T12:00:00`))
+  if (today !== REAL_CLOCK) await page.clock.setFixedTime(new Date(`${today}T12:00:00`))
   const errors = []
   const expected = []
   const matches = (text, re) => text.search(re) !== -1
@@ -160,9 +162,9 @@ export async function seedStored(page, url, state) {
   for (const name of seeded) await saveStore(url, STORE_ADDRESS[name], JSON.stringify(state[name]), null)
 }
 
-export const todayIso = () => toIsoDate(new Date())
+export const todayIso = () => FIXED_TODAY
 
-export const daysAgo = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d }
+export const daysAgo = (n) => { const d = new Date(`${FIXED_TODAY}T12:00:00`); d.setDate(d.getDate() - n); return d }
 
 export const mondayWeeksAgo = (n) => addDays(mondayOf(todayIso()), -7 * n)
 
@@ -284,7 +286,7 @@ export const refuseWritesOnNextLoad = (page, keys) => onNextLoad(page, refuse, k
 
 export const writeOnNextLoad = (page, key, text) => onNextLoad(page, ([key, text]) => localStorage.setItem(key, text), [key, text])
 
-export const V1_SESSIONS = JSON.stringify({ version: 1, sessions: [{ id: 'ws-old', date: toIsoDate(daysAgo(1)), workoutDayId: null, exercises: [{ exerciseId: 'x1', sets: [{ reps: 8, kg: 60 }] }], notes: 'Treino antigo' }] })
+export const V1_SESSIONS = JSON.stringify({ version: 1, sessions: [{ id: 'ws-old', date: toIsoDate(new Date(Date.now() - 86_400_000)), workoutDayId: null, exercises: [{ exerciseId: 'x1', sets: [{ reps: 8, kg: 60 }] }], notes: 'Treino antigo' }] })
 
 export const seedV1Sessions = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.workoutSessions, V1_SESSIONS])
 

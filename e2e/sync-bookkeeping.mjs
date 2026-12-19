@@ -1,10 +1,10 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, failStoreRequests, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, serverGyms, SHOTS, storageFullLine, synced, writeOnNextLoad } from './_driver.mjs'
+import { addGym, allowWrites, appUrl, assert, clickAndReload, conflictLine, failStoreRequests, FAILED_LOAD, loadApp, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, readStored, refuseWrites, refuseWritesOnNextLoad, reloadApp, serverGyms, SHOTS, storageFullLine, synced, writeOnNextLoad, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 
 const browser = await chromium.launch()
-const a = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD, new RegExp(`Storage refused the stored ${DEVICE_ADDRESS.sync}`)], today: null })
+const a = await openPage(browser, { mobile: true, expectErrors: [FAILED_LOAD, new RegExp(`Storage refused the stored ${DEVICE_ADDRESS.sync}`)], today: REAL_CLOCK })
 const page = a.page
 await refuseWritesOnNextLoad(page, { keys: [STORE_ADDRESS.equipment], prefixes: [], times: null, thenKeys: [] })
 await openFresh(page, URL + '#treino')
@@ -32,7 +32,7 @@ await page.evaluate(() => window.dispatchEvent(new Event('online')))
 await synced(page)
 assert(await serverGyms(page, URL) === 'Casa|Ginásio', 'the next start sends the change, since its text differs from the one last synced')
 
-const other = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const other = await openPage(browser, { mobile: false, expectErrors: [], today: REAL_CLOCK })
 await loadApp(other.page, URL + '#treino')
 await openWorkoutTab(other.page, 'Material')
 await addGym(other.page, 'Rua', [])

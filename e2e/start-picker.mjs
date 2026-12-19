@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { appUrl, assert, blockStorage, createWorkoutPlan, dayPick, dayPicks, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, readOnlyLine, readServerStore, readStored, reloadApp, seedStored, SHOTS, startDay, toIsoDate, daysAgo } from './_driver.mjs'
+import { appUrl, assert, blockStorage, createWorkoutPlan, dayPick, dayPicks, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, readOnlyLine, readServerStore, readStored, reloadApp, seedStored, SHOTS, startDay, toIsoDate, daysAgo, FIXED_TODAY, REAL_CLOCK } from './_driver.mjs'
 import { setTheme } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: FIXED_TODAY })
 await openFresh(page, URL)
 
 const picker = page.getByRole('group', { name: 'Dia de treino' })
@@ -64,7 +64,7 @@ await leaveFocus(page)
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
-assert(await dateTitle() === longDate.format(new Date()), 'back on today')
+assert(await dateTitle() === longDate.format(new Date(`${FIXED_TODAY}T12:00:00`)), 'back on today')
 await loadApp(page, `${URL}#treino/${toIsoDate(daysAgo(-1))}`)
 await page.getByText('Dia futuro', { exact: false }).waitFor()
 assert(await picker.count() === 0 && await startButton.count() === 0 && await page.getByText('Dia futuro', { exact: false }).count() === 1, 'a future date shows no picker and no start')
@@ -86,7 +86,7 @@ await page.getByRole('navigation', { name: 'Treino' }).waitFor()
 assert(await other.count() === 1 && await picker.count() === 0,'a start from Início closes the picker Outro treino neste dia left open in Registo')
 noErrors()
 
-const desktop = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const desktop = await openPage(browser, { mobile: false, expectErrors: [], today: FIXED_TODAY })
 await openFresh(desktop.page, URL)
 await openWorkoutTab(desktop.page, 'Plano de treino')
 await createWorkoutPlan(desktop.page, { name: 'Força', days: 3 })
@@ -99,7 +99,7 @@ await desktop.page.screenshot({ path: `${SHOTS}/start-picker-registo-desktop.png
 desktop.noErrors()
 
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
-const readOnly = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [], today: null })
+const readOnly = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [], today: REAL_CLOCK })
 await seedStored(readOnly.page, URL, fixture.stores)
 await blockStorage(readOnly.page)
 for (const hash of ['#treino/2026-05-02', '#inicio']) {

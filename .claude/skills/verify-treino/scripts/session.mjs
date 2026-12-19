@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { acceptEveryConfirm, FAKE_MIC_ARGS, fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored } from '../../../../e2e/_driver.mjs'
+import { acceptEveryConfirm, FAKE_MIC_ARGS, fakeWhisper, loadApp, openFresh, openPage, openWorkoutTab, readStored, REAL_CLOCK } from '../../../../e2e/_driver.mjs'
 import { e2eEnv } from '../../../../e2e/_env.mjs'
 
 const { APP_URL: url, RUN_DIR: runDir } = e2eEnv(process.env)
@@ -16,7 +16,7 @@ export async function openApp({ feature, mobile = false, fresh = true, init, mic
   }
 
   const browser = await chromium.launch(mic ? { args: FAKE_MIC_ARGS } : {})
-  const { page, errors, expected, reportErrors } = await openPage(browser, { mobile, expectErrors, ...(mic ? { permissions: ['microphone'] } : {}), today: null })
+  const { page, errors, expected, reportErrors } = await openPage(browser, { mobile, expectErrors, ...(mic ? { permissions: ['microphone'] } : {}), today: REAL_CLOCK })
   if (init) await page.addInitScript(...(Array.isArray(init) ? init : [init]))
   const whisper = mic ? await fakeWhisper(page.context()) : null
   const confirms = []

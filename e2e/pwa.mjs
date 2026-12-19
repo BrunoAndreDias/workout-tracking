@@ -1,8 +1,8 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, openFresh, openPage } from './_driver.mjs'
+import { appUrl, assert, openFresh, openPage, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: REAL_CLOCK })
 await openFresh(page, URL)
 
 const head = await page.evaluate(() => {

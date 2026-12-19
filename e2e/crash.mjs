@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
-import { appUrl, assert, exportBackupFile, failExport, openPage, readStored, rendered, seedStored, SHOTS } from './_driver.mjs'
+import { appUrl, assert, exportBackupFile, failExport, openPage, readStored, rendered, seedStored, SHOTS, REAL_CLOCK } from './_driver.mjs'
 import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
@@ -10,7 +10,7 @@ const { page, noErrors } = await openPage(browser, {
   mobile: true,
   acceptDownloads: true,
   expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/, /Error: export test/, /export bug/, /save bug/],
-  today: null,
+  today: REAL_CLOCK,
 })
 const crash = page.getByRole('heading', { name: 'Algo correu mal no Treino.' })
 

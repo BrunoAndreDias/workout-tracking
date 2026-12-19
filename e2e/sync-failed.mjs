@@ -1,9 +1,9 @@
 import { chromium } from 'playwright'
-import { addGym, appUrl, assert, breakNextSend, clickAndReload, failedLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, synced, SYNC_FAILED_ERROR } from './_driver.mjs'
+import { addGym, appUrl, assert, breakNextSend, clickAndReload, failedLine, noHorizontalScroll, offlineLine, openFresh, openPage, openWorkoutTab, serverGyms, SHOTS, synced, SYNC_FAILED_ERROR, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [SYNC_FAILED_ERROR], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [SYNC_FAILED_ERROR], today: REAL_CLOCK })
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
 await addGym(page, 'Casa', [])

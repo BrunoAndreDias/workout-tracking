@@ -50,7 +50,7 @@ await createWorkoutPlan(page, { name: 'Força', days: 3 })
 await openWorkoutTab(page, 'Registo')
 
 const first = await goTo(3)
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 const dots = bench.getByRole('button', { name: `Mais opções de ${BENCH}`, exact: true })
 assert(await dots.count() === 1 && (await bench.getByRole('button', { name: /^(Série|Nota|RIR|Dor)\b/ }).count()) === 0, 'below 900 px the current Exercise shows one ⋯ and no Série, Nota, RIR or Dor button')
 const name = await bench.locator('.focus-card-name').boundingBox()

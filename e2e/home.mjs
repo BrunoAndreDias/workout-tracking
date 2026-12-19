@@ -1,8 +1,8 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, createWorkoutPlan, dayPick, dayPicks, homeTitle, leaveFocus, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, toIsoDate, todayIso, daysAgo } from './_driver.mjs'
+import { appUrl, assert, createWorkoutPlan, dayPick, dayPicks, homeTitle, leaveFocus, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, putStore, readStored, reloadApp, SHOTS, startDay, toIsoDate, todayIso, daysAgo, FIXED_TODAY } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: FIXED_TODAY })
 await openFresh(page, URL)
 
 const sections = page.getByRole('navigation', { name: 'Secções' })

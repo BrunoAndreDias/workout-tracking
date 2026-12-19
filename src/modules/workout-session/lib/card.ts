@@ -12,6 +12,7 @@ import type { LoggedSet, PlannedAtStart, RirTarget, Role, SessionExercise, SetTa
 import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
 import { readLast, readReason, reasonWord } from '../../suggested-target/reason.ts'
 import type { LastSession } from '../../suggested-target/reason.ts'
+import { startingRole } from '../../workout-plan/startingRole.ts'
 import { originOf, plannedOf } from './kept.ts'
 import type { SessionOrigin } from './kept.ts'
 import { progressOf, roundOf } from './round.ts'
@@ -41,6 +42,7 @@ export interface ExerciseRow {
   readonly exerciseId: ExerciseId
   readonly name: string
   readonly role: Role | null
+  readonly restRole: Role
   readonly sets: readonly SetRow[]
   readonly done: number
   readonly complete: boolean
@@ -126,6 +128,7 @@ function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: bo
     exerciseId,
     name: nameOf(exerciseId),
     role: planned?.role ?? null,
+    restRole: planned?.role ?? startingRole(nameOf(exerciseId)),
     sets: sets.map(setRow),
     done,
     complete: sets.length > 0 && done === sets.length,

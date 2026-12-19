@@ -53,7 +53,7 @@ export function SupersetCard({ sessionId, block, currentId, onPick, onOpenSheet,
           const { exerciseId, name, sets } = exercise
           if (exerciseId === currentId) {
             return (
-              <div key={exerciseId} className="block-current">
+              <div key={exerciseId} className="block-current" role="group" aria-label={name}>
                 <CurrentFigures sessionId={sessionId} lift={exercise} setLine={index === -1 ? null : `Série ${index + 1} de ${sets.length}`} onOpenSheet={onOpenSheet} />
               </div>
             )

@@ -26,7 +26,7 @@ export const formatSetsDone = (done: number, total: number) => `${done}/${plural
 export const formatLoad = (kg: number | null, reps: number): string => (kg === null ? `${reps} reps` : `${decimalText(kg)} kg × ${reps}`)
 
 export const formatFigures = ({ kg, reps }: { readonly kg: number | null; readonly reps: number | null }): string | null =>
-  kg !== null ? `${kgText(kg)}${reps === null ? '' : ` × ${reps}`}` : reps === null ? null : `${reps} reps`
+  kg !== null ? `${decimalText(kg)}${reps === null ? '' : ` × ${reps}`}` : reps === null ? null : `${reps} reps`
 
 export function formatSetsRun(sets: readonly { readonly kg: number | null; readonly reps: number | null }[]): string {
   let load: number | null | undefined

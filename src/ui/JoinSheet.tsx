@@ -17,8 +17,6 @@ interface Props {
 
 const ROLE_PLURAL: { readonly [R in Role]: string } = { main: 'Principais', secondary: 'Secundários', isolation: 'Isolamentos', abs: 'Abs' }
 
-const OTHERS = 'Outros'
-
 interface Group {
   readonly key: string
   readonly title: string
@@ -26,14 +24,11 @@ interface Group {
   readonly rows: readonly ExerciseRow[]
 }
 
-function groupsOf(candidates: readonly ExerciseRow[]): readonly Group[] {
-  const roles = ROLES.flatMap((role) => {
-    const rows = candidates.filter((lift) => lift.role === role)
+const groupsOf = (candidates: readonly ExerciseRow[]): readonly Group[] =>
+  ROLES.flatMap((role) => {
+    const rows = candidates.filter((lift) => lift.restRole === role)
     return rows.length > 0 ? [{ key: role, title: ROLE_LABEL[role], shortcut: ROLE_PLURAL[role], rows }] : []
   })
-  const others = candidates.filter((lift) => lift.role === null)
-  return others.length > 0 ? [...roles, { key: 'others', title: OTHERS, shortcut: OTHERS, rows: others }] : roles
-}
 
 const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`)
 
@@ -50,7 +45,7 @@ export function JoinSheet({ withNames, candidates, onJoin, onClose }: Props) {
       }
       return next
     })
-  const everyone = [{ key: 'all', shortcut: 'Tudo o que falta', rows: candidates }, ...groups]
+  const everyone = [...groups, { key: 'all', shortcut: 'Tudo o que falta', rows: candidates }]
   const ordered = candidates.filter((lift) => picked.has(lift.exerciseId)).map((lift) => lift.exerciseId)
   const head = <p className="join-intro">Com {listed(withNames)}. Fazes um a seguir ao outro e descansas no fim da ronda.</p>
   return (

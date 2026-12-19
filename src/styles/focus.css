@@ -182,7 +182,11 @@
 .join-group-title { margin: 8px 0 0; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
 .join-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 12px; border-radius: var(--radius-lg); }
 .join-row-on { background: var(--accent-tint); }
-.join-box { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--accent); }
+.join-box { appearance: none; display: grid; place-content: center; flex: none; width: 44px; height: 44px; margin: -8px; background: transparent; }
+.join-box::before, .join-box::after { content: ''; grid-area: 1 / 1; }
+.join-box::before { box-sizing: border-box; width: 28px; height: 28px; border: 1.5px solid var(--input-border); border-radius: 8px; background: var(--surface); }
+.join-box:checked::before { border-color: var(--accent); background: var(--accent); }
+.join-box:checked::after { width: 7px; height: 13px; margin: -2px 0 0 1px; border: solid var(--on-accent); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .join-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .join-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .join-sub { font-size: 14px; color: var(--ink-2); }

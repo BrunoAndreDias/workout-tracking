@@ -89,11 +89,26 @@ _Avoid_: Pain level, injury score, RPE
 **Light Week** (Semana leve):
 A training week of a Training Block that deloads: every Role's RIR Target moves 2 further from failure, and each Planned Exercise starts with two thirds of its planned sets, rounded and never below 1: 3 sets start as 2, 4 as 3, 5 as 3.
 The plan, the muscle sets and the session's "Plano 3 × 8–12" line keep the full count.
-Which weeks were light is worked out from the plan, never stored ([ADR-0064](adr/0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)).
+A rhythm Light Week is worked out from the plan, never stored ([ADR-0064](adr/0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)); an early Light Week is stored on the plan ([ADR-0073](adr/0073-an-early-light-week-is-stored-on-the-plan.md)).
 Only a Stall reads a past week's lightness from its sessions instead: a session started in a Light Week keeps `light` on each target it fills ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
 The week before one, including when it is the next block's first week, Treino → Registo's block line reads "Bloco A · semana 5 de 12 · próxima semana leve" and Início's Hoje card reads the same line.
 During one they read "Bloco A · semana 6 de 12 · semana leve" and "Semana leve".
 _Avoid_: Deload block, light block (a whole block is light only when its rhythm is every week)
+
+**Early Light Week** (semana leve antecipada):
+A Light Week the user starts from the Semana passada panel, stored on the plan as a Monday to start from and the Exercises that go light ([ADR-0073](adr/0073-an-early-light-week-is-stored-on-the-plan.md)).
+It lands on this week when it holds no done set, else on the next training week, and can be cancelled until its week holds a done set.
+Partial: only the ticked Exercises start with two thirds of their sets and 2 more RIR, and the rhythm is untouched.
+Whole: every Exercise, and the block's rhythm counts again from that week; a restart past the block's end leaves no more Light Weeks in that block.
+_Avoid_: Deload (the UI says "semana leve")
+
+**Semana passada** (last week):
+The panel at the top of Treino → Registo that compares the last finished training week with each Exercise's previous Scored Week: the counts of falls, rises and the same, and the Exercises that moved, each with "Trocar" ([ADR-0074](adr/0074-semana-passada-shows-falls-and-rises-and-never-triggers.md)).
+It never triggers, alerts or suggests: the user reads it and decides, and may start an Early Light Week from it.
+
+**Queda** (fall):
+An Exercise's best Estimated 1RM in the last finished training week at least 5% below its previous Scored Week; for a bodyweight Exercise a lower load, or the same load with reps plus RIR at least 5% and at least 1 rep lower.
+A drop the plan caused (after "Baixar carga", after the drop following two sessions below the range, or after a new Nível) shows as "carga baixada" and is not a Queda.
 
 **Light Week Rhythm** (Semanas leves):
 How often a Training Block has a Light Week: never ("Nenhuma"), every X weeks (2 to 52) or every week ("Todas as semanas").
@@ -119,7 +134,7 @@ A run that does not stall is listed once it reaches its length, its Exercise Run
 A run both stalled and past its length reads "Estagnado".
 An Exercise that is Principal on any day of the block is never offered "Trocar" for a stall and never listed by its length: a stall lists it with "Principal estagnado: experimenta outra gama de repetições" and only "Manter".
 Pain above 5 twice in a row is the one row that offers a Principal "Trocar": see Dor.
-"Trocar" picks another Exercise for every day it is planned, its run starting today as long as the old one.
+"Trocar" picks another Exercise for every day it is planned, its run starting today as long as the old one. The same swap is offered at any time on every row of Semana passada, a Principal included, and by the plan's "Trocar exercício" as "Em todos os dias (N)" when the Exercise is on several days ([ADR-0075](adr/0075-an-exercise-swaps-on-every-day-from-the-panel-and-the-plan.md)).
 Its list shows first, under "Outro ângulo", the catalog Exercises of another movement that share a body-map Alvo region with it, then "Mesmo movimento", then the rest; an Exercise of the user's own keeps the order of every other swap list.
 _Avoid_: Plateau, due (a run is due by its stall or its length)
 

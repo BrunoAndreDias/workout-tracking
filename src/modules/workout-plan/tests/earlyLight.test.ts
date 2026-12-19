@@ -9,9 +9,8 @@ const NEXT = date('2026-11-16')
 const early = (state: typeof created) => state.plans[0].earlyLight
 
 const sharedExercise = () => {
-  const [upper, lower, full] = created.plans[0].blocks[0].days
-  const ids3 = [upper, lower, full].map((d) => d.exercises.map((p) => p.exerciseId))
-  const shared = ids3[0].find((id) => ids3[2].includes(id))
+  const [upper, , full] = created.plans[0].blocks[0].days
+  const shared = upper?.exercises.map((p) => p.exerciseId).find((id) => full?.exercises.some((p) => p.exerciseId === id))
   if (shared === undefined) throw new Error('the template shares no Exercise between two days')
   return shared
 }

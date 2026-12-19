@@ -11,7 +11,7 @@ type PlansMerged = { readonly kind: 'accepted'; readonly plans: WorkoutPlanState
 const mapPlanExercises = (plan: WorkoutPlan, mapId: (id: ExerciseId) => ExerciseId): WorkoutPlan =>
   withPlan(plan, (p) => ({
     ...p,
-    ...(p.earlyLight && { earlyLight: p.earlyLight.map((w) => ({ ...w, exerciseIds: w.exerciseIds && w.exerciseIds.map(mapId) })) }),
+    earlyLight: p.earlyLight.map((w) => ({ ...w, exerciseIds: w.exerciseIds && w.exerciseIds.map(mapId) })),
     blocks: mapBlocks(p.blocks, (b) => ({ ...b, days: mapDays(b, (d) => ({ ...d, exercises: withIdsMapped(d.exercises, mapId) })), runs: withIdsMapped(b.runs, mapId) })),
   }))
 

@@ -20,7 +20,7 @@ const EXERCISES = exercisesText([SUPINO_EXERCISE])
 const sessionsText = (version: number, ...sessions: unknown[]) => JSON.stringify({ version, sessions })
 const SESSIONS_ON_SUPINO = sessionsText(WORKOUT_SESSIONS_SCHEMA_VERSION, workout('ws-1', SUPINO))
 const SESSIONS_ON_REMO = sessionsText(WORKOUT_SESSIONS_SCHEMA_VERSION, workout('ws-1', SUPINO), workout('ws-2', REMO))
-const PLAN_ON_REMO: unknown = JSON.parse(JSON.stringify(PEITO).replaceAll(SUPINO, REMO))
+const PLAN_ON_REMO: unknown = JSON.parse(JSON.stringify({ ...PEITO, earlyLight: undefined }).replaceAll(SUPINO, REMO))
 const PLANS_ON_REMO = JSON.stringify({ version: WORKOUT_PLANS_SCHEMA_VERSION, plans: [PLAN_ON_REMO], activePlanId: PEITO.id })
 const NO_PLAN = { plans: [], activePlanId: null }
 

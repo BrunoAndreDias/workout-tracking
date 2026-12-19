@@ -61,7 +61,7 @@ function blockRule<S extends Split>(split: S, block: BlockOf<S>): PlanRule | nul
 }
 
 function earlyLightRule(plan: WorkoutPlan): PlanRule | null {
-  const weeks = plan.earlyLight ?? []
+  const weeks = plan.earlyLight
   if (!isUnique(weeks.map((w) => w.from)) || weeks.some((w) => mondayOf(w.from) !== w.from)) return PLAN_RULES.earlyLight
   return weeks.every((w) => w.exerciseIds === null || (w.exerciseIds.length > 0 && isUnique(w.exerciseIds))) ? null : PLAN_RULES.earlyLight
 }

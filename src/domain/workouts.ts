@@ -106,7 +106,7 @@ export interface PlanOf<S extends Split> {
   readonly split: S
   readonly blocks: readonly [BlockOf<S>, ...BlockOf<S>[]]
   readonly start: CycleStart | null
-  readonly earlyLight?: readonly EarlyLightWeek[]
+  readonly earlyLight: readonly EarlyLightWeek[]
 }
 
 export type WorkoutPlan = PlanOf<'ulf'> | PlanOf<'ul'> | PlanOf<'ul2'>

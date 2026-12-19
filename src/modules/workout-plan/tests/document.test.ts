@@ -171,13 +171,13 @@ describe('a plan’s early light weeks', () => {
   const EARLY = [{ from: '2026-10-12', exerciseIds: null }, { from: '2026-10-19', exerciseIds: ['e1'] }]
   const earlyOf = (raw: unknown) => readValue(parseWorkoutPlans(raw)).plans[0].earlyLight
 
-  it('reads a version 9 document, which has none, as a plan without the key', () => {
+  it('reads a version 9 document, which has none, as a plan with an empty list', () => {
     const read = readValue(parseWorkoutPlans({ ...plans(PLAN), version: V9_PLANS }))
-    expect('earlyLight' in read.plans[0]).toBe(false)
+    expect(read.plans[0].earlyLight).toEqual([])
   })
 
   it('ignores the key in a version 9 document, which predates it', () => {
-    expect(earlyOf({ ...plans({ ...PLAN, earlyLight: EARLY }), version: V9_PLANS })).toBeUndefined()
+    expect(earlyOf({ ...plans({ ...PLAN, earlyLight: EARLY }), version: V9_PLANS })).toEqual([])
   })
 
   it('round-trips the version 10 weeks, each whole or naming its Exercises', () => {
@@ -186,8 +186,10 @@ describe('a plan’s early light weeks', () => {
     expect(earlyOf(JSON.parse(JSON.stringify(doc)))).toEqual(EARLY)
   })
 
-  it('leaves the key out when a plan has no early light week', () => {
-    expect(earlyOf(plans({ ...PLAN, earlyLight: [] }))).toBeUndefined()
+  it('leaves the key out of the stored plan when it has no early light week, and reads it back as an empty list', () => {
+    const read = readValue(parseWorkoutPlans(plans({ ...PLAN, earlyLight: [] })))
+    expect(read.plans[0].earlyLight).toEqual([])
+    expect('earlyLight' in plansToDoc(read).plans[0]).toBe(false)
   })
 
   it('is refused by a build that predates the version holding them', () => {

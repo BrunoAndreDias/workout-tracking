@@ -32,7 +32,7 @@ describe('the text each store writes', () => {
     const day = (id: string, exercises: PlannedExercise[] = []) => ({ id: ids.day(id), name: id, exercises })
     const days = [{ ...day('Upper', [{ exerciseId: ids.exercise('x1'), role: 'main', sets: 3, reps: { min: 6, max: 8 } }]), cardio: { minutes: 20, at: 0 } }, day('Lower'), day('Full body')] as const
     const blocks = [{ id: ids.block('wb1'), name: 'Bloco A', weeks: 2, lightEvery: 6, days, runs: [{ exerciseId: ids.exercise('x1'), weeks: null, since: date('2026-10-05') }] }] as const
-    const plans: WorkoutPlan[] = [{ id: ids.plan('wp1'), name: 'Força', split: 'ulf', blocks, start: { blockId: ids.block('wb1'), since: date('2026-10-05') } }]
+    const plans: WorkoutPlan[] = [{ id: ids.plan('wp1'), name: 'Força', split: 'ulf', blocks, start: { blockId: ids.block('wb1'), since: date('2026-10-05') }, earlyLight: [] }]
     expect(written((page) => saveStore(page, 'workoutPlans', { plans, activePlanId: ids.plan('wp1') }))).toMatchInlineSnapshot(`
       {
         "workout-tracking:workout-plans": "{"version":10,"plans":[{"id":"wp1","name":"Força","split":"ulf","blocks":[{"id":"wb1","name":"Bloco A","weeks":2,"lightEvery":6,"days":[{"id":"Upper","name":"Upper","exercises":[{"exerciseId":"x1","role":"main","sets":3,"reps":{"min":6,"max":8}}],"cardio":{"minutes":20,"at":0}},{"id":"Lower","name":"Lower","exercises":[]},{"id":"Full body","name":"Full body","exercises":[]}],"runs":[{"exerciseId":"x1","weeks":null,"since":"2026-10-05"}]}],"start":{"blockId":"wb1","since":"2026-10-05"}}],"activePlanId":"wp1"}",

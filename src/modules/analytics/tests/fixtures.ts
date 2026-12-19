@@ -35,6 +35,7 @@ export const PLAN: PlanOf<'ulf'> = {
   split: 'ulf',
   blocks: [{ ...block('A', 2, daysA), lightEvery: 2 }, { ...block('B', 1, daysB), lightEvery: 1 }],
   start: { blockId: ids.block('A'), since: date('2026-10-05') },
+  earlyLight: [],
 }
 
 const stored = (sessions: readonly WorkoutSession[], plan: PlanOf<'ulf'>) => ({

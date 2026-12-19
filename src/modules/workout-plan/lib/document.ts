@@ -147,8 +147,7 @@ function checkedPlan<S extends Split>(plan: ReadPlan, split: S): PlanOf<S> | nul
     blocks.push({ ...block, days: block.days })
   }
   const [first, ...rest] = blocks
-  const { earlyLight, ...fields } = plan
-  return first ? { ...fields, split, blocks: [first, ...rest], ...(earlyLight.length > 0 && { earlyLight }) } : null
+  return first ? { ...plan, split, blocks: [first, ...rest] } : null
 }
 
 const typedPlan = (plan: ReadPlan): WorkoutPlan | null => forSplit(plan.split, (split) => checkedPlan(plan, split))
@@ -171,4 +170,6 @@ export function parseWorkoutPlans(raw: unknown): StoredRead<WorkoutPlanState> {
   return rule === null ? readOf(state) : refusedBy(rule)
 }
 
-export const plansToDoc = ({ plans, activePlanId }: WorkoutPlanState) => ({ plans, activePlanId })
+const storedPlan = ({ earlyLight, ...plan }: WorkoutPlan) => (earlyLight.length > 0 ? { ...plan, earlyLight } : plan)
+
+export const plansToDoc = ({ plans, activePlanId }: WorkoutPlanState) => ({ plans: plans.map(storedPlan), activePlanId })

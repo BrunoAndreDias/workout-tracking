@@ -31,7 +31,7 @@ interface LightAhead {
 }
 
 function lightAhead(plan: WorkoutPlan, sessions: readonly WorkoutSession[], trained: TrainingWeeks, position: BlockPosition, date: IsoDate): LightAhead {
-  if (position.kind !== 'inBlock' || (plan.earlyLight ?? []).length === 0) return { marks: NO_MARKS, ahead: NO_MARKS, upcoming: false }
+  if (position.kind !== 'inBlock' || plan.earlyLight.length === 0) return { marks: NO_MARKS, ahead: NO_MARKS, upcoming: false }
   const { marks, upcoming } = earlyLightWeeks(plan, sessions, trained, position, date)
   const next = position.week + 1
   return { marks, ahead: position.week >= position.block.weeks ? NO_MARKS : upcoming.map((exerciseIds) => ({ week: next, exerciseIds })), upcoming: upcoming.length > 0 }

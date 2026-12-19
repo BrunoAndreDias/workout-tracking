@@ -5,7 +5,7 @@ import { createStorageSession } from '../../storage/session.ts'
 import { createStorageWarning } from '../../storage/warning.ts'
 import { B, P, TODAY } from '../../../domain/workoutFixtures.ts'
 import { NO_PLANS, plansAfter } from '../../workout-plan/plansAfter.ts'
-import { plansToDoc, WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
+import { WORKOUT_PLANS_SCHEMA_VERSION } from '../../workout-plan/plansDocument.ts'
 import { startSync, SYNC_TIMINGS } from '../sync.ts'
 import { memoryStoreServer } from '../../store-server/testing.ts'
 import { saveStore } from '../../storage/testing.ts'
@@ -17,7 +17,7 @@ const V4_PLANS = JSON.stringify({
   activePlanId: 'p4',
 })
 const V5 = plansAfter([{ type: 'createPlan', planId: P, blockId: B, name: 'Força', split: 'ulf', today: TODAY }], NO_PLANS)
-const V5_STATE = plansToDoc(V5)
+const V5_STATE = { plans: V5.plans, activePlanId: V5.activePlanId }
 const asideAs = (storage: { data: Record<string, string> }, kind: 'unreadable' | 'unsynced') =>
   Object.entries(storage.data)
     .filter(([k]) => k.startsWith(`${PLANS}:${kind}:`))

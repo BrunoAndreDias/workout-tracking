@@ -52,7 +52,7 @@ describe('Training Splits', () => {
 
   it('reads a plan’s blocks and days, and maps a plan of either split to one of the same split', () => {
     const block = emptyBlock('ul')
-    const plan = { id: ids.plan('p'), name: 'Força', split: 'ul' as const, blocks: [block] as const, start: null }
+    const plan = { id: ids.plan('p'), name: 'Força', split: 'ul' as const, blocks: [block] as const, start: null, earlyLight: [] }
     expect(blocksOf(plan)).toEqual([block])
     expect(daysOf(block).map((d) => d.name)).toEqual(templateDayNames('ul'))
     const renamed = withPlan(plan, (p) => ({ ...p, name: 'Hipertrofia' }))

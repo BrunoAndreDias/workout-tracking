@@ -89,21 +89,18 @@ const addBlock =
     return { ...plan, blocks: [...plan.blocks, block] }
   }
 
-const earlyLightOf = (plan: Pick<WorkoutPlan, 'earlyLight'>): readonly EarlyLightWeek[] => plan.earlyLight ?? []
-
 const sameIds = (a: readonly ExerciseId[] | null, b: readonly ExerciseId[] | null): boolean => (a === null || b === null ? a === b : a.length === b.length && a.every((id, i) => id === b[i]))
 
 const withEarlyLight =
   (weeks: readonly EarlyLightWeek[]): PlanFn =>
   (plan) => {
-    const { earlyLight: _replaced, ...rest } = plan
-    return { ...rest, ...(weeks.length > 0 && { earlyLight: weeks }) }
+    return { ...plan, earlyLight: weeks }
   }
 
 const startingEarlyLight =
   (week: EarlyLightWeek): PlanFn =>
   (plan) => {
-    const weeks = earlyLightOf(plan)
+    const weeks = plan.earlyLight
     if (weeks.some((w) => w.from === week.from && sameIds(w.exerciseIds, week.exerciseIds))) return plan
     return withEarlyLight([...weeks.filter((w) => w.from !== week.from), week].sort((a, b) => a.from.localeCompare(b.from)))(plan)
   }
@@ -111,7 +108,7 @@ const startingEarlyLight =
 const cancellingEarlyLight =
   (from: IsoDate): PlanFn =>
   (plan) => {
-    const weeks = earlyLightOf(plan)
+    const weeks = plan.earlyLight
     return weeks.some((w) => w.from === from) ? withEarlyLight(weeks.filter((w) => w.from !== from))(plan) : plan
   }
 
@@ -119,7 +116,7 @@ const swappedInEarlyLight =
   (exerciseId: ExerciseId): ((newId: ExerciseId) => PlanFn) =>
   (newId) =>
   (plan) => {
-    const weeks = earlyLightOf(plan)
+    const weeks = plan.earlyLight
     const named = (w: EarlyLightWeek) => w.exerciseIds?.includes(exerciseId) === true
     if (!weeks.some(named) || plan.blocks.some((b) => blockExercises(b).includes(exerciseId))) return plan
     const mapped = weeks.map((w) => (named(w) && w.exerciseIds ? { ...w, exerciseIds: [...new Set(w.exerciseIds.map((id) => (id === exerciseId ? newId : id)))] } : w))
@@ -140,7 +137,7 @@ function newPlan(change: Extract<PlanChange, { type: 'createPlan' }>, name: stri
   const exerciseId = (catalogId: string) => mint(`${blockId}-${catalogId}`, isExerciseId)
   const make = <S extends Split>(split: S): { plan: PlanOf<S>; exercises: readonly Exercise[] } | null => {
     const made = templateBlock(split, blockId, nextBlockName([]), change.today, exercises, exerciseId)
-    return made && { plan: { id: planId, name, split, blocks: [made.block], start: { blockId, since: change.today } }, exercises: made.exercises }
+    return made && { plan: { id: planId, name, split, blocks: [made.block], start: { blockId, since: change.today }, earlyLight: [] }, exercises: made.exercises }
   }
   return forSplit(change.split, make)
 }

@@ -28,11 +28,10 @@ describe('an early light week on the plan', () => {
     expect(early(state)).toEqual([{ from: MONDAY, exerciseIds: null }, { from: NEXT, exerciseIds: null }])
   })
 
-  it('is cancelled by its Monday, and the plan then has no key for it', () => {
+  it('is cancelled by its Monday, and the plan then has none', () => {
     const started = plansAfter([{ type: 'startEarlyLightWeek', planId: P, from: MONDAY, exerciseIds: null }], created)
     const cancelled = plansAfter([{ type: 'cancelEarlyLightWeek', planId: P, from: MONDAY }], started)
-    expect(early(cancelled)).toBeUndefined()
-    expect('earlyLight' in cancelled.plans[0]).toBe(false)
+    expect(early(cancelled)).toEqual([])
   })
 
   it('is refused from a day that is not a Monday, and with no Exercise named', () => {

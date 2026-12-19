@@ -49,7 +49,7 @@ export function earlyLightWeeks(plan: WorkoutPlan, sessions: readonly WorkoutSes
   const monday = mondayOf(date)
   const marks: LightMark[] = []
   const upcoming: (readonly ExerciseId[] | null)[] = []
-  for (const mark of plan.earlyLight ?? []) {
+  for (const mark of plan.earlyLight) {
     const landed = firstTrainedWeek(sessions, mark.from) ?? (monday >= mark.from ? monday : null)
     if (landed === null) {
       if (mark.from <= addDays(monday, 7)) upcoming.push(mark.exerciseIds)
@@ -64,7 +64,7 @@ export function earlyLightWeeks(plan: WorkoutPlan, sessions: readonly WorkoutSes
 
 export function untrainedEarlyLight(plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): IsoDate | null {
   const horizon = addDays(mondayOf(date), 7)
-  const waiting = (plan.earlyLight ?? []).filter((mark) => mark.from <= horizon && firstTrainedWeek(sessions, mark.from) === null)
+  const waiting = (plan.earlyLight).filter((mark) => mark.from <= horizon && firstTrainedWeek(sessions, mark.from) === null)
   return waiting.at(-1)?.from ?? null
 }
 

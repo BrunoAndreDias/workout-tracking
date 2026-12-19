@@ -33,6 +33,21 @@ describe('treino-review/no-undefined-in-to-match-object', () => {
   it.each(passing)('allows %s', (name) => expect(flagged.has(name)).toBe(false))
 })
 
+describe('treino-review/lazy-use-state', () => {
+  const hooks = "declare function useState<T>(v: T | (() => T)): T\n"
+  const failing = [
+    ['set', 'export const v = useState(new Set<string>())'],
+    ['map', 'export const v = useState(new Map())'],
+  ]
+  const passing = [
+    ['lazy', 'export const v = useState(() => new Set<string>())'],
+    ['plain', 'export const v = useState(0)'],
+  ]
+  const flagged = lintSources('treino-review(lazy-use-state)', hooks, [...failing, ...passing])
+  it.each(failing)('flags %s', (name) => expect(flagged.has(name)).toBe(true))
+  it.each(passing)('allows %s', (name) => expect(flagged.has(name)).toBe(false))
+})
+
 describe('built-in rules that replace prose', () => {
   const sources = [
     ['any', 'export const f = (v: any) => v'],

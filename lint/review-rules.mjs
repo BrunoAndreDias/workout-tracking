@@ -39,4 +39,18 @@ const noUndefinedInToMatchObject = {
   },
 }
 
-export default { meta: { name: 'treino-review' }, rules: { 'fetch-through-request-json': fetchThroughRequestJson, 'no-undefined-in-to-match-object': noUndefinedInToMatchObject } }
+const lazyUseState = {
+  meta: { type: 'problem', docs: { description: 'useState(new X()) builds X on every render and throws it away; pass () => new X().' } },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const { callee } = node
+        const name = callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' && !callee.computed ? callee.property.name : null
+        if (name === 'useState' && node.arguments[0]?.type === 'NewExpression')
+          context.report({ node: node.arguments[0], message: '`useState(new X())` constructs X on every render and discards it after the first. Pass an initializer: `useState(() => new X())`.' })
+      },
+    }
+  },
+}
+
+export default { meta: { name: 'treino-review' }, rules: { 'fetch-through-request-json': fetchThroughRequestJson, 'no-undefined-in-to-match-object': noUndefinedInToMatchObject, 'lazy-use-state': lazyUseState } }

@@ -18,7 +18,8 @@ A tap on an Exercise under `Feitos` opens the same sheet instead of making it cu
 Ticking an Exercise's last pending set shows the **end card** above the current Exercise while the Rest runs.
 It holds the finished Exercise's name with a check and `3 séries · como foi?`, a close button, and `RIR` and `Dor` as the sheet's rows of buttons (the same Exercise RIR and pain, so a value picked in the sheet shows there).
 `+ Nota` opens the sheet on its note and reads `Nota ✓` once the Exercise has one.
-The card never blocks: it goes away on its close button or at the next tick on another Exercise, nothing is stored for an unanswered one, and un-ticking then ticking the last set shows it again with the picked values.
+The card never blocks: it goes away on its close button, at the next tick on another Exercise, or for good once its Exercise has a pending set again (`Adicionar série` or an un-tick).
+Nothing is stored for an unanswered one, and only a tick that completes the Exercise brings it back, with the picked values.
 Finishing the session's last Exercise shows it too, with `Terminar treino` in the dock.
 The dock ticks the current set and moves the card on: to the same Exercise while it has a pending set, else to the first row of `A seguir`.
 A Cardio is a row too: as the current one it shows its minutes with `−` and `+` (5 min), and the dock says `Cardio feito`.

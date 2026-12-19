@@ -4,7 +4,7 @@ import type { ExerciseId } from '../domain/types.ts'
 import type { WorkoutSession } from '../domain/workouts.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import { describeSession } from '../modules/workout-session/sessionCard.ts'
-import { currentPick, currentRow, dockAction, endedExercise, pickAfterTick, pickOf, queueAround, startingPick } from '../modules/workout-session/sessionFocus.ts'
+import { currentPick, currentRow, dockAction, pickAfterTick, pickOf, queueAround, startingPick } from '../modules/workout-session/sessionFocus.ts'
 import type { FocusPick } from '../modules/workout-session/sessionFocus.ts'
 import { restoredPick, rememberPick } from './focusPick.ts'
 import { ExerciseEndCard } from './ExerciseEndCard.tsx'
@@ -16,6 +16,7 @@ import { FocusQueue } from './FocusQueue.tsx'
 import { confirmRemoval, removeSessionQuestion } from './removals.ts'
 import { SessionDock } from './SessionDock.tsx'
 import { SessionPicker } from './WorkoutSessionCard.tsx'
+import { useEndedExercise } from './useEndedExercise.ts'
 import { useSettings } from './settingsContext.ts'
 import { useRestView } from './useRestClock.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
@@ -57,12 +58,7 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
     if (document.activeElement !== null && document.activeElement !== document.body) return
     document.querySelector<HTMLElement>(`button[data-exercise-id="${CSS.escape(exerciseId)}"]`)?.focus()
   }, [sheetFor])
-  const [seen, setSeen] = useState({ session, rows })
-  const [ended, setEnded] = useState<ExerciseId | null>(null)
-  if (seen.session !== session) {
-    setSeen({ session, rows })
-    setEnded(endedExercise(seen.rows, rows, ended))
-  }
+  const { ended, close: closeEnded } = useEndedExercise(session, rows)
   const current = currentPick(rows, chosen)
   const row = currentRow(rows, current)
   const sheetRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === sheetFor)
@@ -132,7 +128,7 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
               setSheetOnNote(true)
               setSheetFor(endedRow.exercise.exerciseId)
             }}
-            onClose={() => setEnded(null)}
+            onClose={closeEnded}
           />
         )}
         {row?.kind === 'exercise' && <CurrentExercise key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} resting={resting} onOpenSheet={() => openSheet(row.exercise.exerciseId)} />}

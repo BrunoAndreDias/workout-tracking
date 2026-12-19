@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, longDate, openFresh, openPage, SHOTS } from './_driver.mjs'
+import { appUrl, assert, longDate, openFresh, openPage, SHOTS, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 
 async function waitForALaterRender(page) {
@@ -8,7 +8,7 @@ async function waitForALaterRender(page) {
 }
 
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: REAL_CLOCK })
 await page.addInitScript(() => {
   window.e2eFeedbackRead = new Promise((read) => {
     const appFetch = window.fetch

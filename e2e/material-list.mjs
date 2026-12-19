@@ -1,8 +1,8 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, blockStorage, EQUIPMENT_SCHEMA_VERSION, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readOnlyLine, readStored, reloadApp, seedStored, SHOTS, synced } from './_driver.mjs'
+import { appUrl, assert, blockStorage, EQUIPMENT_SCHEMA_VERSION, loadApp, noHorizontalScroll, openFresh, openPage, openWorkoutTab, readOnlyLine, readStored, reloadApp, seedStored, SHOTS, synced, REAL_CLOCK } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: REAL_CLOCK })
 await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
 await openFresh(page, URL + '#treino')
 await openWorkoutTab(page, 'Material')
@@ -68,7 +68,7 @@ assert(await locais.getByRole('textbox', { name: 'Lista de material para copiar'
 await page.screenshot({ path: `${SHOTS}/material-list-by-hand.png` })
 noErrors()
 
-const phone = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const phone = await openPage(browser, { mobile: true, expectErrors: [], today: REAL_CLOCK })
 await phone.page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
 await openFresh(phone.page, URL + '#treino')
 await openWorkoutTab(phone.page, 'Material')
@@ -91,7 +91,7 @@ for (const [label, stores] of [
   ['an active Local', seed([{ id: 'gym-casa', name: 'Casa', has: ['barbell'] }], 'gym-casa')],
   ['no Local', seed([], null)],
 ]) {
-  const readOnly = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+  const readOnly = await openPage(browser, { mobile: true, expectErrors: [], today: REAL_CLOCK })
   await seedStored(readOnly.page, URL, stores)
   await blockStorage(readOnly.page)
   await loadApp(readOnly.page, URL + '#treino')

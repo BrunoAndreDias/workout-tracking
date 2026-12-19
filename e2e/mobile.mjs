@@ -1,9 +1,9 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closePicker, createWorkoutPlan, noHorizontalScroll, openFinish, openFresh, openPage, openPicker, openSessionCard, openWorkoutTab, SHOTS, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePicker, createWorkoutPlan, noHorizontalScroll, openFinish, openFresh, openPage, openPicker, openSessionCard, openWorkoutTab, SHOTS, workoutDay, REAL_CLOCK, startDay } from './_driver.mjs'
 const URL = await appUrl()
 const W = 390
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: REAL_CLOCK })
 await page.route('**/api/feedback', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: { enabled: true } }) : route.abort()))
 await openFresh(page, URL + '#treino')
 const dialog = page.getByRole('dialog')
@@ -23,7 +23,7 @@ await fits('exercise picker')
 await closePicker(page)
 
 await openWorkoutTab(page, 'Registo')
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 await page.getByRole('button', { name: 'Mais', exact: true }).waitFor()
 await page.screenshot({ path: `${SHOTS}/mobile-390-session.png`, fullPage: true })
 await fits('session')

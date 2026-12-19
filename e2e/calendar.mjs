@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { addMonths, monthOf } from '../src/domain/calendar.ts'
 import { addDays, mondayOf } from '../src/domain/dates.ts'
-import { appUrl, FIXED_TODAY, assert, createWorkoutPlan, leaveFocus, longDate, noHorizontalScroll, openFresh, openHome, openPage, openWorkoutTab, rateSession, reloadApp, SHOTS } from './_driver.mjs'
+import { appUrl, FIXED_TODAY, assert, createWorkoutPlan, leaveFocus, longDate, noHorizontalScroll, openFresh, openHome, openPage, openWorkoutTab, rateSession, reloadApp, SHOTS, startDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY, expectErrors: [] })
@@ -25,7 +25,7 @@ await createWorkoutPlan(page, { name: 'Força', days: 3 })
 await openWorkoutTab(page, 'Registo')
 await stepper.getByRole('button', { name: 'Dia anterior' }).click()
 await stepper.getByRole('button', { name: 'Dia anterior' }).click()
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 const bench = page.getByRole('group', { name: 'Flat Barbell Bench Press' })
 await bench.getByLabel('Repetições da série 1').fill('8')
 await page.getByRole('button', { name: 'Série 1 feita', exact: true }).click()

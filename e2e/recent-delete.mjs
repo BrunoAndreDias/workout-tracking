@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, longDate, openHome, openFresh, openPage, openWorkoutTab, readStored } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, longDate, openHome, openFresh, openPage, openWorkoutTab, readStored, startDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: false, expectErrors: [] })
@@ -11,7 +11,7 @@ await createWorkoutPlan(page, { name: 'Força', days: 3 })
 await openWorkoutTab(page, 'Registo')
 await page.getByRole('button', { name: 'Dia anterior' }).click()
 await page.locator('.date-stepper h2', { hasText: longDate.format(fromIsoDate(addDays(FIXED_TODAY, -1))) }).waitFor()
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 await page.getByRole('button', { name: 'Dia seguinte' }).click()
 assert(await page.getByRole('region', { name: 'Como está o corpo?' }).count() === 0, 'Registo on today shows no Como está o corpo? card')
 await openHome(page)

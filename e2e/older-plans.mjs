@@ -1,9 +1,9 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, closePlanned, exactly, loadApp, mondayWeeksAgo, openPage, openPlanned, openWorkoutTab, planTabs, readServerStore, readStored, seedRefused, seedStored, STORED_RULES, synced, workoutDay, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION } from './_driver.mjs'
+import { appUrl, assert, closePlanned, exactly, loadApp, mondayWeeksAgo, openPage, openPlanned, openWorkoutTab, planTabs, readServerStore, readStored, seedRefused, seedStored, STORED_RULES, synced, workoutDay, EXERCISES_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION, WORKOUT_SESSIONS_SCHEMA_VERSION, FIXED_TODAY } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page: fresh, noErrors: freshNoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const { page: fresh, noErrors: freshNoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: FIXED_TODAY })
 const V4_PLANS = 4
 const v4Plans = {
   version: V4_PLANS,
@@ -31,7 +31,7 @@ await dropped.waitFor()
 assert((await dropped.count()) === 1, 'a session from a dropped plan reads Dia de treino eliminado')
 
 await fresh.close()
-const { page: v7Page, noErrors: v7NoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const { page: v7Page, noErrors: v7NoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: FIXED_TODAY })
 const V7_PLANS = 7
 const v7Row = { exerciseId: 'x1', role: 'main', sets: 3, reps: { min: 6, max: 8 } }
 const v7Block = (id, name, light) => ({ id, name, weeks: light ? 1 : 8, light, days: [1, 2, 3].map((n) => ({ id: `${id}-d${n}`, name: ['Upper', 'Lower', 'Full body'][n - 1], exercises: n === 1 ? [v7Row] : [] })), runs: [{ exerciseId: 'x1', weeks: null, since: '2026-10-05' }] })
@@ -50,7 +50,7 @@ const v7Aside = await v7Page.evaluate((prefix) => Object.keys(localStorage).filt
 assert(v7Aside.length === 1 && JSON.parse(v7Aside[0]).version === V7_PLANS && JSON.stringify(JSON.parse(v7Aside[0]).plans) === JSON.stringify(v7Plans.plans), `the version 7 text is kept aside under :migrated: (got ${JSON.stringify(v7Aside)})`)
 
 await v7Page.close()
-const { page: v8Page, noErrors: v8NoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const { page: v8Page, noErrors: v8NoErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: FIXED_TODAY })
 const V8_PLANS = 8
 const v8Ids = ['x1', 'x2', 'x3']
 const v8Names = ['Leg Curls', 'Leg Extensions', 'Agachamento']

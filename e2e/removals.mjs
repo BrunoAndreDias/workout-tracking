@@ -1,8 +1,8 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, closePlanned, confirmNext, createWorkoutPlan, mondayWeeksAgo, openFresh, openPage, openPlanned, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removeLastSet, removePlanned, removeSessionExercise, SHOTS, workoutDay } from './_driver.mjs'
+import { appUrl, assert, closePlanned, confirmNext, createWorkoutPlan, mondayWeeksAgo, openFresh, openPage, openPlanned, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removeLastSet, removePlanned, removeSessionExercise, SHOTS, workoutDay, FIXED_TODAY, startDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: FIXED_TODAY })
 await openFresh(page, URL + '#treino')
 
 const BENCH = 'Flat Barbell Bench Press'
@@ -33,7 +33,7 @@ await removePlanned(upper, 'Cable Crunches')
 assert(!(await names(upper)).includes('Cable Crunches'), 'a planned Exercise with no weeks done goes on one tap')
 
 await openWorkoutTab(page, 'Registo')
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 const session = page.getByRole('region', { name: 'Upper', exact: true })
 const lift = (name) => session.getByRole('group', { name, exact: true })
 await lift(BENCH).getByLabel(`Kg da série 1 de ${BENCH}`).fill('60')

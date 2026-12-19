@@ -1,9 +1,9 @@
 import { chromium } from 'playwright'
-import { addExercise, appUrl, exerciseNames, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openHome, openLift, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removePlanned, SHOTS, startDay, synced, todayIso, WORKOUT_PLANS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
+import { addExercise, appUrl, exerciseNames, assert, confirmNext, createWorkoutPlan, dayPicks, exactly, liftTarget, loadApp, mondayWeeksAgo, noHorizontalScroll, openFresh, openHome, openLift, openPage, openSessionCard, openWorkoutTab, putSessions, putStore, readStored, reloadApp, removePlanned, SHOTS, startDay, synced, todayIso, WORKOUT_PLANS_SCHEMA_VERSION, workoutDay, FIXED_TODAY } from './_driver.mjs'
 import { pressRir } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: false, expectErrors: [], today: FIXED_TODAY })
 await openFresh(page, URL + '#treino')
 
 const blocks = page.getByRole('region', { name: 'Blocos' })

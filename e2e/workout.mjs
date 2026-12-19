@@ -35,7 +35,7 @@ assert(page.url().endsWith(`#treino/${yesterday}`), 'the logged date is in the U
 await page.locator('.date-stepper h2', { hasText: longDate.format(dayBefore(1)) }).waitFor()
 const starts = () => page.locator('.day-start button').allTextContents()
 assert((await starts()).join('|') === 'Começar Upper' && (await dayPicks(page)).join('|') === 'Lower ainda não|Full body ainda não', `with no session yet, Registo offers the first day, the others under Outro dia (got ${(await starts()).join('|')} and ${(await dayPicks(page)).join('|')})`)
-await page.getByRole('button', { name: 'Começar Upper' }).click()
+await startDay(page, 'Upper')
 const session = region('Upper')
 const supino = session.getByRole('group', { name: 'Supino' })
 const ohp = session.getByRole('group', { name: OHP })

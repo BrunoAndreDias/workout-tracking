@@ -50,6 +50,10 @@ export const offersResetAll = (settings: Settings, sections: readonly SettingsSe
 
 const SETTINGS_VERSIONS = [1, 2, 3] as const
 
+const AUTOMATIC_REST_SINCE = 2
+
+export const PROGRESSION_SINCE = 3
+
 export const SETTINGS_SCHEMA_VERSION = latestVersion(SETTINGS_VERSIONS)
 
 const isRestLength = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v % REST_STEP === 0 && v >= REST_MIN && v <= REST_MAX
@@ -85,14 +89,15 @@ function parseProgression(raw: unknown): Progression | null {
 
 export function parseSettings(raw: unknown): StoredRead<Settings> {
   if (!isRecord(raw)) return refusedBy(STORED_RULES.notDocument)
-  if (acceptedVersion(raw, SETTINGS_VERSIONS) === undefined) return refusedBy(STORED_RULES.unknownVersion)
+  const version = acceptedVersion(raw, SETTINGS_VERSIONS)
+  if (version === undefined) return refusedBy(STORED_RULES.unknownVersion)
   const { rest, sound } = raw
   if (!isRecord(rest) || typeof sound !== 'boolean') return refusedBy(STORED_RULES.shape)
-  const automaticRest = raw.version === 1 ? true : raw.automaticRest
+  const automaticRest = version < AUTOMATIC_REST_SINCE ? true : raw.automaticRest
   if (typeof automaticRest !== 'boolean') return refusedBy(STORED_RULES.shape)
   const lengths = parseRest(rest)
   if (!lengths) return refusedBy(SETTINGS_RULES.restLength)
-  const progression = raw.version === 3 ? parseProgression(raw.progression) : DEFAULT_PROGRESSION
+  const progression = version >= PROGRESSION_SINCE ? parseProgression(raw.progression) : DEFAULT_PROGRESSION
   return progression ? readOf({ rest: lengths, sound, automaticRest, progression }) : refusedBy(SETTINGS_RULES.progression)
 }
 

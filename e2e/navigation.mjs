@@ -1,8 +1,8 @@
 import { chromium } from 'playwright'
-import { appUrl, assert, homeTitle, loadApp, longDate, openFresh, openPage, openWorkoutTab, todayIso } from './_driver.mjs'
+import { appUrl, assert, homeTitle, loadApp, longDate, openFresh, openPage, openWorkoutTab, todayIso, FIXED_TODAY } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: null })
+const { page, noErrors } = await openPage(browser, { mobile: true, expectErrors: [], today: FIXED_TODAY })
 await openFresh(page, URL)
 
 const sections = page.getByRole('navigation', { name: 'Secções' })
@@ -27,7 +27,7 @@ for (const hash of ['#inicio', '#relogio', `#relogio/${todayIso()}`, '#nada']) {
 await loadApp(page, `${URL}#treino`)
 await tabs.waitFor()
 assert(await current(section('Treino')) && await current(tabs.getByRole('button', { name: 'Registo' })), '#treino opens Treino on Registo')
-assert(await dateTitle() === longDate.format(new Date()), 'on today')
+assert(await dateTitle() === longDate.format(new Date(`${FIXED_TODAY}T12:00:00`)), 'on today')
 assert(await page.getByRole('heading', { name: 'Treino', level: 2, exact: true }).count() === 0 && await page.getByRole('heading', { name: 'Treino', level: 1, exact: true }).count() === 1, 'a phone shows no big Treino title, only the h1 for screen readers')
 assert(await page.locator('.section-tabs').getByRole('button', { name: 'Definições' }).count() === 1 && await page.getByRole('button', { name: 'Definições' }).count() === 1, 'and Definições sits at the right end of the tabs row, once')
 
@@ -60,7 +60,7 @@ await section('Início').click()
 await page.getByRole('button', { name: 'Treino livre' }).click()
 await page.getByRole('button', { name: 'Voltar', exact: true }).click()
 await tabs.waitFor()
-assert(await current(tabs.getByRole('button', { name: 'Registo' })) && await dateTitle() === longDate.format(new Date()), 'starting a session from Início opens its focus view, and Voltar lands on Registo on today')
+assert(await current(tabs.getByRole('button', { name: 'Registo' })) && await dateTitle() === longDate.format(new Date(`${FIXED_TODAY}T12:00:00`)), 'starting a session from Início opens its focus view, and Voltar lands on Registo on today')
 
 noErrors()
 await browser.close()

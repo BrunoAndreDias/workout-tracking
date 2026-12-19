@@ -31,14 +31,15 @@ interface Props {
   plans: readonly WorkoutPlan[]
   light: (exerciseId: ExerciseId) => boolean
   title: string
+  foldMemory: Map<WorkoutSessionId, CardFolds>
 }
 
-export function WorkoutSessionCard({ session, plans, light, title }: Props) {
+export function WorkoutSessionCard({ session, plans, light, title, foldMemory }: Props) {
   const { state: { exercises }, dispatch } = useWorkouts()
   const { state: { progression } } = useSettings()
   const [picking, setPicking] = useState(false)
   const { rows, tally, blocks } = describeSession(session, plans, light, progression.rir, knownNames(exercises))
-  const [folds, setFolds] = useState<CardFolds>(() => foldsAtStart(rows))
+  const [folds, setFolds] = useState<CardFolds>(() => foldMemory.get(session.id) ?? foldsAtStart(rows))
   const sessionId = session.id
   return (
     <section id={`session-${sessionId}`} className="card session" aria-label={title}>
@@ -47,7 +48,11 @@ export function WorkoutSessionCard({ session, plans, light, title }: Props) {
         <DeleteSessionButton sessionId={sessionId} title={title} />
       </header>
 
-      <SessionLifts sessionId={sessionId} rows={rows} blocks={blocks} folds={folds} onFold={(event) => setFolds((current) => foldsAfter(current, rows, event))} />
+      <SessionLifts sessionId={sessionId} rows={rows} blocks={blocks} folds={folds} onFold={(event) => {
+        const next = foldsAfter(folds, rows, event)
+        foldMemory.set(sessionId, next)
+        setFolds(next)
+      }} />
 
       <div className="session-foot">
         {(tally.total > 0 || tally.cardioMinutes > 0) && (

@@ -1,7 +1,6 @@
 import { chromium } from 'playwright'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, daysAgo, leaveFocus, loadApp, noHorizontalScroll, liftTarget, openFresh, openPage, openWorkoutTab, putSessions, readStored, SETTINGS_SCHEMA_VERSION, SHOTS, startDay, synced, toIsoDate } from './_driver.mjs'
-import { pressRir } from './_dial.mjs'
+import { appUrl, assert, closeSheet, confirmNext, createWorkoutPlan, daysAgo, leaveFocus, loadApp, noHorizontalScroll, liftTarget, openFresh, openPage, openSheet, openWorkoutTab, putSessions, readStored, SETTINGS_SCHEMA_VERSION, SHOTS, startDay, synced, toIsoDate } from './_driver.mjs'
 import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -98,9 +97,10 @@ await startDay(page, 'Lower')
 const lowerCard = page.getByRole('region', { name: 'Lower', exact: true })
 const aim = (await liftTarget(lowerCard, SQUAT)).aim
 assert(aim.endsWith('RIR 1–2'), `with Avançado the new session’s Principal aims at RIR 1–2 (got ${aim})`)
-let green = []
-await pressRir(page, lowerCard.getByRole('button', { name: `RIR de ${SQUAT}` }), async () => { green = await page.locator('.dial .dial-target').allTextContents() })
-assert(green.join(' ') === '1 2', `and dial cells 1 and 2 are green (got ${green.join(' ')})`)
+const sheet = await openSheet(lowerCard, SQUAT)
+const green = await sheet.getByRole('group', { name: 'RIR', exact: true }).locator('.score-target').allTextContents()
+assert(green.join(' ') === '1 2', `and RIR buttons 1 and 2 are green in its sheet (got ${green.join(' ')})`)
+await closeSheet(lowerCard, SQUAT)
 
 panel = await openSettings(page)
 await nivel('Intermédio').check()

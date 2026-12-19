@@ -126,7 +126,7 @@ _Avoid_: Workout (as a type name), training log
 **Logged Set**:
 One set of a Workout Session: the load in kg, to two decimals at most (typing more rounds them, [ADR-0007](docs/adr/0007-kg-to-two-decimals.md)), or no load for a bodyweight set, the reps, a RIR of its own only from an older session, and whether it is done.
 Only a done set counts, everywhere: in the session's counts, the training weeks, the muscle groups trained and the next Suggested Target.
-A set becomes done only by the user's tap, and only with reps; typing kg or reps never marks it. In the focus view the tap is the dock's "Série <n> feita" on the first pending set of the current Exercise, and a done set is un-ticked with `Desfazer série <n>` under the three dots of the current Exercise, or from its rows once every set of it is done (from `Feitos`).
+A set becomes done only by the user's tap, and only with reps; typing kg or reps never marks it. In the focus view the tap is the dock's "Série <n> feita" on the first pending set of the current Exercise, and a done set is un-ticked in the Exercise sheet that the three dots of the current Exercise, or a tap under `Feitos`, open.
 Typed kg or reps carry on to later pending sets still holding the old value.
 A set stays pending until then, kept with what was suggested or typed, and clearing a done set's reps makes it pending again.
 Its RIR, reps in reserve, is the set's own when it has one, else its Exercise's: that resolved RIR is what the card, the Suggested Target and the charts read ([ADR-0061](docs/adr/0061-rir-is-held-per-exercise.md)).
@@ -135,11 +135,12 @@ _Avoid_: Rep set, entry; "filled" for done; superset (not a stored concept: Exer
 
 **Exercise RIR** (RIR do exercício):
 The only RIR the user can set: one optional RIR, 0 to 5+, that a session Exercise holds for every set of it with none of its own, done sets included, and that counts as logged for the Suggested Target ([ADR-0062](docs/adr/0062-an-exercise-rir-counts-as-logged.md)).
-Every open Exercise shows it on a pill at its foot, `RIR` or `RIR 2`.
+From 900 px every open Exercise shows it on a pill at its foot, `RIR` or `RIR 2`; below 900 px it is a row of buttons in the Exercise's sheet ([docs/glossary-focus.md](docs/glossary-focus.md)).
 A session shows its first Exercise with a pending set open, and the rest folded.
 Ticking an Exercise's last set keeps it open and opens the next with a pending set; a tick on another Exercise folds every finished one.
 A tap opens a folded Exercise and a tap on its name folds it; one opened with sets pending stays open until then, and an added one opens.
-Pressing the button grows it into a dial: 0 to 5+ clockwise from bottom-left to bottom-right, with "— nenhum" at the bottom centre, which clears it; the direction of the drag picks, letting go saves, and a press with no movement or a quick flick, as when scrolling past it, changes nothing. Held still, it shows the current value, or none picked when there is none.
+From 900 px, pressing the button grows it into a dial: 0 to 5+ clockwise from bottom-left to bottom-right, with "— nenhum" at the bottom centre, which clears it; the direction of the drag picks, letting go saves, and a press with no movement or a quick flick, as when scrolling past it, changes nothing. Held still, it shows the current value, or none picked when there is none.
+In the sheet below 900 px the values 0 to 5+ are one row of buttons: a tap picks one and a tap on the picked one clears it.
 Values inside the RIR Target are green.
 Clearing it leaves every set's own RIR in place.
 _Avoid_: Session RIR (there is none)

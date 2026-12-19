@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, reloadApp, removeLastSet, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
+import { appUrl, assert, closeSheet, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, reloadApp, removeLastSet, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
 import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -65,6 +65,7 @@ const toggle = async (name) => {
   const row = lift.getByRole('button', { name: `Série 1 de ${name} feita` })
   if ((await row.count()) > 0) await row.click()
   else await page.getByRole('button', { name: 'Série 1 feita', exact: true }).click()
+  await closeSheet(session, name)
 }
 const tick = (n) => toggle(n === 1 ? BENCH : ROWS)
 await startUpper()

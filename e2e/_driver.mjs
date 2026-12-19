@@ -147,7 +147,7 @@ const refusalOf = (name, doc) => {
 
 export function checkSeeded(name, doc) {
   const rule = refusalOf(name, doc)
-  if (rule !== null) throw new FlowError(`the app refuses the seeded ${name}: ${rule}`, `build the document in the shape its reader accepts at the current version, or plant it on purpose with seedRefused(page, url, '${name}', doc, rule)`)
+  if (rule !== null) throw new FlowError(`the app refuses the seeded ${name}: ${rule}`, `build the document in the shape its reader accepts at the current version, or plant it on purpose with seedRefused(url, '${name}', doc, rule)`)
 }
 
 export async function putStore(page, url, name, doc) {

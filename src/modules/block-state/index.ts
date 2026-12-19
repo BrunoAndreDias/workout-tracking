@@ -1,6 +1,6 @@
 import type { LoadBand } from '../../domain/progression.ts'
 import type { ExerciseId, IsoDate } from '../../domain/types.ts'
-import type { WorkoutPlan, WorkoutSession } from '../../domain/workouts.ts'
+import type { WorkoutBlock, WorkoutPlan, WorkoutSession } from '../../domain/workouts.ts'
 import type { PainState } from './lib/pain.ts'
 import { painsIn } from './lib/pain.ts'
 import { lastWeekOf } from './lib/lastWeek.ts'
@@ -75,12 +75,10 @@ export function earlyLightOffer(plan: WorkoutPlan, sessions: readonly WorkoutSes
   return { from, lands, cancel, available: cancel === null && !taken }
 }
 
-export function lastWeek(plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek {
-  const block = plannedBlock(plan, blockPosition(plan, trainingWeeks(sessions, today), today))
-  return lastWeekOf(block, sessions, today)
-}
+export const currentBlock = (plan: WorkoutPlan, sessions: readonly WorkoutSession[], date: IsoDate): WorkoutBlock => plannedBlock(plan, blockPosition(plan, trainingWeeks(sessions, date), date))
+
+export const lastWeek = (plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek => lastWeekOf(currentBlock(plan, sessions, today), sessions, today)
 
 export function painStates(plan: WorkoutPlan, sessions: readonly WorkoutSession[], today: IsoDate, bands: readonly LoadBand[]): PainState[] {
-  const block = plannedBlock(plan, blockPosition(plan, trainingWeeks(sessions, today), today))
-  return painsIn(block, sessions, today, bands)
+  return painsIn(currentBlock(plan, sessions, today), sessions, today, bands)
 }

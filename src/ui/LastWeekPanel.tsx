@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { mondayOf } from '../domain/dates.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { decimalText } from '../domain/numbers.ts'
@@ -7,7 +7,7 @@ import { daysOf } from '../domain/splits.ts'
 import type { ExerciseId, IsoDate } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan } from '../domain/workouts.ts'
-import { blockState, earlyLightOffer, lastWeek } from '../modules/block-state/index.ts'
+import { currentBlock, earlyLightOffer, lastWeek } from '../modules/block-state/index.ts'
 import type { EarlyLightOffer, LastWeekMove } from '../modules/block-state/index.ts'
 import { ExercisePicker } from './ExercisePicker.tsx'
 import { Panel } from './Panel.tsx'
@@ -92,12 +92,9 @@ export function LastWeekPanel({ plan, today }: Props) {
   const readOnly = useReadOnly()
   const [swapping, setSwapping] = useState<ExerciseId | null>(null)
   const [lightening, setLightening] = useState(false)
-  const week = lastWeek(plan, sessions, today)
-  const now = blockState(plan, sessions, today)
-  const offer = earlyLightOffer(plan, sessions, today)
+  const { week, block, offer } = useMemo(() => ({ week: lastWeek(plan, sessions, today), block: currentBlock(plan, sessions, today), offer: earlyLightOffer(plan, sessions, today) }), [plan, sessions, today])
   if (week.kind === 'none') return null
   const nameOf = knownNames(exercises)
-  const block = now.block
   const planned = blockExercises(block)
   const fallen = week.kind === 'compared' ? week.moves.filter((m) => m.kind === 'fall').map((m) => m.exerciseId) : []
   const swap = (exerciseId: ExerciseId, name: string) => dispatch({ type: 'swapExerciseRun', planId: plan.id, blockId: block.id, exerciseId, name, newExerciseId: newId(isExerciseId), today })

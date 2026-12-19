@@ -64,6 +64,11 @@ describe('the Semana passada numbers', () => {
     expect(result.moves).toMatchObject([{ exerciseId: SUPINO, kind: 'fall', change: { by: 10 } }])
   })
 
+  it('compares with a Scored Week far back when the Exercise skipped the weeks between', () => {
+    const result = compared(lastWeek(PLAN, [week(2, { id: SUPINO, sets: at(100) }), week(25, { id: SUPINO, sets: at(90) })], monday(26)))
+    expect(result.moves).toMatchObject([{ exerciseId: SUPINO, kind: 'fall', change: { by: 10 } }])
+  })
+
   it('leaves out an Exercise with no previous Scored Week', () => {
     expect(compared(read(week(3, { id: SUPINO, sets: at(100) })))).toMatchObject({ fell: 0, rose: 0, same: 0, moves: [] })
   })

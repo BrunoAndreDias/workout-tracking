@@ -1,4 +1,4 @@
-import { mondayOf } from '../../../domain/dates.ts'
+import { addDays, daysBetween, mondayOf } from '../../../domain/dates.ts'
 import { blockExercises } from '../../../domain/exerciseRuns.ts'
 import type { ExerciseId, IsoDate } from '../../../domain/types.ts'
 import { aimedAt, isDone } from '../../../domain/workouts.ts'
@@ -74,46 +74,68 @@ function loweredByPlan(sessions: readonly WorkoutSession[], exerciseId: Exercise
   return lowerKg || aim.min !== before.min || aim.max !== before.max
 }
 
+interface Counted {
+  fell: number
+  rose: number
+  same: number
+  lowered: number
+  ranLight: number
+  ranNormal: number
+  unmatched: boolean
+  moves: LastWeekMove[]
+}
+
+type WeeksOf = ReturnType<typeof exerciseWeeks>
+
+function compareWeek(block: WorkoutBlock, sessions: readonly WorkoutSession[], week: IsoDate, weeksOf: WeeksOf): Counted {
+  const counted: Counted = { fell: 0, rose: 0, same: 0, lowered: 0, ranLight: 0, ranNormal: 0, unmatched: false, moves: [] }
+  for (const exerciseId of blockExercises(block)) {
+    const weeks = weeksOf(exerciseId)
+    const now = weeks.get(week)
+    if (!now?.done) continue
+    if (now.light) {
+      counted.ranLight++
+      continue
+    }
+    counted.ranNormal++
+    const before = [...weeks].filter(([w, best]) => w < week && best.done && !best.light).sort(([a], [b]) => b.localeCompare(a))[0]
+    if (!before) {
+      counted.unmatched = true
+      continue
+    }
+    const verdict = verdictOf(now, before[1])
+    if (verdict.kind === 'same') counted.same++
+    else if (verdict.kind === 'rise') {
+      counted.rose++
+      counted.moves.push({ exerciseId, kind: 'rise', change: verdict.change })
+    } else if (loweredByPlan(sessions, exerciseId, week, before[0])) {
+      counted.lowered++
+      counted.moves.push({ exerciseId, kind: 'lowered', change: verdict.change })
+    } else {
+      counted.fell++
+      counted.moves.push({ exerciseId, kind: 'fall', change: verdict.change })
+    }
+  }
+  return counted
+}
+
+const FIRST_LOOKBACK_WEEKS = 4
+
 export function lastWeekOf(block: WorkoutBlock, sessions: readonly WorkoutSession[], today: IsoDate): LastWeek {
   const current = mondayOf(today)
   const trained = sessions.filter((s) => mondayOf(s.date) < current && s.exercises.some((e) => e.sets.some(isDone))).map((s) => mondayOf(s.date))
   const week = trained.reduce<IsoDate | null>((latest, w) => (latest === null || w > latest ? w : latest), null)
   if (week === null) return { kind: 'none' }
   const earliest = trained.reduce((least, w) => (w < least ? w : least), week)
-  const weeksOf = exerciseWeeks(sessions, earliest, current, blockRoles(block))
-  let fell = 0
-  let rose = 0
-  let same = 0
-  let lowered = 0
-  let ranLight = 0
-  let ranNormal = 0
-  const moves: LastWeekMove[] = []
-  for (const exerciseId of blockExercises(block)) {
-    const weeks = weeksOf(exerciseId)
-    const now = weeks.get(week)
-    if (!now?.done) continue
-    if (now.light) {
-      ranLight++
-      continue
-    }
-    ranNormal++
-    const scored = [...weeks].filter(([w, best]) => w < week && best.done && !best.light).sort(([a], [b]) => b.localeCompare(a))
-    const before = scored[0]
-    if (!before) continue
-    const verdict = verdictOf(now, before[1])
-    if (verdict.kind === 'same') same++
-    else if (verdict.kind === 'rise') {
-      rose++
-      moves.push({ exerciseId, kind: 'rise', change: verdict.change })
-    } else if (loweredByPlan(sessions, exerciseId, week, before[0])) {
-      lowered++
-      moves.push({ exerciseId, kind: 'lowered', change: verdict.change })
-    } else {
-      fell++
-      moves.push({ exerciseId, kind: 'fall', change: verdict.change })
-    }
+  const roleOf = blockRoles(block)
+  let from = addDays(week, -7 * FIRST_LOOKBACK_WEEKS)
+  let counted = compareWeek(block, sessions, week, exerciseWeeks(sessions, from, current, roleOf))
+  while (counted.unmatched && from > earliest) {
+    from = addDays(week, -2 * daysBetween(from, week))
+    counted = compareWeek(block, sessions, week, exerciseWeeks(sessions, from, current, roleOf))
   }
-  if (ranLight > 0 && ranNormal === 0) return { kind: 'light', week }
+  if (counted.ranLight > 0 && counted.ranNormal === 0) return { kind: 'light', week }
   const order = { fall: 0, lowered: 1, rise: 2 } as const
+  const { fell, rose, same, lowered, moves } = counted
   return { kind: 'compared', week, fell, rose, same, lowered, moves: moves.sort((a, b) => order[a.kind] - order[b.kind]) }
 }

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { addExercise, addSessionCardio, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, SHOTS, skipRest } from './_driver.mjs'
+import { addExercise, closeSheet, addSessionCardio, appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, loadApp, longDate, noHorizontalScroll, openFresh, openLift, openPage, openSessionCard, openSheet, openWorkoutTab, readStored, reloadApp, SHOTS, skipRest } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: true, expectErrors: [] })
@@ -62,17 +62,21 @@ assert(await page.getByRole('menuitem').count() === 0, 'the menu is closed')
 await more.click()
 assert((await page.getByRole('menuitem').allTextContents()).join('|') === 'Adicionar exercício|Adicionar cardio|Terminar treino|Eliminar treino', 'Mais holds Adicionar exercício and Adicionar cardio, next to Terminar treino and Eliminar treino')
 await page.keyboard.press('Escape')
+const addSet = async (name) => {
+  await (await openSheet(today, name)).getByRole('button', { name: 'Adicionar série', exact: true }).click()
+  await closeSheet(today, name)
+}
 await addExercise(today, LIFT)
 await addExercise(today, HAMMER)
 await addExercise(today, CURLS)
 await fill(LIFT, 1, 52.5, 8)
-await page.getByRole('button', { name: `Adicionar série a ${LIFT}` }).click()
+await addSet(LIFT)
 await openLift(today, HAMMER)
 await fill(HAMMER, 1, 12, 11)
-await page.getByRole('button', { name: `Adicionar série a ${HAMMER}` }).click()
+await addSet(HAMMER)
 await openLift(today, CURLS)
 await fill(CURLS, 1, 20, 10)
-await page.getByRole('button', { name: `Adicionar série a ${CURLS}` }).click()
+await addSet(CURLS)
 assert(await count() === '0/6' && await page.locator('.focus-progress').getAttribute('value') === '0', 'the top bar counts 0/6, with its progress line empty')
 await queueRow(LIFT).click()
 await page.screenshot({ path: `${SHOTS}/focus-view-lifting.png` })

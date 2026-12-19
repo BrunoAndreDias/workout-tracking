@@ -37,7 +37,7 @@ Preconditions:
 - **Next Rest.** Tick a Flat Barbell Bench Press set: the bar reads `3:15`.
 - **Descanso automático.** `panel.getByRole('switch', { name: 'Descanso automático' })` is checked. Click it: `.settings-rest` and the `Som` switch are gone, and the hint reads `Desligado: nenhuma barra de descanso`. Click again: the lengths are back.
 - **Section Repor.** After a length or Som change, `Repor o descanso entre séries` appears. Use `confirmNext(page, /Repor "Descanso entre séries"/, { accept })` before the click: cancel changes nothing, accept restores the defaults and hides the button.
-- **Progressão.** `panel.getByRole('region', { name: 'Progressão' })`. `Adicionar faixa`, then fill `Início da faixa 3 em kg` with `100` and `Passo da faixa 3 em kg` with `5`: the examples follow. `Avançado`, then close the panel and start a day with a Principal: the card's aim reads `RIR 1–2`, and holding the RIR button shows dial cells 1 and 2 green (`.dial .dial-target`).
+- **Progressão.** `panel.getByRole('region', { name: 'Progressão' })`. `Adicionar faixa`, then fill `Início da faixa 3 em kg` with `100` and `Passo da faixa 3 em kg` with `5`: the examples follow. `Avançado`, then close the panel and start a day with a Principal: the card's aim reads `RIR 1–2`, and holding the RIR button shows dial cells 1 and 2 green (`.dial .dial-target`), and below 900 px the RIR row of the Exercise sheet shows buttons 1 and 2 green (`.score-target`).
 - **Proof.** `app.shot('settings')`. `e2e/rest-timer.mjs`, `e2e/automatic-rest.mjs` and `e2e/progression.mjs` drive all of the above.
 
 ## Gotchas

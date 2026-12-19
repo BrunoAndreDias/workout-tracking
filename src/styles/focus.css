@@ -108,3 +108,31 @@
 
 .session-summary { padding: 16px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .session-summary .primary, .session-summary .secondary { margin-top: 4px; }
+
+/* The Exercise sheet: a sheet from the bottom, opened by the three dots beside the current Exercise's name. */
+.panel-layer:has(> .panel > .exercise-sheet) { align-items: flex-end; }
+.panel:has(> .exercise-sheet) { width: 100%; height: auto; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); border-radius: var(--radius-xl) var(--radius-xl) 0 0; overflow: hidden; }
+.panel:has(> .exercise-sheet) > .panel-top::before { content: ''; align-self: center; width: 40px; height: 4px; margin-bottom: -4px; border-radius: 2px; background: var(--input-border); }
+.sheet-target { display: flex; flex-direction: column; gap: 2px; }
+.sheet-aim, .sheet-last { margin: 0; font-size: 14px; color: var(--ink-2); }
+.panel-body.exercise-sheet { display: flex; flex-direction: column; gap: 16px; padding: 12px 16px 16px; overflow-x: hidden; }
+.sheet-section { display: flex; flex-direction: column; gap: 8px; }
+.sheet-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sheet-title { margin: 0; font-size: 16px; font-weight: 700; }
+.sheet-hint { font-size: 13px; color: var(--ink-2); }
+.score-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.score-btn { min-width: 44px; min-height: 48px; padding: 0; border: 1px solid var(--input-border); border-radius: var(--radius-lg); background: var(--surface); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.score-btn:disabled { opacity: 0.5; }
+.score-btn.score-target { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+.score-btn.score-alarm { border-color: var(--danger); color: var(--danger); }
+.score-btn[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.score-btn.score-target[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.score-btn.score-alarm[aria-pressed='true'] { border-color: var(--danger); background: var(--danger); color: var(--surface); }
+.sheet-actions { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.sheet-action { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 4px; border: 0; background: transparent; font-size: 16px; font-weight: 500; text-align: left; color: var(--ink); }
+.sheet-action.sheet-remove { color: var(--danger); }
+.sheet-action:disabled { opacity: 0.5; }
+.exercise-sheet .lift-stop { margin: -8px 0 0; }
+.exercise-sheet .sets { max-width: none; }
+.exercise-sheet .dictate-btn { top: 0; right: 0; width: 44px; height: 44px; }
+.exercise-sheet .note-field .notes-input { padding-right: 52px; }

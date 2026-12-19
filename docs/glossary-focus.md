@@ -9,8 +9,12 @@ Below 900 px a Workout Session opens in the focus view: a slim top bar (Voltar, 
 The view shows one set at a time.
 The **Current Exercise** is in a card with its name, its target lines (`Última vez …`, the difference badge, the reason) and the kg and reps of its first pending set in large figures, with `−` and `+` under each: kg moves by the Passo de carga of the Faixa the load is in, reps by 1, and typing a figure works as before.
 The Exercises with a pending set follow under `A seguir`, in session order, each with its Role and its sets (`3 séries`, or `1/3 · a meio`), and the Exercises with none under `Feitos`, each with its sets.
-A tap on a row makes that Exercise current, and the one left keeps its done sets and goes back to the list.
-A done set of the current Exercise is corrected with `Desfazer série <n>` under its three dots: it un-ticks the last done set and makes it the current set again.
+A tap on a row of `A seguir` makes that Exercise current, and the one left keeps its done sets and goes back to the list.
+One `⋯` beside the current Exercise's name opens its **Exercise sheet**, a bottom sheet.
+It holds the Exercise's Role and target line, `RIR` and `Dor` as rows of buttons (a tap picks, a tap on the picked one clears), its `Nota` with the mic, and its sets with kg, reps and done.
+A done set can be un-ticked there: it is then pending and offered again.
+`Adicionar série`, `Remover última série` and `Remover <Exercise>` ask first where they ask today.
+A tap on an Exercise under `Feitos` opens the same sheet instead of making it current.
 The dock ticks the current set and moves the card on: to the same Exercise while it has a pending set, else to the first row of `A seguir`.
 A Cardio is a row too: as the current one it shows its minutes with `−` and `+` (5 min), and the dock says `Cardio feito`.
 Which Exercise is current is kept in the page, not stored: a reload in the same tab keeps it, and a new tab starts at the first Exercise with a pending set.

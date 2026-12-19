@@ -146,4 +146,4 @@
 .end-card-sub { margin: 0; font-size: 14px; color: var(--ink-2); }
 .end-card-close { flex: none; width: 44px; height: 44px; color: var(--ink-2); }
 .end-card .sheet-title { font-size: 14px; color: var(--ink-2); }
-.end-card-note { align-self: flex-start; min-width: 44px; min-height: 44px; padding: 0 12px 0 0; border: 0; background: transparent; font-size: 16px; font-weight: 600; color: var(--accent); }
+.end-card-note { align-self: flex-start; min-width: 44px; min-height: 44px; margin-left: -12px; padding: 0 12px; border: 0; background: transparent; font-size: 16px; font-weight: 600; color: var(--accent); }

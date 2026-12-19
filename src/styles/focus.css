@@ -20,15 +20,58 @@
 .focus-progress::-webkit-progress-bar { border-radius: 2px; background: var(--track); }
 .focus-progress::-webkit-progress-value { border-radius: 2px; background: var(--accent); }
 .focus-progress::-moz-progress-bar { border-radius: 2px; background: var(--accent); }
-.focus-list { display: flex; flex-direction: column; gap: 12px; }
+.focus-list { display: flex; flex-direction: column; gap: 20px; }
+.focus-current { display: flex; flex-direction: column; gap: 10px; }
+.focus-set-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; }
+.focus-set-label { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.focus-segs { display: inline-flex; flex: none; gap: 6px; }
+.seg { display: block; width: 24px; height: 4px; border-radius: 2px; background: var(--track); }
+.seg-done { background: var(--accent); }
+.seg-current { background: var(--ink); }
+.focus-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 6px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+.focus-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.focus-card-head .icon-btn { width: 44px; height: 44px; color: var(--ink-2); }
+.focus-card-name { margin: 0; font: 500 26px/1.15 var(--font-serif); overflow-wrap: anywhere; }
+.focus-card .lift-target { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; padding: 0; }
+.focus-card .lift-target .lift-last { order: -1; font-size: 15px; }
+.focus-card .lift-today-line { gap: 0; }
+.focus-card .lift-reason { padding-bottom: 4px; }
+.focus-figures { display: flex; align-items: flex-start; justify-content: center; gap: 4px; padding: 6px 0 10px; }
+.focus-figure { container-type: inline-size; display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; gap: 6px; }
+.focus-figure .count-input { width: 100%; height: 76px; padding: 0; border-color: transparent; background: transparent; font-size: clamp(44px, 16vw, 64px); font-weight: 700; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.focus-figure[data-chars='4'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 35cqw); }
+.focus-figure[data-chars='5'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 28cqw); }
+.focus-figure[data-chars='6'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 23cqw); }
+.focus-figure[data-chars='7'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 20cqw); }
+.focus-figure[data-chars='8'] .count-input { font-size: min(clamp(44px, 16vw, 64px), 17.5cqw); }
+.focus-figure .count-input::placeholder { color: var(--ink-2); font-weight: 700; }
+.focus-figure .stepper { gap: 8px; }
+.focus-figure .stepper-btn { width: 48px; height: 48px; }
+.focus-unit { min-width: 30px; text-align: center; font-size: 16px; font-weight: 600; color: var(--ink-2); }
+.focus-times { flex: none; align-self: flex-start; padding-top: 24px; font-size: 28px; color: var(--ink-2); }
+.focus-card .lift-foot { margin: 0 -8px; padding-top: 4px; border-top: 1px dashed var(--border); }
+.focus-card .sets { max-width: none; }
+.focus-queue { display: flex; flex-direction: column; gap: 4px; }
+.focus-queue-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; }
+.focus-queue-title { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.focus-queue-hint { font-size: 14px; color: var(--ink-2); }
+.focus-queue-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.queue-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius-xl); background: transparent; text-align: left; color: var(--ink); }
+.queue-row-first { border-color: var(--border); background: var(--surface); box-shadow: var(--shadow-segment); }
+.queue-ring, .queue-tick { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; }
+.queue-ring { border: 1.5px solid var(--input-border); }
+.queue-tick { background: var(--accent-tint); color: var(--accent); }
+.queue-text { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; }
+.queue-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.queue-sub { font-size: 14px; color: var(--ink-2); }
+.queue-state { flex: none; font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+.queue-row-done .queue-name { font-weight: 500; color: var(--ink-2); }
 
 .focus-dock { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
 .dock-next, .dock-finish { width: 100%; max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-radius: var(--radius-xl); }
-.dock-next { min-height: 68px; padding: 10px 20px; text-align: left; }
+.dock-next { min-height: 64px; padding: 10px 20px; text-align: left; }
 .dock-next:disabled { opacity: 0.55; cursor: default; }
-.dock-next-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dock-next-title { font-size: 20px; font-weight: 700; }
-.dock-next-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
 .dock-next svg { flex: none; width: 28px; height: 28px; }
 .dock-finish { min-height: 56px; justify-content: center; font-size: 16px; }
 
@@ -42,8 +85,6 @@
 .rest-dock .rest-btn { min-width: 56px; height: 48px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface); font-size: 16px; color: var(--ink); }
 .rest-dock .rest-btn.rest-skip { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .dock-progress { height: 4px; overflow: hidden; border-radius: 2px; background: var(--track); }
-.rest-next { font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
-.rest-next strong { color: var(--ink); }
 
 .finish { display: flex; flex-direction: column; }
 .finish-body { display: flex; flex-direction: column; gap: 16px; }

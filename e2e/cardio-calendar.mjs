@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays } from '../src/domain/dates.ts'
-import { addPlannedCardio, appUrl, assert, createWorkoutPlan, FIXED_TODAY, leaveFocus, logCardio, longDate, openAddChoice, openFinish, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay } from './_driver.mjs'
+import { addPlannedCardio, addSessionCardio, appUrl, assert, createWorkoutPlan, FIXED_TODAY, leaveFocus, logCardio, longDate, openFinish, openFresh, openPage, openWorkoutTab, readStored, reloadApp, SHOTS, workoutDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, { mobile: true, today: FIXED_TODAY, expectErrors: [] })
@@ -20,8 +20,7 @@ const goBack = async (days) => {
 const blankWithCardio = async () => {
   await page.getByRole('button', { name: 'Treino livre', exact: true }).click()
   const livre = page.getByRole('region', { name: 'Treino livre', exact: true })
-  await openAddChoice(livre)
-  await livre.getByRole('button', { name: 'Cardio', exact: true }).click()
+  await addSessionCardio(livre)
   return livre
 }
 
@@ -34,7 +33,7 @@ await goBack(4)
 await page.getByRole('button', { name: 'Começar Upper' }).click()
 const upper = page.getByRole('region', { name: 'Upper', exact: true })
 await upper.getByRole('group', { name: 'Flat Barbell Bench Press' }).getByLabel('Repetições da série 1').fill('8')
-await upper.getByRole('button', { name: 'Série 1 de Flat Barbell Bench Press feita' }).click()
+await page.getByRole('button', { name: 'Série 1 feita', exact: true }).click()
 await logCardio(upper, 30)
 await openFinish(page)
 assert(await page.getByText('Cardio feito: 30 min').count() === 1, 'the mixed session logs its Cardio at the edited minutes on its finish screen')

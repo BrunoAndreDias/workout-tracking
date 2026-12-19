@@ -1,0 +1,101 @@
+import { ROLE_LABEL } from '../domain/splits.ts'
+import type { CardRow } from '../modules/workout-session/sessionCard.ts'
+import type { FocusPick, FocusQueue as Queue } from '../modules/workout-session/sessionFocus.ts'
+import { pickOf } from '../modules/workout-session/sessionFocus.ts'
+import { formatSetsRun } from './format.ts'
+import { CheckIcon } from './icons.tsx'
+import { CARDIO } from './texts.ts'
+
+interface Props {
+  queue: Queue
+  onPick: (pick: FocusPick) => void
+}
+
+export function FocusQueue({ queue, onPick }: Props) {
+  const { upNext, finished } = queue
+  return (
+    <>
+      {upNext.length > 0 && (
+        <section className="focus-queue" aria-labelledby="focus-up-next">
+          <div className="focus-queue-head">
+            <h3 id="focus-up-next" className="focus-queue-title">A seguir</h3>
+            <span className="focus-queue-hint">toca para fazer agora</span>
+          </div>
+          <ul className="focus-queue-list">
+            {upNext.map((row, index) => (
+              <li key={rowKey(row)}>
+                <button type="button" className={index === 0 ? 'queue-row queue-row-first' : 'queue-row'} onClick={() => onPick(pickOf(row))}>
+                  <span className="queue-ring" aria-hidden="true" />
+                  <UpNextRow row={row} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {finished.length > 0 && (
+        <section className="focus-queue" aria-labelledby="focus-finished">
+          <div className="focus-queue-head">
+            <h3 id="focus-finished" className="focus-queue-title">Feitos</h3>
+          </div>
+          <ul className="focus-queue-list">
+            {finished.map((row) => (
+              <li key={rowKey(row)}>
+                <button type="button" className="queue-row queue-row-done" onClick={() => onPick(pickOf(row))}>
+                  <span className="queue-tick" aria-hidden="true">
+                    <CheckIcon inline />
+                  </span>
+                  <FinishedRow row={row} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  )
+}
+
+const rowKey = (row: CardRow): string => (row.kind === 'cardio' ? 'cardio' : row.exercise.exerciseId)
+
+function UpNextRow({ row }: { row: CardRow }) {
+  if (row.kind === 'cardio') {
+    return (
+      <>
+        <span className="queue-text">
+          <span className="queue-name">{CARDIO}</span>
+        </span>
+        <span className="queue-state">{row.cardio.minutes === null ? 'sem minutos' : `${row.cardio.minutes} min`}</span>
+      </>
+    )
+  }
+  const { name, role, sets, done } = row.exercise
+  const started = done > 0
+  return (
+    <>
+      <span className="queue-text">
+        <span className="queue-name">{name}</span>
+        {role !== null && <span className="queue-sub">{ROLE_LABEL[role]}</span>}
+      </span>
+      <span className="queue-state">{started ? `${done}/${sets.length} · a meio` : `${sets.length} ${sets.length === 1 ? 'série' : 'séries'}`}</span>
+    </>
+  )
+}
+
+function FinishedRow({ row }: { row: CardRow }) {
+  if (row.kind === 'cardio') {
+    return (
+      <span className="queue-text">
+        <span className="queue-name">{CARDIO}</span>
+        <span className="queue-sub">{row.cardio.minutes ?? 0} min</span>
+      </span>
+    )
+  }
+  const { name, sets } = row.exercise
+  return (
+    <span className="queue-text">
+      <span className="queue-name">{name}</span>
+      <span className="queue-sub">{sets.length === 0 ? 'sem séries' : formatSetsRun(sets)}</span>
+    </span>
+  )
+}

@@ -1,33 +1,27 @@
-import { restView } from '../modules/rest-timer/restTimer.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import { REST_STEP } from '../modules/settings/settings.ts'
-import type { NextSet } from '../modules/workout-session/sessionFocus.ts'
-import { formatLoad } from './format.ts'
-import { CheckIcon } from './icons.tsx'
+import type { DockAction } from '../modules/workout-session/sessionFocus.ts'
+import { CheckIcon, ChevronIcon } from './icons.tsx'
 import { ProgressFill } from './RestBar.tsx'
-import { useRestClock } from './useRestClock.ts'
+import type { useRestView } from './useRestClock.ts'
 import { useReadOnly } from './readOnlyContext.ts'
 import { FINISH_WORKOUT } from './texts.ts'
 
 interface Props {
-  next: NextSet | null
+  action: DockAction
   rest: Rest | null
+  now: number
+  view: ReturnType<typeof useRestView>['view']
   onTick: () => void
+  onContinue: () => void
   onFinish: () => void
   onNudge: (seconds: number) => void
   onSkip: () => void
 }
 
-const NO_REPS = 'faltam as repetições'
-
-const loadOf = (next: NextSet): string => (next.reps === null ? NO_REPS : formatLoad(next.kg, next.reps))
-
-export function SessionDock({ next, rest, onTick, onFinish, onNudge, onSkip }: Props) {
+export function SessionDock({ action, rest, now, view, onTick, onContinue, onFinish, onNudge, onSkip }: Props) {
   const readOnly = useReadOnly()
-  const now = Math.max(useRestClock(rest), rest?.startedAt ?? 0)
-  const shown = rest && restView(rest, now)
-  const view = shown?.phase === 'gone' ? null : shown
-  if (rest && view && next) {
+  if (rest && view && action.kind !== 'finish') {
     const counting = view.phase === 'counting'
     return (
       <div className="focus-dock">
@@ -58,33 +52,37 @@ export function SessionDock({ next, rest, onTick, onFinish, onNudge, onSkip }: P
           <div className="dock-progress" aria-hidden="true">
             {counting ? <ProgressFill key={`${rest.endsAt}/${rest.total}`} fraction={view.fraction} msLeft={rest.endsAt - now} /> : <div className="rest-progress-fill rest-progress-empty" />}
           </div>
-          <p className="rest-next">
-            A seguir: <strong>{next.name}</strong> · série {next.setNumber} · {loadOf(next)}
-          </p>
         </section>
       </div>
     )
   }
-  if (next === null) {
-    return (
-      <div className="focus-dock">
-        <button type="button" className="primary dock-finish" onClick={onFinish}>
-          {FINISH_WORKOUT}
-        </button>
-      </div>
-    )
+  switch (action.kind) {
+    case 'finish':
+      return (
+        <div className="focus-dock">
+          <button type="button" className="primary dock-finish" onClick={onFinish}>
+            {FINISH_WORKOUT}
+          </button>
+        </div>
+      )
+    case 'continue':
+      return (
+        <div className="focus-dock">
+          <button type="button" className="primary dock-next" onClick={onContinue}>
+            <span className="dock-next-title">Continuar o treino</span>
+            <ChevronIcon left={false} />
+          </button>
+        </div>
+      )
+    case 'set':
+    case 'cardio':
+      return (
+        <div className="focus-dock">
+          <button type="button" className="primary dock-next" disabled={readOnly || !action.canTick} onClick={onTick}>
+            <span className="dock-next-title">{action.kind === 'set' ? `Série ${action.setNumber} feita` : 'Cardio feito'}</span>
+            <CheckIcon inline={false} />
+          </button>
+        </div>
+      )
   }
-  return (
-    <div className="focus-dock">
-      <button type="button" className="primary dock-next" disabled={readOnly || !next.canTick} onClick={onTick}>
-        <span className="dock-next-text">
-          <span className="dock-next-title">Série {next.setNumber} feita</span>
-          <span className="dock-next-line">
-            {next.name} · {loadOf(next)}
-          </span>
-        </span>
-        <CheckIcon inline={false} />
-      </button>
-    </div>
-  )
 }

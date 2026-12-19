@@ -59,7 +59,7 @@ APP_URL=$APP_URL RUN_DIR=$RUN_DIR node "$RUN_DIR/workouts.mjs"
 Handles. Use accessible names, not CSS position:
 
 - A Workout Day card or a session card: `page.getByRole('region', { name: 'Upper', exact: true })`.
-- An Exercise in a session: `getByRole('group', { name: '<exercise>' })`, its fields `Kg da série <n>` and `Repetições da série <n>`, and its tick `Série <n> de <exercise> feita`. Only one Exercise opens with the session: `openLift(session, '<exercise>')` from `e2e/_driver.mjs` opens a folded one, and `removeLastSet` and `removeSessionExercise` pick the removals in its ⋯ menu.
+- An Exercise in a session: `getByRole('group', { name: '<exercise>' })`, its fields `Kg da série <n>` and `Repetições da série <n>`, and its tick `Série <n> de <exercise> feita`. Only one Exercise opens with the session: `openLift(session, '<exercise>')` from `e2e/_driver.mjs` opens a folded one (below 900 px it makes the Exercise the current one, from `A seguir` or `Feitos`), and `removeLastSet` and `removeSessionExercise` pick the removals in its ⋯ menu. Below 900 px only the current Exercise has fields, for its first pending set, and no row tick: the set is ticked by the dock's `Série <n> feita` (`skipRest(page)` clears the Rest first).
 - Panels (exercise picker, backup import, `Definições`): `page.getByRole('dialog')`, or by name when two are open (the import panel nests in `Definições`). Close one with `Fechar` or Escape.
 - The exercise search box: `getByLabel('Pesquisar exercício')`. Result rows are `.result` buttons.
 

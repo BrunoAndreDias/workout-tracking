@@ -188,8 +188,7 @@ assert(await noHorizontalScroll(page, []), 'Treino Registo has no horizontal scr
 await openSessionCard(page, 'Upper')
 assert(await noHorizontalScroll(page, []), 'and neither has the session in the focus view')
 await openLift(session, 'Supino')
-const tick = await supino.getByRole('button', { name: 'Série 2 de Supino feita' }).boundingBox()
-assert(tick.width >= 44 && tick.height >= 44, 'the ✓ is thumb-sized')
+for (const name of ['Menos kg', 'Mais kg', 'Menos repetições', 'Mais repetições']) assert(await supino.getByRole('button', { name }).boundingBox().then((b) => b.width >= 44 && b.height >= 44), `${name} is 44 px`)
 await page.screenshot({ path: `${SHOTS}/workout-session-mobile.png`, fullPage: true })
 
 noErrors()

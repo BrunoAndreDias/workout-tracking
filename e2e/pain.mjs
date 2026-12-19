@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { addDays, fromIsoDate } from '../src/domain/dates.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, liftTarget, loadApp, longDate, noHorizontalScroll, openFresh, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, removeSessionExercise, SHOTS, startDay, WORKOUT_SESSIONS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, liftTarget, loadApp, longDate, noHorizontalScroll, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, removeSessionExercise, SHOTS, skipRest, startDay, WORKOUT_SESSIONS_SCHEMA_VERSION, workoutDay } from './_driver.mjs'
 import { pressRir, rollPain } from './_dial.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -13,7 +13,6 @@ const session = page.getByRole('region', { name: 'Upper', exact: true })
 const bench = session.getByRole('group', { name: BENCH })
 const painButton = bench.getByRole('button', { name: `Dor de ${BENCH}` })
 const notice = page.getByRole('region', { name: 'Exercícios a rever' })
-const kgs = () => bench.getByLabel(/^Kg da série/).evaluateAll((els) => els.map((e) => e.value))
 async function benchStored(date) {
   const stored = await readStored(page)
   const id = stored.exercises.exercises.find((e) => e.name === BENCH).id
@@ -27,13 +26,17 @@ async function goTo(daysBefore) {
   return date
 }
 
+const benchKgs = async (date) => (await benchStored(date)).sets.map((s) => s.kg)
+
 async function doBench(kg) {
-  const count = await bench.locator('.set-row').count()
+  await openLift(session, BENCH)
+  const count = await session.locator('.seg').count()
   for (let i = 1; i <= count; i++) {
     if (kg !== null) await bench.getByLabel(`Kg da série ${i} de ${BENCH}`).fill(kg)
     await bench.getByLabel(`Repetições da série ${i} de ${BENCH}`).fill('8')
+    await page.getByRole('button', { name: `Série ${i} feita`, exact: true }).click()
+    await skipRest(page)
   }
-  for (let i = 1; i <= count; i++) await bench.getByRole('button', { name: `Série ${i} de ${BENCH} feita` }).click()
 }
 
 await openWorkoutTab(page, 'Plano de treino')
@@ -43,11 +46,11 @@ await openWorkoutTab(page, 'Registo')
 const first = await goTo(3)
 await page.getByRole('button', { name: 'Começar Upper' }).click()
 assert(await painButton.textContent() === 'Dor' && await bench.getByText(STOP).count() === 0, 'an open Exercise shows an empty Dor button beside its RIR one')
-const name = await bench.locator('.lift-head .lift-name').boundingBox()
+const name = await bench.locator('.focus-card-name').boundingBox()
 const foot = await bench.locator('.lift-foot').boundingBox()
 const pain = await painButton.boundingBox()
 assert(name.height < 30 && pain.y > foot.y - 1 && pain.y + pain.height < foot.y + foot.height + 1, `at 390 px the long name keeps one line, and the Dor pill sits in the Exercise’s foot (name ${name.height} px tall)`)
-assert(await noHorizontalScroll(page, []), 'the session card has no horizontal scroll at 390 px')
+assert(await noHorizontalScroll(page, []), 'the focus view has no horizontal scroll at 390 px')
 
 let items = []
 let heldStill = null
@@ -75,16 +78,16 @@ assert(await painButton.textContent() === 'Dor 6' && await bench.getByText(STOP)
 await page.screenshot({ path: `${SHOTS}/pain-stop-mobile.png`, fullPage: true })
 await doBench('60')
 await reloadApp(page)
-assert((await bench.locator('.lift-summary .lift-pain-alarm').textContent()) === 'Dor 6', 'after a reload the finished Exercise is folded, its line naming Dor 6 in red')
-await bench.locator('.lift-summary').click()
+assert(await session.locator('.queue-row-done', { hasText: BENCH }).count() === 1, 'after a reload the finished Exercise is under Feitos')
+await openLift(session, BENCH)
 assert(await painButton.textContent() === 'Dor 6' && await bench.getByText(STOP).isVisible(), 'the score and the stop line stay after a reload')
 assert((await readStored(page)).workoutSessions.version === WORKOUT_SESSIONS_SCHEMA_VERSION && (await benchStored(first)).pain === 6, 'the score is stored as 6 on the Exercise, at the current version')
 
-await goTo(2)
+const second = await goTo(2)
 await startDay(page, 'Upper')
-assert((await kgs()).every((kg) => kg === '60'), `the next session holds 60 kg instead of 62,5 kg (got ${(await kgs()).join(', ')})`)
+assert((await benchKgs(second)).every((kg) => kg === 60), `the next session holds 60 kg instead of 62,5 kg (got ${(await benchKgs(second)).join(', ')})`)
 const held = await liftTarget(session, BENCH)
-assert(held.today === 'Hoje 60 kg × 8' && held.badge === 'Dor' && held.change === 'Dor 6 no último treino: mantém 60 kg × 8', `and its target line has the badge Dor, its reason naming the pain (got ${JSON.stringify(held)})`)
+assert(await bench.getByLabel(`Kg da série 1 de ${BENCH}`).inputValue() === '60' && await bench.getByLabel(`Repetições da série 1 de ${BENCH}`).inputValue() === '8' && held.badge === 'Dor' && held.change === 'Dor 6 no último treino: mantém 60 kg × 8', `and its figures read 60 kg × 8 with the badge Dor, its reason naming the pain (got ${JSON.stringify(held)})`)
 await rollPain(page, painButton, 7)
 await doBench(null)
 
@@ -94,7 +97,7 @@ const benchRow = upper.locator('.planned', { has: page.locator('.planned-name', 
 assert(await benchRow.locator('.pain-flag').textContent() === 'Dor', 'the plan row of the Exercise reads Dor')
 await openWorkoutTab(page, 'Registo')
 
-await goTo(0)
+const todayDate = await goTo(0)
 await notice.waitFor()
 assert(await notice.locator('.run-row > span:first-child').allTextContents().then((rows) => rows.join('|')) === `${BENCH} · Dor em 2 treinos seguidos`, 'two sessions in a row above 5 put the Principal on Exercícios a rever, mid-block')
 assert(await notice.getByRole('button', { name: `Trocar ${BENCH} pela dor` }).count() === 1 && await notice.getByRole('button', { name: /^Manter/ }).count() === 0, 'with Trocar, even for a Principal, and no Manter')
@@ -102,7 +105,7 @@ await page.screenshot({ path: `${SHOTS}/pain-review-mobile.png`, fullPage: true 
 await notice.getByRole('button', { name: `Baixar carga de ${BENCH}` }).click()
 assert(await notice.count() === 0, 'Baixar carga takes the row away')
 await startDay(page, 'Upper')
-assert((await kgs()).every((kg) => kg === '57,5'), `and the next session starts one step lower (got ${(await kgs()).join(', ')})`)
+assert((await benchKgs(todayDate)).every((kg) => kg === 57.5), `and the next session starts one step lower (got ${(await benchKgs(todayDate)).join(', ')})`)
 await rollPain(page, painButton, 3)
 assert(await painButton.textContent() === 'Dor 3' && await bench.getByText(STOP).count() === 0, 'a score of 5 or less shows no stop line')
 confirmNext(page, `Remover “${BENCH}”? Perdes a dor registada (3).`, { accept: false })
@@ -114,7 +117,7 @@ await openWorkoutTab(page, 'Registo')
 
 await goTo(2)
 await openSessionCard(page, 'Upper')
-await bench.locator('.lift-summary').click()
+await openLift(session, BENCH)
 await rollPain(page, painButton, 'clear')
 await rollPain(page, painButton, 7)
 assert((await benchStored(addDays(FIXED_TODAY, -2))).lowerLoad === undefined, 'clearing a score drops its lower-load mark, so pain 6 then 7 stands again')

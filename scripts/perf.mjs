@@ -150,12 +150,13 @@ async function measureOnce(browser, url, expected) {
   const stored = (await readStored(page)).workoutSessions.sessions.length
   if (stored !== expected.sessions) errors.push(`expected ${expected.sessions} sessions in the page, got ${stored}`)
 
-  const startSession = await timed(page, () => document.querySelector('.day-empty .day-start .primary').click(), () => document.querySelectorAll('.set-row').length > 0)
+  const startSession = await timed(page, () => document.querySelector('.day-empty .day-start .primary').click(), () => document.querySelectorAll('.focus-card').length > 0)
   const ticks = []
   for (let i = 0; i < 6; i++) {
+    await page.evaluate(() => document.querySelector('.rest-skip')?.click())
     ticks.push(await timed(page,
-      () => [...document.querySelectorAll('.set-row button[aria-pressed="false"]')].find((b) => !b.disabled).click(),
-      (before) => { const n = document.querySelectorAll('.set-row button[aria-pressed="true"]').length + 1000 * document.querySelectorAll('.lift-summary').length; return before === null ? n : n !== before }))
+      () => [...document.querySelectorAll('.dock-next')].find((b) => !b.disabled).click(),
+      (before) => { const n = document.querySelector('.focus-dock').textContent; return before === null ? n : n !== before }))
   }
   const types = []
   for (let i = 0; i < 5; i++) {
@@ -214,7 +215,7 @@ async function profileRun(url) {
   await profile(page, cdp, 'reopen', true, async () => { await page.reload(); await shown(cdp); await settled(page) })
   await profile(page, cdp, 'Começar', false, async () => {
     await page.getByRole('region', { name: 'Sem treino registado' }).getByRole('button', { name: /^Começar / }).click()
-    await page.locator('.set-row').first().waitFor()
+    await page.locator('.focus-card').first().waitFor()
   })
   const kg = page.locator('input[aria-label^="Kg da série"]').first()
   await profile(page, cdp, '20 kg entries, typed key by key', false, async () => { for (let i = 0; i < 20; i++) { await kg.fill(String(40 + i)) } })

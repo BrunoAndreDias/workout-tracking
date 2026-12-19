@@ -6,7 +6,7 @@ The `GLOSSARY.md` terms for the Rest between sets and the Settings that shape it
 
 **Rest** (Descanso):
 The pause between two sets, counted down in a bar at the bottom of Treino → Registo, started by ticking a set done.
-Below 900 px, inside a session's focus view, the countdown is in the dock instead: `Descanso` over the time in large figures, `−15`, `+15` and `Saltar`, and `A seguir: <Exercise> · série <n> · <kg> kg × <reps>` for the next set.
+Below 900 px, inside a session's focus view, the countdown is in the dock instead: `Descanso` over the time in large figures, `−15`, `+15` and `Saltar`. The card above the dock already shows the next set, and its heading reads `A seguir · Série <n> de <total>` while the Rest runs.
 The floating bar does not show there, and when the Rest is gone the dock shows the next set's button again.
 Its length comes from the Exercise's Role, worked out at the tick ([ADR-0051](adr/0051-a-rest-takes-its-length-from-the-role-at-the-tick.md)): by default Principal 3:00, Secundário 2:00, Isolamento 1:30, Abs 1:00, changed in Settings.
 The Role is the one the session Exercise kept at its start, as on the card ([ADR-0057](adr/0057-a-session-answers-for-its-role-and-day-name.md)). A session saved before it kept one takes the Planned Exercise's while its day still plans the Exercise, otherwise the starting Role. An Exercise added by hand takes the starting Role, even once its day plans it.

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, loadApp, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, readStored, reloadApp, removeLastSet, SETTINGS_SCHEMA_VERSION, SHOTS, storeSent, synced } from './_driver.mjs'
 import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -8,6 +8,7 @@ const a = await openPage(browser, { today: null, mobile: true, expectErrors: [] 
 const { page } = a
 
 const BENCH = 'Flat Barbell Bench Press'
+const ROWS = 'Bent Over Barbell Rows'
 const bar = (p) => p.getByRole('region', { name: 'Descanso', exact: true })
 const settingsStore = (p) => p.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORE_ADDRESS.settings)
 const restValue = (p) => p.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), DEVICE_ADDRESS.rest)
@@ -19,9 +20,21 @@ await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
 await openWorkoutTab(page, 'Registo')
 await page.getByRole('button', { name: 'Começar Upper' }).click()
-const bench = page.getByRole('region', { name: 'Upper', exact: true }).getByRole('group', { name: BENCH })
-for (const n of [1, 2, 3]) await bench.getByLabel(`Repetições da série ${n} de ${BENCH}`).fill('8')
-const set = (n) => bench.getByRole('button', { name: `Série ${n} de ${BENCH} feita` })
+const session = page.getByRole('region', { name: 'Upper', exact: true })
+for (const name of [BENCH, ROWS]) {
+  await removeLastSet(session, name)
+  await removeLastSet(session, name)
+  await session.getByLabel(`Repetições da série 1 de ${name}`).fill('8')
+}
+const toggle = async (name) => {
+  await openSessionCard(page, 'Upper')
+  const lift = await openLift(session, name)
+  const row = lift.getByRole('button', { name: `Série 1 de ${name} feita` })
+  if ((await row.count()) > 0) await row.click()
+  else await page.getByRole('button', { name: 'Série 1 feita', exact: true }).click()
+}
+const set = (n) => ({ click: () => toggle(n === 2 ? ROWS : BENCH) })
+const benchSetDone = async () => (await readStored(page)).workoutSessions.sessions[0].exercises[0].sets[0].done
 
 let panel = await openSettings(page)
 
@@ -49,7 +62,7 @@ await set(2).click()
 await page.waitForTimeout(300)
 assert((await bar(page).isVisible()) === false && (await restValue(page))?.rest === null, 'with it off, ticking a set starts no rest')
 await set(1).click()
-assert((await set(1).getAttribute('aria-pressed')) === 'false', 'un-ticking the set that started the earlier rest, with it off, un-ticks it')
+assert((await benchSetDone()) === false, 'un-ticking the set that started the earlier rest, with it off, un-ticks it')
 await page.waitForTimeout(300)
 assert((await bar(page).isVisible()) === false && (await restValue(page))?.rest === null, 'and raises no error, no bar and no running rest')
 const stored = await settingsStore(page)

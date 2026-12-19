@@ -1,0 +1,21 @@
+# Focus view terms
+
+The `GLOSSARY.md` terms for a Workout Session below 900 px, where it opens in a view of its own and shows one set at a time.
+
+## Language
+
+**Focus view**:
+Below 900 px a Workout Session opens in the focus view: a slim top bar (Voltar, the title, the sets done of the total, `Mais`), the session, and a dock at the bottom holding the button of the current set, the Rest, or `Terminar treino` once every set is done.
+The view shows one set at a time.
+The **Current Exercise** is in a card with its name, its target lines (`Última vez …`, the difference badge, the reason) and the kg and reps of its first pending set in large figures, with `−` and `+` under each: kg moves by the Passo de carga of the Faixa the load is in, reps by 1, and typing a figure works as before.
+The Exercises with a pending set follow under `A seguir`, in session order, each with its Role and its sets (`3 séries`, or `1/3 · a meio`), and the Exercises with none under `Feitos`, each with its sets.
+A tap on a row makes that Exercise current, and the one left keeps its done sets and goes back to the list.
+A done set of the current Exercise is corrected with `Desfazer série <n>` under its three dots: it un-ticks the last done set and makes it the current set again.
+The dock ticks the current set and moves the card on: to the same Exercise while it has a pending set, else to the first row of `A seguir`.
+A Cardio is a row too: as the current one it shows its minutes with `−` and `+` (5 min), and the dock says `Cardio feito`.
+Which Exercise is current is kept in the page, not stored: a reload in the same tab keeps it, and a new tab starts at the first Exercise with a pending set.
+Registo shows one summary card for each session instead, and the view has its own hash, `#treino/<date>/<session id>`.
+The finish screen shows the sets done, the Exercises and how many went up, with the rating, the After-effects and the note.
+Nothing is stored for finishing: it is a screen, not a state.
+An Exercise **went up** when its best done set beats the best done set of the last earlier session that holds it: more kg, or more reps at the same kg. One with no earlier session did not go up.
+_Avoid_: Wizard, player

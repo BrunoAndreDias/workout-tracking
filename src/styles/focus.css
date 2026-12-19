@@ -48,6 +48,11 @@
 .focus-figure .stepper { gap: 8px; }
 .focus-figure .stepper-btn { width: 48px; height: 48px; }
 .focus-unit { min-width: 30px; text-align: center; font-size: 16px; font-weight: 600; color: var(--ink-2); }
+@container (max-width: 150px) {
+  .focus-figure .stepper { gap: 4px; }
+  .focus-figure .stepper-btn { width: 44px; height: 44px; }
+  .focus-unit { min-width: 0; }
+}
 .focus-times { flex: none; align-self: flex-start; padding-top: 24px; font-size: 28px; color: var(--ink-2); }
 .focus-card .lift-foot { margin: 0 -8px; padding-top: 4px; border-top: 1px dashed var(--border); }
 .focus-card .sets { max-width: none; }

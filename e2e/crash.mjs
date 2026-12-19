@@ -9,7 +9,7 @@ const browser = await chromium.launch()
 const { page, noErrors } = await openPage(browser, {
   mobile: true,
   acceptDownloads: true,
-  expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/, /Error: export test/, /export bug/],
+  expectErrors: [/^Failed to load resource: net::ERR_FAILED/, /Failed to fetch dynamically imported module: .*\/src\/App\.tsx/, /Error: crash test/, /Error: export test/, /export bug/, /save bug/],
   today: null,
 })
 const crash = page.getByRole('heading', { name: 'Algo correu mal no Treino.' })
@@ -62,6 +62,19 @@ await page.evaluate(() => (Storage.prototype.getItem = window.e2eGetItem))
 await page.getByRole('button', { name: 'Recarregar' }).click()
 await rendered(page)
 assert(await crash.count() === 0, 'Recarregar starts the app again after the export bug')
+
+await openSettings(page)
+await page.evaluate(() => {
+  const setItem = Storage.prototype.setItem
+  Storage.prototype.setItem = function (key, value) {
+    if (key.startsWith('workout-tracking:settings')) throw new TypeError('save bug')
+    return setItem.call(this, key, value)
+  }
+})
+await page.getByRole('button', { name: 'Mais 15 segundos de Principal' }).click()
+await crash.waitFor()
+assert(await page.getByRole('button', { name: 'Exportar dados' }).count() === 1, 'a bug while saving, outside a render, shows the crash page')
+await page.screenshot({ path: `${SHOTS}/crash-save-bug.png` })
 
 noErrors()
 await browser.close()

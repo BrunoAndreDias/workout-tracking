@@ -19,6 +19,10 @@ import { workoutReducer } from './workouts.ts'
 import type { WorkoutAction } from './workouts.ts'
 import type { Browser } from './open.ts'
 
+export interface SaveCrash {
+  readonly error: unknown
+}
+
 interface Allows {
   readonly change: boolean
   readonly export: boolean
@@ -34,6 +38,7 @@ export interface PageData {
   readonly storage: PageStorage
   readonly rest: RestRecord
   readonly current: () => PageView
+  readonly crashed: () => SaveCrash | null
   readonly subscribe: (listener: () => void) => () => void
   readonly changeWorkouts: (action: WorkoutAction) => void
   readonly changeEquipment: (action: EquipmentAction) => EquipmentChanged
@@ -96,8 +101,18 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
     if (due === null) return
     saving = nextSaveState(saving, { kind: 'saved', unsaved: new Set(session.saveStores(dataOf(view), due)) })
   }
-  browser.window.addEventListener('pagehide', saveNow)
-  browser.document.addEventListener('visibilitychange', saveNow)
+  let crashed: SaveCrash | null = null
+  const listeners = new Set<() => void>()
+  const saveInBackground = () => {
+    try {
+      saveNow()
+    } catch (error) {
+      crashed ??= { error }
+      for (const listener of listeners) listener()
+    }
+  }
+  browser.window.addEventListener('pagehide', saveInBackground)
+  browser.document.addEventListener('visibilitychange', saveInBackground)
   const { access, storage, exportable } = await openAccess(browser, warning)
   browser.onExportable(exportable)
   const session = createStorageSession(storage, warning)
@@ -107,7 +122,6 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
   const rules = rulesFor(access)
   const allows: Allows = { change: rules.change, export: rules.exporting.ok, import: rules.import }
   saving = nextSaveState(saving, { kind: 'opened', mayChange: allows.change, unsaved: new Set(opened.unsaved) })
-  const listeners = new Set<() => void>()
 
   const mayApply = (action: { readonly type: string }) => allows.change || SWITCHES_IN_READ_ONLY.has(action.type)
 
@@ -121,7 +135,7 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
     const was = saving
     saving = nextSaveState(saving, { kind: 'changed', before: view })
     view = next
-    if (saving.kind === 'scheduled' && was.kind !== 'scheduled') browser.afterPaint(saveNow)
+    if (saving.kind === 'scheduled' && was.kind !== 'scheduled') browser.afterPaint(saveInBackground)
     for (const listener of listeners) listener()
   }
 
@@ -139,6 +153,7 @@ export async function openPageData(browser: Browser, warning: StorageWarningRepo
     storage: session,
     rest: openRestRecord(warning, storage),
     current: () => view,
+    crashed: () => crashed,
     subscribe(listener) {
       listeners.add(listener)
       return () => void listeners.delete(listener)

@@ -14,7 +14,10 @@ const CODE_LINE = /^(case|return|readonly|const|let|export|import|type|interface
 const CAPITALISED_WORD = /^\p{Lu}\p{Ll}+$/u
 const CLASS_LIST = /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?: [a-z0-9]+(?:[-_][a-z0-9]+)*)*$/
 
-export const isAppCode = (file: string): boolean => APP_CODE.test(file) && !IS_TEST.some((pattern) => pattern.test(file))
+const SHOWN_OUTSIDE_SRC = /^(server\/.+\.ts|index\.html|public\/.+\.(webmanifest|svg|html|json))$/
+
+const isAppCode = (file: string): boolean => APP_CODE.test(file) && !IS_TEST.some((pattern) => pattern.test(file))
+export const showsWording = (file: string): boolean => isAppCode(file) || (SHOWN_OUTSIDE_SRC.test(file) && !IS_TEST.some((pattern) => pattern.test(file)))
 
 function looksLikeUiWording(text: string): boolean {
   const letters = text.match(/\p{L}/gu)?.length ?? 0
@@ -58,17 +61,27 @@ export function removedWording(diff: string): string[] {
   return [...found]
 }
 
-export function touchedLines(diff: string): Set<string> {
-  const touched = new Set<string>()
+export function writtenLines(diff: string): Map<string, string> {
+  const written = new Map<string, string>()
   let file = ''
-  for (const line of diff.split('\n')) {
-    if (line.startsWith('+++ ')) file = line.replace(/^\+\+\+ (b\/)?/, '')
-    const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(line)
-    if (!hunk) continue
-    const start = Number(hunk[1])
-    for (let i = 0; i < Number(hunk[2] ?? 1); i++) touched.add(`${file}:${start + i}`)
+  let lines: string[] = []
+  let removedText: string[] = []
+  const flush = () => {
+    for (const key of lines) written.set(key, removedText.join('\n'))
+    lines = []
+    removedText = []
   }
-  return touched
+  for (const line of diff.split('\n')) {
+    const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(line)
+    if (line.startsWith('+++ ')) file = line.replace(/^\+\+\+ (b\/)?/, '')
+    else if (line.startsWith('-') && !line.startsWith('--- ')) removedText.push(line.slice(1))
+    if (!hunk) continue
+    flush()
+    const start = Number(hunk[1])
+    for (let i = 0; i < Number(hunk[2] ?? 1); i++) lines.push(`${file}:${start + i}`)
+  }
+  flush()
+  return written
 }
 
 function stillShownByApp(wording: string, appCode: string, templateHeads: readonly string[]): boolean {
@@ -77,15 +90,27 @@ function stillShownByApp(wording: string, appCode: string, templateHeads: readon
   return longestClause.length >= MIN_CLAUSE && appCode.includes(longestClause)
 }
 
+const clausesNaming = (text: string, pattern: RegExp): string[] =>
+  text
+    .split(/(?<=[,;.])\s+|\n/)
+    .map((clause) => clause.trim().replace(/[,;.]$/, ''))
+    .filter((clause) => pattern.test(clause))
+
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export function staleMentions(removed: readonly string[], appCode: string, docs: readonly Doc[], linesTheBranchWrote: ReadonlySet<string>): StaleMention[] {
+export function staleMentions(removed: readonly string[], appCode: string, docs: readonly Doc[], linesTheBranchWrote: ReadonlyMap<string, string>): StaleMention[] {
   const templateHeads = [...appCode.matchAll(TEMPLATE_HEAD)].map((match) => match[1].trimStart()).filter((head) => head.length >= 5 && /\p{L}/u.test(head))
   const gone = removed.filter((wording) => !stillShownByApp(wording, appCode, templateHeads))
   const patterns = gone.map((wording) => ({ wording, pattern: new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(wording)}(?![\\p{L}\\p{N}])`, 'u') }))
+  const alreadyThere = (key: string, line: string, pattern: RegExp): boolean => {
+    const replaced = linesTheBranchWrote.get(key)
+    if (replaced === undefined) return true
+    const before = new Set(clausesNaming(replaced, pattern))
+    return clausesNaming(line, pattern).every((clause) => before.has(clause))
+  }
   return docs.flatMap(({ file, text }) =>
     text.split('\n').flatMap((line, i) =>
-      linesTheBranchWrote.has(`${file}:${i + 1}`) ? [] : patterns.filter(({ pattern }) => pattern.test(line)).map(({ wording }) => ({ file, line: i + 1, wording })),
+      patterns.filter(({ pattern }) => pattern.test(line) && alreadyThere(`${file}:${i + 1}`, line, pattern)).map(({ wording }) => ({ file, line: i + 1, wording })),
     ),
   )
 }

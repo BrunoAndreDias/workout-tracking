@@ -162,7 +162,6 @@ export async function seedStored(page, url, state) {
   for (const name of seeded) await saveStore(url, STORE_ADDRESS[name], JSON.stringify(state[name]), null)
 }
 
-// These three compute from FIXED_TODAY, so a script that builds dates with them opens its page with `today: FIXED_TODAY`.
 export const todayIso = () => FIXED_TODAY
 
 export const daysAgo = (n) => { const d = new Date(`${FIXED_TODAY}T12:00:00`); d.setDate(d.getDate() - n); return d }

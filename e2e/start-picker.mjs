@@ -99,7 +99,6 @@ await desktop.page.screenshot({ path: `${SHOTS}/start-picker-registo-desktop.png
 desktop.noErrors()
 
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
-// The backup fixture holds May 2026 dates: a plan that starts after FIXED_TODAY shows no picker, so this page runs on the real clock, as the other scripts that load it do.
 const readOnly = await openPage(browser, { mobile: true, acceptDownloads: true, expectErrors: [], today: REAL_CLOCK })
 await seedStored(readOnly.page, URL, fixture.stores)
 await blockStorage(readOnly.page)

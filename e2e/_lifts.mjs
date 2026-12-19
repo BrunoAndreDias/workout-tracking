@@ -1,6 +1,5 @@
 const onPhone = (session) => session.page().viewportSize().width < 900
 
-/** Below 900 px the sheet an Exercise's three dots open (or a tap on its row under Feitos): its dialog, named by the Exercise. */
 export async function openSheet(session, name) {
   const page = session.page()
   const sheet = page.getByRole('dialog', { name, exact: true })

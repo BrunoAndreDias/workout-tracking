@@ -124,7 +124,6 @@ assert(await upperSession.getByRole('group', { name: PULL_UPS }).count() === 1 &
 
 await queueRow(BENCH).click()
 assert(await label() === 'Série 2 de 3' && await dockButton.textContent() === 'Série 2 feita', 'tapping the first Exercise back brings its next set')
-const benchCard = upperSession.getByRole('group', { name: BENCH })
 const benchSheet = await openSheet(upperSession, BENCH)
 const benchTick = (n) => benchSheet.getByRole('button', { name: `Série ${n} de ${BENCH} feita`, exact: true })
 const tickBox = await benchTick(1).boundingBox()

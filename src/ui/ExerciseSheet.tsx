@@ -9,7 +9,8 @@ import { TimedNoteField } from './TimedNoteField.tsx'
 import { EXERCISE, noteOf } from './texts.ts'
 import { useLiftRemovals } from './useLiftRemovals.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
-import { LiftSetRows, PAIN_ITEMS, rirItems } from './WorkoutSessionCard.tsx'
+import { PAIN_ITEMS, rirItems } from './scoreItems.ts'
+import { LiftSetRows } from './WorkoutSessionCard.tsx'
 
 const nothingToFold = () => undefined
 
@@ -19,7 +20,6 @@ interface Props {
   onClose: () => void
 }
 
-/** Below 900 px, everything an Exercise holds besides the set in hand: RIR, Dor, Nota, its sets and its removals. */
 export function ExerciseSheet({ sessionId, lift, onClose }: Props) {
   const { dispatch } = useWorkouts()
   const readOnly = useReadOnly()
@@ -90,7 +90,6 @@ interface ScoreProps {
   onPick: (value: number | null) => void
 }
 
-/** One button per value: a tap picks it, a tap on the picked one clears it. */
 function ScoreRow({ label, hint, items, value, disabled, onPick }: ScoreProps) {
   const top = items.at(-1)?.value ?? 0
   const picked = value === null ? null : Math.min(value, top)

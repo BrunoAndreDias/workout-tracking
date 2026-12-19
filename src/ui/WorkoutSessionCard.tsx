@@ -3,7 +3,7 @@ import { MUSCLE_GROUP_LABEL } from '../domain/anatomy.ts'
 import { isExerciseId, newId } from '../domain/ids.ts'
 import { decimalText, MAX_TYPED } from '../domain/numbers.ts'
 import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
-import { isPainful, knownNames } from '../domain/workouts.ts'
+import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutPlan, WorkoutSession } from '../domain/workouts.ts'
 import { describeSession, foldOf, foldsAfter, foldsAtStart } from '../modules/workout-session/sessionCard.ts'
 import type { CardFolds, CardRow, ExerciseFold, ExerciseRow, FoldEvent, SessionCard } from '../modules/workout-session/sessionCard.ts'
@@ -16,7 +16,7 @@ import { CheckIcon, ChevronIcon, PlusIcon } from './icons.tsx'
 import { MoreMenu } from './MoreMenu.tsx'
 import { RatingScale } from './RatingScale.tsx'
 import { DialButton } from './DialButton.tsx'
-import type { DialItem } from './DialButton.tsx'
+import { PAIN_ITEMS, rirItems } from './scoreItems.ts'
 import { DeleteSessionButton } from './DeleteSessionButton.tsx'
 import { useLiftRemovals } from './useLiftRemovals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
@@ -156,15 +156,6 @@ export function SessionAfterAndNote({ session }: { session: WorkoutSession }) {
     </>
   )
 }
-
-export const rirItems = (dial: ExerciseRow['dial']): DialItem[] => {
-  const top = dial.at(-1)?.rir
-  return dial.map(({ rir, inTarget }) => ({ value: rir, text: rir === top ? `${rir}+` : String(rir), tone: inTarget ? 'target' : null }))
-}
-
-const PAIN_SCORES = 11
-
-export const PAIN_ITEMS: readonly DialItem[] = Array.from({ length: PAIN_SCORES }, (_, pain) => ({ value: pain, text: String(pain), tone: isPainful(pain) ? 'alarm' : null }))
 
 interface LiftProps {
   sessionId: WorkoutSessionId

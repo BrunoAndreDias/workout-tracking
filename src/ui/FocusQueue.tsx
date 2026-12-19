@@ -1,4 +1,5 @@
 import { ROLE_LABEL } from '../domain/splits.ts'
+import type { ExerciseId } from '../domain/types.ts'
 import type { CardRow } from '../modules/workout-session/sessionCard.ts'
 import type { FocusPick, FocusQueue as Queue } from '../modules/workout-session/sessionFocus.ts'
 import { pickOf } from '../modules/workout-session/sessionFocus.ts'
@@ -9,9 +10,10 @@ import { CARDIO } from './texts.ts'
 interface Props {
   queue: Queue
   onPick: (pick: FocusPick) => void
+  onOpenSheet: (exerciseId: ExerciseId) => void
 }
 
-export function FocusQueue({ queue, onPick }: Props) {
+export function FocusQueue({ queue, onPick, onOpenSheet }: Props) {
   const { upNext, finished } = queue
   return (
     <>
@@ -24,7 +26,7 @@ export function FocusQueue({ queue, onPick }: Props) {
           <ul className="focus-queue-list">
             {upNext.map((row, index) => (
               <li key={rowKey(row)}>
-                <button type="button" className={index === 0 ? 'queue-row queue-row-first' : 'queue-row'} onClick={() => onPick(pickOf(row))}>
+                <button type="button" className={index === 0 ? 'queue-row queue-row-first' : 'queue-row'} data-exercise-id={row.kind === 'exercise' ? row.exercise.exerciseId : undefined} onClick={() => onPick(pickOf(row))}>
                   <span className="queue-ring" aria-hidden="true" />
                   <UpNextRow row={row} />
                 </button>
@@ -41,7 +43,7 @@ export function FocusQueue({ queue, onPick }: Props) {
           <ul className="focus-queue-list">
             {finished.map((row) => (
               <li key={rowKey(row)}>
-                <button type="button" className="queue-row queue-row-done" onClick={() => onPick(pickOf(row))}>
+                <button type="button" className="queue-row queue-row-done" data-exercise-id={row.kind === 'exercise' ? row.exercise.exerciseId : undefined} onClick={() => (row.kind === 'exercise' ? onOpenSheet(row.exercise.exerciseId) : onPick(pickOf(row)))}>
                   <span className="queue-tick" aria-hidden="true">
                     <CheckIcon inline />
                   </span>

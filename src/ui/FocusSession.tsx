@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { knownNames } from '../domain/workouts.ts'
 import type { ExerciseId } from '../domain/types.ts'
 import type { WorkoutSession } from '../domain/workouts.ts'
@@ -7,6 +7,7 @@ import { describeSession } from '../modules/workout-session/sessionCard.ts'
 import { currentPick, currentRow, dockAction, pickAfterTick, pickOf, queueAround, startingPick } from '../modules/workout-session/sessionFocus.ts'
 import type { FocusPick } from '../modules/workout-session/sessionFocus.ts'
 import { restoredPick, rememberPick } from './focusPick.ts'
+import { ExerciseSheet } from './ExerciseSheet.tsx'
 import { FinishScreen } from './FinishScreen.tsx'
 import { CurrentCardio, CurrentExercise } from './FocusCurrent.tsx'
 import { FocusBar } from './FocusBar.tsx'
@@ -37,8 +38,22 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
   const [chosen, setChosen] = useState<FocusPick | null>(() => restoredPick(session.id) ?? startingPick(rows))
   const [picking, setPicking] = useState(false)
   const [finishing, setFinishing] = useState(false)
+  const [sheetFor, setSheetFor] = useState<ExerciseId | null>(null)
+  const closedFor = useRef<ExerciseId | null>(null)
+  const closeSheet = () => {
+    closedFor.current = sheetFor
+    setSheetFor(null)
+  }
+  useLayoutEffect(() => {
+    const exerciseId = closedFor.current
+    if (sheetFor !== null || exerciseId === null) return
+    closedFor.current = null
+    if (document.activeElement !== null && document.activeElement !== document.body) return
+    document.querySelector<HTMLElement>(`button[data-exercise-id="${CSS.escape(exerciseId)}"]`)?.focus()
+  }, [sheetFor])
   const current = currentPick(rows, chosen)
   const row = currentRow(rows, current)
+  const sheetRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === sheetFor)
   const queue = queueAround(rows, current)
   const action = dockAction(rows, current)
   const { now, view } = useRestView(rest)
@@ -95,11 +110,12 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
         onDelete={remove}
       />
       <div className="focus-list">
-        {row?.kind === 'exercise' && <CurrentExercise key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} resting={resting} />}
+        {row?.kind === 'exercise' && <CurrentExercise key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} resting={resting} onOpenSheet={() => setSheetFor(row.exercise.exerciseId)} />}
         {row?.kind === 'cardio' && <CurrentCardio key="cardio" sessionId={sessionId} cardio={row.cardio} resting={resting} />}
-        <FocusQueue queue={queue} onPick={pickFromList} />
+        <FocusQueue queue={queue} onPick={pickFromList} onOpenSheet={setSheetFor} />
         <SessionPicker session={session} title={title} picking={picking} onPicking={setPicking} />
       </div>
+      {sheetRow?.kind === 'exercise' && <ExerciseSheet sessionId={sessionId} lift={sheetRow.exercise} onClose={closeSheet} />}
       <SessionDock action={action} rest={rest} now={now} view={view} onTick={tick} onContinue={carryOn} onFinish={() => setFinishing(true)} onNudge={onNudge} onSkip={onSkip} />
     </section>
   )

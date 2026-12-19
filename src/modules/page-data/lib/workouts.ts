@@ -84,6 +84,8 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction, progr
     case 'setSessionCardioDone':
     case 'removeSessionCardio':
       return changeOneSession(state, action)
+    case 'appendNote':
+      return state.sessions.some((x) => x.id === action.sessionId) ? changeOneSession(state, action) : state
     case 'createPlan':
     case 'renamePlan':
     case 'deletePlan':

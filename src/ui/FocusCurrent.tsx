@@ -1,9 +1,9 @@
 import { MAX_TYPED } from '../domain/numbers.ts'
 import { steppedLoad } from '../domain/progression.ts'
-import type { WorkoutSessionId } from '../domain/types.ts'
+import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import type { CardioRow, ExerciseRow } from '../modules/workout-session/sessionCard.ts'
 import { CountField } from './CountField.tsx'
-import { CloseIcon } from './icons.tsx'
+import { CloseIcon, MoreIcon } from './icons.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { confirmRemoval, removeCardioQuestion } from './removals.ts'
 import { SessionCardioRow } from './SessionCardioRow.tsx'
@@ -11,7 +11,7 @@ import { useSettings } from './settingsContext.ts'
 import { Stepper } from './Stepper.tsx'
 import { CARDIO, CARDIO_MINUTES } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
-import { LiftActions, LiftSetRows, LiftTarget } from './WorkoutSessionCard.tsx'
+import { LiftSetRows, LiftTarget } from './WorkoutSessionCard.tsx'
 
 const CARDIO_STEP = 5
 
@@ -21,11 +21,13 @@ interface ExerciseProps {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
   resting: boolean
+  onOpenSheet: () => void
 }
 
-export function CurrentExercise({ sessionId, lift, resting }: ExerciseProps) {
+export function CurrentExercise({ sessionId, lift, resting, onOpenSheet }: ExerciseProps) {
   const { dispatch } = useWorkouts()
   const { state: { progression: { bands } } } = useSettings()
+  const sheetButton = <SheetButton exerciseId={lift.exerciseId} name={lift.name} onOpen={onOpenSheet} />
   const { exerciseId, name, sets, painful, target } = lift
   const index = sets.findIndex((set) => !set.done)
   const set = sets[index]
@@ -38,10 +40,12 @@ export function CurrentExercise({ sessionId, lift, resting }: ExerciseProps) {
           <Segments sets={sets} />
         </div>
         <div className="focus-card" role="group" aria-label={name}>
-          <h3 className="focus-card-name">{name}</h3>
+          <div className="focus-card-head">
+            <h3 className="focus-card-name">{name}</h3>
+            {sheetButton}
+          </div>
           {painLine}
           <LiftSetRows sessionId={sessionId} lift={lift} onFold={nothingToFold} />
-          <LiftActions sessionId={sessionId} lift={lift} undoable={false} />
         </div>
       </div>
     )
@@ -62,7 +66,10 @@ export function CurrentExercise({ sessionId, lift, resting }: ExerciseProps) {
         <Segments sets={sets} />
       </div>
       <div className="focus-card" role="group" aria-label={name}>
-        <h3 className="focus-card-name">{name}</h3>
+        <div className="focus-card-head">
+          <h3 className="focus-card-name">{name}</h3>
+          {sheetButton}
+        </div>
         {painLine}
         <LiftTarget target={target} figures />
         <div className="focus-figures">
@@ -80,9 +87,16 @@ export function CurrentExercise({ sessionId, lift, resting }: ExerciseProps) {
             </Stepper>
           </div>
         </div>
-        <LiftActions sessionId={sessionId} lift={lift} undoable />
       </div>
     </div>
+  )
+}
+
+function SheetButton({ exerciseId, name, onOpen }: { exerciseId: ExerciseId; name: string; onOpen: () => void }) {
+  return (
+    <button type="button" className="icon-btn" data-exercise-id={exerciseId} aria-label={`Mais opções de ${name}`} aria-haspopup="dialog" onClick={onOpen}>
+      <MoreIcon />
+    </button>
   )
 }
 

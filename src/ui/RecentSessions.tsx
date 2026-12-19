@@ -44,6 +44,8 @@ function Recent({ session, title, date, nameOf }: RecentProps) {
   const earlier = (session.after ?? []).filter((a) => a.date !== date)
   const edit = (exerciseId: ExerciseId | null) => (text: string, now: LocalDateTime) =>
     dispatch({ type: 'setAfterEffect', sessionId: session.id, date, exerciseId, text, now })
+  const append = (exerciseId: ExerciseId | null) => (text: string, now: LocalDateTime) =>
+    dispatch({ type: 'appendNote', sessionId: session.id, target: { kind: 'after', date, exerciseId }, text, now })
   const [open, setOpen] = useState(forDate.size > 0)
   const bodyId = useId()
   const ago = formatDaysAgo(session.date, date)
@@ -63,9 +65,9 @@ function Recent({ session, title, date, nameOf }: RecentProps) {
       {open && (
         <div id={bodyId} className="recent-body">
           <span className="rating-label" aria-hidden="true">{BODY_FEEL}</span>
-          <TimedNoteField id={null} note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} />
+          <TimedNoteField id={null} note={forDate.get(null)?.note} label={BODY_FEEL} placeholder="Dores, cansaço, recuperação" onEdit={edit(null)} onAppend={append(null)} />
           {session.exercises.map((e) => (
-            <ExerciseAfter key={e.exerciseId} name={nameOf(e.exerciseId)} sets={doneSets(e)} effect={forDate.get(e.exerciseId)} onEdit={edit(e.exerciseId)} />
+            <ExerciseAfter key={e.exerciseId} name={nameOf(e.exerciseId)} sets={doneSets(e)} effect={forDate.get(e.exerciseId)} onEdit={edit(e.exerciseId)} onAppend={append(e.exerciseId)} />
           ))}
           {earlier.length > 0 && (
             <>
@@ -85,9 +87,10 @@ interface ExerciseAfterProps {
   sets: number
   effect: AfterEffect | undefined
   onEdit: (text: string, now: LocalDateTime) => void
+  onAppend: (text: string, now: LocalDateTime) => void
 }
 
-function ExerciseAfter({ name, sets, effect, onEdit }: ExerciseAfterProps) {
+function ExerciseAfter({ name, sets, effect, onEdit, onAppend }: ExerciseAfterProps) {
   const [open, setOpen] = useState(effect !== undefined)
   const noteId = useId()
   return (
@@ -100,7 +103,7 @@ function ExerciseAfter({ name, sets, effect, onEdit }: ExerciseAfterProps) {
           {!open && effect && <span className="notes-dot" aria-hidden="true" />}
         </button>
       </div>
-      {open && <TimedNoteField id={noteId} note={effect?.note} label={noteOf(name)} placeholder="Dores, desconforto neste exercício" onEdit={onEdit} />}
+      {open && <TimedNoteField id={noteId} note={effect?.note} label={noteOf(name)} placeholder="Dores, desconforto neste exercício" onEdit={onEdit} onAppend={onAppend} />}
     </div>
   )
 }

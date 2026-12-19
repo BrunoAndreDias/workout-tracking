@@ -286,7 +286,7 @@ export const refuseWritesOnNextLoad = (page, keys) => onNextLoad(page, refuse, k
 
 export const writeOnNextLoad = (page, key, text) => onNextLoad(page, ([key, text]) => localStorage.setItem(key, text), [key, text])
 
-export const V1_SESSIONS = JSON.stringify({ version: 1, sessions: [{ id: 'ws-old', date: toIsoDate(daysAgo(1)), workoutDayId: null, exercises: [{ exerciseId: 'x1', sets: [{ reps: 8, kg: 60 }] }], notes: 'Treino antigo' }] })
+export const V1_SESSIONS = JSON.stringify({ version: 1, sessions: [{ id: 'ws-old', date: toIsoDate(new Date(Date.now() - 86_400_000)), workoutDayId: null, exercises: [{ exerciseId: 'x1', sets: [{ reps: 8, kg: 60 }] }], notes: 'Treino antigo' }] })
 
 export const seedV1Sessions = (page) => page.addInitScript(([key, doc]) => localStorage.getItem(key) ?? localStorage.setItem(key, doc), [STORE_ADDRESS.workoutSessions, V1_SESSIONS])
 

@@ -8,6 +8,7 @@ import { assertTestServer } from '../scripts/testServerIdentity.mjs'
 import { watchDialogs } from './_dialogs.mjs'
 import { e2eEnv } from './_env.mjs'
 import { leaveFocus } from './_focus.mjs'
+import { typeNumbersKeyByKey } from './_keys.mjs'
 
 export { toIsoDate, WORKOUT_SESSIONS_SCHEMA_VERSION, WORKOUT_PLANS_SCHEMA_VERSION }
 export { EXERCISES_SCHEMA_VERSION } from '../src/domain/workoutStorage.ts'
@@ -52,6 +53,7 @@ export const FIXED_TODAY = '2026-03-15'
 
 export async function openPage(browser, { mobile, expectErrors, today, ...options }) {
   const page = await browser.newPage({ ...(mobile ? PHONE : DESKTOP), ...options })
+  typeNumbersKeyByKey(page)
   if (today !== null) await page.clock.setFixedTime(new Date(`${today}T12:00:00`))
   const errors = []
   const expected = []

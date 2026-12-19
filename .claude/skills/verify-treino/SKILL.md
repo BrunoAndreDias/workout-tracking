@@ -54,7 +54,7 @@ await app.close()                                              // fails on any c
 APP_URL=$APP_URL RUN_DIR=$RUN_DIR node "$RUN_DIR/workouts.mjs"
 ```
 
-`openApp`'s options and the helpers it returns are in `scripts/session.mjs`; it accepts every `window.confirm` and records it in `confirms`. `expectErrors` lists the console errors an injected fault should log: any other error fails `close()`, and so does an expected one that never appeared. The shared flows, seeds and fault injections are the exports of `e2e/_driver.mjs`: import them, never copy them.
+`openApp`'s options and the helpers it returns are in `scripts/session.mjs`; it accepts every `window.confirm` and records it in `confirms`. `expectErrors` lists the console errors an injected fault should log: any other error fails `close()`, and so does an expected one that never appeared. The shared flows, seeds and fault injections are the exports of `e2e/_driver.mjs`: import them, never copy them. On a number field (`inputmode` numeric or decimal), `fill` selects the text and types the value key by key, as a user does, so each keystroke's commit runs; `fill('')` still clears in one go.
 
 Handles. Use accessible names, not CSS position:
 

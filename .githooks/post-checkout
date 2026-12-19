@@ -1,0 +1,3 @@
+#!/bin/sh
+# Links node_modules as soon as `git worktree add` checks out a new worktree, so an npm script run by hand works there. Never blocks the checkout.
+scripts/link-node-modules.sh >/dev/null 2>&1 || true

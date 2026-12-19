@@ -2,28 +2,6 @@ import { roundKg } from '../../../domain/numbers.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { isDone } from '../../../domain/workouts.ts'
 import type { DoneSet, SessionExercise, WorkoutSession } from '../../../domain/workouts.ts'
-import { canTickSet } from './tick.ts'
-
-export interface NextSet {
-  readonly exerciseId: ExerciseId
-  readonly name: string
-  readonly setNumber: number
-  readonly kg: number | null
-  readonly reps: number | null
-  readonly canTick: boolean
-}
-
-const firstPending = (exercise: SessionExercise): number => exercise.sets.findIndex((set) => !set.done)
-
-export function nextSet(session: WorkoutSession, lastTicked: ExerciseId | null, nameOf: (id: ExerciseId) => string): NextSet | null {
-  const last = session.exercises.filter((e) => e.exerciseId === lastTicked)
-  for (const exercise of [...last, ...session.exercises]) {
-    const index = firstPending(exercise)
-    const set = exercise.sets[index]
-    if (set) return { exerciseId: exercise.exerciseId, name: nameOf(exercise.exerciseId), setNumber: index + 1, kg: set.kg, reps: set.reps, canTick: canTickSet(set) }
-  }
-  return null
-}
 
 export interface WentUp {
   readonly exerciseId: ExerciseId

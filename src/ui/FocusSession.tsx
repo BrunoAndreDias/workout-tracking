@@ -1,17 +1,20 @@
 import { useState } from 'react'
-import type { ExerciseId } from '../domain/types.ts'
 import { knownNames } from '../domain/workouts.ts'
 import type { WorkoutSession } from '../domain/workouts.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
-import { describeSession, foldsAfter, foldsAtStart } from '../modules/workout-session/sessionCard.ts'
-import type { CardFolds, FoldEvent } from '../modules/workout-session/sessionCard.ts'
-import { nextSet } from '../modules/workout-session/sessionFocus.ts'
+import { describeSession } from '../modules/workout-session/sessionCard.ts'
+import { currentPick, currentRow, dockAction, pickAfterTick, pickOf, queueAround, startingPick } from '../modules/workout-session/sessionFocus.ts'
+import type { FocusPick } from '../modules/workout-session/sessionFocus.ts'
+import { restoredPick, rememberPick } from './focusPick.ts'
 import { FinishScreen } from './FinishScreen.tsx'
+import { CurrentCardio, CurrentExercise } from './FocusCurrent.tsx'
 import { FocusBar } from './FocusBar.tsx'
+import { FocusQueue } from './FocusQueue.tsx'
 import { confirmRemoval, removeSessionQuestion } from './removals.ts'
 import { SessionDock } from './SessionDock.tsx'
-import { SessionAdd, SessionLifts, SetsTally } from './WorkoutSessionCard.tsx'
+import { SessionPicker } from './WorkoutSessionCard.tsx'
 import { useSettings } from './settingsContext.ts'
+import { useRestView } from './useRestClock.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Props {
@@ -29,24 +32,41 @@ interface Props {
 export function FocusSession({ session, light, title, rest, onNudge, onSkip, onBack, onDeleted, onConclude }: Props) {
   const { state, dispatch } = useWorkouts()
   const { state: { progression } } = useSettings()
-  const nameOf = knownNames(state.exercises)
-  const { rows, tally } = describeSession(session, state.plans, light, progression.rir, nameOf)
-  const [folds, setFolds] = useState<CardFolds>(() => foldsAtStart(rows))
-  const [lastTicked, setLastTicked] = useState<ExerciseId | null>(null)
+  const { rows, tally } = describeSession(session, state.plans, light, progression.rir, knownNames(state.exercises))
+  const [chosen, setChosen] = useState<FocusPick | null>(() => restoredPick(session.id) ?? startingPick(rows))
   const [picking, setPicking] = useState(false)
   const [finishing, setFinishing] = useState(false)
-  const next = nextSet(session, lastTicked, nameOf)
+  const current = currentPick(rows, chosen)
+  const row = currentRow(rows, current)
+  const queue = queueAround(rows, current)
+  const action = dockAction(rows, current)
+  const { now, view } = useRestView(rest)
+  const resting = rest !== null && view !== null && action.kind !== 'finish'
   const sessionId = session.id
-
-  const onFold = (event: FoldEvent) => {
-    setFolds((current) => foldsAfter(current, rows, event))
-    if (event.type === 'tick') setLastTicked(event.exerciseId)
+  const choose = (pick: FocusPick | null) => {
+    setChosen(pick)
+    rememberPick(sessionId, pick)
   }
-  const tickNext = () => {
-    if (next === null) return
-    const index = next.setNumber - 1
-    onFold({ type: 'tick', exerciseId: next.exerciseId, index })
-    dispatch({ type: 'setSetDone', sessionId, exerciseId: next.exerciseId, index, done: true })
+
+  const tick = () => {
+    if (current === null) return
+    switch (action.kind) {
+      case 'set':
+        if (current.kind === 'exercise') dispatch({ type: 'setSetDone', sessionId, exerciseId: current.exerciseId, index: action.setNumber - 1, done: true })
+        choose(pickAfterTick(rows, current))
+        return
+      case 'cardio':
+        dispatch({ type: 'setSessionCardioDone', sessionId, done: true })
+        choose(pickAfterTick(rows, current))
+        return
+      case 'continue':
+      case 'finish':
+        return
+    }
+  }
+  const carryOn = () => {
+    const [first] = queue.upNext
+    if (first) choose(pickOf(first))
   }
   const remove = () => {
     if (!confirmRemoval(removeSessionQuestion(title))) return
@@ -69,13 +89,12 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
         onDelete={remove}
       />
       <div className="focus-list">
-        <SessionLifts sessionId={sessionId} rows={rows} folds={folds} onFold={onFold} />
-        <div className="session-foot">
-          {tally.total > 0 && <SetsTally done={tally.done} total={tally.total} />}
-          <SessionAdd session={session} title={title} picking={picking} onPicking={setPicking} />
-        </div>
+        {row?.kind === 'exercise' && <CurrentExercise key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} resting={resting} />}
+        {row?.kind === 'cardio' && <CurrentCardio key="cardio" sessionId={sessionId} cardio={row.cardio} resting={resting} />}
+        <FocusQueue queue={queue} onPick={choose} />
+        <SessionPicker session={session} title={title} picking={picking} onPicking={setPicking} />
       </div>
-      <SessionDock next={next} rest={rest} onTick={tickNext} onFinish={() => setFinishing(true)} onNudge={onNudge} onSkip={onSkip} />
+      <SessionDock action={action} rest={rest} now={now} view={view} onTick={tick} onContinue={carryOn} onFinish={() => setFinishing(true)} onNudge={onNudge} onSkip={onSkip} />
     </section>
   )
 }

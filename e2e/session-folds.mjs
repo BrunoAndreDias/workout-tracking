@@ -3,7 +3,7 @@ import { addDays } from '../src/domain/dates.ts'
 import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, liftTarget, noHorizontalScroll, openFresh, openPage, openWorkoutTab, putSessions, readStored, reloadApp, removeLastSet, SHOTS, startDay } from './_driver.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
-const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: true, expectErrors: [] })
+const { page, noErrors } = await openPage(browser, { today: FIXED_TODAY, mobile: false, expectErrors: [] })
 await openFresh(page, URL + '#treino')
 
 const BENCH = 'Flat Barbell Bench Press'
@@ -29,8 +29,8 @@ assert(folded.every((line) => / × \d+(,\d+)? kg × \d+$/.test(line)), `each fol
 assert(folded[0] === `${ROWS}3 × 50 kg × 7`, `the first reads ${ROWS} 3 × 50 kg × 7 (got ${folded[0]})`)
 const bench = await liftTarget(session, BENCH)
 assert(Object.values(bench).join('|') === 'Hoje 50 kg × 7|+2,5 kg|Última vez 47,5 kg × 10, 10, 10|Sobram repetições acima de 6–8: sobe para 50 kg|alvo 6–8 · RIR 2', `a rising target reads Hoje, its +2,5 kg badge and Última vez, and a tap shows the change and alvo … · RIR … (got ${JSON.stringify(bench)})`)
-await page.screenshot({ path: `${SHOTS}/session-folds-mobile.png` })
-assert(await noHorizontalScroll(page, []), 'the session has no horizontal scroll at 390 px')
+await page.screenshot({ path: `${SHOTS}/session-folds.png` })
+assert(await noHorizontalScroll(page, []), 'the session card has no horizontal scroll at 1280 px')
 
 const box = async (locator) => locator.boundingBox().then((b) => `${Math.round(b.width)}×${Math.round(b.height)}`)
 const sizes = [`Kg da série 1 de ${BENCH}`, `Repetições da série 1 de ${BENCH}`].map((label) => box(lift(BENCH).getByLabel(label)))

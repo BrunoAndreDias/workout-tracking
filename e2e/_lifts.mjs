@@ -1,8 +1,10 @@
 export async function openLift(session, name) {
   const lift = session.getByRole('group', { name, exact: true })
+  const queued = session.locator('.queue-row').filter({ has: session.page().getByText(name, { exact: true }) })
   const folded = lift.locator('.lift-summary')
-  if ((await folded.count()) > 0) await folded.click()
-  await lift.locator('.lift-head-btn').waitFor()
+  if ((await lift.count()) === 0 && (await queued.count()) > 0) await queued.click()
+  else if ((await folded.count()) > 0) await folded.click()
+  await lift.locator('.lift-head-btn, .focus-card-name').first().waitFor()
   return lift
 }
 
@@ -26,3 +28,5 @@ export async function liftTarget(session, name) {
 export const removeLastSet = (session, name) => liftMenuItem(session, name, 'Remover última série')
 
 export const removeSessionExercise = (session, name) => liftMenuItem(session, name, `Remover ${name}`)
+
+export const exerciseNames = (session) => session.locator('.lift-name, .focus-card-name, .queue-name').allTextContents()

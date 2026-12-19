@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { nextChangeAt } from '../modules/rest-timer/restTimer.ts'
+import { nextChangeAt, restView } from '../modules/rest-timer/restTimer.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
 
 export function useRestClock(rest: Rest | null): number {
@@ -17,4 +17,10 @@ export function useRestClock(rest: Rest | null): number {
     return () => clearTimeout(timer)
   }, [rest])
   return now
+}
+
+export function useRestView(rest: Rest | null) {
+  const now = Math.max(useRestClock(rest), rest?.startedAt ?? 0)
+  const shown = rest && restView(rest, now)
+  return { now, view: shown?.phase === 'gone' ? null : shown }
 }

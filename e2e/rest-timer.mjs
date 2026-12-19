@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { DEVICE_ADDRESS, STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, openFresh, openPage, openSessionCard, openWorkoutTab, reloadApp, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
+import { appUrl, assert, confirmNext, createWorkoutPlan, FIXED_TODAY, homeTitle, leaveFocus, openFresh, openLift, openPage, openSessionCard, openWorkoutTab, reloadApp, removeLastSet, removeSessionExercise, rendered, REST_RECORD_VERSION, SETTINGS_SCHEMA_VERSION, SHOTS } from './_driver.mjs'
 import { openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const browser = await chromium.launch()
@@ -34,6 +34,7 @@ await page.addInitScript(() => {
 await openFresh(page, URL + '#treino')
 
 const BENCH = 'Flat Barbell Bench Press'
+const ROWS = 'Bent Over Barbell Rows'
 const bar = page.getByRole('region', { name: 'Descanso' })
 const time = bar.locator('.rest-time')
 const device = () => page.evaluate(() => ({ ...window.restDevice, held: window.restDevice.held.size, session: window.restDevice.session.type }))
@@ -47,18 +48,26 @@ await openWorkoutTab(page, 'Plano de treino')
 await createWorkoutPlan(page, { name: 'Força', days: 3 })
 await openWorkoutTab(page, 'Registo')
 
+const session = page.getByRole('region', { name: 'Upper', exact: true })
+
 async function startUpper() {
   await page.getByRole('button', { name: 'Começar Upper' }).click()
-  const bench = page.getByRole('region', { name: 'Upper', exact: true }).getByRole('group', { name: BENCH })
-  for (const n of [1, 2, 3]) await bench.getByLabel(`Repetições da série ${n} de ${BENCH}`).fill('8')
-  return (n) => bench.getByRole('button', { name: `Série ${n} de ${BENCH} feita` })
+  for (const name of [BENCH, ROWS]) {
+    await removeLastSet(session, name)
+    await removeLastSet(session, name)
+    await session.getByLabel(`Repetições da série 1 de ${name}`).fill('8')
+  }
 }
 
-const set = await startUpper()
-const tick = async (n) => {
+const toggle = async (name) => {
   await openSessionCard(page, 'Upper')
-  await set(n).click()
+  const lift = await openLift(session, name)
+  const row = lift.getByRole('button', { name: `Série 1 de ${name} feita` })
+  if ((await row.count()) > 0) await row.click()
+  else await page.getByRole('button', { name: 'Série 1 feita', exact: true }).click()
 }
+const tick = (n) => toggle(n === 1 ? BENCH : ROWS)
+await startUpper()
 await page.clock.pauseAt(new Date(noon.getTime() + 60 * 60_000))
 await shows(null, 'no rest bar before a set is ticked')
 
@@ -67,7 +76,7 @@ await shows('3:00', 'ticking a Principal set starts a 3:00 rest, the Role the pl
 let signals = await device()
 assert(signals.contexts === 1 && signals.resumes === 1 && signals.session === 'playback', 'the tick tap makes and resumes the audio, with the silent switch overridden')
 assert(signals.held === 1, 'a screen wake lock is held while the bar is up')
-assert((await bar.locator('.rest-next').textContent()) === `A seguir: ${BENCH} · série 2 · 8 reps`, 'the dock names the set that comes next, with its reps')
+assert((await page.locator('.focus-set-label').textContent()) === 'A seguir · Série 1 de 1' && await session.getByRole('group', { name: ROWS }).count() === 1, 'the card above the dock shows the set that comes next, under A seguir')
 assert((await bar.locator('[aria-live="polite"]').count()) === 1, 'the countdown region is a polite live region')
 for (const name of ['Menos 15 segundos', 'Mais 15 segundos', 'Saltar']) {
   const box = await bar.getByRole('button', { name }).boundingBox()
@@ -207,7 +216,7 @@ const kept = await restValue()
 assert(kept?.version === REST_RECORD_VERSION && kept.rest?.setIndex === 0 && kept.rest.endsAt - kept.rest.startedAt === 180_000, 'the running rest is kept in its device value')
 await reloadApp(page)
 await shows('2:30', 'a reload mid-rest shows the bar with the time left')
-assert((await bar.locator('.rest-next').textContent())?.startsWith(`A seguir: ${BENCH} · série `), 'the restored dock names the set that comes next')
+assert((await page.locator('.focus-set-label').textContent())?.startsWith('A seguir · Série '), 'the card above the restored dock shows the set that comes next')
 assert((await device()).held === 1, 'the restored rest holds a wake lock')
 assert((await device()).contexts === 0, 'no tap has readied the audio since the reload')
 await bar.locator('.rest-dock-label').click()
@@ -258,14 +267,14 @@ await shows(null, 'so a reload opens no rest')
 await tick(1)
 await shows('3:00', 'a rest starts')
 confirmNext(page, new RegExp(BENCH), { accept: true })
-await removeSessionExercise(page.getByRole('region', { name: 'Upper', exact: true }), BENCH)
+await removeSessionExercise(session, BENCH)
 await shows(null, 'removing the Exercise the rest times from the session takes the bar away')
 assert((await restValue())?.rest === null, 'and clears the device value')
 
 await leaveFocus(page)
 await page.getByRole('button', { name: 'Dia anterior' }).click()
-const pastSet = await startUpper()
-await pastSet(1).click()
+await startUpper()
+await tick(1)
 await shows(null, 'ticking a set in a session of an earlier date starts no rest')
 
 noErrors()

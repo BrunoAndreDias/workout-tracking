@@ -6,6 +6,7 @@ import { isRetiredPlans, parseWorkoutPlans, WORKOUT_PLANS_SCHEMA_VERSION } from 
 import { httpStoreServer, STORE_TIMEOUTS, storePath, STORES_PATH } from '../src/modules/store-server/storeServer.ts'
 import { assertTestServer } from '../scripts/testServerIdentity.mjs'
 import { watchDialogs } from './_dialogs.mjs'
+import { FlowError } from './_errors.mjs'
 import { e2eEnv } from './_env.mjs'
 import { leaveFocus } from './_focus.mjs'
 import { typeNumbersKeyByKey } from './_keys.mjs'
@@ -16,11 +17,12 @@ export { EQUIPMENT_SCHEMA_VERSION } from '../src/modules/equipment/equipmentDocu
 export { SETTINGS_SCHEMA_VERSION } from '../src/modules/settings/settings.ts'
 export { REST_RECORD_VERSION } from '../src/modules/rest-timer/restRecord.ts'
 export { acceptEveryConfirm, confirmNext } from './_dialogs.mjs'
+export { exactly, FlowError } from './_errors.mjs'
 export { blockStorage, breakNextSend, failReadAfterNextWrite, SYNC_FAILED_ERROR } from './_faults.mjs'
-export { leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession } from './_focus.mjs'
-export { liftTarget, openLift, removeLastSet, removeSessionExercise } from './_lifts.mjs'
+export { inFocusView, leaveFocus, openFinish, openMenuItem, openSessionCard, rateSession, skipRest } from './_focus.mjs'
+export { exerciseNames, liftTarget, openLift, removeLastSet, removeSessionExercise } from './_lifts.mjs'
 export { closePlanned, editPlanned, logCardio, openPlanned, removePlanned, setPlannedCardioMinutes } from './_plans.mjs'
-import { closePlanned, openPlanned, setPlannedCardioMinutes } from './_plans.mjs'
+export { addExercise, addPlannedCardio, addSessionCardio, closePicker, openAddChoice, openPicker, pickExercise, swapExercise } from './_picker.mjs'
 export { FAKE_MIC_ARGS, fakeWhisper, tapMic, dictationSettled, holdRecording, micReleased, micIsReleased, watchMic, trackMicStreams, trackMicStreamsOnLoad, recordPastTheClipsSpeech, failWhisperDownload } from './_mic.mjs'
 
 const STORE_NAMES = Object.keys(STORE_ADDRESS)
@@ -69,13 +71,6 @@ export async function openPage(browser, { mobile, expectErrors, today, ...option
     if (expectErrors.length) check(missing.length === 0, 'every expected console error appeared' + (missing.length ? ', missing: ' + missing.join(' ') : ''))
   }
   return { page, errors, expected, noErrors: () => reportErrors(assert), reportErrors }
-}
-
-export class FlowError extends Error {
-  constructor(message, fix) {
-    super(message)
-    this.fix = fix
-  }
 }
 
 export const afterPaint = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))))
@@ -175,63 +170,6 @@ export const longDate = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day:
 
 export const noHorizontalScroll = (page, inside) =>
   page.evaluate((selectors) => document.documentElement.scrollWidth <= innerWidth && selectors.every((selector) => [...document.querySelectorAll(selector)].every((el) => el.scrollWidth <= el.clientWidth)), inside)
-
-export const exactly = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
-
-const PICKER_TITLE = /^(Adicionar|Trocar) exercício$/
-
-export async function pickExercise(page, name) {
-  const dialog = page.getByRole('dialog', { name: PICKER_TITLE })
-  await dialog.getByLabel('Pesquisar exercício').fill(name)
-  const found = dialog.locator('.result:not([disabled])').filter({ has: page.locator('.result-name', { hasText: exactly(name) }) })
-  if ((await found.count()) > 0) await found.first().click()
-  else {
-    const create = dialog.getByRole('button', { name: `Criar “${name}”`, exact: true })
-    if ((await create.count()) === 0) {
-      const names = await dialog.locator('.result:not([disabled]) .result-name').allTextContents()
-      throw new FlowError(`cannot pick "${name}": it is already in the day or session`, `pickable: ${names.slice(0, 10).join(', ')}`)
-    }
-    await create.click()
-  }
-  await dialog.waitFor({ state: 'detached' })
-}
-
-export async function openAddChoice(scope) {
-  const add = scope.getByRole('button', { name: 'Adicionar', exact: true })
-  if ((await add.count()) > 0 && (await add.getAttribute('aria-expanded')) !== 'true') await add.click()
-}
-
-export async function addPlannedCardio(day, minutes) {
-  await openAddChoice(day)
-  await day.getByRole('button', { name: 'Cardio', exact: true }).click()
-  await setPlannedCardioMinutes(day, minutes)
-}
-
-export async function openPicker(scope, query) {
-  const dialog = scope.page().getByRole('dialog')
-  await openAddChoice(scope)
-  await scope.getByRole('button', { name: 'Exercício', exact: true }).click()
-  await dialog.waitFor()
-  if (query !== undefined) await dialog.getByLabel('Pesquisar exercício').fill(query)
-}
-
-export async function closePicker(page) {
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Fechar', exact: true }).click()
-  await dialog.waitFor({ state: 'detached' })
-}
-
-export async function addExercise(scope, name) {
-  await openPicker(scope)
-  await pickExercise(scope.page(), name)
-}
-
-export async function swapExercise(scope, from, to) {
-  const panel = await openPlanned(scope, from)
-  await panel.getByRole('button', { name: 'Trocar exercício', exact: true }).click()
-  await pickExercise(scope.page(), to)
-  await closePlanned(scope.page().getByRole('dialog', { name: to, exact: true }))
-}
 
 export async function createWorkoutPlan(page, { name, days }) {
   if ((await page.getByRole('heading', { name: 'Novo plano de treino' }).count()) === 0) {

@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { DEFAULT_PROGRESSION } from '../src/domain/progression.ts'
 import { readFileSync } from 'node:fs'
 import { STORE_ADDRESS } from '../src/modules/storage/addresses.ts'
-import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, leaveFocus, loadApp, longDate, noHorizontalScroll, openFinish, openPage, openSessionCard, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
+import { addGym, appUrl, assert, blockStorage, clickAndReload, exportBackupFile, FAILED_LOAD, failFirstReadOnNextLoad, failReadOnNextLoad, failStoreRequests, leaveFocus, loadApp, longDate, noHorizontalScroll, openFinish, openLift, openPage, openSessionCard, openWorkoutTab, readOnlyLine, readServerStore, seedStored, serverGyms, SETTINGS_SCHEMA_VERSION, SHOTS, storageFullLine, synced, unreadLine } from './_driver.mjs'
 import { closeSettings, openSettings } from './_settings.mjs'
 const URL = await appUrl()
 const fixture = JSON.parse(readFileSync('e2e/fixtures/treino-backup.json', 'utf8'))
@@ -36,11 +36,11 @@ await page.screenshot({ path: `${SHOTS}/storage-blocked-390.png` })
 assert(await noHorizontalScroll(page, []), 'the read-only line fits a 390 px phone')
 
 await openSessionCard(page, 'Upper')
-assert(await upper.getByRole('group', { name: 'Supino' }).count() === 1, 'and opens one of them in the focus view')
+assert(await upper.locator('.queue-row', { hasText: 'Supino' }).count() === 1, 'and opens one of them in the focus view, with its Exercise under Feitos')
 await page.getByRole('button', { name: 'Mais', exact: true }).click()
 assert(await page.getByRole('menuitem', { name: 'Eliminar treino' }).isDisabled(), 'a read-only page disables deleting a session')
 await page.keyboard.press('Escape')
-await upper.getByRole('button', { name: /^Supino/ }).click()
+await openLift(upper, 'Supino')
 assert(await upper.getByRole('textbox', { name: 'Kg da série 1 de Supino' }).isDisabled(), 'and typing a weight')
 assert(await upper.getByRole('button', { name: 'RIR de Supino' }).isDisabled(), 'and the RIR button')
 await openFinish(page)

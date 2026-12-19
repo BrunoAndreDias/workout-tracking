@@ -74,11 +74,11 @@ interface LiftsProps {
   onFold: (event: FoldEvent) => void
 }
 
-export function SessionLifts({ sessionId, rows, folds, onFold }: LiftsProps) {
+function SessionLifts({ sessionId, rows, folds, onFold }: LiftsProps) {
   return rows.map((row) => (row.kind === 'cardio' ? <SessionCardioRow key="cardio" sessionId={sessionId} cardio={row.cardio} /> : <Lift key={row.exercise.exerciseId} sessionId={sessionId} lift={row.exercise} fold={foldOf(folds, row.exercise)} onFold={onFold} />))
 }
 
-export function SetsTally({ done, total }: { done: number; total: number }) {
+function SetsTally({ done, total }: { done: number; total: number }) {
   return (
     <p className="sets-done" aria-live="polite">
       {formatSetsDone(done, total)}
@@ -102,9 +102,8 @@ interface AddProps {
   onPicking: (picking: boolean) => void
 }
 
-export function SessionAdd({ session, title, picking, onPicking }: AddProps) {
-  const { state: { exercises }, dispatch } = useWorkouts()
-  const nameOf = knownNames(exercises)
+function SessionAdd({ session, title, picking, onPicking }: AddProps) {
+  const { dispatch } = useWorkouts()
   const sessionId = session.id
   return (
     <>
@@ -114,18 +113,25 @@ export function SessionAdd({ session, title, picking, onPicking }: AddProps) {
           ...(session.cardio ? [] : [{ label: CARDIO, onPick: () => dispatch({ type: 'addSessionCardio', sessionId }) }]),
         ]}
       />
-      {picking && (
-        <ExercisePicker
-          eyebrow={title}
-          current={null}
-          order="sameMovement"
-          exercises={exercises}
-          taken={session.exercises.map((e) => nameOf(e.exerciseId))}
-          onPick={(name) => dispatch({ type: 'addSessionExercise', sessionId, name, newExerciseId: newId(isExerciseId) })}
-          onClose={() => onPicking(false)}
-        />
-      )}
+      <SessionPicker session={session} title={title} picking={picking} onPicking={onPicking} />
     </>
+  )
+}
+
+export function SessionPicker({ session, title, picking, onPicking }: AddProps) {
+  const { state: { exercises }, dispatch } = useWorkouts()
+  const nameOf = knownNames(exercises)
+  if (!picking) return null
+  return (
+    <ExercisePicker
+      eyebrow={title}
+      current={null}
+      order="sameMovement"
+      exercises={exercises}
+      taken={session.exercises.map((e) => nameOf(e.exerciseId))}
+      onPick={(name) => dispatch({ type: 'addSessionExercise', sessionId: session.id, name, newExerciseId: newId(isExerciseId) })}
+      onClose={() => onPicking(false)}
+    />
   )
 }
 
@@ -163,17 +169,15 @@ const PAIN_ITEMS: readonly DialItem[] = Array.from({ length: PAIN_SCORES }, (_, 
 interface LiftProps {
   sessionId: WorkoutSessionId
   lift: ExerciseRow
-  fold: ExerciseFold
   onFold: (event: FoldEvent) => void
 }
 
-function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
-  const { dispatch } = useWorkouts()
-  const { exerciseId, name, sets, done, complete, rir, dial, dialStart, pain, painful, target } = lift
-  const rirDial = rirItems(dial)
-  const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
-  const readOnly = useReadOnly()
-  const noteId = useId()
+interface LiftFoldProps extends LiftProps {
+  fold: ExerciseFold
+}
+
+function Lift({ sessionId, lift, fold, onFold }: LiftFoldProps) {
+  const { exerciseId, name, sets, done, complete, pain, painful, target } = lift
   const painText = pain !== null && <span className={painful ? 'lift-pain lift-pain-alarm' : 'lift-pain'}>Dor {pain}</span>
 
   if (fold === 'folded') {
@@ -196,13 +200,6 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
     )
   }
 
-  const lastSet = sets.length - 1
-  const removeLastSet = () => {
-    const set = sets[lastSet]
-    if (set && confirmRemoval(removeSetQuestion(name, lastSet, set))) dispatch({ type: 'removeSet', sessionId, exerciseId, index: lastSet })
-  }
-  const removeExercise = () => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })
-
   return (
     <div className="lift lift-open" role="group" aria-label={name}>
       <h3 className="lift-head">
@@ -214,45 +211,76 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
         </button>
       </h3>
       {painful && <p className="lift-stop" role="status">Dor acima de 5: pára este exercício.</p>}
-      {target?.today ? (
-        <TargetLine today={target.today} badge={target.badge} last={target.last} change={target.change} aim={target.aim} />
-      ) : (
-        target && (
-          <div className="lift-reason">
-            {target.change && <p className="lift-change">{target.change}</p>}
-            {target.last && <p className="lift-last">{target.last}</p>}
-            {target.aim && <p className="lift-aim">{target.aim}</p>}
-          </div>
-        )
-      )}
-      <ol className="sets">
-        {sets.map((set, index) => (
-          <li key={index} className={set.done ? 'set-row set-done' : 'set-row'}>
-            <span className="set-num">{index + 1}</span>
-            <label className="set-field">
-              <CountField value={set.kg} required={false} decimal min={0} max={MAX_TYPED} placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => dispatch({ type: 'setSetKg', sessionId, exerciseId, index, kg })} />
-              <span className="unit">kg ×</span>
-            </label>
-            <label className="set-field">
-              <CountField placeholder={null} value={set.reps} required={false} decimal={false} min={0} max={MAX_TYPED} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
-            </label>
-            <span className="set-rir">{set.done && set.rir !== null ? `RIR ${set.rir}` : null}</span>
-            <button
-              type="button"
-              className="set-tick"
-              aria-pressed={set.done}
-              aria-label={`Série ${index + 1} de ${name} feita`}
-              disabled={readOnly || !set.canTick}
-              onClick={() => {
-                onFold({ type: 'tick', exerciseId, index })
-                dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })
-              }}
-            >
-              <CheckIcon inline={false} />
-            </button>
-          </li>
-        ))}
-      </ol>
+      <LiftTarget target={target} figures={false} />
+      <LiftSetRows sessionId={sessionId} lift={lift} onFold={onFold} />
+      <LiftActions sessionId={sessionId} lift={lift} />
+    </div>
+  )
+}
+
+export function LiftTarget({ target, figures }: { target: ExerciseRow['target']; figures: boolean }) {
+  if (target?.today) return <TargetLine today={target.today} figures={figures} badge={target.badge} last={target.last} change={target.change} aim={target.aim} />
+  if (!target) return null
+  return (
+    <div className="lift-reason">
+      {target.change && <p className="lift-change">{target.change}</p>}
+      {target.last && <p className="lift-last">{target.last}</p>}
+      {target.aim && <p className="lift-aim">{target.aim}</p>}
+    </div>
+  )
+}
+
+export function LiftSetRows({ sessionId, lift, onFold }: LiftProps) {
+  const { dispatch } = useWorkouts()
+  const readOnly = useReadOnly()
+  const { exerciseId, name, sets } = lift
+  return (
+    <ol className="sets">
+      {sets.map((set, index) => (
+        <li key={index} className={set.done ? 'set-row set-done' : 'set-row'}>
+          <span className="set-num">{index + 1}</span>
+          <label className="set-field">
+            <CountField value={set.kg} required={false} decimal min={0} max={MAX_TYPED} placeholder="—" label={`Kg da série ${index + 1} de ${name}`} onCommit={(kg) => dispatch({ type: 'setSetKg', sessionId, exerciseId, index, kg })} />
+            <span className="unit">kg ×</span>
+          </label>
+          <label className="set-field">
+            <CountField placeholder={null} value={set.reps} required={false} decimal={false} min={0} max={MAX_TYPED} label={`Repetições da série ${index + 1} de ${name}`} onCommit={(reps) => dispatch({ type: 'setSetReps', sessionId, exerciseId, index, reps })} />
+          </label>
+          <span className="set-rir">{set.done && set.rir !== null ? `RIR ${set.rir}` : null}</span>
+          <button
+            type="button"
+            className="set-tick"
+            aria-pressed={set.done}
+            aria-label={`Série ${index + 1} de ${name} feita`}
+            disabled={readOnly || !set.canTick}
+            onClick={() => {
+              onFold({ type: 'tick', exerciseId, index })
+              dispatch({ type: 'setSetDone', sessionId, exerciseId, index, done: !set.done })
+            }}
+          >
+            <CheckIcon inline={false} />
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export function LiftActions({ sessionId, lift }: { sessionId: WorkoutSessionId; lift: ExerciseRow }) {
+  const { dispatch } = useWorkouts()
+  const { exerciseId, name, sets, rir, dial, dialStart, pain, painful } = lift
+  const rirDial = rirItems(dial)
+  const [noteOpen, setNoteOpen] = useState(lift.note !== undefined)
+  const readOnly = useReadOnly()
+  const noteId = useId()
+  const lastSet = sets.length - 1
+  const removeLastSet = () => {
+    const set = sets[lastSet]
+    if (set && confirmRemoval(removeSetQuestion(name, lastSet, set))) dispatch({ type: 'removeSet', sessionId, exerciseId, index: lastSet })
+  }
+  const removeExercise = () => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })
+  return (
+    <>
       <div className="lift-foot">
         <button type="button" className="text-btn" aria-label={`Adicionar série a ${name}`} disabled={readOnly} onClick={() => dispatch({ type: 'addSet', sessionId, exerciseId })}>
           <PlusIcon size={16} />
@@ -304,19 +332,19 @@ function Lift({ sessionId, lift, fold, onFold }: LiftProps) {
           onEdit={(text, now) => dispatch({ type: 'setExerciseNote', sessionId, exerciseId, text, now })}
         />
       )}
-    </div>
+    </>
   )
 }
 
-type TargetProps = NonNullable<ExerciseRow['target']> & { today: string }
+type TargetProps = NonNullable<ExerciseRow['target']> & { today: string; figures: boolean }
 
-function TargetLine({ today, badge, last, change, aim }: TargetProps) {
+function TargetLine({ today, figures, badge, last, change, aim }: TargetProps) {
   const [open, setOpen] = useState(false)
   const reasonId = useId()
   const lines = (
     <>
       <span className="lift-today-line">
-        <span className="lift-today">{today}</span>
+        {!figures && <span className="lift-today">{today}</span>}
         {badge && <span className="lift-badge">{badge}</span>}
       </span>
       {last && <span className="lift-last">{last}</span>}

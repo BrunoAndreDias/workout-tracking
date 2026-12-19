@@ -8,7 +8,7 @@ import type { RirTargets } from '../../../domain/progression.ts'
 import type { ExerciseId } from '../../../domain/types.ts'
 import { kgText, rangeText, roundKg } from '../../../domain/numbers.ts'
 import { doneSets, isPainful, loggedCounts } from '../../../domain/workouts.ts'
-import type { LoggedSet, PlannedAtStart, RirTarget, SessionExercise, SetTarget, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
+import type { LoggedSet, PlannedAtStart, RirTarget, Role, SessionExercise, SetTarget, WorkoutPlan, WorkoutSession } from '../../../domain/workouts.ts'
 import { aimedRir, rirInTarget } from '../../suggested-target/rirInTarget.ts'
 import { readLast, readReason, reasonWord } from '../../suggested-target/reason.ts'
 import type { LastSession } from '../../suggested-target/reason.ts'
@@ -38,6 +38,7 @@ interface TargetLines {
 export interface ExerciseRow {
   readonly exerciseId: ExerciseId
   readonly name: string
+  readonly role: Role | null
   readonly sets: readonly SetRow[]
   readonly done: number
   readonly complete: boolean
@@ -105,6 +106,7 @@ function exerciseRow(origin: SessionOrigin, exercise: SessionExercise, light: bo
   return {
     exerciseId,
     name: nameOf(exerciseId),
+    role: planned?.role ?? null,
     sets: sets.map(setRow),
     done,
     complete: sets.length > 0 && done === sets.length,

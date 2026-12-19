@@ -27,10 +27,14 @@ export async function setPlannedCardioMinutes(day, minutes) {
 }
 
 export async function logCardio(session, minutes) {
+  const page = session.page()
   const cardio = session.getByRole('group', { name: 'Cardio', exact: true })
+  const queued = session.locator('.queue-row').filter({ has: page.getByText('Cardio', { exact: true }) })
+  if ((await cardio.count()) === 0 && (await queued.count()) > 0) await queued.click()
   const field = cardio.getByRole('textbox', { name: 'Minutos de cardio' })
   await field.fill(String(minutes))
   await field.press('Enter')
   const tick = cardio.getByRole('button', { name: 'Cardio feito' })
-  if ((await tick.getAttribute('aria-pressed')) !== 'true') await tick.click()
+  if ((await tick.count()) === 0) await page.getByRole('button', { name: 'Cardio feito', exact: true }).click()
+  else if ((await tick.getAttribute('aria-pressed')) !== 'true') await tick.click()
 }

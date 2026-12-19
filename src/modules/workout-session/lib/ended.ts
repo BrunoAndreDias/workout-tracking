@@ -11,6 +11,8 @@ export function endedExercise(before: readonly CardRow[], after: readonly CardRo
   const cardioTicked = before.some((row) => row.kind === 'cardio' && !row.cardio.done) && after.some((row) => row.kind === 'cardio' && row.cardio.done)
   const finished = ticked.find((lift) => pendingOf(lift) === 0)
   if (finished) return finished.exerciseId
+  const shownLift = exercisesOf(after).find((lift) => lift.exerciseId === shown)
+  if (shownLift && pendingOf(shownLift) > 0) return null
   if (cardioTicked || ticked.some((lift) => lift.exerciseId !== shown)) return null
   return shown
 }

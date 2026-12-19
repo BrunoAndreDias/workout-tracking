@@ -141,8 +141,14 @@ describe('the Exercise whose end the focus view asks about', () => {
   })
 
   it('comes back when the last set is un-ticked and ticked again', () => {
-    expect(endedExercise(rowsOf(afterLast), rowsOf(before), SUPINO)).toBe(SUPINO)
+    expect(endedExercise(rowsOf(afterLast), rowsOf(before), SUPINO)).toBeNull()
     expect(endedExercise(rowsOf(before), rowsOf(afterLast), null)).toBe(SUPINO)
+  })
+
+  it('drops the card for good once the Exercise has a pending set, also after that set is removed', () => {
+    const added = on('2026-10-06', [{ exerciseId: SUPINO, sets: [done(8, 60), done(8, 60), done(8, 60), pending(8, 60)] }, { exerciseId: REMO, sets: [pending(10, 40), pending(10, 40)] }])
+    expect(endedExercise(rowsOf(afterLast), rowsOf(added), SUPINO)).toBeNull()
+    expect(endedExercise(rowsOf(added), rowsOf(afterLast), null)).toBeNull()
   })
 
   it('also asks about the last Exercise of the session', () => {

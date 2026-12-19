@@ -1,4 +1,4 @@
-const NUMBER_FIELD = 'input[inputmode=numeric], input[inputmode=decimal]'
+const NUMBER_FIELD = 'input[inputmode=numeric]:enabled:read-write, input[inputmode=decimal]:enabled:read-write'
 
 let patched = false
 

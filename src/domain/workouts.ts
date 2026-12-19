@@ -61,11 +61,14 @@ export interface PlannedCardio {
   readonly at: number
 }
 
+export type PlannedSuperset = readonly ExerciseId[]
+
 export interface WorkoutDay {
   readonly id: WorkoutDayId
   readonly name: string
   readonly exercises: readonly PlannedExercise[]
   readonly cardio?: PlannedCardio
+  readonly supersets?: readonly PlannedSuperset[]
 }
 
 type Each<T, V> = { readonly [K in keyof T]: V }

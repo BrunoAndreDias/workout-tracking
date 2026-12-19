@@ -17,6 +17,7 @@ const before = plansAfter(
     { type: 'addBlock', planId: P, blockId: B2, copyOf: B },
     { type: 'setCycleStart', planId: P, blockId: B, since: date('2026-10-05') },
     { type: 'addPlannedCardio', planId: P, blockId: B, dayId: UPPER.id },
+    { type: 'joinPlannedSuperset', planId: P, blockId: B, dayId: UPPER.id, exerciseId: BENCH },
   ],
   created,
 )
@@ -77,6 +78,14 @@ const cases: { readonly [T in PlanChange['type']]: { readonly sameValue: Extract
   removePlannedExercise: {
     sameValue: { type: 'removePlannedExercise', ...at, exerciseId: ids.exercise('not-in-this-day') },
     changes: { type: 'removePlannedExercise', ...at, exerciseId: BENCH },
+  },
+  joinPlannedSuperset: {
+    sameValue: { type: 'joinPlannedSuperset', ...at, exerciseId: BENCH },
+    changes: { type: 'joinPlannedSuperset', ...at, exerciseId: UPPER.exercises[1].exerciseId },
+  },
+  leavePlannedSuperset: {
+    sameValue: { type: 'leavePlannedSuperset', ...at, exerciseId: UPPER.exercises[3].exerciseId },
+    changes: { type: 'leavePlannedSuperset', ...at, exerciseId: BENCH },
   },
   addPlannedCardio: { sameValue: { type: 'addPlannedCardio', ...at }, changes: { type: 'addPlannedCardio', ...block, dayId: LOWER.id } },
   setPlannedCardio: { sameValue: { type: 'setPlannedCardio', ...at, minutes: 30 }, changes: { type: 'setPlannedCardio', ...at, minutes: 45 } },

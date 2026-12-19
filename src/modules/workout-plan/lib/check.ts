@@ -3,6 +3,7 @@ import { blockExercises } from '../../../domain/exerciseRuns.ts'
 import { trimmedName } from '../../../domain/names.ts'
 import { hasSplitDays } from '../../../domain/splits.ts'
 import { isBlockWeeks, isCardioMinutes, isLightEvery, isCardioPlace, isRepRange, isRunWeeks, isSetCount } from '../../../domain/workouts.ts'
+import type { ExerciseId } from '../../../domain/types.ts'
 import type { BlockOf, Split, WorkoutDay, WorkoutPlan, WorkoutPlanState } from '../../../domain/workouts.ts'
 
 export const PLAN_RULES = {
@@ -13,6 +14,7 @@ export const PLAN_RULES = {
   splitDays: 'each block has its split’s days',
   runs: 'each block’s Exercise Runs match its Planned Exercises',
   onceInADay: 'an Exercise appears at most once in a day',
+  supersets: 'a superset is two or more Exercises next to each other in its day, an Exercise is in at most one, and no Cardio sits inside one',
   sets: 'sets are whole, 1 to 9999',
   reps: 'a rep range is whole, 1 to 9999, its minimum not above its maximum',
   blockWeeks: 'block weeks are whole, 1 to 52',
@@ -34,6 +36,19 @@ const isBlank = (name: string) => trimmedName(name) === null
 
 const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id) => b.includes(id))
 
+function isSuperset(day: WorkoutDay, superset: readonly ExerciseId[]): boolean {
+  const first = day.exercises.findIndex((p) => p.exerciseId === superset[0])
+  const cardioInside = day.cardio !== undefined && day.cardio.at > first && day.cardio.at < first + superset.length
+  return superset.length >= 2 && first !== -1 && superset.every((id, i) => day.exercises[first + i]?.exerciseId === id) && !cardioInside
+}
+
+function supersetsRule(day: WorkoutDay): PlanRule | null {
+  const { supersets } = day
+  if (supersets === undefined) return null
+  const members = supersets.flat()
+  return supersets.length > 0 && supersets.every((s) => isSuperset(day, s)) && isUnique(members) ? null : PLAN_RULES.supersets
+}
+
 function dayRule(day: WorkoutDay): PlanRule | null {
   if (isBlank(day.name)) return PLAN_RULES.names
   if (!isUnique(day.exercises.map((p) => p.exerciseId))) return PLAN_RULES.onceInADay
@@ -41,6 +56,8 @@ function dayRule(day: WorkoutDay): PlanRule | null {
     if (!isSetCount(planned.sets)) return PLAN_RULES.sets
     if (!isRepRange(planned.reps)) return PLAN_RULES.reps
   }
+  const broken = supersetsRule(day)
+  if (broken) return broken
   if (!day.cardio) return null
   if (!isCardioMinutes(day.cardio.minutes)) return PLAN_RULES.cardioMinutes
   return isCardioPlace(day.cardio.at, day.exercises.length) ? null : PLAN_RULES.cardioPlace

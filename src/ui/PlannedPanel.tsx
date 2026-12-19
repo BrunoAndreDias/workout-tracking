@@ -8,16 +8,17 @@ import type { ExerciseId, IsoDate, WorkoutPlanId } from '../domain/types.ts'
 import { knownNames, MAX_BLOCK_WEEKS, ROLES } from '../domain/workouts.ts'
 import type { PlannedCardio, PlannedExercise, WorkoutBlock, WorkoutDay } from '../domain/workouts.ts'
 import type { DayAddress } from '../modules/workout-plan/planChange.ts'
+import { hasNextToJoin } from '../modules/workout-plan/plannedSuperset.ts'
 import type { RunState } from '../modules/block-state/index.ts'
 import { CountField } from './CountField.tsx'
 import { ExercisePicker } from './ExercisePicker.tsx'
-import { SwapIcon } from './icons.tsx'
+import { JoinIcon, SplitIcon, SwapIcon } from './icons.tsx'
 import { Panel } from './Panel.tsx'
 import { useReadOnly } from './readOnlyContext.ts'
 import { confirmRemoval, removePlannedQuestion } from './removals.ts'
 import { RepsField } from './RepsField.tsx'
 import { Stepper } from './Stepper.tsx'
-import { CARDIO, CARDIO_MINUTES } from './texts.ts'
+import { CARDIO, CARDIO_MINUTES, JOIN_WITH_NEXT, LEAVE_SUPERSET } from './texts.ts'
 import { useWorkouts } from './workoutStoreContext.ts'
 
 interface Common {
@@ -135,6 +136,18 @@ export function ExercisePanel({ planId, block, day, planned: p, run, today, onSw
           <SwapIcon />
           Trocar exercício
         </button>
+        {day.supersets?.some((s) => s.includes(p.exerciseId)) && (
+          <button type="button" className="edit-action" disabled={readOnly} onClick={() => dispatch({ type: 'leavePlannedSuperset', planId, blockId, dayId, exerciseId: p.exerciseId })}>
+            <SplitIcon />
+            {LEAVE_SUPERSET}
+          </button>
+        )}
+        {hasNextToJoin(day, p.exerciseId) && (
+          <button type="button" className="edit-action" disabled={readOnly} onClick={() => dispatch({ type: 'joinPlannedSuperset', planId, blockId, dayId, exerciseId: p.exerciseId })}>
+            <JoinIcon />
+            {JOIN_WITH_NEXT}
+          </button>
+        )}
         {swapping === 'asking' && (
           <div className="role-choice" role="group" aria-label="Trocar em">
             <button type="button" className="role-option" disabled={readOnly} onClick={() => setSwapping('day')}>

@@ -108,6 +108,8 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction, progr
     case 'keepExerciseRun':
     case 'swapExerciseRun':
     case 'removePlannedExercise':
+    case 'joinPlannedSuperset':
+    case 'leavePlannedSuperset':
     case 'addPlannedCardio':
     case 'setPlannedCardio':
     case 'removePlannedCardio':

@@ -26,7 +26,7 @@ export function FocusQueue({ queue, onPick, onOpenSheet }: Props) {
           <ul className="focus-queue-list">
             {upNext.map((row, index) => (
               <li key={rowKey(row)}>
-                <button type="button" className={index === 0 ? 'queue-row queue-row-first' : 'queue-row'} onClick={() => onPick(pickOf(row))}>
+                <button type="button" className={index === 0 ? 'queue-row queue-row-first' : 'queue-row'} data-exercise-id={row.kind === 'exercise' ? row.exercise.exerciseId : undefined} onClick={() => onPick(pickOf(row))}>
                   <span className="queue-ring" aria-hidden="true" />
                   <UpNextRow row={row} />
                 </button>
@@ -43,7 +43,7 @@ export function FocusQueue({ queue, onPick, onOpenSheet }: Props) {
           <ul className="focus-queue-list">
             {finished.map((row) => (
               <li key={rowKey(row)}>
-                <button type="button" className="queue-row queue-row-done" onClick={() => (row.kind === 'exercise' ? onOpenSheet(row.exercise.exerciseId) : onPick(pickOf(row)))}>
+                <button type="button" className="queue-row queue-row-done" data-exercise-id={row.kind === 'exercise' ? row.exercise.exerciseId : undefined} onClick={() => (row.kind === 'exercise' ? onOpenSheet(row.exercise.exerciseId) : onPick(pickOf(row)))}>
                   <span className="queue-tick" aria-hidden="true">
                     <CheckIcon inline />
                   </span>

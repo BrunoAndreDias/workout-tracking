@@ -135,6 +135,49 @@ await sheet.getByRole('button', { name: `Remover ${BENCH}`, exact: true }).click
 await sheet.waitFor({ state: 'detached' })
 assert((await card.count()) === 0 && (await readStored(page)).workoutSessions.sessions[0].exercises.every((e) => e.pain !== 6), 'accepting removes the Exercise and closes the sheet')
 
+const ROWS = 'Bent Over Barbell Rows'
+const rowsSheet = page.getByRole('dialog', { name: ROWS, exact: true })
+await openSheet(session, ROWS)
+for (let i = 0; i < 2; i++) await rowsSheet.getByRole('button', { name: 'Remover última série', exact: true }).click()
+await rowsSheet.getByLabel(`Repetições da série 1 de ${ROWS}`).fill('8')
+await rowsSheet.locator('.panel-title').click()
+await closeSheet(session, ROWS)
+await dockButton.click()
+await skipRest(page)
+const rowsDone = page.locator('.queue-row-done').filter({ hasText: ROWS })
+assert((await rowsDone.count()) === 1, 'an Exercise whose only set is ticked is under Feitos')
+const focusedName = () => page.evaluate(() => document.activeElement === document.body ? 'BODY' : document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent)
+await rowsDone.click()
+await rowsSheet.getByRole('button', { name: 'Adicionar série', exact: true }).click()
+await page.keyboard.press('Escape')
+await rowsSheet.waitFor({ state: 'detached' })
+const landed = await focusedName()
+assert((await rowsDone.count()) === 0 && landed !== 'BODY' && landed.includes(ROWS), `closing the sheet after its Exercise left Feitos puts focus on the Exercise, not on the page (got ${landed})`)
+
+let hold = false
+let release
+const held = new Promise((ok) => { release = ok })
+await page.context().route('**/__fake-whisper', async (route) => {
+  if (hold) await held
+  await route.fallback()
+})
+mic.say('dois ovos')
+await openSheet(session, ROWS)
+const rowsField = rowsSheet.locator('.note-field')
+hold = true
+await rowsField.getByRole('button', { name: 'Ditar nota' }).click()
+await holdRecording(rowsField, 800)
+await rowsField.getByRole('button', { name: 'Parar ditado' }).click()
+await rowsField.locator('.dictate-status').filter({ hasText: 'A transcrever…' }).waitFor()
+await closeSheet(session, ROWS)
+release()
+let noted = ''
+for (let i = 0; i < 50 && !noted.includes('dois ovos'); i++) {
+  await page.waitForTimeout(100)
+  noted = (await readStored(page)).workoutSessions.sessions[0].exercises.find((e) => e.note?.text.includes('dois'))?.note.text ?? ''
+}
+assert(noted === 'dois ovos', `a dictation still transcribing when the sheet closes lands in the Exercise's Note (got "${noted}")`)
+
 await page.setViewportSize({ width: 1280, height: 900 })
 await page.getByRole('navigation', { name: 'Secções' }).waitFor()
 const wide = page.getByRole('region', { name: 'Upper', exact: true })

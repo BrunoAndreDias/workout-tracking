@@ -16,6 +16,7 @@ export function useDraftText<T>(value: T, format: (value: T) => string, parse: (
           break
         case 'empty':
         case 'invalid':
+          if (atFocus.current && format(atFocus.current.value) !== format(value)) onCommit(atFocus.current.value)
           break
       }
     },

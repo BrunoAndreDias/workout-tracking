@@ -89,14 +89,14 @@ _Avoid_: Pain level, injury score, RPE
 **Light Week** (Semana leve):
 A training week of a Training Block that deloads: every Role's RIR Target moves 2 further from failure, and each Planned Exercise starts with two thirds of its planned sets, rounded and never below 1: 3 sets start as 2, 4 as 3, 5 as 3.
 The plan, the muscle sets and the session's "Plano 3 × 8–12" line keep the full count.
-A rhythm Light Week is worked out from the plan, never stored ([ADR-0064](adr/0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)); an early Light Week is stored on the plan ([ADR-0073](adr/0073-an-early-light-week-is-stored-on-the-plan.md)).
+A rhythm Light Week is worked out from the plan, never stored ([ADR-0064](adr/0064-light-weeks-come-round-on-a-rhythm-inside-a-block.md)); an early Light Week is stored on the plan ([ADR-0076](adr/0076-an-early-light-week-is-stored-on-the-plan.md)).
 Only a Stall reads a past week's lightness from its sessions instead: a session started in a Light Week keeps `light` on each target it fills ([ADR-0066](adr/0066-an-exercise-comes-up-for-review-when-it-stalls.md)).
 The week before one, including when it is the next block's first week, Treino → Registo's block line reads "Bloco A · semana 5 de 12 · próxima semana leve" and Início's Hoje card reads the same line.
 During one they read "Bloco A · semana 6 de 12 · semana leve" and "Semana leve".
 _Avoid_: Deload block, light block (a whole block is light only when its rhythm is every week)
 
 **Early Light Week** (semana leve antecipada):
-A Light Week the user starts from the Semana passada panel, stored on the plan as a Monday to start from and the Exercises that go light ([ADR-0073](adr/0073-an-early-light-week-is-stored-on-the-plan.md)).
+A Light Week the user starts from the Semana passada panel, stored on the plan as a Monday to start from and the Exercises that go light ([ADR-0076](adr/0076-an-early-light-week-is-stored-on-the-plan.md)).
 It lands on this week when it holds no done set, else on the next training week, and can be cancelled until its week holds a done set.
 Partial: only the ticked Exercises start with two thirds of their sets and 2 more RIR, and the rhythm is untouched.
 Whole: every Exercise, and the block's rhythm counts again from that week; a restart past the block's end leaves no more Light Weeks in that block.

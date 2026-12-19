@@ -41,7 +41,7 @@ export function CurrentExercise({ sessionId, lift, resting }: ExerciseProps) {
           <h3 className="focus-card-name">{name}</h3>
           {painLine}
           <LiftSetRows sessionId={sessionId} lift={lift} onFold={nothingToFold} />
-          <LiftActions sessionId={sessionId} lift={lift} />
+          <LiftActions sessionId={sessionId} lift={lift} undoable={false} />
         </div>
       </div>
     )
@@ -80,7 +80,7 @@ export function CurrentExercise({ sessionId, lift, resting }: ExerciseProps) {
             </Stepper>
           </div>
         </div>
-        <LiftActions sessionId={sessionId} lift={lift} />
+        <LiftActions sessionId={sessionId} lift={lift} undoable />
       </div>
     </div>
   )

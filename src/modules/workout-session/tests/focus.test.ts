@@ -17,7 +17,7 @@ const nameOf = (id: ExerciseId) => NAMES.get(id) ?? '?'
 
 const on = (date: string, exercises: readonly SessionExercise[], id = `s-${date}`): WorkoutSession => session(id, date, exercises)
 
-const rowsOf = (s: WorkoutSession, cardio?: SessionCardio): readonly CardRow[] => describeSession(cardio ? { ...s, cardio } : s, [], false, DEFAULT_PROGRESSION.rir, nameOf).rows
+const rowsOf = (s: WorkoutSession, cardio?: SessionCardio): readonly CardRow[] => describeSession(cardio ? { ...s, cardio } : s, [], () => false, DEFAULT_PROGRESSION.rir, nameOf).rows
 const exercise = (id: ExerciseId): FocusPick => ({ kind: 'exercise', exerciseId: id })
 const CARDIO: FocusPick = { kind: 'cardio' }
 const nameAt = (row: CardRow | undefined) => (row?.kind === 'exercise' ? row.exercise.name : row?.kind)

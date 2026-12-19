@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { knownNames } from '../domain/workouts.ts'
+import type { ExerciseId } from '../domain/types.ts'
 import type { WorkoutSession } from '../domain/workouts.ts'
 import type { Rest } from '../modules/rest-timer/restTimer.ts'
 import { describeSession } from '../modules/workout-session/sessionCard.ts'

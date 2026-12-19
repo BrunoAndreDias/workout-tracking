@@ -213,7 +213,7 @@ function Lift({ sessionId, lift, fold, onFold }: LiftFoldProps) {
       {painful && <p className="lift-stop" role="status">Dor acima de 5: pára este exercício.</p>}
       <LiftTarget target={target} figures={false} />
       <LiftSetRows sessionId={sessionId} lift={lift} onFold={onFold} />
-      <LiftActions sessionId={sessionId} lift={lift} />
+      <LiftActions sessionId={sessionId} lift={lift} undoable={false} />
     </div>
   )
 }
@@ -266,7 +266,7 @@ export function LiftSetRows({ sessionId, lift, onFold }: LiftProps) {
   )
 }
 
-export function LiftActions({ sessionId, lift }: { sessionId: WorkoutSessionId; lift: ExerciseRow }) {
+export function LiftActions({ sessionId, lift, undoable }: { sessionId: WorkoutSessionId; lift: ExerciseRow; undoable: boolean }) {
   const { dispatch } = useWorkouts()
   const { exerciseId, name, sets, rir, dial, dialStart, pain, painful } = lift
   const rirDial = rirItems(dial)
@@ -278,6 +278,8 @@ export function LiftActions({ sessionId, lift }: { sessionId: WorkoutSessionId; 
     const set = sets[lastSet]
     if (set && confirmRemoval(removeSetQuestion(name, lastSet, set))) dispatch({ type: 'removeSet', sessionId, exerciseId, index: lastSet })
   }
+  const lastDone = sets.findLastIndex((set) => set.done)
+  const undoLast = () => dispatch({ type: 'setSetDone', sessionId, exerciseId, index: lastDone, done: false })
   const removeExercise = () => confirmRemoval(removeExerciseQuestion(name, lift)) && dispatch({ type: 'removeSessionExercise', sessionId, exerciseId })
   return (
     <>
@@ -318,6 +320,7 @@ export function LiftActions({ sessionId, lift }: { sessionId: WorkoutSessionId; 
           label={`Mais opções de ${name}`}
           className="lift-more"
           items={[
+            ...(undoable && lastDone >= 0 ? [{ label: `Desfazer série ${lastDone + 1}`, run: undoLast, danger: false, disabled: readOnly }] : []),
             ...(sets.length > 0 ? [{ label: 'Remover última série', run: removeLastSet, danger: true, disabled: readOnly }] : []),
             { label: `Remover ${name}`, run: removeExercise, danger: true, disabled: readOnly },
           ]}

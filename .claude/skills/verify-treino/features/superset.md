@@ -14,7 +14,7 @@ Two or more Exercises of one Workout Session done in rounds: one set of each, in
 - `superset-queue` a superset that is not the current one shows in `A seguir` as one group, `Superset · <n> exercícios`; tapping it makes its first Exercise current.
 - `superset-end` when the last member has no pending set, the end card reads `Superset feito` with a section for each Exercise (named by it) holding its own `RIR`, `Dor` and `+ Nota`; each value is stored on its own Exercise. A member that finishes early gets no card until the whole superset ends.
 - `superset-leave` the Exercise sheet's `Tirar do superset` (the first action) takes one member out; with one left the superset goes, and both are single Exercises with their done sets.
-- `superset-desktop` from 900 px the session card groups the members under a `Superset` label (`.session-superset`, group `Superset`) in session order; ticking the first starts no Rest, the last starts the round's Rest.
+- `superset-desktop` from 900 px the session card groups the members under a `Superset` label (`.session-superset`, group `Superset`) in the superset's own order (the block's order), which can differ from session order; ticking the first starts no Rest, the last starts the round's Rest.
 - `superset-storage` `supersets` on the session (`[[{ exerciseId, offset }]]`, left out when none), Workout Sessions version 10. A session from an earlier version reads with no superset, and Backup export and import carry it.
 
 ## How to get to it (user POV)

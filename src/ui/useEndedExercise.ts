@@ -11,6 +11,7 @@ export function useEndedExercise(session: WorkoutSession, card: SessionCard): { 
     setSeen({ session, card })
     setEnded(endedExercises(seen.card, card, ended))
   }
-  const lifts = card.rows.flatMap((row) => (row.kind === 'exercise' && ended.includes(row.exercise.exerciseId) ? [row.exercise] : []))
+  const rows = card.rows.flatMap((row) => (row.kind === 'exercise' ? [row.exercise] : []))
+  const lifts = ended.flatMap((id) => rows.filter((lift) => lift.exerciseId === id))
   return { lifts: lifts.every((lift) => lift.done === lift.sets.length) ? lifts : [], close: () => setEnded([]) }
 }

@@ -137,6 +137,10 @@ assert((await endCard.count()) === 1 && (await endCard.locator('.end-card-name')
 const members = [CURLS, RAISES, BENCH, ROWS, PRESS_DOWNS]
 const names = await endCard.locator('.end-card-lift-name').allTextContents()
 assert(names.length === 5 && members.every((m) => names.includes(m)), `one group of rows for each of the five Exercises, under its name (got ${names.join(', ')})`)
+const { exercises: catalog } = (await readStored(page)).exercises
+const [[superset]] = [(await storedSessions())[0].supersets]
+assert(names.join('|') === superset.map(({ exerciseId }) => catalog.find((x) => x.id === exerciseId).name).join('|'), `the groups follow the superset's order (got ${names.join(', ')})`)
+assert((await endCard.getByRole('heading', { level: 4 }).allTextContents()).join('|') === names.join('|') && (await endCard.getByRole('heading', { level: 5 }).count()) === 10 && (await endCard.getByRole('heading', { level: 3 }).count()) === 1, 'the title is h3, each Exercise h4 and its RIR and Dor h5')
 assert((await endCard.getByRole('button', { name: '+ Nota', exact: true }).count()) === 5, 'each has + Nota')
 await endCard.getByRole('region', { name: CURLS, exact: true }).getByRole('group', { name: 'RIR', exact: true }).getByRole('button', { name: '2', exact: true }).click()
 await endCard.getByRole('region', { name: RAISES, exact: true }).getByRole('group', { name: 'RIR', exact: true }).getByRole('button', { name: '3', exact: true }).click()
@@ -192,6 +196,7 @@ assert((await wide.locator('.rest-time').count()) === 0, 'ticking the first star
 await openLift(card, PRESS_DOWNS)
 await wide.getByRole('button', { name: `Série 1 de ${PRESS_DOWNS} feita`, exact: true }).click()
 assert((await wide.locator('.rest-time').count()) === 1 && (await wide.locator('.rest-time').textContent()) === '1:30', 'the round’s last tick starts one Rest of 1:30')
+assert((await card.locator('.lift-summary').count()) === 0 && (await wide.getByLabel(`Kg da série 1 de ${CURLS}`).count()) === 1 && (await wide.getByLabel(`Kg da série 1 de ${PRESS_DOWNS}`).count()) === 1, 'both members stay open after the round’s last tick')
 assert(await noHorizontalScroll(wide, []), 'no horizontal scroll at 1280 px')
 await wide.screenshot({ path: `${SHOTS}/superset-desktop.png` })
 desk.noErrors()

@@ -14,14 +14,14 @@ interface Props {
   onClose: () => void
 }
 
-function Answers({ sessionId, lift, onNote }: { sessionId: WorkoutSessionId; lift: ExerciseRow; onNote: () => void }) {
+function Answers({ sessionId, lift, level, onNote }: { sessionId: WorkoutSessionId; lift: ExerciseRow; level: 'h3' | 'h5'; onNote: () => void }) {
   const { dispatch } = useWorkouts()
   const readOnly = useReadOnly()
   const { exerciseId, rir, pain, note } = lift
   return (
     <>
-      <ScoreRow label="RIR" hint={null} items={rirItems(lift.dial)} value={rir} disabled={readOnly} onPick={(picked) => dispatch({ type: 'setExerciseRir', sessionId, exerciseId, rir: picked })} />
-      <ScoreRow label="Dor" hint={null} items={PAIN_ITEMS} value={pain} disabled={readOnly} onPick={(picked) => dispatch({ type: 'setExercisePain', sessionId, exerciseId, pain: picked })} />
+      <ScoreRow label="RIR" level={level} hint={null} items={rirItems(lift.dial)} value={rir} disabled={readOnly} onPick={(picked) => dispatch({ type: 'setExerciseRir', sessionId, exerciseId, rir: picked })} />
+      <ScoreRow label="Dor" level={level} hint={null} items={PAIN_ITEMS} value={pain} disabled={readOnly} onPick={(picked) => dispatch({ type: 'setExercisePain', sessionId, exerciseId, pain: picked })} />
       <button type="button" className="end-card-note" aria-haspopup="dialog" onClick={onNote}>
         {note ? 'Nota ✓' : '+ Nota'}
       </button>
@@ -54,11 +54,11 @@ export function ExerciseEndCard({ sessionId, lifts, onNote, onClose }: Props) {
         lifts.map((lift) => (
           <section key={lift.exerciseId} className="end-card-lift" aria-label={lift.name}>
             <h4 className="end-card-lift-name">{lift.name}</h4>
-            <Answers sessionId={sessionId} lift={lift} onNote={() => onNote(lift.exerciseId)} />
+            <Answers sessionId={sessionId} lift={lift} level="h5" onNote={() => onNote(lift.exerciseId)} />
           </section>
         ))
       ) : (
-        <Answers sessionId={sessionId} lift={first} onNote={() => onNote(first.exerciseId)} />
+        <Answers sessionId={sessionId} lift={first} level="h3" onNote={() => onNote(first.exerciseId)} />
       )}
     </section>
   )

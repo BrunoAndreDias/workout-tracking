@@ -42,13 +42,14 @@ export function ExerciseSheet({ sessionId, lift, inSuperset, noteFirst, onClose 
       <div className="panel-body exercise-sheet">
         <ScoreRow
           label="RIR"
+          level="h3"
           hint="quantas ficaram por fazer"
           items={rirItems(lift.dial)}
           value={rir}
           disabled={readOnly}
           onPick={(picked) => dispatch({ type: 'setExerciseRir', sessionId, exerciseId, rir: picked })}
         />
-        <ScoreRow label="Dor" hint="0 nenhuma · 10 a pior" items={PAIN_ITEMS} value={pain} disabled={readOnly} onPick={(picked) => dispatch({ type: 'setExercisePain', sessionId, exerciseId, pain: picked })} />
+        <ScoreRow label="Dor" level="h3" hint="0 nenhuma · 10 a pior" items={PAIN_ITEMS} value={pain} disabled={readOnly} onPick={(picked) => dispatch({ type: 'setExercisePain', sessionId, exerciseId, pain: picked })} />
         {painful && <p className="lift-stop" role="status">Dor acima de 5: pára este exercício.</p>}
         <section className="sheet-section" ref={focusNote}>
           <SectionTitle>Nota</SectionTitle>

@@ -141,4 +141,4 @@ export function readWorkoutSessions(raw: unknown): StoredRead<WorkoutSession[]> 
   return checked.kind === 'checked' ? readOf(checked.sessions) : checked
 }
 
-const sessionsToDoc = (sessions: readonly WorkoutSession[]): { readonly sessions: readonly WorkoutSession[] } => ({ sessions })
+export const sessionsToDoc = (sessions: readonly WorkoutSession[]): { readonly sessions: readonly WorkoutSession[] } => ({ sessions })

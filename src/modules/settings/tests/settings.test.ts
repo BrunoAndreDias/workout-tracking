@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PROGRESSION } from '../../../domain/progression.ts'
 import { block, cycle, HISTORY, ids, PEITO } from '../../../domain/workoutFixtures.ts'
-import { activePlanLoads, changeSettings, freshSettings, loadExamples, parseSettings, SETTINGS_SCHEMA_VERSION, isRestChanged, isSectionChanged, offersResetAll, SETTINGS_SECTIONS } from '../settings.ts'
+import { activePlanLoads, changeSettings, freshSettings, loadExamples, parseSettings, PROGRESSION_SINCE, SETTINGS_SCHEMA_VERSION, isRestChanged, isSectionChanged, offersResetAll, SETTINGS_SECTIONS } from '../settings.ts'
 import type { SettingsSection, SettingsSectionId } from '../settings.ts'
 import { settingsAfter } from '../settingsAfter.ts'
 

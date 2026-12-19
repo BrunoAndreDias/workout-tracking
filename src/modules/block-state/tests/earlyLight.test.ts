@@ -66,6 +66,12 @@ describe('an early light week', () => {
     expect(blockState(planWith(), trainedBefore(5), mondayOfWeek(5)).lightWeeks).toEqual([6, 12])
   })
 
+  it('lists a partial week apart from the whole ones, with no rhythm too', () => {
+    const now = blockState(planOf([{ ...twelve, lightEvery: null }], some(4, SQUAT), whole(8)), trainedBefore(9), mondayOfWeek(9))
+    expect(now.lightWeeks).toEqual([4, 8])
+    expect(now.partialLightWeeks).toEqual([4])
+  })
+
   it('is read by the week it landed on, not by a week with no sessions that came before it', () => {
     const plan = planWith(whole(4))
     expect(blockState(plan, trainedBefore(5), mondayOfWeek(3)).light).toBe(false)

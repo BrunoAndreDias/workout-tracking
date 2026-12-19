@@ -28,7 +28,9 @@ export function BlockSettings({ plan, block, today }: SettingsProps) {
   const readOnly = useReadOnly()
   const planId = plan.id
   const now = blockState(plan, state.sessions, today)
-  const lightWeeks = now.block.id === block.id ? now.lightWeeks : naturalLightWeeks(block)
+  const current = now.block.id === block.id
+  const lightWeeks = current ? now.lightWeeks : naturalLightWeeks(block)
+  const partialWeeks = current ? now.partialLightWeeks : []
   const blockId = block.id
   const blocks = blocksOf(plan)
   const startHere = () => {
@@ -80,7 +82,7 @@ export function BlockSettings({ plan, block, today }: SettingsProps) {
           {START_HERE}
         </button>
       </div>
-      <LightWeeksField block={block} weeks={lightWeeks} onChange={(lightEvery) => dispatch({ type: 'setBlockLightEvery', planId, blockId, lightEvery })} />
+      <LightWeeksField block={block} weeks={lightWeeks} partialWeeks={partialWeeks} onChange={(lightEvery) => dispatch({ type: 'setBlockLightEvery', planId, blockId, lightEvery })} />
     </section>
   )
 }

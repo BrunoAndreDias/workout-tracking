@@ -8,7 +8,7 @@ import type { LastWeek } from './lib/lastWeek.ts'
 import { exerciseRuns } from './lib/runs.ts'
 import { earlyLightWeeks, lightOfWeek, targetWeek, untrainedEarlyLight } from './lib/earlyLight.ts'
 import type { LightMark } from './lib/earlyLight.ts'
-import { isLightFor, isNextWeekLight, lightWeeksOf } from './lib/lightWeeks.ts'
+import { isLightFor, isNextWeekLight, lightWeeksOf, partialLightWeeksOf } from './lib/lightWeeks.ts'
 import { blockPosition, plannedBlock } from './lib/position.ts'
 import { dayAges, selectedDay } from './lib/selectedDay.ts'
 import type { BlockPosition, BlockState } from './lib/state.ts'
@@ -51,6 +51,7 @@ export function blockState(plan: WorkoutPlan, sessions: readonly WorkoutSession[
     lightExercises: now.exerciseIds,
     nextLight: isNextWeekLight(plan, position, [...marks, ...ahead], upcoming),
     lightWeeks: lightWeeksOf(block, [...marks, ...ahead]),
+    partialLightWeeks: partialLightWeeksOf(block, [...marks, ...ahead]),
     days,
     selectedDay: selectedDay(days),
     runs: exerciseRuns(block, sessions, trained, position.kind === 'inBlock' ? position.week : 1),

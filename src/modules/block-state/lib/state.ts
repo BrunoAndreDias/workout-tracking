@@ -40,6 +40,7 @@ export interface BlockState {
   readonly lightExercises: readonly ExerciseId[]
   readonly nextLight: boolean
   readonly lightWeeks: readonly number[]
+  readonly partialLightWeeks: readonly number[]
   readonly days: readonly DayAge[]
   readonly selectedDay: WorkoutDay
   readonly runs: readonly RunState[]

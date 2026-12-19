@@ -7,6 +7,12 @@ import type { BlockPosition } from './state.ts'
 export const lightWeeksOf = (block: WorkoutBlock, marks: readonly LightMark[]): number[] =>
   Array.from({ length: block.weeks }, (_, i) => i + 1).filter((week) => isLightAt(lightOfWeek(block, week, marks)))
 
+export const partialLightWeeksOf = (block: WorkoutBlock, marks: readonly LightMark[]): number[] =>
+  Array.from({ length: block.weeks }, (_, i) => i + 1).filter((week) => {
+    const light = lightOfWeek(block, week, marks)
+    return !light.all && light.exerciseIds.length > 0
+  })
+
 export const naturalLightWeeks = (block: WorkoutBlock): number[] => lightWeeksOf(block, [])
 
 export const startingSets = (planned: number, light: boolean): number => (light ? Math.max(1, Math.round((planned * 2) / 3)) : planned)

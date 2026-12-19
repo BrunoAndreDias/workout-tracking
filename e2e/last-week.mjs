@@ -92,6 +92,14 @@ const unticked = partialSession.exercises.filter((e) => ![bench, pullUps].includ
 assert(unticked.length > 0 && unticked.every((e) => e.sets.length === dayPlan(partialStored, 'Upper').exercises.find((p) => p.exerciseId === e.exerciseId).sets && e.target?.light !== true), 'the rest train as planned')
 await openWorkoutTab(page, 'Plano de treino')
 assert((await page.locator('.light-weeks .hint-text').textContent()).includes('6 e 12'), 'a partial week leaves the rhythm alone: weeks 6 and 12 stay light')
+assert((await page.locator('.light-weeks .hint-text').textContent()).includes('Semana 4 só em alguns exercícios'), 'and the block editor says week 4 is light for some Exercises only')
+
+const noRhythm = structuredClone(partialStored.workoutPlans)
+noRhythm.plans[0].blocks[0].lightEvery = null
+await putStore(page, URL, 'workoutPlans', noRhythm)
+await reloadApp(page)
+await openWorkoutTab(page, 'Plano de treino')
+assert((await page.locator('.light-weeks .hint-text').textContent()) === 'Semana 4 só em alguns exercícios.', 'with no rhythm the block editor still lists the early light week')
 
 await seed(0)
 const withDone = [...sessions, { id: 'now', date: todayIso(), workoutDayId: null, exercises: [lifted(bench, 94, 6)] }]

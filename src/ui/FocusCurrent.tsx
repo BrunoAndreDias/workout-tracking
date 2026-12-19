@@ -1,6 +1,6 @@
 import { MAX_TYPED } from '../domain/numbers.ts'
 import { steppedLoad } from '../domain/progression.ts'
-import type { WorkoutSessionId } from '../domain/types.ts'
+import type { ExerciseId, WorkoutSessionId } from '../domain/types.ts'
 import type { CardioRow, ExerciseRow } from '../modules/workout-session/sessionCard.ts'
 import { CountField } from './CountField.tsx'
 import { CloseIcon, MoreIcon } from './icons.tsx'
@@ -27,7 +27,7 @@ interface ExerciseProps {
 export function CurrentExercise({ sessionId, lift, resting, onOpenSheet }: ExerciseProps) {
   const { dispatch } = useWorkouts()
   const { state: { progression: { bands } } } = useSettings()
-  const sheetButton = <SheetButton name={lift.name} onOpen={onOpenSheet} />
+  const sheetButton = <SheetButton exerciseId={lift.exerciseId} name={lift.name} onOpen={onOpenSheet} />
   const { exerciseId, name, sets, painful, target } = lift
   const index = sets.findIndex((set) => !set.done)
   const set = sets[index]
@@ -92,9 +92,9 @@ export function CurrentExercise({ sessionId, lift, resting, onOpenSheet }: Exerc
   )
 }
 
-function SheetButton({ name, onOpen }: { name: string; onOpen: () => void }) {
+function SheetButton({ exerciseId, name, onOpen }: { exerciseId: ExerciseId; name: string; onOpen: () => void }) {
   return (
-    <button type="button" className="icon-btn" aria-label={`Mais opções de ${name}`} aria-haspopup="dialog" onClick={onOpen}>
+    <button type="button" className="icon-btn" data-exercise-id={exerciseId} aria-label={`Mais opções de ${name}`} aria-haspopup="dialog" onClick={onOpen}>
       <MoreIcon />
     </button>
   )

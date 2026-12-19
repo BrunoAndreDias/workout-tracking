@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { knownNames } from '../domain/workouts.ts'
 import type { ExerciseId } from '../domain/types.ts'
 import type { WorkoutSession } from '../domain/workouts.ts'
@@ -39,6 +39,18 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
   const [picking, setPicking] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [sheetFor, setSheetFor] = useState<ExerciseId | null>(null)
+  const closedFor = useRef<ExerciseId | null>(null)
+  const closeSheet = () => {
+    closedFor.current = sheetFor
+    setSheetFor(null)
+  }
+  useLayoutEffect(() => {
+    const exerciseId = closedFor.current
+    if (sheetFor !== null || exerciseId === null) return
+    closedFor.current = null
+    if (document.activeElement !== null && document.activeElement !== document.body) return
+    document.querySelector<HTMLElement>(`button[data-exercise-id="${CSS.escape(exerciseId)}"]`)?.focus()
+  }, [sheetFor])
   const current = currentPick(rows, chosen)
   const row = currentRow(rows, current)
   const sheetRow = rows.find((r) => r.kind === 'exercise' && r.exercise.exerciseId === sheetFor)
@@ -103,7 +115,7 @@ export function FocusSession({ session, light, title, rest, onNudge, onSkip, onB
         <FocusQueue queue={queue} onPick={pickFromList} onOpenSheet={setSheetFor} />
         <SessionPicker session={session} title={title} picking={picking} onPicking={setPicking} />
       </div>
-      {sheetRow?.kind === 'exercise' && <ExerciseSheet sessionId={sessionId} lift={sheetRow.exercise} onClose={() => setSheetFor(null)} />}
+      {sheetRow?.kind === 'exercise' && <ExerciseSheet sessionId={sessionId} lift={sheetRow.exercise} onClose={closeSheet} />}
       <SessionDock action={action} rest={rest} now={now} view={view} onTick={tick} onContinue={carryOn} onFinish={() => setFinishing(true)} onNudge={onNudge} onSkip={onSkip} />
     </section>
   )

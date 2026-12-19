@@ -48,13 +48,17 @@ export function useDictation(onText: (text: string) => void) {
   useEffect(() => { latest.current = onText })
   const recorder = useRef<MediaRecorder | null>(null)
   const mounted = useRef(false)
+  const cutOff = useRef(false)
 
   useEffect(() => {
     mounted.current = true
     return () => {
       mounted.current = false
       const r = recorder.current
-      if (r && r.state !== 'inactive') r.stop()
+      if (r && r.state !== 'inactive') {
+        cutOff.current = true
+        r.stop()
+      }
       r?.stream.getTracks().forEach((t) => t.stop())
     }
   }, [])
@@ -93,6 +97,7 @@ export function useDictation(onText: (text: string) => void) {
       stream.getTracks().forEach((t) => t.stop())
       recorder.current = null
     }
+    if (cutOff.current) return
     const recorded = new Blob(chunks, { type: chunks[0]?.type })
     if (!holdsSpeech(seconds) || recorded.size === 0) return show({ kind: 'idle' })
     loading = true
@@ -109,7 +114,6 @@ export function useDictation(onText: (text: string) => void) {
     const model = await warmed
     if (model.status === 'rejected') return fail('Dictation could not load the speech model', model.reason, MODEL_FAILED)
     if (audio.status === 'rejected') return fail('Dictation could not decode the recording', audio.reason, TRANSCRIBE_FAILED)
-    if (!mounted.current) return
     show({ kind: 'transcribing' })
     let text: string
     try {
@@ -117,8 +121,7 @@ export function useDictation(onText: (text: string) => void) {
     } catch (error) {
       return fail('Dictation could not transcribe the recording', error, TRANSCRIBE_FAILED)
     }
-    if (!mounted.current) return
-    setState({ kind: 'idle' })
+    show({ kind: 'idle' })
     latest.current(text)
   }
 
